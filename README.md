@@ -11,6 +11,8 @@ edits and reloads without rebuilding anything.
 ## What it does
 
 - Four caller nodes on one socket, plus node 0, the local console (F7 or F8).
+- If the relay is unreachable the board keeps running: the status frame says "Link down: incoming calls not
+  working", local logon still works, and the link is retried every 5 seconds (not during a local call).
 - Logon with a handle and password (`NEW` at the prompt registers; the first account is the sysop).
   Passwords are stored as SHA-256 hashes only. Five wrong passwords lock an account for ten minutes;
   idle callers get a warning at 5 minutes and are logged off at 6 (both settable).
@@ -76,5 +78,5 @@ the board and zips `U64BBS.PRG` with the `U64BBS/SYSTEXT/...` folders; it never 
 | `src/socktest.asm`, `muxdemo`, `stattest`, `logread`, `fsbench`, `pathtest`, `probe` | Test and demo programs. |
 | `systext/` | The screens. |
 | `tests/` | 6502 simulator tests (`pip install py65`): `python3 tests/boardsim.py`, `cfgsim.py`, `mcisim.py`, `muxsim.py`, `sim.py`, `sha.py`, `lz4sim.py`, `cmdsim.py`. About 4 minutes in all; CI runs them. |
-| `docs/` | `install.md`, `design.md`, `mux-protocol.md`, `measurements.md`, `memory-map.md`, `socket-test.md`, `backlog.md`. |
+| `docs/` | `install.md`, `design.md`, `mux-protocol.md`, `measurements.md`, `memory-map.md`, `overlay.md`, `socket-test.md`, `backlog.md`. |
 | `release/`, `build/`, `dist/` | Output; ignored by git. |

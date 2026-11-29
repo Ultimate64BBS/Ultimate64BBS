@@ -20,6 +20,9 @@ FIXED = [
     ("console, keyboard, IRQ code", 0xA000, 0xA7FF),
     ("screen cache", 0xA800, 0xB5FF),
     ("node input rings", 0xC700, 0xC700 + 0x100 * NODES - 1),
+    ("command parser variables", 0x9E00, 0x9FFF),
+    ("command tables (menu, then global)", 0xB600, 0xBFFF),
+    ("overlay window (overlays are assembled for $E000)", 0xE000, 0xEFFF),
 ]
 # where each .virtual block may live: the area the design table (docs/design.md) gives it
 ALLOWED = {
@@ -189,9 +192,8 @@ def main():
         out.append(f"| `${a:04X}-${b:04X}` | {b - a + 1} | {note} |")
     out.append("")
     high = [n for n, a in syms.items() if 0xD000 <= a < 0xFFFA and not n.startswith(("UCI_", "REU_", "K_"))]
-    out.append("`$E000-$FFF9` is RAM while the ROMs are banked out (8186 bytes). "
-               + ("No label of the board lies there, so it is unused." if not high else
-                  "Labels there: " + ", ".join(sorted(high)) + ".") + " The vectors at `$FFFA-$FFFF` are the board's own.\n")
+    out.append("`$E000-$FFF9` is RAM while the ROMs are banked out (8186 bytes): the overlay window takes `$E000-$EFFF`, "
+               "`$F000-$FFF9` (4090 bytes) is unused. The vectors at `$FFFA-$FFFF` are the board's own.\n")
 
     text = "\n".join(out)
     print(text)

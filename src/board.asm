@@ -127,6 +127,7 @@ _next   .word 0
         .cerror * != 2061, "start must be at 2061 for the SYS"
 
 start:
+        jsr ovl_reset
         jsr kf_boot             ; the ROMs go off: our own console, keyboard and clock
         lda #0
         sta mux_calls           ; (that page of RAM survives a reset: start counting from zero)
@@ -151,7 +152,8 @@ start:
         jsr log_init
         jsr cfg_load            ; BBS.CFG in the board's folder
         bcc _applied
-        jsr cfg_menu            ; first run: no U64BBSCFG.SEQ yet, so ask
+        lda #OVL_SETUP
+        jsr ovl_call            ; first run: no U64BBSCFG.SEQ yet, so ask
 _applied jsr cfg_apply          ; relay host and port
         jsr banner
 go:     jsr uci_detect          ; (setup comes back here after it restarts the link)
@@ -163,9 +165,19 @@ _found  jsr reu_detect          ; a REU of 1 MB or more is required
         #print s_noreu
         jmp restore
 _reu    jsr reu_header
-        jsr ur_load
+        lda #1
+        sta reu_ready
+        jsr ovl_preload         ; the overlays into the REU now: a caller's command must never read a file for one
+        bcc _ovok
+        jmp restore
+_ovok   jsr ur_load
+        lda skip_load           ; coming back from setup with the same folder: the screens are still good
+        bne _noscr
         jsr scr_init
         jsr preload             ; read every screen now, before callers arrive
+        jsr cmd_load            ; and the command files
+_noscr  lda #0
+        sta skip_load
         ldx #1                  ; what the screens may show for every node
 _bi     lda #1
         sta bi_area_lo,x
@@ -187,33 +199,16 @@ _bi     lda #1
         sta sec_last
         lda #0
         sta clk_ok
-link:   lda #<cf_host           ; (set here: the screen loader reuses this zero page)
-        sta ZP_HOST
-        lda #>cf_host
-        sta ZP_HOST+1
-        lda #BOARD_NODES
-        jsr mux_open            ; also the way back after the relay was lost
+        lda #1                  ; the frame first (without the "link down" note), then the link is tried
+        sta link_up
+        jsr status_now
+        lda #0
+        sta link_up
+link:   jsr link_try            ; (also the way back after setup restarts the link)
         bcc _up
-        lda mux_err
-        sta link_err
-        lda mux_why
-        sta link_why
-        lda mux_err
-        cmp #MERR_HELLO         ; the socket opened but the relay did not answer: close it
-        bne _again
-        jsr mux_close
-_again  jsr link_wait           ; a few seconds, then try again (returns only to retry)
-        jmp link
-_up     jsr banner              ; clears a "RELAY DOWN" message
-        lda #1
-        sta cur
-_rdy    ldx cur
-        jsr mux_ready
-        inc cur
-        lda cur
-        cmp mux_nodes
-        beq _rdy
-        bcc _rdy
+        jsr link_down           ; no relay: the board still runs, local logon works; retried from the loop
+        jmp loop
+_up     jsr link_ok
 
 ; --- main loop ---
 loop:   lda busy_flag           ; a reload is waiting for the last caller to leave
@@ -267,12 +262,15 @@ _lk1    cmp #$85                ; F1 during a local call: peek at the status scr
         beq _nk
 _lput   ldx #0
         jsr ring_putc
-_nk
-        jsr mux_poll
+_nk     lda link_up
+        bne _poll
+        jsr link_retry          ; the link is down: try again now and then (not during a local call)
+        jmp _nodes
+_poll   jsr mux_poll
         bcs lost
         lda mux_err
         bne lost
-        ldx #0                  ; node 0 is the local console
+_nodes  ldx #0                  ; node 0 is the local console
 _node   stx cur
         cpx #0
         bne _nd
@@ -327,10 +325,12 @@ _kk     jsr line_key            ; B_KEY: a command line
 _line   jsr line_key
 _next   ldx cur
         inx
+        lda link_up
+        beq _pass               ; the link is down: node 0 only
         cpx mux_nodes
         beq _node
         bcc _node
-        jsr cursor_sync
+_pass   jsr cursor_sync
         jsr tick_secs
         jsr clock_tick
         lda local_on
@@ -420,9 +420,8 @@ local_start:
         lda #$93
         jsr CHROUT
         jmp loop
-; the relay link broke: drop every call (the relay hangs up its side too), close
-; the socket and reconnect. mux_open clears the node states, and the main loop
-; then makes every node ready again.
+; the relay link broke: drop every call (the relay hangs up its side too) and close the socket.
+; The board carries on without the link (local logon works) and link_retry reconnects.
 lost:   lda mux_err
         sta link_err
         sta drop_err
@@ -430,67 +429,112 @@ lost:   lda mux_err
         sta link_why
         sta drop_why
         inc drop_cnt
-        lda #0
-        sta cur
         lda #<ev_drop           ; the log keeps the relay link breaks now
         ldy #>ev_drop
         jsr log_sys
         jsr mux_close           ; may fail on a dead socket: no matter
-        jsr link_wait
-        jmp link
-; link_wait: show the status with a RELAY DOWN line and wait about 3 s.
-; RUN/STOP + RESTORE quits and C opens setup (neither returns here); otherwise it returns.
-link_wait:
-        ldx #1                  ; nobody is connected any more
+        jsr link_down
+        jmp loop
+
+; link_try: connect to the relay. C=0: up (mux_nodes is what it allows). C=1: failed (link_err, link_why).
+link_try:
+        lda #<cf_host           ; (set here: the screen loader reuses this zero page)
+        sta ZP_HOST
+        lda #>cf_host
+        sta ZP_HOST+1
+        lda #BOARD_NODES
+        jsr mux_open            ; also the way back after the relay was lost
+        bcc _ok
+        lda mux_err
+        sta link_err
+        lda mux_why
+        sta link_why
+        lda mux_err
+        cmp #MERR_HELLO         ; the socket opened but the relay did not answer: close it
+        bne _f
+        jsr mux_close
+_f      sec
+        rts
+_ok     clc
+        rts
+
+; link_ok: the link is up: every node is ready for a call
+link_ok:
+        lda #1
+        sta link_up
+        jsr cls_gray            ; the screen again without the "link is down" note
+        jsr status_now
+        lda #1
+        sta cur
+_rdy    ldx cur
+        jsr mux_ready
+        inc cur
+        lda cur
+        cmp mux_nodes
+        beq _rdy
+        bcc _rdy
+        rts
+
+; link_down: no link. Nobody is connected any more; the next try is in LINK_RETRY seconds.
+LINK_RETRY = 5
+link_down:
+        lda #0
+        sta link_up
+        ldx #1
 _dn     lda #0
         sta node_state,x
         sta bstate,x
         inx
         cpx #5
         bcc _dn
-        jsr clock_tick          ; the clock keeps running while the relay is away
-        lda local_on
-        bne _nsh                ; (the local session has the screen)
-        lda stat_on
-        beq _nsh
-        jsr status_now
-        #print s_relink
-        lda link_err
-        jsr print_hex
-        lda #'/'
-        jsr CHROUT
-        lda link_why
-        jsr print_hex
-_nsh
-        lda JIFFY
+        lda secs
         clc
-        adc #180
-        sta wait_lo
-        lda JIFFY-1
+        adc #LINK_RETRY
+        sta retry_lo
+        lda secs+1
         adc #0
-        sta wait_hi
-_w      jsr GETIN
-        cmp #$FD                ; RUN/STOP + RESTORE
-        beq _q
-        cmp #$86                ; F3 = setup
-        beq _s
-        and #$7F
-        ora #$20
-        cmp #'c'
-        beq _s
-        lda JIFFY
-        sec
-        sbc wait_lo
-        lda JIFFY-1
-        sbc wait_hi
-        bmi _w
+        sta retry_hi
+        lda #1
+        sta stat_dirty          ; draw the status screen again, with the message
         rts
-_q      pla                     ; drop the return address
-        pla
-        jmp restore
-_s      pla
-        pla
-        jmp setup
+
+; link_retry: called from the main loop while the link is down. Not during a local call (the
+; connection attempt holds the board still for a moment).
+link_retry:
+        lda local_on
+        bne _r
+        lda secs
+        cmp retry_lo
+        lda secs+1
+        sbc retry_hi
+        bcc _r                  ; not yet
+        jsr link_try
+        bcc _up
+        jmp link_down           ; failed: try again later
+_up     jmp link_ok
+_r      rts
+
+; link_note: on the status screen, while there is no relay link, the bottom line of the frame says so
+; (screen codes straight into screen memory, like the title in the top line)
+LN_ROW = 6
+link_note:
+        lda link_up
+        bne _r
+        ldx #LN_N-1
+_l      lda ln_chr,x
+        sta $0400+LN_ROW*40+1,x
+        lda #10                 ; light red
+        sta $D800+LN_ROW*40+1,x
+        dex
+        bpl _l
+_r      rts
+            .enc "scr"
+ln_chr      .text "Link down: incoming calls not working"
+            .enc "none"
+LN_N        = * - ln_chr
+link_up     .byte 0
+retry_lo    .byte 0
+retry_hi    .byte 0
 
 ; clock_tick: about once a second read the Ultimate's clock into clk_buf
 ; cursor_sync: the console cursor blinks while the sysop types a line (command, user
@@ -896,6 +940,13 @@ banner: lda #1
         lda #13
         jmp CHROUT
 
+; cls_gray: clear the screen, light gray text
+cls_gray:
+        lda #$93
+        jsr CHROUT
+        lda #$9B
+        jmp CHROUT
+
 ; C on the console: the setup menu, but only when nobody is online (the menu
 ; stops the link for a while). It saves, reconnects and starts again.
 setup:  ldx #1
@@ -910,15 +961,42 @@ _c      lda node_state,x
         sta busy_flag
         jsr all_down
         jsr mux_close
-        jsr cfg_menu
+        jsr dir_sum
+        sta sum_old
+        lda #OVL_SETUP
+        jsr ovl_call
         bcc _saved
         jsr cfg_load            ; left without saving: take the file's values back
 _saved  jsr cfg_apply
-        jsr banner
+        jsr dir_sum             ; the board's folder is the same: no need to read the screens again
+        cmp sum_old
+        bne _chg
+        lda #1
+        sta skip_load
+_chg    jsr cls_gray            ; no banner: clear and draw the frame at once
+        lda #1                  ; (link_up set so the frame has no "link down" note while the link is tried)
+        sta link_up
+        jsr status_now
+        lda #0
+        sta link_up
         jmp go
 _busy   lda #1
         sta busy_flag
         jmp loop
+
+; dir_sum: A = a sum of the board's folder name (cf_dir)
+dir_sum:
+        lda #0
+        ldx #0
+_s      clc
+        adc cf_dir,x
+        eor #$5A
+        inx
+        cpx #41
+        bcc _s
+        rts
+sum_old     .byte 0
+skip_load   .byte 0
 
 ; R on the console: read every systext screen again, but only when nobody is
 ; online (a running screen points into the cache that is being rebuilt).
@@ -941,7 +1019,10 @@ _c      lda node_state,x
         jsr cur_goto
         #print s_reload
         jsr scr_init
+        jsr ovl_reset           ; the overlays are read again too
+        jsr ovl_preload
         jsr preload
+        jsr cmd_load
         lda #1                  ; redraw the status screen (this clears the message)
         sta stat_dirty
         jmp loop
@@ -1770,103 +1851,180 @@ _accept jsr lock_clear
         ldx #B_MAIN
         jmp start_screen
 
-; do_command: the command line in lbuf: ? H HELP, W WHO, Q QUIT BYE, Enter alone
+; do_command: the command line in lbuf, run through the command tables (cmd.asm): the menu's own
+; commands (SYSTEXT/MENU/MAIN.MEN) and the global ones (GLOBAL.MEN), or the built-in list.
+; Only the first command of a stacked line runs for now.
 do_command:
         lda llen,x
         bne _t
         lda #SCR_PROMPT
         ldx #B_PROMPT
         jmp start_screen
-_t      lda llen,x              ; OLM2 or OLM 2: straight to the message for port 2
-        cmp #4
-        bcc _tab
-        jsr lb_base
-        tax
-        lda lbuf,x
-        and #$5F
-        cmp #'O'
-        bne _tab
-        lda lbuf+1,x
-        and #$5F
-        cmp #'L'
-        bne _tab
-        lda lbuf+2,x
-        and #$5F
-        cmp #'M'
-        bne _tab
-        inx
-        inx
-        inx
-_sp     lda lbuf,x
-        cmp #' '
-        bne _gp
-        inx
-        bne _sp
-_gp     cmp #0
-        beq _tab
-        sta tmp_a
-        jsr lb_base
-        tax
-        lda tmp_a
-        sta lbuf,x              ; the port digit becomes the whole line, as if typed at "Send to port"
-        ldx cur
-        lda #1
-        sta llen,x
-        jmp olm_pick
-_tab    lda #0                  ; try each command word in the table
-        sta ck_i
-_next   ldy ck_i
-        lda cmd_tab+1,y
-        beq _unk
-        sta ZP_STR+1
-        lda cmd_tab,y
-        sta ZP_STR
-        jsr lb_base
+_t      jsr lb_base             ; the line as ASCII, zero ended, in cmd_line
         tax
         ldy #0
-_c      lda lbuf,x
-        and #$5F                ; either case; "?" ($3F) stays $1F, so the table holds $1F
-        cmp (ZP_STR),y
-        bne _skip
-        cmp #0
-        beq _hit
+_cp     lda lbuf,x
+        beq _end
+        cmp #$C1                ; PETSCII capitals ($C1-$DA) are ASCII $41-$5A
+        bcc _st
+        cmp #$DB
+        bcs _st
+        and #$7F
+_st     sta cmd_line,y
         inx
         iny
-        bne _c
-_skip   inc ck_i
-        inc ck_i
-        inc ck_i
-        jmp _next
-_hit    ldy ck_i
-        lda cmd_tab+2,y
-        cmp #3
-        beq _who
-        cmp #5
-        beq _olm
-        cmp #4
-        beq _bye                ; O!: log off without asking
-        cmp #2
-        beq _sure
-        lda #SCR_HELP
-        ldx #B_MAIN             ; like the welcome screen: the prompt follows
+        cpy #16
+        bcc _cp
+_end    lda #0
+        sta cmd_line,y
+        lda #<cmd_line
+        ldy #>cmd_line
+        jsr cmd_start
+        jsr cmd_step
+        cmp #0
+        bne _unk                ; unknown, or not allowed
+        lda cmd_act
+        cmp #CA_HANGUP
+        beq _hang
+        cmp #CA_SCREEN
+        beq _scr
+        cmp #CA_ENTRY
+        beq _ent
+_unk    lda #SCR_UNK
+        ldx #B_UNK
         jmp start_screen
-_sure   lda #SCR_SURE
+_hang   lda cmd_bang            ; O! logs off now, O asks first
+        bne _bye
+        lda #SCR_SURE
         ldx #B_SURES
         jmp start_screen
-_olm    jsr fill_who            ; OLM: who is online, then "Send to port"
-        lda #SCR_OLM
-        ldx #B_OLMS
+_bye    lda #SCR_BYE
+        ldx #B_BYE
+        jmp start_screen
+_scr    jsr opp_first           ; the operand names the screen: HELP or WHO
+
+        cmp #'W'
+        beq _who
+        cmp #'H'
+        bne _unk
+        lda #SCR_HELP
+        ldx #B_MAIN             ; like the welcome screen: the prompt follows
         jmp start_screen
 _who    jsr fill_who            ; the who list, then the prompt
         lda #SCR_WHO
         ldx #B_MAIN
         jmp start_screen
-_bye    lda #SCR_BYE
-        ldx #B_BYE
+_ent    jsr opp_first           ; the operand names the entry point: OLM
+
+        cmp #'O'
+        bne _unk
+        lda cmd_alen
+        beq _olm
+        ldx cur                 ; "OLM2": the argument is the whole line, as if typed at "Send to port"
+        jsr lb_base
+        tax
+        lda cmd_arg
+        sta lbuf,x
+        ldx cur
+        lda #1
+        sta llen,x
+        jmp olm_pick
+_olm    jsr fill_who            ; OLM: who is online, then "Send to port"
+        lda #SCR_OLM
+        ldx #B_OLMS
         jmp start_screen
-_unk    lda #SCR_UNK
-        ldx #B_UNK
-        jmp start_screen
+
+; opp_first: A = the first letter of the operand, upper case
+opp_first:
+        lda cmd_opp
+        sta ZP_STR
+        lda cmd_opp+1
+        sta ZP_STR+1
+        ldy #0
+        lda (ZP_STR),y
+        jmp cmd_upc
+
+; cmd_load: read MAIN.MEN and GLOBAL.MEN from SYSTEXT/MENU and compile them (start-up and reload).
+; A file that is not there leaves the menu table empty; the global list falls back to the built-in one.
+cmd_load:
+        lda #0
+        sta cmd_menu
+        sta cmd_menu+1
+        sta cmd_glob
+        sta cmd_glob+1
+        sta cmd_access
+        lda #<CMD_MENU_TAB
+        sta cmd_dst
+        lda #>CMD_MENU_TAB
+        sta cmd_dst+1
+        lda #>CMD_GLOB_TAB
+        sta cmd_limit
+        lda #<n_menucmd
+        ldy #>n_menucmd
+        jsr cl_read
+        bcs _glob
+        jsr cmd_compile
+        lda #<CMD_MENU_TAB
+        sta cmd_menu
+        lda #>CMD_MENU_TAB
+        sta cmd_menu+1
+_glob   lda #<CMD_GLOB_TAB
+        sta cmd_dst
+        lda #>CMD_GLOB_TAB
+        sta cmd_dst+1
+        lda #CMD_END
+        sta cmd_limit
+        lda #<n_globcmd
+        ldy #>n_globcmd
+        jsr cl_read
+        bcc _comp
+        lda #<cmd_default       ; no file: the built-in commands
+        ldy #>cmd_default
+_comp   jsr cmd_compile
+        lda #<CMD_GLOB_TAB
+        sta cmd_glob
+        lda #>CMD_GLOB_TAB
+        sta cmd_glob+1
+        rts
+
+; cl_read: A/Y = the file name (zero ended) in SYSTEXT/MENU -> C=0: the text, zero ended, is at A/Y
+cl_read:
+        pha
+        tya
+        pha
+        lda #1
+        jsr set_bundle          ; the folder SYSTEXT/MENU
+        pla
+        sta ZP_STR+1
+        pla
+        sta ZP_STR
+        ldy #0
+_n      lda (ZP_STR),y
+        sta sc_name,y
+        beq _d
+        iny
+        bne _n
+_d      sty sc_nlen
+        jsr scr_dyn
+        bcs _r
+        lda ms_lo
+        clc
+        adc ms_len_lo
+        sta ZP_STR
+        lda ms_hi
+        adc ms_len_hi
+        sta ZP_STR+1
+        ldy #0
+        tya
+        sta (ZP_STR),y
+        lda ms_lo
+        ldy ms_hi
+        clc
+_r      rts
+
+n_menucmd   .null "MAIN.MEN"
+n_globcmd   .null "GLOBAL.MEN"
+cmd_line    .fill 20, 0
 
 ; --- status: node states, calls, last disk read ---
 show:
@@ -2037,9 +2195,11 @@ _rd     rts
 ; status_now: draw it now (below the banner)
 status_now:
         jsr status_screen
-        bcc draw_box            ; the frame goes straight into screen memory
+        bcc _box
         jsr show                ; no STATUS screen on the drive: the built-in one
-_r      rts
+        jmp link_note
+_box    jsr draw_box            ; the frame goes straight into screen memory
+        jmp link_note           ; and below it, "link is down" while there is no relay
 
 ; the title in the top line: cap, "Ultimate64 BBS v<version>", cap (screen codes; the version is text made at assembly)
 TTL_N       = 18 + len(BBSVER)
@@ -3095,29 +3255,6 @@ ev_drop     .text "LINK DROP", 0
 llen        .fill 6, 0              ; characters typed so far, per node
 lbuf        .fill 6 * 17, 0         ; the line being typed, per node (like bi_handle)
 m_back       .byte 8, 32, 8, 0
-; command words, upper case with $5F applied ("?" becomes $1F); 3 bytes each: address, action
-cmd_tab     .word w_o
-            .byte 2
-            .word w_ob
-            .byte 4
-            .word w_who
-            .byte 3
-            .word w_olm
-            .byte 5
-            .word w_help
-            .byte 1
-            .word w_h
-            .byte 1
-            .word w_qm
-            .byte 1
-            .word 0
-w_o         .byte 'O', 0
-w_ob        .byte 'O', $01, 0                ; "O!" ($21 and $5F)
-w_who       .byte 'W','H','O', 0
-w_olm       .byte 'O','L','M', 0
-w_help      .byte 'H','E','L','P', 0
-w_h         .byte 'H', 0
-w_qm        .byte $1F, 0
 tmp_b       .byte 0
 tmp_c       .byte 0
 var         .byte 0         ; screen variant being loaded or shown (VAR_xxx)
@@ -3170,7 +3307,6 @@ s_bbuild    .text " build ", 0
 s_noreu     .text 13, "No REU of 1 MB or more: enable the", 13, "RAM expansion unit in the C64 settings.", 13, 0
 s_nouci     .text "No Ultimate command interface", 13, 0
 s_fail      .text "Mux open failed err $", 0
-s_relink    .text 13, "Relay down, retrying err $", 0
 s_noclk     .text "Clock not available    ", 0
 s_calls     .text "Calls ", 0
 s_drops     .text " Link drops ", 0
@@ -3321,12 +3457,24 @@ sfx     .byte 4
 RDTIM = rdtim              ; the board has no KERNAL: kfree.asm keeps the clock
         .include "uci.asm"
         .include "reu.asm"
-        .include "sha256.asm"
+        .include "sha256vars.asm"
         .include "dos.asm"
         .include "log.asm"
         .include "users.asm"
         .include "register.asm"
         .include "kfree.asm"
+CMD_VARS = $9E00            ; the parser's variables (512 free bytes)
+CMD_MENU_TAB = $B600        ; the compiled menu table ($B600-$BBFF), then the global one ($BC00-$BFFF)
+CMD_GLOB_TAB = $BC00
+CMD_END = $C0
+        .include "cmd.asm"
+        .include "ovl.asm"
+cmd_default                 ; the global commands when GLOBAL.MEN is not there
+        .text "?, H, HELP   0  screen HELP", 10
+        .text "WHO          0  screen WHO", 10
+        .text "OLM          0  entry OLM", 10
+        .text "O, OFF       0  hangup", 10, 0
+        .enc "none"
 
 program_end:
         .cerror program_end > TR_BASE, "the program has grown into the screen buffers at TR_BASE"

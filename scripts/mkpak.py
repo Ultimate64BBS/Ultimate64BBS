@@ -127,6 +127,12 @@ def main():
             folder = "SYSTEXT" + ("" if rel == "." else "/" + rel.upper())
             files.append((folder, f.upper(), os.path.join(dp, f)))
 
+    mods = os.path.join(os.path.dirname(prg), "MODULES")      # the overlays (made for the same build as the PRG)
+    if os.path.isdir(mods):
+        for f in sorted(os.listdir(mods)):
+            if f.upper().endswith(".OVL"):
+                files.append(("MODULES", f.upper(), os.path.join(mods, f)))
+
     packs, cur, size = [], [], 0
     for folder, name, path in files:
         raw = open(path, "rb").read()

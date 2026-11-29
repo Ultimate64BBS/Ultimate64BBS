@@ -174,7 +174,8 @@ _d      tya
         clc
         adc #8
         sta sh_n
-        jmp sha256_one
+        lda #OVL_SHA            ; the hash is an overlay (SHA.OVL)
+        jmp ovl_call
 
 ; ur_check: C=0 when ur_pw is the password of the user in ur_rec
 ur_check:

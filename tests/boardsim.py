@@ -145,7 +145,7 @@ def main():
     ok &= check("O asks Are you sure?: n returns to the prompt, y logs off", plain.count(b"Are you sure") == 2 and b"(y/N)" in plain and plain.count(b"No") >= 1 and plain.count(b"Yes") == 1)
     ok &= check("Q: goodbye, hang up, ready again", b"Goodbye, Bob" in plain and relay.count(2, 1) == 1 and relay.count(3, 1) == 2)
     opens = [o for o in mc.file_opens if o.startswith(b"SYSTEXT/")]      # the screens (the settings and the user table are read too)
-    ok &= check("cached bundles read once, the terminal notices come from the cache, the logon banner is read from LOGON.ASC (or an override)", all(opens.count(b) == 1 for b in BUNDLES) and all(o in BUNDLES or o.endswith((b".ANS", b".P40", b".P80", b"LOGON.ASC")) for o in opens), str(opens))
+    ok &= check("cached bundles read once, the terminal notices come from the cache, the logon banner is read from LOGON.ASC (or an override)", all(opens.count(b) == 1 for b in BUNDLES) and all(o in BUNDLES or o.endswith((b".ANS", b".P40", b".P80", b"LOGON.ASC", b".MEN")) for o in opens), str(opens))
     ok &= check("a missing override is probed every time (no memory of missing files)", tries(uci, b"MAIN.ANS") >= 1 and tries(uci, b"PROMPT.ANS") >= 2, str(opens))
 
     ok &= check("the module bundles were read before the first caller (preload)", [o for o in mc.file_opens if o.startswith(b"SYSTEXT/")][:3] == [P("CACHED.ASC", m) for m in ("TERMINAL", "MENU", "LOGOFF")], str(mc.file_opens))

@@ -1,0 +1,194 @@
+; ---------------------------------------------------------------------------
+; ovl.asm - the overlay loader (the core's side; see docs/overlay.md)
+;
+; A module that is not needed all the time is an overlay: a file in MODULES (next to SYSTEXT) that is
+; assembled for the window OVL_BASE ($E000-$EFFF, RAM under the KERNAL ROM) and starts with a header:
+;
+;     "OV", the core build number (word), jmp entry
+;
+; ovl_call brings the overlay of a slot into the window and calls its entry. The first time the file is read
+; from disk (and, once the REU is known, stashed in REU bank 15: slot n at offset n*$1000); after that a
+; fetch from the REU takes a few milliseconds. F5 (reload) forgets what was read.
+; An overlay can only be loaded while nothing else uses the file system's one open file, so a caller
+; command must not load one in the middle of another disk read: nobody does yet (setup runs with the
+; link closed).
+; ---------------------------------------------------------------------------
+
+OVL_BASE   = $E000
+OVL_ENTRY  = OVL_BASE + 4
+OVL_LIMIT  = $F0            ; the window ends below this page
+OVL_BANK   = 15             ; the REU bank that holds the overlays (any REU of 1 MB or more has it)
+OVL_SLOTS  = 4
+
+OVL_SETUP  = 0              ; the setup menu: C=0 saved, C=1 left without saving
+OVL_SHA    = 1              ; SHA-256 of sh_in[0..sh_n-1] into sh_out (users.asm). Needed: the board does not start without it
+
+; ovl_call: A = slot. C=1: the overlay is missing or made for another build (a message is shown).
+; Otherwise the overlay's entry runs and its carry comes back.
+ovl_call:
+        jsr ovl_ensure
+        bcs _r
+        jmp OVL_ENTRY
+_r      rts
+
+; ovl_preload: read every overlay into the REU now, so that no caller's command ever has to read a file.
+; C=1: an overlay the board cannot run without (SHA) is missing: the board does not start
+ovl_preload:
+        lda #OVL_SETUP
+        jsr ovl_ensure          ; (a missing setup overlay is only told; the first run needs it, nothing else)
+        lda #OVL_SHA
+        jmp ovl_ensure
+
+; ovl_reset: forget everything that was read (start-up, reload)
+ovl_reset:
+        lda #$FF
+        sta ovl_cur
+        lda #0
+        ldx #OVL_SLOTS-1
+_c      sta ovl_inreu,x
+        dex
+        bpl _c
+        rts
+
+; ovl_ensure: A = slot -> the overlay is in the window. C=1 failed.
+ovl_ensure:
+        sta ovl_want
+        cmp ovl_cur
+        beq _ok
+        tax
+        lda ovl_inreu,x
+        beq _disk
+        jsr ovl_reuset
+        lda ovl_llo,x
+        sta reu_len
+        lda ovl_lhi,x
+        sta reu_len+1
+        lda #RC_FETCH
+        jsr reu_do
+        jmp _check
+_disk   jsr ovl_read
+        bcs _fail
+        ldx ovl_want
+        lda ms_len_lo
+        sta ovl_llo,x
+        sta reu_len
+        lda ms_len_hi
+        sta ovl_lhi,x
+        sta reu_len+1
+        lda reu_ready
+        beq _check              ; the REU is not known yet (first run): read the file again next time
+        jsr ovl_reuset
+        lda ms_len_lo
+        sta reu_len
+        lda ms_len_hi
+        sta reu_len+1
+        lda #RC_STASH
+        jsr reu_do
+        ldx ovl_want
+        lda #1
+        sta ovl_inreu,x
+_check  lda OVL_BASE            ; the header: "OV" and this build
+        cmp #'O'
+        bne _fail
+        lda OVL_BASE+1
+        cmp #'V'
+        bne _fail
+        lda OVL_BASE+2
+        cmp #<BUILD
+        bne _fail
+        lda OVL_BASE+3
+        cmp #>BUILD
+        bne _fail
+        lda ovl_want
+        sta ovl_cur
+_ok     clc
+        rts
+_fail   ldx ovl_want
+        lda #0
+        sta ovl_inreu,x
+        lda #$FF
+        sta ovl_cur
+        #print s_ovlbad
+        sec
+        rts
+
+; ovl_reuset: the REU transfer for the slot in ovl_want: window <-> bank OVL_BANK
+ovl_reuset:
+        lda #<OVL_BASE
+        sta reu_c64
+        lda #>OVL_BASE
+        sta reu_c64+1
+        lda ovl_want
+        asl a
+        asl a
+        asl a
+        asl a
+        sta reu_off+1
+        lda #0
+        sta reu_off
+        lda #OVL_BANK
+        sta reu_bank
+        ldx ovl_want
+        rts
+
+; ovl_read: the file of slot ovl_want from MODULES into the window. C=1 failed.
+ovl_read:
+        lda ovl_want
+        asl a
+        asl a
+        asl a
+        asl a
+        tax
+        ldy #0
+_n      lda ovl_names,x
+        sta sc_name,y
+        beq _d
+        inx
+        iny
+        bne _n
+_d      sty sc_nlen
+        lda #0
+        sta sc_dlen2            ; the folder itself
+        sta sc_cwdok
+        sta sc_loaded
+        lda #1
+        sta sc_mods
+        lda sc_toplo            ; (the screen cache keeps its place)
+        sta sc_slo
+        lda sc_tophi
+        sta sc_shi
+        lda #<OVL_BASE
+        sta sc_toplo
+        lda #>OVL_BASE
+        sta sc_tophi
+        lda #OVL_LIMIT
+        sta sc_limit
+        lda #1
+        sta sc_dyn
+        jsr scr_loadnow
+        php
+        lda sc_slo
+        sta sc_toplo
+        lda sc_shi
+        sta sc_tophi
+        lda #SC_LIMIT_HI
+        sta sc_limit
+        lda #0
+        sta sc_dyn
+        sta sc_mods
+        sta sc_cwdok            ; the screen loader no longer knows its folder
+        plp
+        rts
+
+ovl_cur     .byte $FF       ; the slot that is in the window ($FF: none)
+ovl_want    .byte 0
+reu_ready   .byte 0         ; 1 once the REU is known to be there
+ovl_inreu   .fill OVL_SLOTS, 0
+ovl_llo     .fill OVL_SLOTS, 0
+ovl_lhi     .fill OVL_SLOTS, 0
+ovl_names   .text "SETUP.OVL"
+            .fill 16-9, 0
+            .text "SHA.OVL"
+            .fill 16-7, 0
+            .fill (OVL_SLOTS-2)*16, 0
+s_ovlbad    .text 13, "Module missing or not for this build (MODULES)", 13, 0

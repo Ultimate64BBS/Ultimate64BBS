@@ -94,17 +94,17 @@ sysop tools) and callers will use different ones at the same time. The program h
 
 ### Menus as text files
 
-- One command file per menu or context in `SYSTEXT/MENU/` (`MAIN.CMD`, a module's own file), plus
-  `GLOBAL.CMD` for commands that work everywhere (`WHO`, `OLM`, `O`, `O!`).
+- One command file per menu or context in `SYSTEXT/MENU/` (`MAIN.MEN`, a module's own file), plus
+  `GLOBAL.MEN` for commands that work everywhere (`WHO`, `OLM`, `O`, `O!`).
 - A line is: key or word, minimum access level, action (`screen`, `module`, `entry`, `back`, `hangup`).
-- Lookup: the current menu's file first, then `GLOBAL.CMD`, so a menu can override a global key. A command
-  listed only in `MAIN.CMD` (for example the boards module) does not exist in any other menu; a command
+- Lookup: the current menu's file first, then `GLOBAL.MEN`, so a menu can override a global key. A command
+  listed only in `MAIN.MEN` (for example the boards module) does not exist in any other menu; a command
   listed only in a module's file (for example list boards) exists only there.
 - Parsed into a compact table in the REU at start and on F5 reload, so a keypress never opens a file.
 - Menus take typed lines, ended with Enter. A line is one or more commands separated by `;` (command stacking).
 - A command is a word (the letters at the start) and an argument (what follows, with or without a
   space): `R1` is `R` with argument 1, and a bare number such as `1` selects item 1 of the last list shown.
-- Each line of a `.CMD` file lists every name the command answers to (`O, OFF`). Names match exactly, never
+- Each line of a `.MEN` file lists every name the command answers to (`O, OFF`). Names match exactly, never
   by prefix, so adding a module cannot change what an existing short name does.
 - A trailing `!` is a modifier, not part of the name: the parser strips it and passes the action a "no
   confirmation" flag. `O` asks "are you sure?", `O!` and `OFF!` log off now. Any command can honour it.
@@ -116,7 +116,7 @@ sysop tools) and callers will use different ones at the same time. The program h
 
 - The pending commands wait in the node's context (a line buffer in the REU). They run one at a time; each is
   looked up when its turn comes, in the menu the previous command left the caller in. `SB` moves into the
-  boards menu, so `L` is found in `BOARDS.CMD`.
+  boards menu, so `L` is found in `BOARDS.MEN`.
 - A command finishes when its handler returns with its output queued, so the next one starts without waiting
   for the caller's screen to drain.
 - Stacking stops and the rest is dropped, with a message, if a command is unknown, denied or fails, or the
@@ -132,7 +132,7 @@ sysop tools) and callers will use different ones at the same time. The program h
 
 - Hierarchy: directories, directories, subboard, posts, replies. Each node keeps its path (a stack of ids,
   a few levels deep) in its REU context. The menu comes from the type of the node the caller stands in
-  (`DIR.CMD`, `SUB.CMD`, `POST.CMD`).
+  (`DIR.MEN`, `SUB.MEN`, `POST.MEN`).
 - Scale planned for: a few dozen subboards (limit 64) with thousands of posts (16 bit ids, up to 65535 a
   subboard).
 - The tree (32 byte records) lives in the REU, loaded at start from an index file. Each subboard has an
@@ -145,7 +145,7 @@ sysop tools) and callers will use different ones at the same time. The program h
 
 ### Command parser (built: src/cmd.asm, tests/cmdsim.py)
 
-- `cmd_compile` turns a `.CMD` text file into a table of records (one per name); `cmd_step` takes the next
+- `cmd_compile` turns a `.MEN` text file into a table of records (one per name); `cmd_step` takes the next
   command off a typed line and finds it in the current menu's table, then in the global one. The tests
   cover stacking (`SB;L;1;R1`), arguments (`EA6`, `R 12`, a bare number), `!` (`O`, `O!`, `OFF!`), aliases,
   exact matching, menu-over-global lookup, access levels, spaces and empty commands, over-long names and
@@ -159,9 +159,11 @@ sysop tools) and callers will use different ones at the same time. The program h
 
 ### Order of work
 
-1. Overlay loader, module header and service table, proved with the F3 setup screen as the first overlay.
-2. Menu command table and parser (built and tested); next: load the `.CMD` files at start and on F5, keep the
-   tables in the REU, and replace the board's fixed menu keys with them.
+1. Overlay loader (built, [overlay.md](overlay.md)): `MODULES/*.OVL` in a window at `$E000`, cached in REU bank 15,
+   with the F3 setup screen as the first overlay. Overlays use the core by name and are made for one build, so
+   there is no service table yet; add a jump table when third-party modules need a stable interface.
+2. Menu command table and parser (built and tested; `GLOBAL.MEN` and `MAIN.MEN` are read at start and on F5 and run
+   the main menu). Next: command stacking, access levels, the tables in the REU, per-module menus.
 3. Sysop tools as the first real module.
 4. Boards, mail and the rest, one module at a time.
 

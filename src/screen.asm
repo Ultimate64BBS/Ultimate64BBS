@@ -377,8 +377,12 @@ _same   rts
 _go     lda #0
         sta sc_cwdok            ; unknown until we are there
         ldx #0
-_sy     lda n_systext,x         ; SYSTEXT/<module>
-        sta sc_cmd,x
+_sy     lda sc_mods             ; SYSTEXT/<module>, or MODULES (the overlays)
+        beq _sx
+        lda n_modules,x
+        jmp _sz
+_sx     lda n_systext,x
+_sz     sta sc_cmd,x
         inx
         cpx #7
         bcc _sy
@@ -415,3 +419,5 @@ _ok     lda sc_dlen2
 _out    rts
 
 n_systext  .text "SYSTEXT"
+n_modules  .text "MODULES"
+sc_mods    .byte 0         ; 1: the folder is MODULES (set by the overlay loader around a read)

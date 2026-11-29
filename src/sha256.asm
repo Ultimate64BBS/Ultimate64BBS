@@ -7,21 +7,7 @@
 ; sh_in, set sh_n to 32 and call again. It takes about 0.2 s at 1 MHz and blocks
 ; everything else while it runs.
 
-        .virtual $CE00          ; variables, not part of the program ($C800-$CBFF are the node rings)
-sh_w    .fill 256               ; the message schedule, 64 words
-sh_v    .fill 32                ; a..h, the working variables
-sh_hh   .fill 32                ; the hash state H0..H7
-sh_in   .fill 64                ; the message block
-sh_out  .fill 32                ; the digest
-sh_t1   .fill 4
-sh_t2   .fill 4
-sh_x    .fill 4
-sh_y    .fill 4
-sh_r    .fill 4
-sh_acc  .fill 4
-sh_i    .fill 1
-sh_n    .fill 1
-        .endvirtual
+        .include "sha256vars.asm"
 
 ; --- 32 bit helpers: words are four bytes at an absolute address ---------------------
 mov32  .macro            ; \1 = \2

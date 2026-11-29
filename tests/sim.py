@@ -96,6 +96,7 @@ class Uci:
         self.busy_left = 0
         self.blocked = False
         self.sockets = {}         # handle -> dict(host, written, closed, inbox)
+        self.fail_opens = 0       # the next this many OPEN_TCP commands fail (the relay is not there yet)
         self.next_handle = 1
         self.log = []             # commands seen
         self.aborts = 0
@@ -270,7 +271,8 @@ class Uci:
         if op == 0x07:                                  # OPEN_TCP
             port = c[2] | (c[3] << 8)
             host = c[4:].split(b"\0")[0].decode("latin1")
-            if host.startswith("BAD"):
+            if host.startswith("BAD") or self.fail_opens > 0:
+                self.fail_opens = max(0, self.fail_opens - 1)
                 return self._reply(status=b"84,UNRESOLVED HOST")
             h = self.next_handle
             self.next_handle += 1
@@ -399,7 +401,10 @@ def read_labels(prg):
 
 def run_scenario(prg, uci, keys, steps=150_000_000, on_step=None, vfs=None):
     mc = Machine(prg, uci, keys)
-    mc.vfs = vfs or {}
+    mc.vfs = dict(vfs or {})
+    import glob
+    for ovl in glob.glob(prg[:-4] + ".*.ovl"):       # the overlays made with this build: MODULES/<NAME>.OVL
+        mc.vfs.setdefault(("MODULES/" + ovl.rsplit(".", 2)[-2].upper() + ".OVL").encode(), open(ovl, "rb").read())
     labels = read_labels(prg)
     # the board has its own console, keyboard and number printing (kfree.asm) in place of the KERNAL's
     traps = {labels[k]: k for k in ("con_putc", "con_getin", "print_dec") if k in labels}

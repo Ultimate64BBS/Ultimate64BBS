@@ -9,6 +9,7 @@ The version defaults to `git describe --tags --always`, then to today's date. Ne
   U64BBS-<version>.zip   unzip onto the Ultimate's flash or SD card:
                            U64BBS.PRG          the board
                            U64BBS/SYSTEXT/...  the board's folder with its screens
+                           U64BBS/MODULES/...  its overlays (made for this build)
                            README.txt          how to use it
   SHA256SUMS.txt         the checksum of the zip
 
@@ -61,7 +62,7 @@ def assemble(tass, src, out, ver="dev"):
         n = int(os.environ["BUILD_NUMBER"])      # CI passes its run number
     open(bn, "w").write("%d\n" % n)
     cmd = [tass, "-D", "PROMPT_HOST=0", "-D", "BUILD=%d" % n, "-D", 'BBSVER="%s"' % ver.lstrip("v"), "-D", "DEMO_NODES=4", "-D", "BOARD_NODES=4",
-           "-D", "TESTCON=0", "-C", "-B", "-Wall", "-o", out, os.path.join(ROOT, "src", src)]
+           "-D", "TESTCON=0", "-C", "-B", "-Wall", "-o", out, "-l", out[:-4] + ".lab", os.path.join(ROOT, "src", src)]
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     if r.returncode:
         sys.stderr.write(r.stdout + r.stderr)
@@ -123,10 +124,18 @@ def main():
 
     build = assemble(tass, "board.asm", os.path.join(WORK, "U64BBS.prg"), ver)
 
+    ovls = []                                    # the overlays, made against this core build
+    for name in ("setup", "sha"):
+        o = os.path.join(WORK, "%s.OVL" % name.upper())
+        run(os.path.join("scripts", "ovl.py"), name, os.path.join(WORK, "U64BBS.lab"), o, str(build))
+        ovls.append((o, "MODULES/%s.OVL" % name.upper()))
+
     zp = os.path.join(REL, "U64BBS-%s.zip" % ver)
     with zipfile.ZipFile(zp, "w") as z:
         add(z, "U64BBS.PRG", open(os.path.join(WORK, "U64BBS.prg"), "rb").read())
         for path, name in screens():
+            add(z, "U64BBS/" + name, open(path, "rb").read())
+        for path, name in ovls:
             add(z, "U64BBS/" + name, open(path, "rb").read())
         add(z, "README.txt", (README % {"ver": ver, "build": build}).replace("\n", "\r\n").encode("ascii"))
 
@@ -137,6 +146,8 @@ def main():
     for need in ("U64BBS.PRG", "README.txt"):
         assert need in names, need
     assert any(n.startswith("U64BBS/SYSTEXT/") for n in names), "no screens in the zip"
+    for need in ("SETUP", "SHA"):
+        assert "U64BBS/MODULES/%s.OVL" % need in names, "no %s overlay in the zip" % need
 
     sums = []
     for p in (zp,):

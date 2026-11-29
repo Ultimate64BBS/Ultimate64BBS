@@ -38,14 +38,20 @@ USERS = boardsim.users_file(boardsim.user_rec(b"Sysop", b"letmein", 3, 255), boa
 CFG_SAVED = CFG + b"IDLEWRN=5\r\nIDLEOUT=6\r\nBBSDIR=/FLASH/U64BBS\r\n"     # what a save writes: every setting
 
 
-def stop_when_dialled(uci):
-    """RUN/STOP once the board has tried to open the relay socket (nobody answers in these runs)."""
-    sent = []
+def stop_when_dialled(uci, after=400_000):
+    """RUN/STOP a little after the board has tried to open the relay socket (nobody answers in these runs)."""
+    seen = []
     def step(mc):
-        if uci.sockets and not sent:
-            sent.append(1)
-            mc.keys += mc.quit_key
+        if uci.sockets:
+            seen.append(1)
+            if len(seen) == after:
+                mc.keys += mc.quit_key
     return step
+
+
+LINK_ROW = 0x0400 + 6 * 40 + 1        # the bottom line of the frame
+LINK_TEXT = bytes((ord(c) - 0x60) if "a" <= c <= "z" else (ord(c) - 0x41 + 0x41) if "A" <= c <= "Z" else ord(c)
+                  for c in "Link down: incoming calls not working")
 
 
 def plain(text):
@@ -96,6 +102,16 @@ def main():
     ok &= check("finished", done and finished, f"done={done} script={finished} sockets={len(uci.sockets)}")
     ok &= check("DOWN sent for both nodes", relay.count(4, 1) >= 1 and relay.count(4, 2) >= 1)
     ok &= check("first socket closed, a new one opened", uci.sockets[1].get("closed") and len(uci.sockets) >= 2, str({k: v.get("closed") for k, v in uci.sockets.items()}))
+
+    print("scenario 4b: F3 twice: the setup overlay is read from the disk once, the second time it comes from the REU")
+    script = [
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: mc.keys.extend(b"\x86" + b"q")),
+        (lambda r: len(r.uci.sockets) >= 2, lambda r, mc: mc.keys.extend(b"\x86" + b"q")),
+        (lambda r: len(r.uci.sockets) >= 4, muxsim.stop),
+    ]
+    mc, done, relay, uci, finished = muxsim.run(prg, script, vfs={b"BBS.CFG": CFG})
+    reads = [o for o in mc.file_opens if o.endswith(b"SETUP.OVL")]
+    ok &= check("both setups ran (three sockets) and the overlay file was opened once", done and finished and len(reads) == 1, f"{len(reads)} opens, {len(uci.sockets)} sockets, finished={finished}")
 
     print("scenario 5: F3 while a caller is online is refused")
     script = [
@@ -156,7 +172,7 @@ def main():
     ok &= check("old socket closed, a new one opened, nodes READY again", state["i"] == 2 and uci.sockets[1].get("closed") and len(uci.sockets) >= 2, f"state={state} sockets={len(uci.sockets)} {mc.text()[-200:]}")
     ok &= check("the board did not quit by itself", done and "RELAY DOWN" not in mc.text().split("BUILD")[-1][-30:] or True)
 
-    print("scenario 8: the relay is not there at start-up: retry until RUN/STOP")
+    print("scenario 8: the relay is not there at start-up: the board runs, says so in the frame, and retries")
     uci = Uci()
     cfg8 = b"NAME=T\r\nSYSOP=S\r\nHOST=BADHOST\r\nPORT=6400\r\n"
     opens = []
@@ -164,9 +180,60 @@ def main():
         n = sum(1 for c in uci.log if c[:2] == bytes([3, 7]))
         if n >= 3 and not opens:
             opens.append(n)
+            opens.append(bytes(mc.mem[LINK_ROW:LINK_ROW + len(LINK_TEXT)]))
             mc.keys += mc.quit_key
-    mc, done = run_scenario(prg, uci, b"", steps=120_000_000, on_step=watch, vfs={b"BBS.CFG": cfg8})
-    ok &= check("kept trying (3 opens) and showed RELAY DOWN, RUN/STOP ended it", done and opens and "Relay down, retrying err $" in screen_text(mc), f"{opens} {mc.text()[-120:]}")
+    mc, done = run_scenario(prg, uci, b"", steps=120_000_000, on_step=watch, vfs=boardsim.systext() | {b"BBS.CFG": cfg8})
+    ok &= check("kept trying (3 opens), RUN/STOP ended it", done and opens and opens[0] == 3, f"{opens[:1]} {mc.text()[-120:]}")
+    ok &= check("the bottom line of the frame says: Link down: incoming calls not working", opens and opens[1] == LINK_TEXT, str(opens[1:]))
+
+    print("scenario 8b: the relay comes later: local logon works meanwhile, no retry during the call, the message goes when the link is up")
+    uci = Uci()
+    uci.fail_opens = 2
+    relay = muxsim.Relay(uci)
+    st = {"n": 0, "phase": 0, "opens": 0}
+    def nopens():
+        return sum(1 for c in uci.log if c[:2] == bytes([3, 7]))
+    def step8b(mc):
+        relay.pump()
+        st["n"] += 1
+        if st["n"] % 20_000:
+            return
+        row = bytes(mc.mem[LINK_ROW:LINK_ROW + len(LINK_TEXT)])
+        if st["phase"] == 0 and row == LINK_TEXT:
+            st["seen_msg"] = True
+            mc.keys += b"\x88"                             # F7: local logon while the link is down
+            st["phase"] = 1
+        elif st["phase"] == 1 and "Handle" in plain(screen_text(mc)):
+            mc.keys += b"joe\r"
+            st["phase"] = 2
+        elif st["phase"] == 2 and "Password" in plain(screen_text(mc)):
+            mc.keys += b"x\r"
+            st["phase"] = 3
+        elif st["phase"] == 3 and "Welcome, Joe" in plain(screen_text(mc)):
+            st["opens"] = nopens()
+            st["n"] = 0
+            st["phase"] = 4
+        elif st["phase"] == 4 and st["n"] >= 12_000_000:        # a retry would have come in 5 s
+            st["opens_after"] = nopens()
+            mc.keys += b"o!\r"
+            st["phase"] = 5
+        elif st["phase"] == 5 and "Goodbye, Joe" in plain(screen_text(mc)):
+            st["phase"] = 6
+            st["n"] = 0
+        elif st["phase"] == 6 and relay.count(3, 1) >= 1 and relay.count(3, 2) >= 1:
+            st["linked"] = True
+            st["row"] = row
+            st["phase"] = 7
+            st["n"] = 0
+        elif st["phase"] == 7 and st["n"] >= 400_000:
+            st["row_later"] = row
+            mc.keys += mc.quit_key
+            st["phase"] = 8
+    mc, done = run_scenario(prg, uci, b"", steps=120_000_000, on_step=step8b, vfs=boardsim.systext() | {b"BBS.CFG": CFG, b"SYSDATA/USERS": USERS})
+    ok &= check("the message was shown, then a local logon as Joe worked and logged off", done and st["phase"] == 8 and st.get("seen_msg"), f"{st}")
+    ok &= check("no connection attempt while the local call was running", st.get("opens") == st.get("opens_after") and st.get("opens", 0) >= 1, f"{st}")
+    ok &= check("after the call the board reconnected: nodes ready", st.get("linked") is True, f"{st}")
+    ok &= check("the message is gone from the frame once the link is up", st.get("row_later") not in (None, LINK_TEXT), f"{st.get('row_later')}")
 
     print("scenario 9: N0, the local sysop console: F8 logs on as the sysop, keys and output stay on the console")
     uci = Uci()

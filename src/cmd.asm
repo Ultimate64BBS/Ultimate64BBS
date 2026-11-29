@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; cmd.asm - menu commands from text files: compile a .CMD file, split a typed line, find the command
+; cmd.asm - menu commands from text files: compile a .MEN file, split a typed line, find the command
 ;
 ; A menu's commands are a text file, one command per line:
 ;
@@ -339,7 +339,7 @@ _fail   jsr cmd_flush
         lda #2
         rts
 
-; ---- compiling a .CMD file ----
+; ---- compiling a .MEN file ----
 cmd_peek:                   ; A = the character at ZP_CS (Z set at the end of the text)
         ldy #0
         lda (ZP_CS),y

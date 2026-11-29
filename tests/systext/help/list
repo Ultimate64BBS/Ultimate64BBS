@@ -1,0 +1,2 @@
+  These are the keywords for which HELP information is available:
+#4 dir >ram:help_topics.tmp systext:help/}*0 ram:help_topics.tmp}$ delete ram:help_topics.tmp}^1}

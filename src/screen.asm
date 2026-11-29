@@ -1,0 +1,420 @@
+; ---------------------------------------------------------------------------
+; screen.asm - loads systext screen files from the SoftIEC drive into a
+; shared cache, so the interpreter (mci.asm) can run them in place.
+;
+; Files live in folders on the drive: SYSTEXT/<module>/<file>. The drive
+; does not accept a path in a file name (measured on the C64 Ultimate), so the
+; loader changes directory with the command channel: CD// (root), then
+; CD:SYSTEXT, CD:<module>. It only does that when the module changes,
+; so load all of a module's files together. scr_root goes back to the root.
+;
+; Use:  scr_init once.  Then put the module folder in sc_dir (length sc_dlen2),
+; the file name in sc_name (up to 16 bytes), its length in sc_nlen, and call
+; scr_get.  C=0: the screen is cached and
+; ms_lo/ms_hi/ms_len_lo/ms_len_hi are set, ready for mci_start.  C=1: the file
+; is missing/unreadable, or the cache or directory is full.
+;
+; KERNAL file I/O stops the whole machine while it runs, so every load is
+; synchronous (one at a time, which also serializes it) and a screen is read
+; once and kept.  scr_init (the sysop reload) empties the cache, and must not
+; be called while a node is in the middle of a screen.
+; ---------------------------------------------------------------------------
+
+SC_BASE     = $A800         ; cache (the CACHED.ASC bundles): $A800 - $B5FF, the RAM under the BASIC ROM
+SC_LIMIT_HI = $B6           ; a write pointer at this page is "full"
+TR_BASE     = $7600         ; transient buffer for screens read on demand: $7600 - $99FF
+TR_LIMIT_HI = $9A
+SC_ENTRIES  = 16
+SC_NAMEMAX  = 16
+SC_LFN      = 2
+
+
+sc_dev      .byte 8
+sc_dlen2    .byte 0         ; length of sc_dir (0 = the root folder)
+sc_dir      .fill SC_NAMEMAX
+sc_cwdlen   .byte 0         ; the module folder we are in now (valid if sc_cwdok)
+sc_cwd      .fill SC_NAMEMAX
+sc_cwdok    .byte 0
+sc_cmd      .fill 26
+sc_dosname  .fill SC_NAMEMAX+1
+sc_ci       .byte 0
+sc_wp       .word 0
+sc_ch       .byte 0
+sc_nlen     .byte ?
+sc_name     .fill SC_NAMEMAX
+sc_toplo    .byte ?
+sc_tophi    .byte ?
+sc_idx      .byte ?
+sc_off      .byte ?
+sc_st       .byte ?
+sc_loaded   .byte 0         ; 1 when the last scr_get really read the disk
+sc_limit    .byte SC_LIMIT_HI   ; the page at which the file being read no longer fits
+sc_dyn      .byte 0         ; 1 while scr_dyn reads (not remembered)
+sc_res      .byte 0
+sc_slo      .byte 0
+sc_shi      .byte 0
+sc_dlen     .fill SC_ENTRIES
+sc_dlo      .fill SC_ENTRIES
+sc_dhi      .fill SC_ENTRIES
+sc_llo      .fill SC_ENTRIES
+sc_lhi      .fill SC_ENTRIES
+sc_dname    .fill SC_ENTRIES*SC_NAMEMAX
+sc_ddlen    .fill SC_ENTRIES
+sc_ddir     .fill SC_ENTRIES*SC_NAMEMAX
+
+scr_init:
+        ldx #SC_ENTRIES-1
+        lda #0
+_c      sta sc_dlen,x
+        dex
+        bpl _c
+        lda #<SC_BASE
+        sta sc_toplo
+        lda #>SC_BASE
+        sta sc_tophi
+        lda #0
+        sta sc_cwdok
+        sta sc_dyn
+        lda #SC_LIMIT_HI
+        sta sc_limit
+        rts
+
+; scr_dyn: read the file (sc_name/sc_dir as for scr_get) into the transient
+; buffer, without remembering it. C=0: ms_lo/ms_hi/ms_len_lo/ms_len_hi set. The
+; next scr_dyn overwrites it, so a screen read this way has to finish first.
+scr_dyn:
+        lda sc_toplo
+        sta sc_slo
+        lda sc_tophi
+        sta sc_shi
+        lda #<TR_BASE
+        sta sc_toplo
+        lda #>TR_BASE
+        sta sc_tophi
+        lda #TR_LIMIT_HI
+        sta sc_limit
+        lda #1
+        sta sc_dyn
+        lda #0
+        sta sc_loaded
+        lda sc_nlen
+        beq _nf
+        cmp #SC_NAMEMAX+1
+        bcs _nf
+        jsr scr_loadnow
+        jmp _done
+_nf     sec
+_done   lda #0
+        rol a
+        sta sc_res
+        lda sc_slo
+        sta sc_toplo
+        lda sc_shi
+        sta sc_tophi
+        lda #SC_LIMIT_HI
+        sta sc_limit
+        lda #0
+        sta sc_dyn
+        lda sc_res
+        lsr a                   ; carry = 1 if it failed
+        rts
+
+scr_get:
+        lda #0
+        sta sc_loaded
+        lda sc_nlen
+        beq _no
+        cmp #SC_NAMEMAX+1
+        bcs _no
+        lda #0
+        sta sc_idx
+_next   ldx sc_idx
+        lda sc_dlen,x
+        cmp sc_nlen
+        bne _skip
+        txa
+        asl a
+        asl a
+        asl a
+        asl a
+        sta sc_off
+        ldx sc_off
+        ldy #0
+_cl     cpy sc_nlen
+        beq _dirchk
+        lda sc_name,y
+        cmp sc_dname,x
+        bne _skip
+        inx
+        iny
+        bne _cl
+_dirchk ldx sc_idx              ; same module folder too?
+        lda sc_ddlen,x
+        cmp sc_dlen2
+        bne _skip
+        lda sc_off
+        tax
+        ldy #0
+_dc     cpy sc_dlen2
+        beq _hit
+        lda sc_dir,y
+        cmp sc_ddir,x
+        bne _skip
+        inx
+        iny
+        bne _dc
+_skip   inc sc_idx
+        lda sc_idx
+        cmp #SC_ENTRIES
+        bcc _next
+        jmp scr_loadnow
+_hit    jmp scr_set
+_no     sec
+        rts
+
+scr_loadnow:
+        lda sc_dyn
+        beq _find
+        ldx #0                  ; (nothing is remembered: no directory slot)
+        beq _slot
+_find   ldx #0                  ; a free directory slot
+_fs     lda sc_dlen,x
+        beq _slot
+        inx
+        cpx #SC_ENTRIES
+        bcc _fs
+        sec
+        rts
+_slot   stx sc_idx
+        lda #1
+        sta sc_loaded
+        jsr scr_enter           ; be in the module's folder
+        lda sc_toplo
+        sta ZP_RG
+        lda sc_tophi
+        sta ZP_RG+1
+        ldy #0                  ; the name, zero ended, for the DOS target
+_nm     lda sc_name,y
+        sta sc_dosname,y
+        iny
+        cpy sc_nlen
+        bcc _nm
+        lda #0
+        sta sc_dosname,y
+        lda #DA_READ
+        ldx #<sc_dosname
+        ldy #>sc_dosname
+        jsr dos_open
+        bcs _fail
+        lda sc_toplo            ; (the DOS calls use $FB/$FC themselves: ZP_RG is kept aside)
+        sta sc_wp
+        lda sc_tophi
+        sta sc_wp+1
+_rd     lda #0                  ; 256 bytes at a time
+        ldx #1
+        jsr dos_read
+        lda sc_wp
+        sta ZP_RG
+        lda sc_wp+1
+        sta ZP_RG+1
+        lda uci_resp_len
+        ora uci_resp_len+1
+        beq _eof
+        lda #0
+        sta sc_ci
+        sta sc_ch
+_cp     lda sc_ci
+        cmp uci_resp_len
+        bne _more
+        lda sc_ch
+        cmp uci_resp_len+1
+        beq _chunk
+_more   lda ZP_RG+1
+        cmp sc_limit
+        bcs _bad                ; cache full
+        ldx sc_ci
+        lda sc_ch
+        bne _hi
+        lda uci_resp,x
+        jmp _st
+_hi     lda uci_resp+256,x
+_st     ldy #0
+        sta (ZP_RG),y
+        inc ZP_RG
+        bne _nc
+        inc ZP_RG+1
+_nc     inc sc_ci
+        bne _cp
+        inc sc_ch
+        jmp _cp
+_chunk  lda ZP_RG
+        sta sc_wp
+        lda ZP_RG+1
+        sta sc_wp+1
+        lda uci_resp_len+1      ; a short chunk was the last one
+        bne _rd
+_eof    lda sc_wp
+        sta ZP_RG
+        lda sc_wp+1
+        sta ZP_RG+1
+        jsr _close
+        lda sc_wp
+        sta ZP_RG
+        lda sc_wp+1
+        sta ZP_RG+1
+        lda ZP_RG               ; empty file counts as missing
+        cmp sc_toplo
+        bne _ok
+        lda ZP_RG+1
+        cmp sc_tophi
+        beq _no2
+_ok     lda #0                  ; sentinel the interpreter stops at
+        tay
+        sta (ZP_RG),y
+        lda sc_dyn
+        beq _reg
+        lda sc_toplo            ; transient: hand it over, remember nothing
+        sta ms_lo
+        lda sc_tophi
+        sta ms_hi
+        lda ZP_RG
+        sec
+        sbc sc_toplo
+        sta ms_len_lo
+        lda ZP_RG+1
+        sbc sc_tophi
+        sta ms_len_hi
+        clc
+        rts
+_reg    ldx sc_idx
+        lda sc_toplo
+        sta sc_dlo,x
+        lda sc_tophi
+        sta sc_dhi,x
+        lda ZP_RG
+        sec
+        sbc sc_toplo
+        sta sc_llo,x
+        lda ZP_RG+1
+        sbc sc_tophi
+        sta sc_lhi,x
+        inc ZP_RG               ; the sentinel byte is part of the cache
+        bne _t
+        inc ZP_RG+1
+_t      lda ZP_RG
+        sta sc_toplo
+        lda ZP_RG+1
+        sta sc_tophi
+        lda sc_idx              ; name into the directory
+        asl a
+        asl a
+        asl a
+        asl a
+        tax
+        ldy #0
+_cn     lda sc_name,y
+        sta sc_dname,x
+        inx
+        iny
+        cpy sc_nlen
+        bcc _cn
+        lda sc_idx              ; and the module folder
+        asl a
+        asl a
+        asl a
+        asl a
+        tax
+        ldy #0
+_cd2    cpy sc_dlen2
+        bcs _cdd
+        lda sc_dir,y
+        sta sc_ddir,x
+        inx
+        iny
+        bne _cd2
+_cdd    ldx sc_idx
+        lda sc_dlen2
+        sta sc_ddlen,x
+        lda sc_nlen
+        sta sc_dlen,x
+        jmp scr_set
+_badp   pla
+_bad    jsr _close
+_no2    sec
+        rts
+_fail   jsr _close
+        sec
+        rts
+_close  jmp dos_close
+
+scr_set ldx sc_idx              ; hand the cached screen to the interpreter
+        lda sc_dlo,x
+        sta ms_lo
+        lda sc_dhi,x
+        sta ms_hi
+        lda sc_llo,x
+        sta ms_len_lo
+        lda sc_lhi,x
+        sta ms_len_hi
+        clc
+        rts
+
+; --- folders ---
+
+; scr_enter: make sc_dir the current folder (CD// then SYSTEXT, module)
+scr_enter:
+        lda sc_cwdok
+        beq _go
+        lda sc_cwdlen
+        cmp sc_dlen2
+        bne _go
+        ldy #0
+_cm     cpy sc_dlen2
+        beq _same
+        lda sc_dir,y
+        cmp sc_cwd,y
+        bne _go
+        iny
+        bne _cm
+_same   rts
+_go     lda #0
+        sta sc_cwdok            ; unknown until we are there
+        ldx #0
+_sy     lda n_systext,x         ; SYSTEXT/<module>
+        sta sc_cmd,x
+        inx
+        cpx #7
+        bcc _sy
+        ldy #0
+        lda sc_dlen2
+        beq _end
+        lda #'/'
+        sta sc_cmd,x
+        inx
+_mo     lda sc_dir,y
+        sta sc_cmd,x
+        inx
+        iny
+        cpy sc_dlen2
+        bcc _mo
+_end    lda #0
+        sta sc_cmd,x
+        lda #<sc_cmd
+        ldy #>sc_cmd
+        jsr dos_dir
+        bcs _out
+        ldy #0
+        lda sc_dlen2
+        beq _ok
+_cp     lda sc_dir,y
+        sta sc_cwd,y
+        iny
+        cpy sc_dlen2
+        bcc _cp
+_ok     lda sc_dlen2
+        sta sc_cwdlen
+        lda #1
+        sta sc_cwdok
+_out    rts
+
+n_systext  .text "SYSTEXT"

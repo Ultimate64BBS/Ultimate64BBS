@@ -1,0 +1,11 @@
+The MailSort preferences option under the "EP" command allows you to choose
+the method in which your old and new mail is displayed when it is scanned.
+The following types are available:
+
+	System default: :2This is the method the sysop has defined and may be any one of the following methods.:0
+	Newest first:   :2This is what is known as chronologically descending, where the newest item is at the top of the list and the oldest at the bottom of the list. Older items are scattered between the two.:0
+	Oldest first:   :2This is what is known as chronologically ascending, where the oldest item is at the top of the list and the newest at the bottom of the list. Older items are scattered between the two.:0
+	Subject     :   :2This method sorts your mail according to the subject/title of the mail.  Subjects beginning with "a" are listed first and subjects beginning with "z" are listed last.:0
+	Handle/Name :   :2This method sorts your mail according to the sender's name or handle - ascending alphabetically.  That is names beginning with "a" are at the top of the list and names beginning with "z" are at the bottom of the list.:0
+
+Use the "EP" command to change your Mail Sorting method.

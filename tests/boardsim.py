@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""Runs build/board on the simulator against the mock relay, with the real skin
+files from systext/default served as the SoftIEC drive."""
+import os, re, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sim import check, ROOT
+from muxsim import run, stop
+import usersim
+
+
+def build(nodes=2):
+    env = dict(os.environ, PROG="board", VERSION=f"sim{nodes}", DEMO_NODES=str(nodes))
+    subprocess.check_call(["sh", os.path.join(ROOT, "build.sh")], env=env, stdout=subprocess.DEVNULL)
+    return os.path.join(ROOT, "build", f"U64BBS-sim{nodes}.prg")
+
+
+MODULES = {"CACHED.ASC": None}
+
+
+def P(name, module=None):
+    return f"SYSTEXT/{module or MODULES[name]}/{name}".encode()
+
+
+CFG = b"NAME=Test\r\nSYSOP=Sysop\r\nHOST=192.168.1.2\r\nPORT=6400\r\n"
+
+
+def systext():
+    """the real systext files, served as SYSTEXT/<module>/<file> on the mock drive"""
+    d = os.path.join(ROOT, "systext")
+    fs = {}
+    for mod in os.listdir(d):
+        if os.path.isdir(os.path.join(d, mod)):
+            for f in os.listdir(os.path.join(d, mod)):
+                fs[P(f, mod.upper())] = open(os.path.join(d, mod, f), "rb").read()
+    fs[b"BBS.CFG"] = CFG
+    return fs
+
+
+ANSI_REPLY = b"\x1b[24;80R"
+
+
+def pet(b):
+    return bytes((c + 0x80 if 0x41 <= c <= 0x5A else c - 0x20 if 0x61 <= c <= 0x7A else c) for c in b)
+
+
+def login(n, name=b"bob", ask=lambda b: b):
+    """steps: the user name prompt, then the password prompt (any password is accepted)"""
+    return [
+        (lambda r: ask(b"User name") in r.data_for(n), lambda r, mc: r.send(0, n, name + b"\r\n")),
+        (lambda r: ask(b"Password") in r.data_for(n), lambda r, mc: r.send(0, n, b"secret\r\n")),
+    ]
+
+
+BUNDLES = [P("CACHED.ASC", m) for m in ("TERMINAL", "MENU", "LOGOFF", "STATUS")]
+ALL_SCREENS = BUNDLES
+
+
+def probed(n):
+    return lambda r: b"\x1b[6n" in r.data_for(n)
+
+
+def console_text(mc):
+    """the console output read back in the mixed case character set"""
+    out = []
+    for b in bytes(mc.out):
+        out.append(chr(b - 0x80) if 0xC1 <= b <= 0xDA else chr(b + 0x20) if 0x41 <= b <= 0x5A else chr(b))
+    return "".join(out).replace("\r", "\n")
+
+
+CAP = []
+
+
+def main():
+    ok = True
+    prg = build(2)
+    fs = systext()
+
+    print("scenario A: telnet caller on node 1: log on as Bob, Main: prompt, unknown command, ?, Enter, help, who, quit")
+    script = [
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1) + [
+        (lambda r: b"Main" in r.data_for(1), lambda r, mc: r.send(0, 1, b"x\r\n")),
+        (lambda r: b"Unknown command" in r.data_for(1), lambda r, mc: r.send(0, 1, b"?\r")),
+        (lambda r: r.data_for(1).count(b"Main Menu") == 1 and r.data_for(1).count(b"Main") >= 4, lambda r, mc: r.send(0, 1, b"\r\n")),
+        (lambda r: r.data_for(1).count(b"Main") >= 5, lambda r, mc: r.send(0, 1, b"helx\x7fp\r")),
+        (lambda r: r.data_for(1).count(b"Main Menu") == 2 and r.data_for(1).count(b"Main") >= 7, lambda r, mc: r.send(0, 1, b"who\r")),
+        (lambda r: r.data_for(1).count(b"Main") >= 9, lambda r, mc: r.send(0, 1, b"o\r")),
+        (lambda r: b"Are you sure" in r.data_for(1), lambda r, mc: (CAP.append(console_text(mc)), r.send(0, 1, b"x"))),
+        (lambda r: r.data_for(1).count(b"Main") >= 10, lambda r, mc: r.send(0, 1, b"o\r")),
+        (lambda r: r.data_for(1).count(b"Are you sure") == 2, lambda r, mc: r.send(0, 1, b"y")),
+        (lambda r: r.count(2, 1) == 1 and r.count(3, 1) == 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=fs)
+    d = relay.data_for(1)
+    open("/tmp/scenA.bin","wb").write(d)
+
+    plain = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", d)
+    ok &= check("finished", done and finished, f"done={done} script={finished} tail={d[-200:]}")
+    ok &= check("ANSI probe ESC[6n sent first", d.startswith(b"\x1b[6n"))
+    ok &= check("ANSI detected message shown before the menu", 0 < plain.find(b"ANSI terminal detected.") < plain.find(b"Welcome, Bob!"))
+    ok &= check("ANSI reply: no Backspace/columns questions asked", b"BACKSPACE" not in d and b"COLUMNS" not in d)
+    ok &= check("ANSI caller gets ANSI colors", b"\x1b[" in d[4:] and b"Welcome, Bob!" in plain)
+    ok &= check("user name variable shown", b"Welcome, Bob!" in plain)
+    ok &= check("no see-more question and no menu at logon: welcome, then the prompt", b"see more" not in plain and plain.find(b"Welcome, Bob!") < plain.find(b"Main: ") < plain.find(b"Main Menu"))
+    ok &= check("prompt reads Main:", b"Main: " in plain and b"Command" not in plain)
+    ok &= check("unknown key answered", b"Unknown command" in plain and b"Press ? for help" in plain)
+    ok &= check("? and H show the help once each, with no 'show this menu' line", plain.count(b"Main Menu") == 2 and b"Show this menu" not in plain and b"Log off" in plain)
+    ok &= check("Enter shows the prompt again (CR does, the LF after it does not)", plain.count(b"Main: ") == 7 and plain.count(b"Unknown command") == 1, (plain.count(b"Main: "), plain.count(b"Unknown command")))
+    ok &= check("ANSI caller: the ANSI logon banner comes after the terminal notice and before User name", 0 < plain.find(b"ANSI terminal detected.") < plain.find(b"A multinode BBS for the Commodore 64 Ultimate.") < plain.find(b"User name"))
+    ok &= check("log on asks for the user name then the password, which shows as stars", plain.find(b"User name") < plain.find(b"Password") < plain.find(b"Welcome, Bob!") and b"secret" not in plain and b"******" in plain and b"Bob" in plain)
+    ok &= check("Backspace edits the line (help typed as hel DEL p)", plain.count(b"Main Menu") == 2)
+    ok &= check("WHO lists the ports with the caller and the logon time", b"Port" in plain and b"Local Sysop Port" in plain and b"Waiting for caller" in plain and re.search(rb"1\s+Bob\s+(\d\d:\d\d|--:--)\s+Main", plain) is not None, plain[plain.find(b"Port")-5:plain.find(b"Port")+300])
+    ok &= check("the sysop console shows the logged on user and logon time next to the node state", bool(CAP) and re.search(r"N1[^\w]*:[^\w]*Bob\s+Main\s+(\d\d:\d\d|--:--)", CAP[0]) is not None, CAP[:1])
+    ok &= check("O asks Are you sure?: n returns to the prompt, y logs off", plain.count(b"Are you sure") == 2 and b"(y/N)" in plain and plain.count(b"No") >= 1 and plain.count(b"Yes") == 1)
+    ok &= check("Q: goodbye, hang up, ready again", b"Goodbye, Bob" in plain and relay.count(2, 1) == 1 and relay.count(3, 1) == 2)
+    opens = [o for o in mc.file_opens if o != b"BBS.CFG"]      # the config file is read first
+    ok &= check("cached bundles read once, the terminal notices come from the cache, the logon banner is read from LOGON.ASC (or an override)", all(opens.count(b) == 1 for b in BUNDLES) and all(o in BUNDLES or o.endswith((b".ANS", b".P40", b".P80", b"LOGON.ASC")) for o in opens), str(opens))
+    ok &= check("a missing override is probed every time (no memory of missing files)", opens.count(P("MAIN.ANS", "MENU")) >= 1 and opens.count(P("PROMPT.ANS", "MENU")) >= 2, str(opens))
+    ok &= check("status line shows the disk time", "Disk read, jiffies" in console_text(mc))
+
+    ok &= check("the module bundles were read before the first caller (preload)", mc.file_opens[:4] == [b"BBS.CFG"] + [P("CACHED.ASC", m) for m in ("TERMINAL", "MENU", "LOGOFF")], str(mc.file_opens))
+
+    ok &= check("start-up walks each module folder", mc.dos_log[:11] == [b"CD//", b"CD//", b"CD:SYSTEXT", b"CD:TERMINAL", b"CD//", b"CD:SYSTEXT", b"CD:MENU",
+                               b"CD//", b"CD:SYSTEXT", b"CD:LOGOFF", b"CD//"], str(mc.dos_log))
+
+    print("scenario B: raw caller on node 2 gets PETSCII")
+    script = [
+        (lambda r: r.count(3, 2) == 1, lambda r, mc: r.send(1, 2, b"\x00" + b"10.0.0.8")),
+        (lambda r: b"PRESS BACKSPACE" in r.data_for(2), lambda r, mc: r.send(0, 2, b"\x14")),   # PETSCII delete
+        (lambda r: b"40 OR 80" in r.data_for(2), lambda r, mc: r.send(0, 2, b"4")),
+    ] + login(2, b"bob", pet) + [
+        (lambda r: b"\xd7" in r.data_for(2) and pet(b"Main") in r.data_for(2), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=fs)
+    d = relay.data_for(2)
+    ok &= check("finished", done and finished, f"done={done} script={finished} len={len(d)}")
+    ok &= check("no ANSI answer in 1.5 s: asked for a Backspace, then columns", b"PRESS BACKSPACE: " in d and b"40 OR 80 COLUMNS (4/8)? " in d)
+    ok &= check("Commodore graphics detected message shown before the columns question", 0 < d.find(pet(b"Commodore graphics terminal detected.")) < d.find(b"40 OR 80"))
+    body = d.split(b"40 OR 80 COLUMNS (4/8)? ", 1)[-1]
+    ok &= check("no ANSI escapes in the menu, screen clear is $93", b"\x1b" not in body and b"\x93" in body)
+    ok &= check("text in PETSCII: Welcome begins with $D7 for W", b"\xd7" in d)
+    ok &= check("40 columns: no line over 39", max(len(l) for l in re.sub(rb"[\x05\x1c\x1e\x1f\x81\x90\x96-\x9f\x12\x92\x93]", b"", body).split(b"\r")) <= 39)
+    ok &= check("PETSCII caller logs on and gets the prompt", pet(b"Main") in d)
+    ok &= check("40 column PETSCII caller gets the logon banner, before User name", 0 < d.find(pet(b"A multinode BBS for")) < d.find(pet(b"User name")))
+    ok &= check("the user name typed in lower case is stored with a capital first letter", pet(b"Welcome, Bob") in d, d[d.find(b"\xd7"):][:40])
+
+    print("scenario C: no screen files on the drive")
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.9")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        (lambda r: b"SCREEN FILE MISSING" in r.data_for(1), lambda r, mc: None),
+        (lambda r: r.count(2, 1) == 1 and r.count(3, 1) == 2, stop),      # hung up by itself, node ready again
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs={b"BBS.CFG": CFG})
+    ok &= check("a missing screen is reported and the call is hung up, freeing the node", done and finished, f"done={done} script={finished} {relay.data_for(1)}")
+    print("scenario D: ASCII caller (DEL 0x7F), 80 columns; stray keys during the probe are ignored")
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x00" + b"10.0.0.5")),
+        (probed(1), lambda r, mc: r.send(0, 1, b"zz\x1b[x")),
+        (lambda r: b"PRESS BACKSPACE" in r.data_for(1), lambda r, mc: r.send(0, 1, b"a")),     # not a Backspace: keep waiting
+        (lambda r: True, lambda r, mc: r.send(0, 1, b"\x7f")),
+        (lambda r: b"40 OR 80" in r.data_for(1), lambda r, mc: r.send(0, 1, b"x8")),             # x ignored, 8 accepted
+    ] + login(1) + [
+        (lambda r: b"Main" in r.data_for(1), lambda r, mc: r.send(0, 1, b"?\r\n")),
+        (lambda r: b"hang up" in r.data_for(1), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=fs)
+    d = relay.data_for(1)
+    body = d.split(b"40 OR 80 COLUMNS (4/8)? ", 1)[-1]
+    ok &= check("finished", done and finished, f"done={done} script={finished} {d[-120:]}")
+    ok &= check("ASCII detected message shown before the columns question", 0 < d.find(b"ASCII terminal detected.") < d.find(b"40 OR 80"))
+    ok &= check("ASCII: plain letters, no escapes, no $93", b"\x1b" not in body and b"\x93" not in body and b"Welcome, Bob!" in body)
+    ok &= check("ASCII caller gets the ASCII banner before User name", 0 < d.find(b"A multinode BBS for the Commodore 64 Ultimate.") < d.find(b"User name"))
+    ok &= check("80 columns: long lines allowed", max(len(l) for l in body.split(b"\r\n")) > 39, [len(l) for l in body.split(b"\r\n")])
+    ok &= check("80 columns: no line over 79", max(len(l) for l in body.split(b"\r\n")) <= 79)
+    print("scenario OLM: Bob sends an online message to Amy, she sees it at her next idle prompt and replies")
+    def seen(n, text, k=1):
+        return lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(n)).count(text) >= k
+    script = [
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (r.send(1, 1, b"\x01" + b"10.0.0.1"), r.send(1, 2, b"\x01" + b"10.0.0.2"))),
+        (lambda r: probed(1)(r) and probed(2)(r), lambda r, mc: (r.send(0, 1, ANSI_REPLY), r.send(0, 2, ANSI_REPLY))),
+    ] + login(1, b"bob") + login(2, b"amy") + [
+        (lambda r: seen(1, b"Main: ")(r) and seen(2, b"Main: ")(r), lambda r, mc: r.send(0, 1, b"olm\r")),
+        (seen(1, b"Send to port"), lambda r, mc: r.send(0, 1, b"2\r")),
+        (seen(1, b"Message: "), lambda r, mc: r.send(0, 1, b"hi amy\r")),
+        (seen(1, b"Message to Amy at"), lambda r, mc: None),
+        (lambda r: seen(2, b"Message from Bob at")(r) and seen(2, b"hi amy")(r) and seen(2, b"to reply")(r), lambda r, mc: r.send(0, 2, b"y")),
+        (seen(2, b"Message: "), lambda r, mc: r.send(0, 2, b"yo bob\r")),
+        (lambda r: seen(1, b"Message from Amy at")(r) and seen(1, b"yo bob")(r), lambda r, mc: r.send(0, 1, b"\r")),
+        (seen(1, b"Main: ", 3), lambda r, mc: r.send(0, 1, b"olm9\r")),
+        (seen(1, b"not available"), lambda r, mc: r.send(0, 1, b"OLM 2\r")),
+        (seen(1, b"Message: ", 2), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, steps=150_000_000, vfs=fs)
+    d1 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+    d2 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(2))
+    ok &= check("OLM finished", done and finished, f"done={done} script={finished} d1={d1[-200:]} d2={d2[-200:]}")
+    ok &= check("OLM: the sender sees the list, then Message to Amy", d1.find(b"Send to port") < d1.find(b"Message: ") < d1.find(b"Message to Amy at"))
+    ok &= check("OLM: Amy got the message with the name and a time, then the reply question", re.search(rb"Message from Bob at (\d\d:\d\d|--:--)", d2) is not None and d2.find(b"hi amy") < d2.find(b"Press Y to reply or Enter to continue"), d2[-300:])
+    ok &= check("OLM: the reply reached Bob, Enter went on to the prompt", re.search(rb"Message from Amy at (\d\d:\d\d|--:--)", d1) is not None and b"yo bob" in d1, d1[-300:])
+    ok &= check("OLM: a port that is not a caller is refused", b"That port is not available." in d1)
+
+    print("scenario B2: a 40 column PETSCII caller gets LOGON.P40")
+    fsq = dict(fs)
+    fsq[P("LOGON.P40", "LOGON")] = b"\x1c\x12SEQBANNER\x92\r"
+    script = [
+        (lambda r: r.count(3, 2) == 1, lambda r, mc: r.send(1, 2, b"\x00" + b"10.0.0.8")),
+        (lambda r: b"PRESS BACKSPACE" in r.data_for(2), lambda r, mc: r.send(0, 2, b"\x14")),
+        (lambda r: b"40 OR 80" in r.data_for(2), lambda r, mc: r.send(0, 2, b"4")),
+        (lambda r: b"SEQBANNER" in r.data_for(2) and pet(b"User name") in r.data_for(2), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=fsq)
+    d = relay.data_for(2)
+    ok &= check("the .P40 override is shown raw, instead of LOGON.ASC", done and finished and b"\x1c\x12SEQBANNER\x92" in d and pet(b"A multinode BBS for") not in d, d[-120:])
+
+    print("scenario E: the sysop changes the ANSI message; a missing ASCII message is skipped")
+    fs2 = dict(fs)
+    tb = fs2[P("CACHED.ASC", "TERMINAL")]
+    i = tb.index(b"[ANSI]"); j = tb.index(b"[ASCII]")
+    fs2[P("CACHED.ASC", "TERMINAL")] = tb[:i] + b"[ANSI]\nSysop says: hello ANSI caller\n\n" + tb[j:]
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.4")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1) + [
+        (lambda r: b"Welcome, Bob!" in r.data_for(1), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=fs2)
+    d = relay.data_for(1)
+    ok &= check("the edited [ANSI] section of TERMINAL/CACHED.ASC is what the caller sees", done and finished and b"Sysop says: hello ANSI caller" in d and b"ANSI terminal detected" not in d, d[:120])
+    fs3 = dict(fs)
+    tb = fs3[P("CACHED.ASC", "TERMINAL")]
+    i = tb.index(b"[ASCII]"); j = tb.index(b"[CGFX]")
+    fs3[P("CACHED.ASC", "TERMINAL")] = tb[:i] + tb[j:]
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x00" + b"10.0.0.4")),
+        (lambda r: b"PRESS BACKSPACE" in r.data_for(1), lambda r, mc: r.send(0, 1, b"\x08")),
+        (lambda r: b"40 OR 80" in r.data_for(1), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=fs3)
+    d = relay.data_for(1)
+    ok &= check("missing [ASCII] section: no error text, the columns question still comes", done and finished and b"MISSING" not in d and b"40 OR 80" in d, d[-80:])
+    print("scenario F: ANSI override MAIN.ANS is shown raw; the terminal notices are cached")
+    fs4 = dict(fs)
+    fs4[P("MAIN.ANS", "MENU")] = b"\x1b[1;31m\xdb\xb2RAW \x19n1end\r\n"
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.4")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1) + [
+        (lambda r: b"RAW" in r.data_for(1), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=fs4)
+    d = relay.data_for(1)
+    ok &= check("override sent untouched, only the ^Y commands are interpreted", done and finished and b"\x1b[1;31m\xdb\xb2RAW \r\nend" in d, d[-100:])
+    ok &= check("the bundled MAIN was not used", b"Welcome, Bob!" not in d)
+    print("scenario G: a user name is required: three empty tries log the caller off")
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.6")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        (lambda r: r.data_for(1).count(b"User name") == 1, lambda r, mc: r.send(0, 1, b"\r\n")),
+        (lambda r: r.data_for(1).count(b"User name") == 2, lambda r, mc: r.send(0, 1, b"\r\n")),
+        (lambda r: r.data_for(1).count(b"User name") == 3, lambda r, mc: r.send(0, 1, b"\r\n")),
+        (lambda r: r.count(2, 1) == 1 and r.count(3, 1) == 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=fs)
+    d = relay.data_for(1)
+    ok &= check("three empty user names: asked three times, then logged off, no password asked", done and finished and d.count(b"User name") == 3 and b"Password" not in d and b"Welcome" not in d, d[-120:])
+    ok &= check("the log on screen is just the User name prompt", b"Type guest" not in d and b"Log on" not in d)
+    print("scenario H: the REU: size found, header written, probe bytes put back; too small or missing: refused")
+    stop_ready = [(lambda r: r.count(3, 1) >= 1, stop)]
+    for banks, k, mb in ((256, 7, 16), (64, 5, 4), (16, 3, 1)):
+        mc, done, relay, uci, finished = run(prg, stop_ready, vfs=fs, uci_args={"reu_banks": banks}, steps=30_000_000)
+        hdr = bytes(uci.reu.mem.get(i, 0) for i in range(8))
+        ok &= check(f"{mb} MB REU: header U64B, format 1, size code {k}", done and finished and hdr[:6] == b"U64B" + bytes([1, k]), hdr.hex())
+        probes = [uci.reu.mem.get(b * 65536 + 0xFFFF, 0) for b in (3, 7, 15, 31, 63, 127, 255)]
+        ok &= check(f"{mb} MB REU: the bytes the size probe used are put back", probes == [0] * 7, str(probes))
+    for banks in (0, 8):
+        mc, done, relay, uci, finished = run(prg, [], vfs=fs, uci_args={"reu_banks": banks}, steps=30_000_000)
+        ok &= check(f"{banks * 64} KB REU: refused with a message, the board does not start", done and "no reu" in console_text(mc).lower() and relay.count(3, 1) == 0, mc.text()[-120:])
+
+    ok &= usersim.scenario(prg, fs)
+    print("ALL PASSED" if ok else "FAILURES")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

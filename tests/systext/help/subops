@@ -1,0 +1,7 @@
+Subops (or Subboard Operators) are individuals who have been given control of a particular subboard.  They have complete access in that subboard.  They are able to Kill items, Move items, censor items, read private items, and trace anonymous messages.
+
+In general, if you have a problem with something or someone in a particular subboard, you should first attempt to contact one of the subbaord's subops. The following commands are available:
+
+        VIEW    Display the list of subops
+        MF      Send mail to one of the subops
+

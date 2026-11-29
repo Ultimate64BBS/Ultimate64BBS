@@ -1,0 +1,6 @@
+Command:        Time
+Purpose:        Current time, logon time, etc.
+Available at:   All command prompts (>)
+
+The real purpose of the Time command is to let you know the exact time, and how much time you have left on the system.  Somewhat more trivial, Time will let you know how long you've been on, how many calls you've made to the system, and how many calls the system has received in total.
+

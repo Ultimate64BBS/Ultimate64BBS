@@ -1,0 +1,10 @@
+c5Commands to view & change your user account profile.
+
+c7ACc6count  c5:  c7:2Display your accounting balance.:0
+c7CRc6edits  c5:  c7:2Display your file transfer credit standing.:0
+c7EFc6       c5:  c7:2Edit the user questionnaire you filled out the first time you logged on.:0
+c7EPc6       c5:  c7:2Edit your preferences (macros, etc.).:0
+c7ETc6       c5:  c7:2Edit your terminal preferences (screen size, etc.).:0
+c7EUc6       c5:  c7:2Edit your user information (handle, address, etc.).:0
+c7PWc6       c5:  c7:2Edit your password.:0
+c7STc6atus   c5:  c7:2Display your basic account profile information.:0

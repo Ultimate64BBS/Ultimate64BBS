@@ -1,0 +1,11 @@
+Command:        GO
+Purpose:        Allows you to directly invoke a list object.
+Available at:   At main menu, base and list prompts.
+
+The GO command allows you to go directly to a subboard or run any item that exists on a CNet list.
+
+           eg.  GO string
+
+
+The item 'string' may be any valid GO argument.  GO arguments are displayed when you enter a list number.  For file and message areas, GO arguments are listed directly after subboard entry files and above the "Last Visit" text upon entry to a subboard.
+

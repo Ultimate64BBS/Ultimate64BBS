@@ -1,0 +1,56 @@
+# Systext files
+
+Plain text screens that the board reads from the C64U's drive at start-up and
+runs with the MCI interpreter (src/mci.asm). Edit them with any text editor
+that keeps control bytes (^Y = 0x19, ^Q = 0x11 and `}` end), restart the board
+and the change shows. No assembler needed.
+
+Copy the `SYSTEXT` folder into the folder the board is started from.
+
+Each module folder (`logon`, `menu`, `logoff`, `status`) can hold a `CACHED.ASC`: one file
+with every screen of that module that should stay in memory. A screen starts at a
+line `[NAME]` (capitals/digits, up to 9) and runs to the next marker or the end.
+The bundles are read once at start-up (and by R). Cached screens may wait for
+keys, so interactive ones belong here.
+
+Any other screen is read from disk as `NAME.ASC` every time it is needed and runs
+straight to its end (it cannot wait for a key). Edits show at once, no reload.
+
+Overrides, read from disk and sent raw (no MCI): ANSI callers `NAME.ANS`;
+PETSCII callers `NAME80.SEQ` (80 columns only) then `NAME.SEQ`.
+
+| screen | where | shown |
+| --- | --- | --- |
+| menu/CACHED.ASC [MAIN] | cached | when a call connects and for M |
+| menu/CACHED.ASC [PROMPT] | cached | the command prompt |
+| menu/CACHED.ASC [UNKNOWN] | cached | any other key |
+| logoff/CACHED.ASC [BYE] | cached | for Q, then the call is hung up |
+| status/CACHED.ASC [STATUS] | cached | the status screen on the C64's own screen (40 columns, PETSCII) |
+| logon/ANSI.ASC | disk | the ANSI probe was answered |
+| logon/ASCII.ASC | disk | Backspace shows ASCII (before the 40/80 question) |
+| logon/CGFX.ASC | disk | Backspace shows Commodore graphics |
+
+A missing detection screen is skipped silently.
+
+Variables: v1 handle, v2 real name, v11 account number, v48 subboard number,
+v49 subboard name, v81 item number.
+
+Status screen variables (only meaningful in [STATUS]): v90 calls, v91 link drops,
+v92 last disk read (jiffies), v93 longest disk read, v94 nodes, v95 build number;
+v100-v103 state of node 1-4 (Down, Ready, Call, padded to 8), v104 date and time,
+v105 date, v106 time, v107 "callers online" message (empty unless setup or reload
+was refused). The status screen is drawn again whenever something on it changes
+and once a second for the clock. Use `^Q.n}` to tab to column n for a right border
+(the screen is 40 columns: keep lines to 38). Without a `status` folder the board
+shows its built-in status screen.
+
+Console keys: F1 status screen on/off, F3 setup, F5 reload the systext screens,
+F7 local logon (asks for a handle like a telnet caller), F8 local logon as the sysop (no questions), C and R still work for setup and reload, RUN/STOP quits.
+
+Layout on the drive: `SYSTEXT/<module>/<file>`. The drive does not accept
+a path inside a file name, so the board changes folder with `CD//`, `CD:SYSTEXT` and `CD:<module>`, reads that module's files, and goes back to the
+root. 
+
+The files here are the sysop's to change: edit them in place. The board has no
+separate default or override layer, so keep your own copy if you want to be
+able to compare with a newer release.

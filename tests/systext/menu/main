@@ -1,0 +1,56 @@
+f1z2cfPlaces to go from the Main command prompt:z0
+
+z3cbBz3cfase       :1z0 ceThe public message base and discussion area:0
+z3cbGz3cffiles     :1z0 ceThe general text files base.  Documentation, stories, articles.:0
+z3cbJz3cfoin       :1z0 ceCNet's MultiUser party conferencing rooms:0
+z3cbLcfist       :1z0 ceList of other BBS's:0
+z3cbNcfews       :1z0 ceSystem news and bulletins:0
+z3cbOcfff        :1z0 ceLeave the system (Goodbye):0
+z3cbPcffiles     :1z0 ceThe program files base.  Games, utilities, other features.:0
+z3cbULcfist      :1z0 ceList the users of this system.  Pattern matching is possible.:0
+z3cbUcfploads    :1z0 ceThe upload and download files base.:0
+z3cbVcfote       :1z0 ceVote on various topics, surveys and questionnaires.:0
+
+cbWant to see more [cfYescb]? cf?1t70 #0}je 10}
+
+f1z2cfAdditional commands available at all command prompts (>):z0
+
+z3cbCcfhat       :1z0 ceAsk a system operator to enter chat mode with you.:0
+z3cbEFcf         :1z0 ceEdit your FINGER file.:0
+z3cbEPcf         :1z0 ceEdit your system preferences.:0
+z3cbETcf         :1z0 ceEdit your terminal parameters.:0
+z3cbEUcf         :1z0 ceEdit your user profile.:0
+z3cbFcfeedback   :1z0 ceSend a private message to the system operators.:0
+z3cbFIcfnger     :1z0 ceAsk for information about any user.:0
+z3cbFINDcf       :1z0 ceLocate/display files available to you.:0
+z3cbHcfelp       :1z0 ceAsk for help with or more information about any topic.:0
+z3cbINFOcf       :1z0 ceSpecific information about this system.:0
+z3cbMcfail       :1z0 ceSend private mail to any other user.:0
+z3cbMRcf         :1z0 ceRead the private messages that others have sent to you.:0
+z3cbNFcf         :1z0 ceBrowse/download files uploaded since your last call:0
+z3cbNScf         :1z0 ceBrowse/yank new messages:0
+z3cbPWcf         :1z0 ceChange your password.:0
+z3cbSTcfatus     :1z0 ceDisplay your current status.:0
+z3cbTcfime       :1z0 ceWhat time is it?  How long have I been on?  How much time left?:0
+
+cbWant to see more [cfYescb]? cf?1t70 #0}je 10}
+
+f1z2cfWays to communicate with other users now on the system (from any prompt):z0
+
+z3cbCCcf         :1z0 ceAsk another user to enter chat mode with you.:0
+z3cbHIcfde       :1z0 ceDon't allow others to see you by using the WHO command.:0
+z3cbMUcfffle     :1z0 ceStop OLM's from coming from another port.:0
+z3cbOLMcf        :1z0 ceSend an on-line message.  Will appear on the user's screen.:0
+z3cbUMcf         :1z0 ceReceive a message each time a user logs on and off:0
+z3cbWHcfO        :1z0 ceWho's on the system?:0
+
+cbWant to see more [cfYescb]? cf?1t70 #0}je 10}
+f1z2cfOther miscellaneous commands:z0
+
+z3cbAGcf         :1z0 ceDisplay a graph of system activity.  % of use versus time of day.:0
+z3cbMMcf         :1z0 ceMultiMail.  Send a message to multiple users, optional party mail.:0
+z3cbMVcf         :1z0 ceVerify mail after it has been sent. (Main>):0
+z3cbNUcf         :1z0 ceRe-read the new user message.:0
+z3cbRELcfogon    :1z0 ceRe-logon to the system without disconnecting the line. (Main>):0
+z3cbWHYcf        :1z0 ceTell why the last file transfer failed.:0
+ja 11}10}

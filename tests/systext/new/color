@@ -1,0 +1,7 @@
+f1ceANSI COLOR
+
+cfThis is a test to determine if your terminal is able to display ANSI color.  The following lines should appear as indicated.
+
+        c9This line should be RED.
+        cfThis line should be WHITE.
+        ccThis line should be BLUE.q1

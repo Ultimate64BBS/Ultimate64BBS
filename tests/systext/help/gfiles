@@ -1,0 +1,10 @@
+Command:        GFILES
+Purpose:        Move to the Gfiles area
+Available at:   Main>
+
+General text files ("GFiles") are text files that contain any readable information, for example, stories, articles, program documentations, BBS number listings, or whatever the sysop chooses to have them contain.
+
+If the system has GFiles to be read, you will be given a list of those available.  To re-display this list, you may enter the Scan command from the Gfiles prompt.  Like many areas of the system, Gfiles may contain subdirectories, marked as "(DIR)."  Subdirectories may lead to yet more Gfiles.  To read a file that appears on the list, or to enter a subdirectory, enter its number from the current list at the Gfiles prompt.  When inside a subdirectory, and you wish to return to the previous list, the "/" command will take you back.
+
+When you are finished with the GFiles system, you may return to the Main command level by using Q.
+

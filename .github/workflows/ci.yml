@@ -26,8 +26,15 @@ jobs:
         run: |
           python3 tests/sha.py
           python3 tests/lz4sim.py
-      - name: Keep the board PRG
+      - name: Package like a release (U64BBS.PRG and U64BBS/SYSTEXT)
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 scripts/release.py "ci-${{ github.run_number }}"
+          mkdir package
+          unzip -q release/U64BBS-ci-${{ github.run_number }}.zip -d package
+      - name: Keep the package
         uses: actions/upload-artifact@v4
         with:
           name: U64BBS-build-${{ github.run_number }}
-          path: build/U64BBS.prg
+          path: package

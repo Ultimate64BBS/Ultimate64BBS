@@ -1,0 +1,85 @@
+name: Release
+
+# Run it from the Actions tab: choose what to bump, or type a version.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "What to increase (ignored when a version is typed below)"
+        type: choice
+        options: [build, minor, major]
+        default: build
+      version:
+        description: "Or an exact version, for example 1.2.0 or 1.0.0-rc2 (leave empty to use the bump)"
+        type: string
+        required: false
+      prerelease:
+        description: "Mark the GitHub release as a pre-release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Work out the version
+        id: ver
+        env:
+          BUMP: ${{ inputs.bump }}
+          TYPED: ${{ inputs.version }}
+        run: |
+          set -e
+          if [ -n "$TYPED" ]; then
+            V=${TYPED#v}
+          else
+            LAST=$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)
+            LAST=${LAST:-v0.0.0}
+            IFS=. read -r MA MI BU <<< "${LAST#v}"
+            case "$BUMP" in
+              major) MA=$((MA+1)); MI=0; BU=0 ;;
+              minor) MI=$((MI+1)); BU=0 ;;
+              *)     BU=$((BU+1)) ;;
+            esac
+            V=$MA.$MI.$BU
+          fi
+          if ! echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$'; then
+            echo "Not a valid version: $V" >&2; exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v$V" >/dev/null; then
+            echo "Tag v$V already exists" >&2; exit 1
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Releasing $V (previous: ${LAST:-none})"
+
+      - name: Install 64tass
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y 64tass
+
+      - name: Build the zip
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: python3 scripts/release.py "${{ steps.ver.outputs.version }}"
+
+      - name: Tag and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.ver.outputs.version }}
+          PRE: ${{ inputs.prerelease }}
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v$V" -m "Ultimate64 BBS $V"
+          git push origin "v$V"
+          FLAGS=""
+          [ "$PRE" = "true" ] && FLAGS="--prerelease"
+          gh release create "v$V" release/U64BBS-$V.zip release/SHA256SUMS.txt \
+            --title "Ultimate64 BBS $V" --notes "" $FLAGS

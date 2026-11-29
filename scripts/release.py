@@ -7,7 +7,7 @@ The version defaults to `git describe --tags --always`, then to today's date. Ne
 (tools/64tass(.exe) in this repo, or on the PATH, or $TASS) and Python 3. Output, in release/:
 
   U64BBS-<version>.zip   unzip onto the Ultimate's flash or SD card:
-                           U64BBS.PRG          the board (run or autostart this)
+                           U64BBS.PRG          the board
                            U64BBS/SYSTEXT/...  the board's folder with its screens
                            README.txt          how to use it
   SHA256SUMS.txt         the checksum of the zip
@@ -57,6 +57,8 @@ def assemble(tass, src, out):
     os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
     bn = os.path.join(ROOT, "build", "buildnum")
     n = int(open(bn).read().strip() or 0) + 1 if os.path.exists(bn) else 1
+    if os.environ.get("BUILD_NUMBER"):
+        n = int(os.environ["BUILD_NUMBER"])      # CI passes its run number
     open(bn, "w").write("%d\n" % n)
     cmd = [tass, "-D", "PROMPT_HOST=0", "-D", "BUILD=%d" % n, "-D", "DEMO_NODES=4", "-D", "BOARD_NODES=4",
            "-D", "TESTCON=0", "-C", "-B", "-Wall", "-o", out, os.path.join(ROOT, "src", src)]
@@ -106,7 +108,7 @@ A multinode BBS for the C64 Ultimate.
 
 Unzip onto the Ultimate's flash or SD card so that U64BBS.PRG and the U64BBS folder sit
 side by side (for example /flash/U64BBS.PRG and /flash/U64BBS/SYSTEXT/...).
-Run U64BBS.PRG from the Ultimate's menu, or autostart it. The first run asks for the
+Run U64BBS.PRG from the Ultimate's menu. The first run asks for the
 settings (relay host and port, the board's folder, idle times).
 
 Needs a REU of 1 MB or more and the Ultimate Command Interface (UCI) network target.

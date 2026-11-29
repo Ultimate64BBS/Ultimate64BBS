@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install 64tass and py65
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y 64tass
+          python3 -m pip install py65
+      - name: Build the board and the other programs
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          for p in board socktest muxdemo fsbench logread stattest pathtest; do
+            PROG=$p sh build.sh
+          done
+      - name: Tests (SHA-256 and LZ4)
+        run: |
+          python3 tests/sha.py
+          python3 tests/lz4sim.py
+      - name: Keep the board PRG
+        uses: actions/upload-artifact@v4
+        with:
+          name: U64BBS-build-${{ github.run_number }}
+          path: build/U64BBS.prg

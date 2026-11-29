@@ -52,7 +52,7 @@ def version():
     return datetime.date.today().strftime("%Y%m%d")
 
 
-def assemble(tass, src, out):
+def assemble(tass, src, out, ver="dev"):
     """the same switches as build.sh; the build number counts up in build/buildnum"""
     os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
     bn = os.path.join(ROOT, "build", "buildnum")
@@ -60,7 +60,7 @@ def assemble(tass, src, out):
     if os.environ.get("BUILD_NUMBER"):
         n = int(os.environ["BUILD_NUMBER"])      # CI passes its run number
     open(bn, "w").write("%d\n" % n)
-    cmd = [tass, "-D", "PROMPT_HOST=0", "-D", "BUILD=%d" % n, "-D", "DEMO_NODES=4", "-D", "BOARD_NODES=4",
+    cmd = [tass, "-D", "PROMPT_HOST=0", "-D", "BUILD=%d" % n, "-D", 'BBSVER="%s"' % ver.lstrip("v"), "-D", "DEMO_NODES=4", "-D", "BOARD_NODES=4",
            "-D", "TESTCON=0", "-C", "-B", "-Wall", "-o", out, os.path.join(ROOT, "src", src)]
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     if r.returncode:
@@ -121,7 +121,7 @@ def main():
     shutil.rmtree(WORK, ignore_errors=True)
     os.makedirs(WORK)
 
-    build = assemble(tass, "board.asm", os.path.join(WORK, "U64BBS.prg"))
+    build = assemble(tass, "board.asm", os.path.join(WORK, "U64BBS.prg"), ver)
 
     zp = os.path.join(REL, "U64BBS-%s.zip" % ver)
     with zipfile.ZipFile(zp, "w") as z:

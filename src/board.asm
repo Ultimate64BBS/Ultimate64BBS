@@ -32,7 +32,7 @@ LINPRT = print_dec
 ZP_STR = $F9
 JIFFY  = $A2            ; low byte of the jiffy clock (TI), kept by kfree.asm
 
-; BOARD_NODES and BUILD come from build.sh (-D)
+; BOARD_NODES, BUILD and BBSVER (the version text, for example "0.1.0") come from build.sh and release.py (-D)
 
 ; per node screen progress
 B_IDLE   = 0
@@ -888,6 +888,8 @@ banner: lda #1
         lda #$9B                ; light gray text again (the setup menu uses colors)
         jsr CHROUT
         #print s_banner
+        #print s_bver
+        #print s_bbuild
         lda #>BUILD
         ldx #<BUILD
         jsr LINPRT
@@ -2039,18 +2041,23 @@ status_now:
         jsr show                ; no STATUS screen on the drive: the built-in one
 _r      rts
 
-; the title in the top line: cap, "Ultimate64 BBS v<build>", cap (screen codes; the build number is text made at assembly)
-TTL_N       = 18 + len(format("%d", BUILD))
+; the title in the top line: cap, "Ultimate64 BBS v<version>", cap (screen codes; the version is text made at assembly)
+TTL_N       = 18 + len(BBSVER)
 TTL_COL     = 1 + ((38 - TTL_N) >> 1)
 ttl_chr     .byte $73
             .byte $55, $0C, $14, $09, $0D, $01, $14, $05, $36, $34, $20, $42, $42, $53, $20   ; Ultimate64 BBS
             .byte $16                   ; v
-            .text format("%d", BUILD)
+            .enc "scr"
+            .cdef " @", $20
+            .cdef "az", $01
+            .cdef "AZ", $41
+            .text BBSVER
+            .enc "none"
             .byte $6B
 ttl_col     .byte 3
             .fill 15, 7
             .byte 4
-            .fill len(format("%d", BUILD)), 1
+            .fill len(BBSVER), 1
             .byte 3
 ; draw_box: a line-drawing frame around rows 0-6, all 40 columns, in cyan
 draw_box:
@@ -3157,7 +3164,9 @@ ncols       .fill 6, 79
         .enc "pet"
 st_text     .text "Down    ", "Ready   ", "Call    "
         .byte 0
-s_banner    .text "Ultimate64 BBS Build ", 0
+s_banner    .text "Ultimate64 BBS v", 0
+s_bver      .text BBSVER, 0
+s_bbuild    .text " build ", 0
 s_noreu     .text 13, "No REU of 1 MB or more: enable the", 13, "RAM expansion unit in the C64 settings.", 13, 0
 s_nouci     .text "No Ultimate command interface", 13, 0
 s_fail      .text "Mux open failed err $", 0

@@ -1,12 +1,10 @@
 ; ---------------------------------------------------------------------------
-; screen.asm - loads systext screen files from the SoftIEC drive into a
+; screen.asm - loads systext screen files through the UCI DOS target (dos.asm) into a
 ; shared cache, so the interpreter (mci.asm) can run them in place.
 ;
-; Files live in folders on the drive: SYSTEXT/<module>/<file>. The drive
-; does not accept a path in a file name (measured on the C64 Ultimate), so the
-; loader changes directory with the command channel: CD// (root), then
-; CD:SYSTEXT, CD:<module>. It only does that when the module changes,
-; so load all of a module's files together. scr_root goes back to the root.
+; Files live in folders below the board's folder: SYSTEXT/<module>/<file>. The loader
+; changes into SYSTEXT/<module> only when the module changes, so load all of a module's
+; files together.
 ;
 ; Use:  scr_init once.  Then put the module folder in sc_dir (length sc_dlen2),
 ; the file name in sc_name (up to 16 bytes), its length in sc_nlen, and call
@@ -14,9 +12,8 @@
 ; ms_lo/ms_hi/ms_len_lo/ms_len_hi are set, ready for mci_start.  C=1: the file
 ; is missing/unreadable, or the cache or directory is full.
 ;
-; KERNAL file I/O stops the whole machine while it runs, so every load is
-; synchronous (one at a time, which also serializes it) and a screen is read
-; once and kept.  scr_init (the sysop reload) empties the cache, and must not
+; Every load is synchronous (one at a time, which also serializes it) and a screen is
+; read once and kept.  scr_init (the sysop reload) empties the cache, and must not
 ; be called while a node is in the middle of a screen.
 ; ---------------------------------------------------------------------------
 
@@ -361,7 +358,7 @@ scr_set ldx sc_idx              ; hand the cached screen to the interpreter
 
 ; --- folders ---
 
-; scr_enter: make sc_dir the current folder (CD// then SYSTEXT, module)
+; scr_enter: make sc_dir the current folder (SYSTEXT, then the module)
 scr_enter:
         lda sc_cwdok
         beq _go

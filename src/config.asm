@@ -1,9 +1,9 @@
 ; ---------------------------------------------------------------------------
 ; config.asm - the board's settings (64tass)
 ;
-; Kept in a plain text file BBS.CFG in the root folder of the drive, one
-; "KEY=value" line per setting, so it can also be edited on a PC:
-;     NAME=...  HOST=192.168.1.2  PORT=6400
+; Kept in a plain text file, always /FLASH/CONFIG/U64BBSCFG.SEQ, one "KEY=value" line
+; per setting, so it can also be edited on a PC:
+;     NAME=...  HOST=192.168.1.2  PORT=6400  IDLEWRN=5  IDLEOUT=6  BBSDIR=/FLASH/U64BBS
 ; (unknown lines, such as an old ID= or THEME=, are ignored)
 ;
 ;   cfg_defaults  fill in the defaults
@@ -20,7 +20,6 @@
 
 K_CKOUT   = $FFC9
 CF_FIELDS = 6
-CF_NAME   = "BBS.CFG"
 
 cf_name     .fill 25
 cf_host     .fill 41
@@ -296,7 +295,7 @@ _ve     lda #0
         jmp _line
 _done   rts
 
-; ---- save: BBS.CFG in the board's folder; C=0 saved and read back ----
+; ---- save: /FLASH/CONFIG/U64BBSCFG.SEQ; C=0 saved and read back ----
 cf_put                          ; A onto the text being built
         ldx cf_o
         sta cf_buf,x

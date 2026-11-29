@@ -14,7 +14,7 @@
 ; and word wrap, @ flags, and the script tier: labels, T tests, J jumps,
 ; ? yes/no, G key, W wait, V variables (registers).
 ;
-; Needs mux.asm (node_getc, node_write, ZP_SRC) and a KERNAL (RDTIM).
+; Needs mux.asm (node_getc, node_write, ZP_SRC) and RDTIM (the includer defines it).
 ; Nodes are 1 to MUX_MAXNODES.
 ; ---------------------------------------------------------------------------
 

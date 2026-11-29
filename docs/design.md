@@ -62,7 +62,7 @@ The CPU has one thread, so nodes are state machines run from one main loop.
 - Caller assignment to the lowest free node; `Busy` only when all are in use.
 - Waiting-caller list instead of a single slot, for the reconnect grace period.
 
-## Screen variants (decided, not built yet)
+## Screen variants (built)
 
 Every screen has one plain source, `NAME.ASC`: ASCII text plus MCI commands,
 edited on a PC. There is no ASCII-specific variant. A plain ASCII caller gets
@@ -75,15 +75,14 @@ cannot express:
 | Caller | Override | Falls back to |
 | --- | --- | --- |
 | ANSI (always 80 columns) | `NAME.ANS` | `NAME.ASC` |
-| PETSCII, 40 columns | `NAME.SEQ` | `NAME.ASC` |
-| PETSCII, 80 columns | `NAME80.SEQ`, then `NAME.SEQ` | `NAME.ASC` |
+| PETSCII, 40 columns | `NAME.P40` | `NAME.ASC` |
+| PETSCII, 80 columns | `NAME.P80`, then `NAME.P40` | `NAME.ASC` |
 
-`NAME.SEQ` is the plain PETSCII screen (the usual C64 name for a PETSCII text
-file; written for 40 columns, so it also fits an 80-column caller and is used
-when there is no `NAME80.SEQ`). `NAME80.SEQ` is only for 80-column callers; it
-is never used for a 40-column caller (it would wrap). Screen names should stay
-short (nine characters or fewer): the drive's file name limit is 16 including
-the extension, and the 80-column name adds two characters.
+`NAME.P40` is the plain PETSCII screen (written for 40 columns, so it also fits
+an 80-column caller when there is no `NAME.P80`). `NAME.P80` is only for 80-column
+callers; it is never used for a 40-column caller (it would wrap). Order of lookup:
+the override file, then `[NAME]` in the module's `CACHED.ASC`, then `NAME.ASC`;
+if none exists the caller sees "(SCREEN FILE MISSING)".
 
 Why ASCII is the source and PETSCII is not: ASCII to PETSCII is lossless for
 text, PETSCII to ASCII is not (graphics, charset-dependent letters), and
@@ -92,3 +91,13 @@ share a file.
 
 The screen cache holds 16 entries (about 20 KB); the preload should read
 only variants that exist, and the entry limit may have to grow.
+
+## Memory without the ROMs
+
+With `$01 = $35` the board has RAM at `$A000-$BFFF` and `$E000-$FFFF` and I/O at `$D000`. `kf_boot`
+copies the code image (assembled with `.logical $A000`) into place while the ROMs are still visible, then
+banks them out; `kf_exit` brings them back. Interrupts and RESTORE go to our own `irq_hw` and `nmi_hw`
+through the RAM vectors at `$FFFA/$FFFE`. KERNAL-compatible zero page and key queue addresses are kept
+so shared code (uci, mci) works unchanged. RUN/STOP + RESTORE sets a quit flag that `con_getin` reports as `$FD`.
+
+REU: bank 0 system, bank 1 users (256 x 64 bytes), bank 2 screens, bank 3 and up node contexts.

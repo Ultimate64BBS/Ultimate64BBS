@@ -1,80 +1,81 @@
 # Ultimate64 BBS
 
-A multinode BBS for the Commodore 64 Ultimate: several nodes on one machine,
-written in 6502 assembly (64tass). Callers reach it through the
-[telnet relay](https://github.com/chrpai/relay), because the Ultimate's UCI
-network interface can only dial out.
+A multinode BBS for the Commodore 64 Ultimate: several callers at once on one machine, written in
+6502 assembly (64tass). Callers reach it through the [telnet relay](https://github.com/chrpai/relay)
+(telnet, raw or SSH), because the Ultimate's UCI network interface can only dial out. The BBS opens
+one socket to the relay and all nodes share it.
 
-Status: groundwork. The first piece is a socket concurrency test that answers
-whether one C64 Ultimate can hold several TCP sockets at once and how fast
-they can be polled. The rest of the design depends on that answer.
+Look and feel follow the Amiga C-Net BBS: every screen is a text file with MCI codes that the sysop
+edits and reloads without rebuilding anything.
 
-## Socket test
+## What it does
 
-1. In the Ultimate menu, enable the **Command Interface** (the UCI registers
-   are only mapped into I/O space when it is on).
-2. Run the relay somewhere the C64U can reach, listening for BBS connections
-   on port 6400. The test sends the relay's modem hello (`$FF $02`) on each
-   socket so the relay keeps all of them instead of replacing the previous
-   one.
-3. Copy `dist/socktest.prg` to the Ultimate (USB or the file browser),
-   `LOAD` and `RUN` it. (The file name stays the same on every build; check the date.)
-4. It connects to `192.168.1.2:6400` (set in `src/socktest.asm`) and asks for
-   the number of nodes, 1 to 8. To be asked for `host[:port]` instead, build
-   with `PROMPT=1 ./build.sh`.
+- Four caller nodes on one socket, plus node 0, the local console (F7 or F8).
+- Logon with a handle and password (`NEW` at the prompt registers; the first account is the sysop).
+  Passwords are stored as SHA-256 hashes only. Five wrong passwords lock an account for ten minutes;
+  idle callers get a warning at 5 minutes and are logged off at 6 (both settable).
+- Terminal detection per call: ANSI first, else ASCII or Commodore graphics, then 40 or 80 columns.
+- Screens from `SYSTEXT/<module>/` (see [systext/README.md](systext/README.md)), cached per module,
+  with per-terminal overrides.
+- A dated text log in `LOG/YYYYMMDD.TXT`.
+- It runs with the KERNAL and BASIC ROMs banked out: its own console, keyboard, clock and interrupt
+  (`src/kfree.asm`), which frees about 16 KB.
 
-It opens that many sockets and polls all of them round robin for 600 jiffies
-(10 s NTSC, 12 s PAL), then prints:
+## Requirements
 
-| Line | Meaning |
+- A C64 Ultimate (U64 or C64U) with the **Command Interface** (UCI) and its network target enabled.
+- A **REU of 1 MB or more** (there is no fallback without one).
+- The relay running where the C64U can reach it (default `192.168.1.2:6400`, set in setup).
+- To autostart: the SoftIEC drive enabled on bus 8 (see [docs/install.md](docs/install.md)).
+
+## Install
+
+Unzip `U64BBS-<version>.zip` onto the Ultimate's flash or SD card, so that `U64BBS.PRG` and the
+`U64BBS` folder sit side by side, then run `U64BBS.PRG`. The first run opens the setup menu.
+Details, settings and autostart: [docs/install.md](docs/install.md).
+
+## Keys (on the C64U)
+
+| Key | Action |
 | --- | --- |
-| `POLLS` | Total reads completed. Polls per second = `POLLS` * 60 / `JIFFIES` (NTSC) or * 50 (PAL). |
-| `EMPTY` | Polls that found nothing waiting. On the Ultimate an empty read answers status `$02` with a count of `$FFFF`. |
-| `ID CMDS`, `WRITES` | Commands completed in 300 jiffies back to back: identify (no socket) and 1 byte writes. They show the cost of one command. |
-| `RX KB` | Kilobytes received. Use it instead of `RX BYTES` when data is flowing (`RX BYTES` wraps at 65536). |
-| `RX BYTES` | Bytes the relay sent during the test (empty polls not counted). |
-| `TIMEOUTS` | Non-zero means a read did not answer within a second. |
-| `LAST ST` | Status code of the last read (`$00` OK, `$01` closed by host). |
+| F1 | status screen on or off |
+| F3 or C | setup |
+| F5 or R | reload the screens from disk |
+| F7 | local logon (node 0), like any caller |
+| F8 | local logon as the sysop, no questions |
+| RUN/STOP | end the local call (it does not stop the board) |
+| RUN/STOP + RESTORE | quit the board and return to BASIC |
 
-If it prints **READS BLOCK**, `READ_SOCKET` waits for data when none is
-waiting. The Ultimate documentation does not say which way it behaves. If it
-blocks, sockets cannot be polled cooperatively and the design has to change.
-
-Please run it with 1, 2, 4 and 8 nodes and note the `POLLS` figure for each
-and whether turbo speed changes it.
+While a local call is on, F1 peeks at the status screen and back.
 
 ## Building
 
-You only need 64tass to rebuild; `dist/` has a prebuilt program. Get it from
-https://tass64.sourceforge.net/ and put it on your PATH, or drop `64tass.exe`
-into a `tools` folder here (`tools/` is ignored by git).
+You need [64tass](https://tass64.sourceforge.net/) on your PATH, or `64tass.exe` in a `tools` folder
+here (`tools/` is ignored by git), and Python 3 for the scripts.
 
 ```
-./build.sh              # build/socktest.prg (needs 64tass)
-VERSION=4 ./build.sh    # build/socktest-4.prg instead
-PROMPT=1 ./build.sh     # ask for host[:port] at run time
-python3 tests/sim.py
+PROG=board ./build.sh      # build/U64BBS.prg
+python3 scripts/release.py 1.0.0   # release/U64BBS-1.0.0.zip and SHA256SUMS.txt
 ```
 
-`tests/sim.py` runs the real `.prg` on a 6502 simulator (`pip install py65`)
-against a mock UCI that follows the documented register behaviour. It covers
-multiple open sockets, multi-block responses, an unresolvable host, no UCI
-present, and a read that never answers. It checks the logic, not the timing:
-only hardware can say how fast the real UCI is.
+`build.sh` counts up a build number (shown on the status screen) on every build. `release.py` rebuilds
+the board and zips `U64BBS.PRG` with the `U64BBS/SYSTEXT/...` folders; it never touches `dist/`.
+
+`tools/deploy.ps1` puts the PRG and SYSTEXT on a C64U over FTP and can reset or run it.
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `src/uci.asm` | UCI register layer and Network Target commands (open, read, write, close). |
-| `src/socktest.asm` | The socket concurrency test. |
-| `tests/sim.py` | Simulator harness with the mock UCI. |
-| `docs/design.md` | Design decisions and open questions. |
-| `dist/` | Prebuilt programs. |
-
-## Reads with data waiting
-
-To see how fast reads are when data is always waiting, stop the relay and run
-`python scripts/stream_server.py 6400` on the machine the Ultimate connects to,
-then run the test with 1 node. `POLLS` and `RX KB` over the `JIFFIES` shown
-give reads per second and bytes per second.
+| `src/board.asm` | The board: main loop, nodes, logon, menus, status screen. |
+| `src/kfree.asm` | Console, keyboard, clock and interrupt, so the ROMs can be banked out. |
+| `src/mux.asm`, `src/uci.asm` | The shared relay socket and the UCI register layer. |
+| `src/dos.asm`, `src/config.asm`, `src/log.asm`, `src/users.asm`, `src/reu.asm` | Files, settings, log, accounts, REU map. |
+| `src/mci.asm`, `src/screen.asm` | The screen interpreter and the screen cache. |
+| `src/sha256.asm`, `src/lz4.asm` | Password hashing; LZ4 for the installer's packs. |
+| `src/install.asm`, `scripts/mkpak.py`, `scripts/mkd81.py` | The old disk installer. Not part of a release (the board no longer fits its packs). |
+| `src/socktest.asm`, `muxdemo`, `stattest`, `logread`, `fsbench`, `pathtest` | Test and demo programs. |
+| `systext/` | The screens. |
+| `tests/` | 6502 simulator harnesses (`pip install py65`); partly out of date, see the backlog. |
+| `docs/` | `install.md`, `design.md`, `mux-protocol.md`, `measurements.md`, `socket-test.md`, `backlog.md`. |
+| `release/`, `build/`, `dist/` | Output; ignored by git. |

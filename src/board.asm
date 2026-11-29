@@ -1,9 +1,11 @@
 ; ---------------------------------------------------------------------------
-; board.asm - Ultimate64 BBS, first version with editable systext screens (64tass)
+; board.asm - Ultimate64 BBS, the board program (64tass)
 ;
-; Same link as muxdemo (relay 192.168.1.2:6400, BOARD_NODES nodes on one
-; socket), but what a caller sees comes from text files on the SoftIEC drive,
-; run by the screen interpreter (mci.asm):
+; BOARD_NODES nodes share one socket to the relay (mux.asm, host and port from the setup,
+; default 192.168.1.2:6400). What a caller sees comes from the text files in the board's
+; SYSTEXT folder, read through the UCI DOS target and run by the screen interpreter
+; (mci.asm). The board runs with the KERNAL and BASIC ROMs banked out (kfree.asm).
+; The screens, for example:
 ;     MAIN.ASC     the main menu (sent when the call connects, and for M)
 ;     PROMPT.ASC   the command prompt
 ;     BYE.ASC      shown for Q, then we hang up
@@ -12,8 +14,8 @@
 ; Each can have overrides, shown raw: NAME.ANS (ANSI callers), NAME.P40 / NAME.P80 (PETSCII),
 ; NAME.P80 (PETSCII, 80 columns, else NAME.P40); see docs/design.md.
 ; Edit those files and the new text shows up after the board is restarted
-; (sysop reload comes later). Telnet callers get ANSI, raw callers PETSCII.
-; RUN/STOP + RESTORE quits. The screen shows node states, the call count and the time
+; (or press F5 for a reload). Telnet callers get ANSI, raw callers PETSCII.
+; RUN/STOP + RESTORE quits (RUN/STOP alone ends a local call). The screen shows node states, the call count and the time
 ; the last disk read took.
 ; ---------------------------------------------------------------------------
 
@@ -28,7 +30,7 @@ CHROUT = con_putc       ; the board's own console, keyboard and clock: kfree.asm
 GETIN  = con_getin
 LINPRT = print_dec
 ZP_STR = $F9
-JIFFY  = $A2            ; low byte of the KERNAL jiffy clock (TI)
+JIFFY  = $A2            ; low byte of the jiffy clock (TI), kept by kfree.asm
 
 ; BOARD_NODES and BUILD come from build.sh (-D)
 

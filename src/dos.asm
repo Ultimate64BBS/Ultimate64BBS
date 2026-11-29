@@ -1,11 +1,10 @@
 ; dos.asm - files through the UCI DOS target (target $01), no KERNAL and no IEC bus
 ;
 ; The DOS target has its own current folder, so every call here starts from a folder we
-; name in full. dos_init finds out where the board lives by asking the SoftIEC drive
-; (target $05, GET_FATNAME) for the real SD card path of a name in the drive's folder,
-; and keeps that folder (for example /FLASH/U64BBS or /SD/U64BBS) in dos_root.
+; name in full. dos_root is the board's folder (for example /FLASH/U64BBS or /SD/U64BBS):
+; the default, or the BBSDIR line of the settings file (config.asm).
 ;
-;   dos_init     find dos_root (C=1: not found, the default /FLASH/U64BBS is used)
+;   dos_init     dos_root = the default /FLASH/U64BBS (C=0 always)
 ;   dos_dir      into dos_root or a folder below it (A/Y = name, zero ended, or A=Y=0)
 ;   dos_mkdir    make the folder A/Y below dos_root
 ;   dos_open     A = attributes, X/Y = file name (zero ended) in the current folder

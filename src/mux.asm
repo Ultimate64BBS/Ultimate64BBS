@@ -26,8 +26,8 @@ ND_CALL  = 2
 MERR_LINK  = $FC            ; the socket failed
 MERR_HELLO = $FE            ; no or a wrong hello answer
 
-; Zero page: $F3-$F6 belong to the KERNAL (color pointer, keyboard table) so
-; these share the free bytes uci.asm uses. That is safe because they are never
+; Zero page: $F3-$F6 hold the color pointer and keyboard table of the KERNAL layout
+; (kfree.asm keeps them), so these share the free bytes uci.asm uses. That is safe because they are never
 ; in use at the same time: ZP_HOST only inside mux_open, ZP_PTR only inside a
 ; UCI call, and the ring is only touched between UCI calls.
 ZP_SRC  = $FD               ; payload source for mux_frame (shares ZP_HOST)

@@ -9,14 +9,15 @@ Ideas and open work, roughly in the order we expect to do them. Not a commitment
 - Done: dated system log `LOG/YYYYMMDD.TXT` (call, logon, bad password, locked, idle, log off, new user, board start).
 - Sysop tools: edit, delete and validate users, access levels.
 - Node watch for the sysop: pick a node, watch the session, type into it, break into chat, log it off.
-- First-install flow: open the setup menu when there is no `BBS.CFG`, show the detected board folder, create `SYSDATA`, drop the redundant sysop-name field.
+- LOCKED screen: it is shown only for an existing account, so it reveals that the account exists; use the normal bad-password path instead.
+- Autostart ROM patch: keep the procedure (and a patch script) in the repo; today it is described only in `docs/install.md`.
 - REU extras: `reu_clear`, show the REU size on the status screen.
 - Sysop-only benchmark command in the main menu (memory is tight).
 
 ## KERNAL removal
 
-- Done: `BBS.CFG`, the user table and the screens use the UCI DOS target.
-- Left: one `CD//` in `dos_init` (SoftIEC), then clock, keyboard and console, then bank out the ROMs for about 16 KB.
+- Done: the board runs with the KERNAL and BASIC ROMs banked out (`src/kfree.asm`: console, keyboard, clock, IRQ, NMI). Files use the UCI DOS target; `$A000-$BFFF` and `$E000-$FFFF` are RAM (code image at `$A000`, screen cache at `$A800-$B5FF`).
+- Done: RUN/STOP + RESTORE quits; RUN/STOP alone only ends a local call.
 
 ## 80-column local display (CCGMS style)
 
@@ -34,10 +35,8 @@ Render the screen as a hires bitmap with our own 4x8 font instead of the charact
 
 - Remove the old root `USERS.seq`, `BENCHK.DAT` in the board folder, `BENCHD.DAT` in `/SD/U64BBS`, and `FSBENCH.PRG`.
 - Delete the `Tester` test account from `SYSDATA/USERS.SEQ` when no longer needed.
-- README and docs are partly stale (files now go through the DOS target; file names carry `.SEQ`).
-- Re-run the simulator scenarios with the `.SEQ` names. Scenario I (user table) never finished a full run.
+- Re-run the simulator scenarios (`tests/`). Scenario I (user table) never finished a full run. They also need updating for the DOS file access, the new menu text, the lockout, idle and log paths, and the KERNAL-free build.
 - Relay: refuse explicit port-forward requests.
-- Tested on hardware: `BBS.CFG` save, three wrong passwords hanging up.
-- Not yet tested: remote "New" registration over telnet, lockout and idle on remote nodes (needs the relay), PAL timing, log at date rollover.
-- Simulator scenarios (`tests/`) still need updating for the DOS file access, the new menu text and the lockout, idle and log paths.
-- Nothing is committed to git yet.
+- Installer (`src/install.asm`): the 25 KB board no longer fits its packs (buffers at `$C400` collide); releases are a zip only. Fix or delete.
+- Tested on hardware: SSH remote caller (logon shows the handle at Main), setup save, three wrong passwords hanging up, lockout and idle on the console.
+- Not yet tested: remote "New" registration, lockout and idle on remote nodes, flash-only unit (no SD card), PAL timing, log at date rollover, `node watch (F2 View)`.

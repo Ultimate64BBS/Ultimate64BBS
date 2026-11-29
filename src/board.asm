@@ -13,7 +13,7 @@
 ; NAME.P80 (PETSCII, 80 columns, else NAME.P40); see docs/design.md.
 ; Edit those files and the new text shows up after the board is restarted
 ; (sysop reload comes later). Telnet callers get ANSI, raw callers PETSCII.
-; RUN/STOP quits. The screen shows node states, the call count and the time
+; RUN/STOP + RESTORE quits. The screen shows node states, the call count and the time
 ; the last disk read took.
 ; ---------------------------------------------------------------------------
 
@@ -223,7 +223,7 @@ loop:   lda busy_flag           ; a reload is waiting for the last caller to lea
 _rq     jsr GETIN
         ldx local_on
         bne _lkey               ; a local session owns the keyboard
-        cmp #3                  ; RUN/STOP
+        cmp #$FD                ; RUN/STOP + RESTORE (RUN/STOP alone does not stop the board)
         beq quit
         cmp #$85                ; F1 = status screen on/off
         beq _f1
@@ -249,7 +249,10 @@ _nf     and #$7F
         cmp #'r'                ; R = reload the systext screens
         bne _nk
         jmp reload
-_lkey   cmp #$85                ; F1 during a local call: peek at the status screen and back
+_lkey   cmp #$FD                ; RUN/STOP + RESTORE: the board quits, local call or not
+        bne _lk1
+        jmp quit
+_lk1    cmp #$85                ; F1 during a local call: peek at the status screen and back
         beq peek_toggle
         ldx peek
         bne _nk                 ; the peek is up: the session gets no keys
@@ -434,7 +437,7 @@ lost:   lda mux_err
         jsr link_wait
         jmp link
 ; link_wait: show the status with a RELAY DOWN line and wait about 3 s.
-; RUN/STOP quits and C opens setup (neither returns here); otherwise it returns.
+; RUN/STOP + RESTORE quits and C opens setup (neither returns here); otherwise it returns.
 link_wait:
         ldx #1                  ; nobody is connected any more
 _dn     lda #0
@@ -465,7 +468,7 @@ _nsh
         adc #0
         sta wait_hi
 _w      jsr GETIN
-        cmp #3
+        cmp #$FD                ; RUN/STOP + RESTORE
         beq _q
         cmp #$86                ; F3 = setup
         beq _s

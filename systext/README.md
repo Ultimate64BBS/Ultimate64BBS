@@ -45,7 +45,7 @@ and once a second for the clock. Use `^Q.n}` to tab to column n for a right bord
 shows its built-in status screen.
 
 Console keys: F1 status screen on/off, F3 setup, F5 reload the systext screens,
-F7 local logon (asks for a handle like a telnet caller), F8 local logon as the sysop (no questions), C and R still work for setup and reload, RUN/STOP quits.
+F7 local logon (asks for a handle like a telnet caller), F8 local logon as the sysop (no questions), C and R still work for setup and reload, RUN/STOP + RESTORE quits (RUN/STOP alone ends a local call).
 
 Layout on the drive: `SYSTEXT/<module>/<file>`. The drive does not accept
 a path inside a file name, so the board changes folder with `CD//`, `CD:SYSTEXT` and `CD:<module>`, reads that module's files, and goes back to the

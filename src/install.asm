@@ -37,8 +37,8 @@ RDTIM = $FFDE               ; KERNAL jiffy clock
 sc_cwdok .byte 0                ; (dos.asm shares this with the board's screen loader)
 scr_root rts
 
-RAW     = $1800                 ; a file is unpacked here (to $7FEF at most)
-PACKAT  = $8000                 ; a pack is loaded here (to $CCFF at most: the buffers are at $CD00, I/O at $D000)
+RAW     = $1800                 ; a file is unpacked here (to $75FF at most)
+PACKAT  = $7800                 ; a pack is loaded here (to $BFFF at most)
 devno   .byte 8
 nfail   .byte 0
 npk     .byte 0                 ; packs loaded
@@ -246,7 +246,7 @@ _one    clc
         bcc _loaded
         jmp alldone
 _loaded inc npk
-        lda #$36                ; BASIC ROM out: the pack runs up into $A000-$BFFF
+        lda #$36                ; BASIC ROM out: the pack runs up to $BFFF
         sta 1
         lda #<PACKAT
         sta EP
@@ -623,7 +623,7 @@ n_bbsdir .text "BBSDIR="
 s_nopk  .text "NO PACK FILES ON THE DISK.", 13, 0
 s_key   .text 13, "PRESS A KEY", 0
 
-        .virtual $CD00          ; buffers, not part of the program (packs end below $CD00)
+        .virtual $C400          ; buffers, not part of the program
 cbuf    .fill 210
 obuf    .fill 300
         .endv

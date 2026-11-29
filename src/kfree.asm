@@ -53,6 +53,7 @@ kv_sh    = $0346        ; 0: a shift key is down
 kv_m     = $0347
 kv_k     = $0348
 kv_t     = $0349
+kv_quit = $034D         ; RUN/STOP + RESTORE was pressed: GETIN hands the board a $FD
 gt_x     = $034A
 gt_y     = $034B
 gt_a     = $034C
@@ -87,19 +88,23 @@ _cp     lda (Z_SRC),y
         sta $FFFE
         lda #>irq_hw
         sta $FFFF
-        lda #<nmi_rti
+        lda #<nmi_hw
         sta $FFFA
-        lda #>nmi_rti
+        lda #>nmi_hw
         sta $FFFB
         lda #0
         sta kv_rvs
         sta kv_busy
         sta K_KCNT
         sta K_PHASE
+        sta kv_quit
         lda #$FF
         sta kv_prev
         lda #20
         sta K_BCNT
+        lda #$7F                ; no CIA 2 interrupt source: the NMI is the RESTORE key's
+        sta $DD0D
+        lda $DD0D
         lda $DC0D               ; a pending timer interrupt is acknowledged
         lda $01
         and #$F8
@@ -149,7 +154,24 @@ _t      jsr kscan
         pla
         tax
         pla
-nmi_rti rti
+        rti
+
+; the NMI: RESTORE, or a CIA 2 interrupt. A CIA 2 one is only acknowledged. With RUN/STOP held,
+; RESTORE asks the board to quit; RESTORE alone does nothing.
+nmi_hw  pha
+        lda $DD0D               ; bit 7: CIA 2 was the source (reading acknowledges it)
+        bmi _x
+        lda #$7F                ; RUN/STOP: column 7, row 7
+        sta $DC00
+        lda $DC01
+        and #$80
+        bne _n                  ; not held
+        lda #1
+        sta kv_quit
+_n      lda #$FF
+        sta $DC00
+_x      pla
+        rti
 
 ; the jiffy clock: A=low, X=middle, Y=high (the IRQ may roll it over between the reads)
 rdtim   php
@@ -285,7 +307,14 @@ con_getin
         sei
         lda #0
         sta gt_a
-        lda K_KCNT
+        lda kv_quit
+        beq _k
+        lda #0
+        sta kv_quit
+        lda #$FD                ; RUN/STOP + RESTORE
+        sta gt_a
+        jmp _e
+_k      lda K_KCNT
         beq _e
         lda K_KQ
         sta gt_a

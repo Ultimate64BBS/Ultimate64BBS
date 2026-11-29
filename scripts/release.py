@@ -1,22 +1,19 @@
 #!/usr/bin/env python3
-"""release.py - build a release of Ultimate64 BBS: a disk image and a zip.
+"""release.py - build a release of Ultimate64 BBS: one zip.
 
   python3 scripts/release.py [version]
 
 The version defaults to `git describe --tags --always`, then to today's date. Needs 64tass
 (tools/64tass(.exe) in this repo, or on the PATH, or $TASS) and Python 3. Output, in release/:
 
-  U64BBS-<version>.d81   deployment path 1: mount the image on the Ultimate, LOAD"INSTALL",8,
-                         RUN, and the installer writes the board into a folder of your choice
-  U64BBS-<version>.zip   deployment path 2: unzip onto the Ultimate's flash or SD card:
+  U64BBS-<version>.zip   unzip onto the Ultimate's flash or SD card:
                            U64BBS.PRG          the board (run or autostart this)
                            U64BBS/SYSTEXT/...  the board's folder with its screens
-                           README.txt          the short version of both paths
-  SHA256SUMS.txt         checksums of both files
+                           README.txt          how to use it
+  SHA256SUMS.txt         the checksum of the zip
 
-Everything is rebuilt from the sources: the board and the installer are assembled, the board
-and its screens are packed (mkpak.py) and the d81 is made (mkd81.py). Nothing in dist/ is read
-or changed; the work happens in release/work/.
+The board is rebuilt from the sources first. Nothing in dist/ is read or changed; the work
+happens in release/work/.
 """
 import datetime
 import hashlib
@@ -105,18 +102,12 @@ def add(z, name, data):
 
 README = """Ultimate64 BBS %(ver)s (build %(build)d)
 
-A multinode BBS for the C64 Ultimate. Two ways to put it on the machine:
+A multinode BBS for the C64 Ultimate.
 
-1. Copy (this zip)
-   Unzip onto the Ultimate's flash or SD card so that U64BBS.PRG and the U64BBS folder sit
-   side by side (for example /flash/U64BBS.PRG and /flash/U64BBS/SYSTEXT/...).
-   Run U64BBS.PRG from the Ultimate's menu, or autostart it. The first run asks for the
-   settings (relay host and port, the board's folder, idle times).
-
-2. Disk image (U64BBS-%(ver)s.d81)
-   Mount the image on a drive of the Ultimate, then:  LOAD"INSTALL",8  and RUN.
-   The installer asks for the folder (Enter keeps /FLASH/U64BBS) and writes the board and
-   its screens there.
+Unzip onto the Ultimate's flash or SD card so that U64BBS.PRG and the U64BBS folder sit
+side by side (for example /flash/U64BBS.PRG and /flash/U64BBS/SYSTEXT/...).
+Run U64BBS.PRG from the Ultimate's menu, or autostart it. The first run asks for the
+settings (relay host and port, the board's folder, idle times).
 
 Needs a REU of 1 MB or more and the Ultimate Command Interface (UCI) network target.
 """
@@ -129,11 +120,6 @@ def main():
     os.makedirs(WORK)
 
     build = assemble(tass, "board.asm", os.path.join(WORK, "U64BBS.prg"))
-    assemble(tass, "install.asm", os.path.join(WORK, "INSTALL.prg"))
-
-    run(os.path.join("scripts", "mkpak.py"), WORK, os.path.join(WORK, "U64BBS.prg"), os.path.join(ROOT, "systext"))
-    d81 = os.path.join(REL, "U64BBS-%s.d81" % ver)
-    run(os.path.join("scripts", "mkd81.py"), d81, os.path.join(WORK, "U64BBS.prg"), os.path.join(ROOT, "systext"))
 
     zp = os.path.join(REL, "U64BBS-%s.zip" % ver)
     with zipfile.ZipFile(zp, "w") as z:
@@ -149,17 +135,15 @@ def main():
     for need in ("U64BBS.PRG", "README.txt"):
         assert need in names, need
     assert any(n.startswith("U64BBS/SYSTEXT/") for n in names), "no screens in the zip"
-    if os.path.getsize(d81) != 819200:
-        raise SystemExit("the d81 is not 819200 bytes")
 
     sums = []
-    for p in (d81, zp):
+    for p in (zp,):
         sums.append("%s  %s" % (hashlib.sha256(open(p, "rb").read()).hexdigest(), os.path.basename(p)))
     open(os.path.join(REL, "SHA256SUMS.txt"), "w").write("\n".join(sums) + "\n")
     shutil.rmtree(WORK, ignore_errors=True)
 
     print("release %s (build %d)" % (ver, build))
-    for p in (d81, zp):
+    for p in (zp,):
         print("  %s  %d bytes" % (os.path.relpath(p, ROOT), os.path.getsize(p)))
     print("  zip: " + ", ".join(names))
 

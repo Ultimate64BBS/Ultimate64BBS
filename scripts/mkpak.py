@@ -8,7 +8,7 @@ files are filled into packs that each fit the installer's memory (a pack is load
 then its files are unpacked one by one). Any number of files and folders is fine; the
 installer loads PACK1, PACK2, ... until one is missing. README.md files are left out.
 
-A pack is a PRG that loads at $8000 (to $CCFF at most). Records, one after the other:
+A pack is a PRG that loads at $7800. Records, one after the other:
   type byte (nonzero)  folder (zero ended, "" = the board's folder)  name (zero ended)
   raw length (2)  packed length (2)  packed data
 and a 0 byte ends the pack.
@@ -17,9 +17,9 @@ import os
 import struct
 import sys
 
-LOAD = 0x8000
-LIMIT = 0xCD00 - LOAD - 64      # packed bytes per pack (record headers included)
-RAWMAX = 0x8000 - 0x1800 - 16   # the largest file the installer can unpack
+LOAD = 0x7800
+LIMIT = 0xC000 - LOAD - 64      # packed bytes per pack (record headers included)
+RAWMAX = 0x7800 - 0x1800 - 16   # the largest file the installer can unpack
 
 
 def lz4_block(data):

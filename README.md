@@ -73,8 +73,8 @@ the board and zips `U64BBS.PRG` with the `U64BBS/SYSTEXT/...` folders; it never 
 | `src/mci.asm`, `src/screen.asm` | The screen interpreter and the screen cache. |
 | `src/sha256.asm`, `src/lz4.asm` | Password hashing; LZ4 for the installer's packs. |
 | `src/install.asm`, `scripts/mkpak.py`, `scripts/mkd81.py` | The old disk installer. Not part of a release (the board no longer fits its packs). |
-| `src/socktest.asm`, `muxdemo`, `stattest`, `logread`, `fsbench`, `pathtest` | Test and demo programs. |
+| `src/socktest.asm`, `muxdemo`, `stattest`, `logread`, `fsbench`, `pathtest`, `probe` | Test and demo programs. |
 | `systext/` | The screens. |
-| `tests/` | 6502 simulator tests (`pip install py65`): `python3 tests/boardsim.py`, `cfgsim.py`, `mcisim.py`, `muxsim.py`, `sim.py`, `sha.py`, `lz4sim.py`. About 4 minutes in all; CI runs them. |
-| `docs/` | `install.md`, `design.md`, `mux-protocol.md`, `measurements.md`, `socket-test.md`, `backlog.md`. |
+| `tests/` | 6502 simulator tests (`pip install py65`): `python3 tests/boardsim.py`, `cfgsim.py`, `mcisim.py`, `muxsim.py`, `sim.py`, `sha.py`, `lz4sim.py`, `cmdsim.py`. About 4 minutes in all; CI runs them. |
+| `docs/` | `install.md`, `design.md`, `mux-protocol.md`, `measurements.md`, `memory-map.md`, `socket-test.md`, `backlog.md`. |
 | `release/`, `build/`, `dist/` | Output; ignored by git. |

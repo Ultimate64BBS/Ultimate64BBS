@@ -9,7 +9,7 @@ Ideas and open work, roughly in the order we expect to do them. Not a commitment
 - Done: dated system log `LOG/YYYYMMDD.TXT` (call, logon, bad password, locked, idle, log off, new user, board start).
 - Sysop tools: edit, delete and validate users, access levels.
 - Node watch for the sysop: pick a node, watch the session, type into it, break into chat, log it off.
-- LOCKED screen: it is shown only for an existing account, so it reveals that the account exists; use the normal bad-password path instead.
+- Account existence is visible to callers: an unknown handle gets "Invalid handle." straight away, and a locked account gets the LOCKED screen before any password prompt. Hiding it means asking for a password for every handle and answering one generic "Invalid login" (and treating a locked account the same way). Accepted as is: New registration answers "That handle is taken.", so existence is public anyway.
 - REU extras: `reu_clear`, show the REU size on the status screen.
 - Sysop-only benchmark command in the main menu (memory is tight).
 

@@ -20,13 +20,16 @@ jobs:
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           export BBSVER=ci-${{ github.run_number }}
-          for p in board socktest muxdemo fsbench logread stattest pathtest; do
+          for p in board socktest muxdemo fsbench logread stattest pathtest probe; do
             PROG=$p sh build.sh
           done
+      - name: Memory map (fails if a RAM block overlaps or the program outgrows its space)
+        run: python3 scripts/memmap.py --check > /dev/null
       - name: Quick tests (SHA-256, LZ4, the screen interpreter, the relay link, the UCI layer)
         run: |
           python3 tests/sha.py
           python3 tests/lz4sim.py
+          python3 tests/cmdsim.py
           python3 tests/mcisim.py
           python3 tests/muxsim.py
           python3 tests/sim.py

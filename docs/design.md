@@ -62,6 +62,109 @@ The CPU has one thread, so nodes are state machines run from one main loop.
 - Caller assignment to the lowest free node; `Busy` only when all are in use.
 - Waiting-caller list instead of a single slot, for the reconnect grace period.
 
+## Growth: modules, menus and boards (agreed 2026-11-29, not built yet)
+
+The board will get many features (boards, mail, user list, file transfers, voting, help, preferences, doors,
+sysop tools) and callers will use different ones at the same time. The program has about 2.8 KB of headroom
+([memory-map.md](memory-map.md)), so features cannot all be resident.
+
+### What the measurements say (docs/measurements.md, 2026-11-29)
+
+- Loading an overlay from the REU costs about 1 ms per KB at 1 MHz (4 KB: 4.4 ms, 8 KB: 8.8 ms).
+- The DOS target has **one open file at a time**; opening a second replaces the first. Opening costs about
+  14 ms, and a seek and a 64 byte read on an open file about 2 ms. So every file access is open, work,
+  close inside one handler, and anything read often is cached in the REU.
+- Free RAM for a code window: `$E000-$FFF9` (8186 bytes, unused), `$B600-$BFFF` (2560), `$9E00-$9FFF` (512).
+
+### Modules
+
+- A small resident core (relay link, node scheduler, screen interpreter, UCI, DOS, REU, console, overlay
+  loader). Each feature is a module held in the REU and loaded into a shared code window on demand.
+- A module is an event handler, not a loop: it gets the node's new input, updates the node's state in its REU
+  context, queues output and returns. It never waits, never holds a file open between events, and works in
+  slices when a job is long (rules above).
+- One handler runs at a time and finishes before the next, so shared data (users, counters, post ids)
+  needs no locks. A post is appended in one handler step.
+- The scheduler serves every waiting node in the module that is loaded before it swaps, so callers in
+  different modules do not make the window thrash. Output to the relay is shared round robin in small
+  chunks, so one download cannot starve the others.
+- A module ships a menu file and its own screens, and a service table (print, get key, file, user info)
+  that doors written for the board can also use. Doors are native modules or MCI scripts; arbitrary C64
+  programs cannot run per node.
+
+### Menus as text files
+
+- One command file per menu or context in `SYSTEXT/MENU/` (`MAIN.CMD`, a module's own file), plus
+  `GLOBAL.CMD` for commands that work everywhere (`WHO`, `OLM`, `O`, `O!`).
+- A line is: key or word, minimum access level, action (`screen`, `module`, `entry`, `back`, `hangup`).
+- Lookup: the current menu's file first, then `GLOBAL.CMD`, so a menu can override a global key. A command
+  listed only in `MAIN.CMD` (for example the boards module) does not exist in any other menu; a command
+  listed only in a module's file (for example list boards) exists only there.
+- Parsed into a compact table in the REU at start and on F5 reload, so a keypress never opens a file.
+- Menus take typed lines, ended with Enter. A line is one or more commands separated by `;` (command stacking).
+- A command is a word (the letters at the start) and an argument (what follows, with or without a
+  space): `R1` is `R` with argument 1, and a bare number such as `1` selects item 1 of the last list shown.
+- Each line of a `.CMD` file lists every name the command answers to (`O, OFF`). Names match exactly, never
+  by prefix, so adding a module cannot change what an existing short name does.
+- A trailing `!` is a modifier, not part of the name: the parser strips it and passes the action a "no
+  confirmation" flag. `O` asks "are you sure?", `O!` and `OFF!` log off now. Any command can honour it.
+- A caller without the access level gets the same reply as for an unknown command.
+
+### Command stacking
+
+`SB;L;1;R1` goes to the subboards, lists them, selects subboard 1 and reads its first post.
+
+- The pending commands wait in the node's context (a line buffer in the REU). They run one at a time; each is
+  looked up when its turn comes, in the menu the previous command left the caller in. `SB` moves into the
+  boards menu, so `L` is found in `BOARDS.CMD`.
+- A command finishes when its handler returns with its output queued, so the next one starts without waiting
+  for the caller's screen to drain.
+- Stacking stops and the rest is dropped, with a message, if a command is unknown, denied or fails, or the
+  caller presses Ctrl-C or RUN/STOP. Running the wrong thing from a half-understood stack is worse than
+  stopping.
+- A bare number selects from the numbering of the last list in that context, so the node keeps the ids of the
+  list it last showed.
+- **Open:** when a stacked command needs input (a confirmation, an editor), pause the stack and resume it
+  afterwards, or feed the rest of the line to the prompt as typed text. Pausing is the safer default, and `!`
+  already lets a stack skip a confirmation.
+
+### Boards
+
+- Hierarchy: directories, directories, subboard, posts, replies. Each node keeps its path (a stack of ids,
+  a few levels deep) in its REU context. The menu comes from the type of the node the caller stands in
+  (`DIR.CMD`, `SUB.CMD`, `POST.CMD`).
+- Scale planned for: a few dozen subboards (limit 64) with thousands of posts (16 bit ids, up to 65535 a
+  subboard).
+- The tree (32 byte records) lives in the REU, loaded at start from an index file. Each subboard has an
+  append-only text file and a fixed-record index (16 bytes a post: id, offset, length, author, date,
+  parent post, flags). A reply is a post whose parent field names another post.
+- Read new: every user has a last-read post id per subboard, in an REU table (256 users x 64 subboards x
+  2 bytes = 32 KB). A scan compares each subboard's newest id (in the tree record) with the caller's, in
+  memory, with no disk access. Reading opens the subboard's index and seeks to the next post.
+- The pointer table is written to disk at log off and reloaded at start, because the REU is lost at power off.
+
+### Command parser (built: src/cmd.asm, tests/cmdsim.py)
+
+- `cmd_compile` turns a `.CMD` text file into a table of records (one per name); `cmd_step` takes the next
+  command off a typed line and finds it in the current menu's table, then in the global one. The tests
+  cover stacking (`SB;L;1;R1`), arguments (`EA6`, `R 12`, a bare number), `!` (`O`, `O!`, `OFF!`), aliases,
+  exact matching, menu-over-global lookup, access levels, spaces and empty commands, over-long names and
+  arguments, bad and over-long files, CR and CRLF line ends, and a full table.
+- Size: about 1.1 KB of code and tables, and 240 bytes of variables (set with `CMD_VARS`; `$9E00` is free).
+  That is 40% of the program headroom, so it is a first candidate for the overlay window.
+- It works on ASCII text, whatever encoding the includer uses. A caller on a PETSCII terminal has its letters
+  converted before the line reaches the parser (still to be wired in).
+- It uses `$F9-$FC` as scratch pointers, so it is called between handlers, not while a screen runs.
+- Not wired into the board yet: the board still has its own fixed menu keys (`board.asm`).
+
+### Order of work
+
+1. Overlay loader, module header and service table, proved with the F3 setup screen as the first overlay.
+2. Menu command table and parser (built and tested); next: load the `.CMD` files at start and on F5, keep the
+   tables in the REU, and replace the board's fixed menu keys with them.
+3. Sysop tools as the first real module.
+4. Boards, mail and the rest, one module at a time.
+
 ## Screen variants (built)
 
 Every screen has one plain source, `NAME.ASC`: ASCII text plus MCI commands,
@@ -102,7 +205,7 @@ so shared code (uci, mci) works unchanged. RUN/STOP + RESTORE sets a quit flag t
 
 REU: bank 0 system, bank 1 users (256 x 64 bytes), bank 2 screens, bank 3 and up node contexts.
 
-Fixed RAM areas above the program (each library declares its own with `.virtual`, so check for overlaps when adding one):
+Fixed RAM areas above the program (each library declares its own with `.virtual`). `python3 scripts/memmap.py` prints the live map from a build, with the free space, and `--check` (run by CI) fails on an overlap or when the program outgrows its space; the generated map is in [memory-map.md](memory-map.md):
 
 | Range | Use |
 | --- | --- |

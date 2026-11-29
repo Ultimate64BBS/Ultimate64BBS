@@ -10,7 +10,6 @@ Ideas and open work, roughly in the order we expect to do them. Not a commitment
 - Sysop tools: edit, delete and validate users, access levels.
 - Node watch for the sysop: pick a node, watch the session, type into it, break into chat, log it off.
 - LOCKED screen: it is shown only for an existing account, so it reveals that the account exists; use the normal bad-password path instead.
-- Autostart ROM patch: keep the procedure (and a patch script) in the repo; today it is described only in `docs/install.md`.
 - REU extras: `reu_clear`, show the REU size on the status screen.
 - Sysop-only benchmark command in the main menu (memory is tight).
 
@@ -33,9 +32,10 @@ Render the screen as a hires bitmap with our own 4x8 font instead of the charact
 
 ## Housekeeping
 
+- Simulator tests (`tests/`) all pass again and run in CI (`python3 tests/<name>.py`; about 4 minutes in total). Still to cover: PAL timing, the idle and lockout paths on remote nodes, node watch.
+
 - Remove the old root `USERS.seq`, `BENCHK.DAT` in the board folder, `BENCHD.DAT` in `/SD/U64BBS`, and `FSBENCH.PRG`.
 - Delete the `Tester` test account from `SYSDATA/USERS.SEQ` when no longer needed.
-- Re-run the simulator scenarios (`tests/`). Scenario I (user table) never finished a full run. They also need updating for the DOS file access, the new menu text, the lockout, idle and log paths, and the KERNAL-free build.
 - Relay: refuse explicit port-forward requests.
 - Installer (`src/install.asm`): the 25 KB board no longer fits its packs (buffers at `$C400` collide); releases are a zip only. Fix or delete.
 - Tested on hardware: SSH remote caller (logon shows the handle at Main), setup save, three wrong passwords hanging up, lockout and idle on the console.

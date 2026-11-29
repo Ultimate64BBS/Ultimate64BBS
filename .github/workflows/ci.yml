@@ -19,13 +19,17 @@ jobs:
         env:
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
+          export BBSVER=ci-${{ github.run_number }}
           for p in board socktest muxdemo fsbench logread stattest pathtest; do
             PROG=$p sh build.sh
           done
-      - name: Tests (SHA-256 and LZ4)
+      - name: Quick tests (SHA-256, LZ4, the screen interpreter, the relay link, the UCI layer)
         run: |
           python3 tests/sha.py
           python3 tests/lz4sim.py
+          python3 tests/mcisim.py
+          python3 tests/muxsim.py
+          python3 tests/sim.py
       - name: Package like a release (U64BBS.PRG and U64BBS/SYSTEXT)
         env:
           BUILD_NUMBER: ${{ github.run_number }}
@@ -38,3 +42,21 @@ jobs:
         with:
           name: U64BBS-build-${{ github.run_number }}
           path: package
+
+  # the whole board on the 6502 simulator: slow, so one job each, in parallel
+  board-sims:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        sim: [cfgsim, boardsim]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install 64tass and py65
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y 64tass
+          python3 -m pip install py65
+      - name: ${{ matrix.sim }}
+        run: python3 tests/${{ matrix.sim }}.py

@@ -57,10 +57,10 @@ kv_quit = $034D         ; RUN/STOP + RESTORE was pressed: GETIN hands the board 
 gt_x     = $034A
 gt_y     = $034B
 gt_a     = $034C
-pd_lo    = $034D
-pd_hi    = $034E
-pd_t     = $034F
-pd_f     = $0350
+pd_lo    = $0351
+pd_hi    = $0352
+pd_t     = $0353
+pd_f     = $0354
 
 ; ---------------------------------------------------------------------------
 ; kf_boot: copy the code to $A000, set the vectors, switch the ROMs off

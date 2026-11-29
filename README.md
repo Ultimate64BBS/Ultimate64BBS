@@ -26,20 +26,19 @@ edits and reloads without rebuilding anything.
 - A C64 Ultimate (U64 or C64U) with the **Command Interface** (UCI) and its network target enabled.
 - A **REU of 1 MB or more** (there is no fallback without one).
 - The relay running where the C64U can reach it (default `192.168.1.2:6400`, set in setup).
-- To autostart: the SoftIEC drive enabled on bus 8 (see [docs/install.md](docs/install.md)).
 
 ## Install
 
 Unzip `U64BBS-<version>.zip` onto the Ultimate's flash or SD card, so that `U64BBS.PRG` and the
 `U64BBS` folder sit side by side, then run `U64BBS.PRG`. The first run opens the setup menu.
-Details, settings and autostart: [docs/install.md](docs/install.md).
+Details and settings: [docs/install.md](docs/install.md).
 
 ## Keys (on the C64U)
 
 | Key | Action |
 | --- | --- |
 | F1 | status screen on or off |
-| F3 or C | setup |
+| F3 | setup |
 | F5 or R | reload the screens from disk |
 | F7 | local logon (node 0), like any caller |
 | F8 | local logon as the sysop, no questions |
@@ -76,6 +75,6 @@ the board and zips `U64BBS.PRG` with the `U64BBS/SYSTEXT/...` folders; it never 
 | `src/install.asm`, `scripts/mkpak.py`, `scripts/mkd81.py` | The old disk installer. Not part of a release (the board no longer fits its packs). |
 | `src/socktest.asm`, `muxdemo`, `stattest`, `logread`, `fsbench`, `pathtest` | Test and demo programs. |
 | `systext/` | The screens. |
-| `tests/` | 6502 simulator harnesses (`pip install py65`); partly out of date, see the backlog. |
+| `tests/` | 6502 simulator tests (`pip install py65`): `python3 tests/boardsim.py`, `cfgsim.py`, `mcisim.py`, `muxsim.py`, `sim.py`, `sha.py`, `lz4sim.py`. About 4 minutes in all; CI runs them. |
 | `docs/` | `install.md`, `design.md`, `mux-protocol.md`, `measurements.md`, `socket-test.md`, `backlog.md`. |
 | `release/`, `build/`, `dist/` | Output; ignored by git. |

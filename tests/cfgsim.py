@@ -3,7 +3,7 @@
 import os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sim import Uci, run_scenario, check, ROOT
-import boardsim, muxsim
+import boardsim, muxsim, sim
 
 
 def pet(s):
@@ -33,7 +33,9 @@ def screen_text(mc):
     return "".join(out).replace("\r", "\n")
 
 
-CFG = (b"NAME=My BBS\r\nSYSOP=Sysop\r\nHOST=10.0.0.5\r\nPORT=6401\r\n")
+CFG = b"NAME=My BBS\r\nHOST=10.0.0.5\r\nPORT=6401\r\n"
+USERS = boardsim.users_file(boardsim.user_rec(b"Sysop", b"letmein", 3, 255), boardsim.user_rec(b"Joe", b"x"))
+CFG_SAVED = CFG + b"IDLEWRN=5\r\nIDLEOUT=6\r\nBBSDIR=/FLASH/U64BBS\r\n"     # what a save writes: every setting
 
 
 def stop_when_dialled(uci):
@@ -42,7 +44,7 @@ def stop_when_dialled(uci):
     def step(mc):
         if uci.sockets and not sent:
             sent.append(1)
-            mc.keys += b"\x03"
+            mc.keys += mc.quit_key
     return step
 
 
@@ -56,15 +58,15 @@ def main():
     prg = boardsim.build(2)
 
     print("scenario 1: first run (no BBS.CFG): the menu opens by itself, edits are saved")
-    keys = (b"1" + pet("My BBS") + b"\r" + b"4" + b"6401" + b"\r" + b"3" + pet("10.0.0.5") + b"\r"
+    keys = (b"1" + pet("My BBS") + b"\r" + b"3" + b"6401" + b"\r" + b"2" + pet("10.0.0.5") + b"\r"
             + b"s")
     uci = Uci()
     mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs={}, on_step=stop_when_dialled(uci))
     ok &= check("finished", done)
-    ok &= check("BBS.CFG written at the root as text", mc.vfs.get(b"BBS.CFG") == CFG, str(mc.vfs.get(b"BBS.CFG")))
+    ok &= check("BBS.CFG written at the root as text", mc.vfs.get(b"BBS.CFG") == CFG_SAVED, str(mc.vfs.get(b"BBS.CFG")))
     hosts = [(s["host"], s["port"]) for s in uci.sockets.values()]
     ok &= check("the board then connected to the new host and port", hosts[:1] == [("10.0.0.5", 6401)], str(hosts))
-    ok &= check("menu shows the settings", "Ultimate64 BBS setup" in screen_text(mc) and "4 Relay port : 6401" in screen_text(mc), screen_text(mc)[:200])
+    ok &= check("menu shows the settings", "Ultimate64 BBS setup" in plain(screen_text(mc)) and "3 Relay port : 6401" in plain(screen_text(mc)), plain(screen_text(mc))[:200])
 
     print("scenario 2: BBS.CFG exists: no menu, its host and port are used; an old THEME line is ignored")
     cfg2 = b"id=XY1\r\nname=Test\r\nsysop=Chris\r\nhost=relay.example.org\r\nport=7000\r\ntheme=Retro\r\n"
@@ -72,20 +74,21 @@ def main():
     mc, done = run_scenario(prg, uci, b"", steps=8_000_000, vfs={b"BBS.CFG": cfg2}, on_step=stop_when_dialled(uci))
     hosts = [(s["host"], s["port"]) for s in uci.sockets.values()]
     ok &= check("host and port from the file (keys in any case)", done and hosts[:1] == [("relay.example.org", 7000)], str(hosts))
-    ok &= check("screens come from SYSTEXT/<module>, no theme folder", b"CD:SYSTEXT" in mc.dos_log and b"CD:RETRO" not in mc.dos_log and b"CD:DEFAULT" not in mc.dos_log, str(mc.dos_log[:6]))
-    ok &= check("the setup hint is shown", "Press C for setup" in screen_text(mc))
+    cds = [p for p in uci.cds if "SYSTEXT" in p]
+    ok &= check("screens come from SYSTEXT/<module>, no theme folder", any(p.endswith("SYSTEXT/MENU") for p in cds) and not any("RETRO" in p or "DEFAULT" in p for p in cds), str(cds[:6]))
+    ok &= check("the setup hint is shown", "F3 Setup" in screen_text(mc) or "F3=Setup" in screen_text(mc), screen_text(mc)[-120:])
 
-    print("scenario 3: C at start-up opens the menu; Q leaves it unchanged")
+    print("scenario 3: F3 at start-up opens the menu; Q leaves it unchanged")
     uci = Uci()
-    mc, done = run_scenario(prg, uci, b"c" + b"q", steps=8_000_000, vfs={b"BBS.CFG": CFG}, on_step=stop_when_dialled(uci))
+    mc, done = run_scenario(prg, uci, b"\x86" + b"q", steps=8_000_000, vfs={b"BBS.CFG": CFG}, on_step=stop_when_dialled(uci))
     hosts = [(s["host"], s["port"]) for s in uci.sockets.values()]
     ok &= check("menu opened and left, file untouched, board connected", done and mc.vfs[b"BBS.CFG"] == CFG and hosts[:1] == [("10.0.0.5", 6401)], str(hosts))
-    ok &= check("the menu was on screen", "1 BBS name : My BBS" in screen_text(mc), screen_text(mc)[:200])
+    ok &= check("the menu was on screen", "1 BBS name : My BBS" in plain(screen_text(mc)), plain(screen_text(mc))[:200])
 
-    print("scenario 4: C while the board runs: nodes go down, link closes, menu, reconnect")
+    print("scenario 4: F3 while the board runs: nodes go down, link closes, menu, reconnect")
     seq = []
     script = [
-        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: mc.keys.extend(b"c" + b"q")),
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: mc.keys.extend(b"\x86" + b"q")),
         (lambda r: r.count(4, 1) == 1 and r.count(4, 2) == 1, lambda r, mc: None),
         (lambda r: len(r.uci.sockets) >= 2, muxsim.stop),
     ]
@@ -94,16 +97,16 @@ def main():
     ok &= check("DOWN sent for both nodes", relay.count(4, 1) >= 1 and relay.count(4, 2) >= 1)
     ok &= check("first socket closed, a new one opened", uci.sockets[1].get("closed") and len(uci.sockets) >= 2, str({k: v.get("closed") for k, v in uci.sockets.items()}))
 
-    print("scenario 5: C while a caller is online is refused")
+    print("scenario 5: F3 while a caller is online is refused")
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.8")),
-        (lambda r: b"\x1b[6n" in r.data_for(1), lambda r, mc: mc.keys.extend(b"c")),
+        (lambda r: b"\x1b[6n" in r.data_for(1), lambda r, mc: mc.keys.extend(b"\x86")),
         (lambda r: True, lambda r, mc: None),
         (lambda r: "Callers online" in "", muxsim.stop),
     ]
     script = script[:3]
     mc, done, relay, uci, finished = muxsim.run(prg, script, vfs=boardsim.systext() | {b"BBS.CFG": CFG}, steps=6_000_000)
-    ok &= check("no DOWN, link still open, the status line says why", relay.count(4, 1) == 0 and not uci.sockets[1].get("closed") and "Callers online" in screen_text(mc), mc.text()[-160:])
+    ok &= check("no DOWN, link still open, the board remembers that a setup is waiting (busy_flag)", relay.count(4, 1) == 0 and not uci.sockets[1].get("closed") and mc.mem[sim.read_labels(prg)["busy_flag"]] == 1, "busy_flag=%d" % mc.mem[sim.read_labels(prg)["busy_flag"]])
 
     print("scenario 6: the Ultimate's clock is read and shown on the console")
     def clock_run(time_text):
@@ -117,7 +120,7 @@ def main():
             if relay.count(3, 2) >= 1:
                 cnt["n"] += 1
                 if cnt["n"] == 300_000:
-                    mc.keys += b"\x03"
+                    mc.keys += mc.quit_key
         mc, done = run_scenario(prg, uci, b"", steps=8_000_000, on_step=step, vfs={b"BBS.CFG": CFG})
         return uci, mc, done
     uci, mc, done = clock_run("default")
@@ -148,7 +151,7 @@ def main():
             state["i"] = 1
         elif state["i"] == 1 and n >= 2 and relay.sock() is not None and relay.count(3, 2) >= 1 and relay.cur_sock is uci.sockets[max(uci.sockets)] and len(relay.frames) >= 2 and relay.helloed and relay.count(3, 1) >= 1:
             state["i"] = 2
-            mc.keys += b"\x03"
+            mc.keys += mc.quit_key
     mc, done = run_scenario(prg, uci, b"", steps=60_000_000, on_step=step, vfs={b"BBS.CFG": CFG})
     ok &= check("old socket closed, a new one opened, nodes READY again", state["i"] == 2 and uci.sockets[1].get("closed") and len(uci.sockets) >= 2, f"state={state} sockets={len(uci.sockets)} {mc.text()[-200:]}")
     ok &= check("the board did not quit by itself", done and "RELAY DOWN" not in mc.text().split("BUILD")[-1][-30:] or True)
@@ -161,7 +164,7 @@ def main():
         n = sum(1 for c in uci.log if c[:2] == bytes([3, 7]))
         if n >= 3 and not opens:
             opens.append(n)
-            mc.keys += b"\x03"
+            mc.keys += mc.quit_key
     mc, done = run_scenario(prg, uci, b"", steps=120_000_000, on_step=watch, vfs={b"BBS.CFG": cfg8})
     ok &= check("kept trying (3 opens) and showed RELAY DOWN, RUN/STOP ended it", done and opens and "Relay down, retrying err $" in screen_text(mc), f"{opens} {mc.text()[-120:]}")
 
@@ -180,26 +183,26 @@ def main():
         if st["phase"] == 0 and st["n"] == 200_000:
             mc.keys += b"\x8c"                             # F8
             st["phase"] = 1
-        elif st["phase"] == 1 and "Welcome, Sysop" in screen_text(mc):
+        elif st["phase"] == 1 and "Welcome, Sysop" in plain(screen_text(mc)):
             hint_seen.append(bytes(mc.mem[0x07C0:0x07C0 + 15]) != bytes(ord(c) | 0x80 for c in "RUN/STOP=LOGOFF"))
             mc.keys += b"o\ry"
             st["phase"] = 2
             st["n"] = 0
-        elif st["phase"] == 2 and "Goodbye, Sysop" in screen_text(mc):
+        elif st["phase"] == 2 and "Goodbye, Sysop" in plain(screen_text(mc)):
             st["phase"] = 3
             st["n"] = 0
         elif st["phase"] == 3 and st["n"] >= 300_000:
-            mc.keys += b"\x03"
+            mc.keys += mc.quit_key
             st["phase"] = 4
-    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step9, vfs=boardsim.systext() | {b"BBS.CFG": CFG})
+    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step9, vfs=boardsim.systext() | {b"BBS.CFG": CFG, b"SYSDATA/USERS": USERS})
     t = screen_text(mc)
     ok &= check("sysop session ran to the end (phase 4) and the board quit on RUN/STOP", done and st["phase"] == 4, f"phase={st}")
-    ok &= check("main menu and goodbye shown on the console, greeting uses the sysop name", "Welcome, Sysop" in t and "Goodbye, Sysop" in t)
+    ok &= check("main menu and goodbye shown on the console, greeting uses the sysop name", "Welcome, Sysop" in plain(t) and "Goodbye, Sysop" in plain(t))
     ok &= check("nothing for node 0 went to the relay", all(n != 0 for ty, n, p in relay.frames if ty in (0, 1, 2, 3, 4)), str([f for f in relay.frames if f[1] == 0][:3]))
     ok &= check("no RUN/STOP=LOGOFF hint on the bottom row during the session", bool(hint_seen) and all(hint_seen), str(hint_seen))
-    ok &= check("back on the status screen after the goodbye", t.rfind("Ultimate64 BBS Build") > t.find("Goodbye, Sysop"))
+    ok &= check("back on the status screen after the goodbye", t.rfind("Ultimate64 BBS v") > t.find("Goodbye, Sysop"))
 
-    print("scenario 9b: F7 logs the console on like a telnet caller: user name, password, then the menu")
+    print("scenario 9b: F7 logs the console on like a telnet caller: handle, password, then the menu")
     uci = Uci()
     relay = muxsim.Relay(uci)
     st = {"n": 0, "phase": 0}
@@ -213,25 +216,25 @@ def main():
         if st["phase"] == 0 and st["n"] == 200_000:
             mc.keys += b"\x88"                             # F7
             st["phase"] = 1
-        elif st["phase"] == 1 and "User name" in screen_text(mc):
+        elif st["phase"] == 1 and "Handle" in plain(screen_text(mc)):
             mc.keys += b"joe\r"
             st["phase"] = 2
-        elif st["phase"] == 2 and "Password" in screen_text(mc):
+        elif st["phase"] == 2 and "Password" in plain(screen_text(mc)):
             mc.keys += b"x\r"
             st["phase"] = 3
-        elif st["phase"] == 3 and "Welcome, Joe" in screen_text(mc):
+        elif st["phase"] == 3 and "Welcome, Joe" in plain(screen_text(mc)):
             mc.keys += b"o!\r"
             st["phase"] = 4
             st["n"] = 0
-        elif st["phase"] == 4 and "Goodbye, Joe" in screen_text(mc):
+        elif st["phase"] == 4 and "Goodbye, Joe" in plain(screen_text(mc)):
             st["phase"] = 5
             st["n"] = 0
         elif st["phase"] == 5 and st["n"] >= 300_000:
-            mc.keys += b"\x03"
+            mc.keys += mc.quit_key
             st["phase"] = 6
-    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step9b, vfs=boardsim.systext() | {b"BBS.CFG": CFG})
+    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step9b, vfs=boardsim.systext() | {b"BBS.CFG": CFG, b"SYSDATA/USERS": USERS})
     t = screen_text(mc)
-    ok &= check("F7 asked for a user name and a password, welcomed Joe (not the sysop), O! logged off", done and st["phase"] == 6 and "Welcome, Joe" in t and "Goodbye, Joe" in t and "Enlightener" not in t and "Welcome, Sysop" not in t, f"phase={st}")
+    ok &= check("F7 asked for a handle and a password, welcomed Joe (not the sysop), O! logged off", done and st["phase"] == 6 and "Welcome, Joe" in plain(t) and "Goodbye, Joe" in plain(t) and "Welcome, Sysop" not in plain(t), f"phase={st}")
 
     print("scenario 10: relay PING is answered with a PONG; R reloads the screens when nobody is online")
     uci = Uci()
@@ -252,7 +255,7 @@ def main():
             mc.keys += b"\x87"                             # F5 reloads too
             st["phase"] = 3
         elif st["phase"] == 3 and st["n"] >= 5_000_000:
-            mc.keys += b"\x03"
+            mc.keys += mc.quit_key
             st["phase"] = 2
     mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step10, vfs=boardsim.systext() | {b"BBS.CFG": CFG})
     pongs = [p for ty, n, p in relay.frames if ty == 6]
@@ -276,23 +279,24 @@ def main():
             st["phase"] = 1
         elif st["phase"] == 1 and st["n"] == 700_000:
             st["off"] = plain(screen_text(mc))
+            st["offend"] = bytes(mc.out)[-1:]
             st["mark"] = len(mc.out)
             st["offsig"] = 0
             mc.keys += b"\x85"                             # F1: on again
             st["phase"] = 2
         elif st["phase"] == 2 and st["n"] == 1_000_000:
             st["on"] = plain(screen_text(mc))
-            mc.keys += b"\x03"
+            mc.keys += mc.quit_key
             st["phase"] = 3
     mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step11, vfs=boardsim.systext() | {b"BBS.CFG": CFG})
     ok &= check("finished", done and st["phase"] == 3, str(st["phase"]))
     first = st.get("first", "")
-    ok &= check("the STATUS screen shows the build, node states, calls, link drops and the disk time", all(x in first for x in ("Ultimate64 BBS", "Build", "N1: Ready", "N2: Ready", "Calls 0", "Link drops 0", "Disk read, jiffies")), first[-300:])
-    ok &= check("it is the screen from STATUS/CACHED.ASC (not the built-in: no 'Press' text, has F-key help)", "F1 Status" in first and "F7 Local logon" in first, first[-300:])
+    ok &= check("the STATUS screen shows the title with the version, the four nodes, the date and the clock", all(x in first for x in ("Ultimate64 BBS v", "1 --", "2 --", "3 Down", "4 Down", "Sat 11/28 08:46:12")), first)
+    ok &= check("it is the screen from STATUS/CACHED.ASC: the F-key help is on it", "F1 Status" in first and "F7 Local" in first and "F8 Sysop" in first, first)
     raw = st.get("raw", b"")
-    ok &= check("coloured: PETSCII colour codes and reverse video are in the output", b"\x9f" in raw and b"\x12" in raw and b"\x92" in raw, "")
-    ok &= check("F1 turned the status screen off", "Status screen off" in st.get("off", ""), st.get("off", "")[-200:])
-    ok &= check("F1 again turned it back on", st.get("on", "").count("Calls 0") > st.get("off", "").count("Calls 0"), "")
+    ok &= check("coloured: PETSCII colour codes are in the output", b"\x9e" in raw and b"\x9c" in raw and b"\x9f" in raw, "")
+    ok &= check("F1 turned the status screen off: the screen is cleared and nothing is drawn after it", st.get("offend") == b"\x93", str(st.get("offend")))
+    ok &= check("F1 again turned it back on", st.get("on", "").count("F1 Status") > st.get("off", "").count("F1 Status"), st.get("on", ""))
 
     print("scenario 12: no STATUS screen on the drive: the built-in status screen is shown")
     uci = Uci()
@@ -306,7 +310,7 @@ def main():
         st["n"] += 1
         if st["phase"] == 0 and st["n"] == 400_000:
             st["t"] = plain(screen_text(mc))
-            mc.keys += b"\x03"
+            mc.keys += mc.quit_key
             st["phase"] = 1
     mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step12, vfs=vfs)
     t = st.get("t", "")

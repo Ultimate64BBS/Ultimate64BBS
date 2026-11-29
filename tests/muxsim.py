@@ -67,7 +67,12 @@ def run(prg, script, nodes_cap=4, steps=int(os.environ.get("STEPS", 150_000_000)
     relay = Relay(uci, nodes_cap)
     state = {"i": 0}
 
+    tick = [0]
+
     def step(mc):
+        tick[0] += 1
+        if tick[0] & 63:                    # look at the relay every 64 instructions: the conditions rescan the caller's whole output
+            return
         relay.pump()
         if state["i"] < len(script):
             cond, act = script[state["i"]]
@@ -80,7 +85,7 @@ def run(prg, script, nodes_cap=4, steps=int(os.environ.get("STEPS", 150_000_000)
 
 
 def stop(relay, mc):
-    mc.keys += b"\x03"
+    mc.keys += mc.quit_key
 
 
 def main():

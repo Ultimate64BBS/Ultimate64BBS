@@ -6,6 +6,9 @@ import os, re, subprocess, sys
 from py65.devices.mpu6502 import MPU
 from py65.memory import ObservableMemory
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sim
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SENT = 0xFFF0
 ST = dict(IDLE=0, RUN=1, KEY=2, YN=3, WAIT=4, DONE=5)
@@ -28,42 +31,8 @@ def build():
 
 class Box:
     vfs = {}
-    def kernal(self, pc):
-        m, mem = self.m, self.mem
-        if pc == 0xFFBD:                                   # SETNAM
-            self.fname = bytes(mem[m.x + (m.y << 8) + i] for i in range(m.a))
-        elif pc == 0xFFBA:                                 # SETLFS
-            self.dev = m.x
-            self.sa = m.y
-        elif pc == 0xFFC0:                                 # OPEN
-            if getattr(self, "sa", 0) != 15:               # (the command channel is not a file)
-                self.opens += 1
-                self.file = self.vfs.get(self.fname)
-                self.pos = 0
-            m.p &= ~1
-        elif pc == 0xFFC6:                                 # CHKIN
-            m.p &= ~1
-        elif pc == 0xFFCF:                                 # CHRIN
-            if self.file is None or not self.file:
-                m.a, self.st = 0, 0x42
-            else:
-                m.a = self.file[self.pos]
-                self.pos += 1
-                self.st = 0x40 if self.pos == len(self.file) else 0
-        elif pc == 0xFFB7:                                 # READST
-            m.a = self.st
-        elif pc in (0xFFCC, 0xFFC3):                       # CLRCHN, CLOSE
-            pass
-        else:
-            return False
-        m.sp = (m.sp + 1) & 255
-        lo = mem[0x100 + m.sp]; m.sp = (m.sp + 1) & 255
-        hi = mem[0x100 + m.sp]
-        m.pc = ((hi << 8) | lo) + 1
-        return True
-
     def __init__(self):
-        self.opens = 0; self.fname = b""; self.file = None; self.pos = 0; self.st = 0
+        self.vfs_ = {}
         prg, self.L = build()
         mem = ObservableMemory()
         self.m = MPU(memory=mem)
@@ -73,6 +42,34 @@ class Box:
         for i, b in enumerate(d[2:]):
             mem[a + i] = b
         self.clock = 0
+        self.uci = sim.Uci()
+        sim.seed_dos(self.uci, {})
+        mem.subscribe_to_read(range(sim.CTRL, sim.SDAT + 1), lambda a: self.uci.read(a))
+        mem.subscribe_to_write(range(sim.CTRL, sim.SDAT + 1), lambda a, v: self.uci.write(a, v))
+
+    SYS = "/FLASH/U64BBS/SYSTEXT/TEST/"
+
+    @property
+    def vfs(self):
+        return self.vfs_
+
+    @vfs.setter
+    def vfs(self, files):
+        """the files of the test module folder on the mock DOS target"""
+        self.vfs_ = files
+        for k in [k for k in self.uci.files if k.startswith(self.SYS)]:
+            del self.uci.files[k]
+        self.uci.dirs.update(["/FLASH/U64BBS/SYSTEXT", self.SYS.rstrip("/")])
+        for name, data in files.items():
+            self.uci.files[self.SYS + name.decode()] = bytearray(data)
+
+    @property
+    def opens(self):
+        return sum(1 for c in self.uci.log if len(c) > 1 and c[0] == 1 and c[1] == 2)
+
+    @opens.setter
+    def opens(self, v):
+        self.uci.log.clear()
 
     def call(self, name, a=0, x=0, y=0, limit=5_000_000):
         m, mem = self.m, self.mem
@@ -94,8 +91,6 @@ class Box:
                 hi = mem[0x100 + m.sp]
                 m.pc = ((hi << 8) | lo) + 1
                 continue
-            if m.pc in (0xFFBD,0xFFBA,0xFFC0,0xFFC6,0xFFCF,0xFFB7,0xFFCC,0xFFC3) and self.kernal(m.pc):
-                continue
             m.step()
         raise RuntimeError("call did not return: " + name)
 
@@ -107,7 +102,7 @@ class Box:
 
     def feed_keys(self, node, data):
         """put typed characters into the node's input ring (as mux.asm would)"""
-        page = 0xC7 + node
+        page = self.L["RING_HI"] + node
         t = self.mem[self.L["ring_tail"] + node]
         for b in data:
             self.mem[page * 256 + t] = b
@@ -136,7 +131,7 @@ class Box:
         for p in range(max_passes):
             self.call("mci_run", x=node)
             n = self.var("mc_olen", node)
-            base = (0x90 + node) * 256
+            base = (self.L["OBUF_HI"] + node) * 256
             out += bytes(self.mem[base + i] for i in range(n))
             self.setvar("mc_olen", node, 0)
             st = self.var("mc_state", node)
@@ -229,6 +224,11 @@ def main():
     ok &= check("v1 handle, v2 real name, v11 account", out == b"Zed / Zed Smith / 259", out)
 
     print("screen loader and cache")
+    box.call("dos_init")
+    for i, b in enumerate(b"TEST"):
+        box.mem[box.L["sc_dir"] + i] = b
+    box.mem[box.L["sc_dlen2"]] = 4
+
     def get(name):
         for i in range(16):
             box.mem[box.L["sc_name"] + i] = 0
@@ -247,7 +247,7 @@ def main():
     box.call("mci_term_set", a=ASCII, x=1)
     box.call("mci_run", x=1)
     n = box.var("mc_olen", 1)
-    got = bytes(box.mem[0x91 * 256 + i] for i in range(n))
+    got = bytes(box.mem[(box.L["OBUF_HI"] + 1) * 256 + i] for i in range(n))
     ok &= check("the loaded screen runs", got == b"Hello\r\nWorld", got)
     c = get(b"MAIN")
     ok &= check("second request is served from the cache", c == 0 and box.opens == 1, (c, box.opens))

@@ -101,3 +101,19 @@ through the RAM vectors at `$FFFA/$FFFE`. KERNAL-compatible zero page and key qu
 so shared code (uci, mci) works unchanged. RUN/STOP + RESTORE sets a quit flag that `con_getin` reports as `$FD`.
 
 REU: bank 0 system, bank 1 users (256 x 64 bytes), bank 2 screens, bank 3 and up node contexts.
+
+Fixed RAM areas above the program (each library declares its own with `.virtual`, so check for overlaps when adding one):
+
+| Range | Use |
+| --- | --- |
+| `$7600-$99FF` | transient screen buffer (screens read on demand) |
+| `$9A00-$9EFF` | node output buffers (`OBUF_HI`, one page per node) |
+| `$A000-$A7FF` | the console, keyboard and interrupt code (kfree.asm) |
+| `$A800-$B5FF` | the screen cache (the CACHED.ASC bundles) |
+| `$C000-$C3FF` | UCI variables and the response buffer |
+| `$C400-$C6FF` | relay link variables, frame buffer, transmit buffer |
+| `$C700-$CBFF` | the node input rings (`RING_HI`, one page per node, node 0 first) |
+| `$CC00-$CDFF` | screen interpreter variables |
+| `$CE00-$CFFF` | SHA-256 workspace |
+
+The SHA-256 workspace used to sit at `$C800`, on top of the rings of nodes 1 and 2: two callers logging on at once could corrupt each other's typing. It is at `$CE00` now.

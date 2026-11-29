@@ -177,7 +177,7 @@ class Uci:
         self.blocks[-1] = (chunks[-1], status)
         self.state = BUSY
         self.busy_left = self.busy_polls
-
+        return True
 
     # ---- the UCI DOS target ($01) and the Software IEC GET_FATNAME ($05 $22) ----
     ROOT = "/FLASH/U64BBS"
@@ -194,6 +194,8 @@ class Uci:
             self.dos_file = None
             self.dos_pos = 0
             self.dos_log = []
+            self.opened = []
+            self.cds = []
         self.dos_log.append(bytes(c[:8]))
         if c[0] == 0x05:
             if c[1] != 0x22:
@@ -203,6 +205,7 @@ class Uci:
         op = c[1]
         if op == 0x11:                                  # CHANGE_DIR
             p = self._dos_path(bytes(c[2:]).split(b"\0")[0].decode("latin1"))
+            self.cds.append(p)
             if p not in self.dirs:
                 return self._reply(status=b"84,PATH DOESN'T EXIST")
             self.dos_cwd = p
@@ -222,6 +225,7 @@ class Uci:
                 self.files[p] = bytearray()
             elif p not in self.files:
                 return self._reply(status=b"83,FILE NOT FOUND")
+            self.opened.append(p)
             self.dos_file, self.dos_pos, self.dos_mode = p, 0, attrib
             return self._reply()
         if self.dos_file is None and op in (0x03, 0x04, 0x05, 0x06):
@@ -317,18 +321,23 @@ class Machine:
         mem[0xD021] = 0x06
         mem[0x0286] = 0x0E
         self.vfs = {}
-        self.outfile = False
-        self.wbuf = bytearray()
-        self.wkey = None
-        self.cwd = []
-        self.dos_log = []
-        self.file_opens = []
-        self._fname = b""
-        self._file = None
-        self._pos = 0
-        self._st = 0
         self.mpu.pc = 0x080D                            # where SYS 2061 lands
         self.mpu.sp = 0xF0
+
+    @property
+    def file_opens(self):
+        """the files the board opened on the DOS target, as names below its folder (the settings file as BBS.CFG)"""
+        out = []
+        for p in getattr(self.uci, "opened", []):
+            if p == "/FLASH/CONFIG/U64BBSCFG.SEQ":
+                out.append(b"BBS.CFG")
+            else:
+                out.append(p.replace(Uci.ROOT + "/", "", 1).encode())
+        return out
+
+    @property
+    def dos_log(self):
+        return getattr(self.uci, "dos_log", [])
 
     def jiffies(self):
         return (self.mpu.processorCycles // 17000) & 0xFFFFFF
@@ -340,60 +349,6 @@ class Machine:
         m.sp = (m.sp + 1) & 0xFF
         hi = mem[0x100 + m.sp]
         m.pc = ((hi << 8) | lo) + 1
-
-    def kernal_file(self, pc):
-        """SETNAM/SETLFS/OPEN/CHKIN/CHRIN/READST/CLRCHN/CLOSE over a dict of files.
-        The drive has a current folder; vfs keys are full paths like b"SYSTEXT/MENU/MAIN.MNU".
-        A path inside a file name does not work (as on the real drive); CD// and CD:name do."""
-        m, mem = self.mpu, self.mem
-        if pc == 0xFFBD:
-            self._fname = bytes(mem[m.x + (m.y << 8) + i] for i in range(m.a))
-        elif pc == 0xFFBA:
-            self._sa = m.y
-        elif pc == 0xFFC0:
-            if getattr(self, "_sa", 0) == 15:                       # the command channel
-                self.dos_log.append(self._fname)
-                if self._fname == b"CD//":
-                    self.cwd = []
-                elif self._fname.startswith(b"MD:"):
-                    self.vfs.setdefault("/".join(self.cwd + [self._fname[3:].decode(), ".dir"]).encode(), b"")
-                elif self._fname.startswith(b"CD:"):
-                    nxt = "/".join(self.cwd + [self._fname[3:].decode()]).encode() + b"/"
-                    if any(k.startswith(nxt) for k in self.vfs):
-                        self.cwd.append(self._fname[3:].decode())
-                self._file = None
-            elif self._fname.startswith(b"@0:") and self._fname.endswith(b",S,W"):   # open for writing
-                self.wkey = b"/".join([c.encode() for c in self.cwd] + [self._fname[3:-4]])
-                self.wbuf = bytearray()
-                self._file = None
-            else:
-                fn = self._fname
-                key = b"/".join([c.encode() for c in self.cwd] + [fn])
-                self.file_opens.append(key)
-                self._file = None if b"/" in fn else self.vfs.get(key)
-                self._pos = 0
-            m.p &= ~1
-        elif pc == 0xFFC6:
-            m.p &= ~1
-        elif pc == 0xFFC9:                                          # CKOUT: CHROUT goes to the file
-            self.outfile = self.wkey is not None
-            m.p &= ~1
-        elif pc in (0xFFCC, 0xFFC3):                                # CLRCHN / CLOSE
-            self.outfile = False
-            if self.wkey is not None and pc == 0xFFC3 and m.a == 3:
-                self.vfs[self.wkey] = bytes(self.wbuf)
-                self.wkey = None
-        elif pc == 0xFFCF:
-            if not self._file:
-                m.a, self._st = 0, 0x42
-            else:
-                m.a = self._file[self._pos]
-                self._pos += 1
-                self._st = 0x40 if self._pos == len(self._file) else 0
-        elif pc == 0xFFB7:
-            m.a = self._st
-        m.processorCycles += 12
-        self._rts()
 
     def text(self):
         t = bytes(self.out).replace(b"\x93", b"").replace(b"\r", b"\n")
@@ -412,6 +367,8 @@ def seed_dos(uci, vfs):
     uci.files = {}
     uci.dirs = {Uci.ROOT, Uci.ROOT + "/LOG"}
     uci.dos_cwd, uci.dos_file, uci.dos_pos, uci.dos_log = "/", None, 0, []
+    uci.opened = []
+    uci.cds = []
     for key, data in (vfs or {}).items():
         name = key.decode("latin1")
         if name == "BBS.CFG":
@@ -428,9 +385,25 @@ def seed_dos(uci, vfs):
             d = d.rsplit("/", 1)[0]
 
 
+def read_labels(prg):
+    """the label file build.sh writes beside the program (empty when there is none)"""
+    lab = os.path.splitext(prg)[0] + ".lab"
+    out = {}
+    if os.path.exists(lab):
+        for line in open(lab):
+            m = re.match(r"(\S+)\s*=\s*\$([0-9a-fA-F]+)", line)
+            if m:
+                out[m.group(1)] = int(m.group(2), 16)
+    return out
+
+
 def run_scenario(prg, uci, keys, steps=150_000_000, on_step=None, vfs=None):
     mc = Machine(prg, uci, keys)
     mc.vfs = vfs or {}
+    labels = read_labels(prg)
+    # the board has its own console, keyboard and number printing (kfree.asm) in place of the KERNAL's
+    traps = {labels[k]: k for k in ("con_putc", "con_getin", "print_dec") if k in labels}
+    mc.quit_key = b"\xfd" if traps else b"\x03"      # RUN/STOP + RESTORE ends the board; RUN/STOP ended the test programs
     seed_dos(uci, mc.vfs)
     # The program ends with RTS to BASIC; put a sentinel return address on the stack.
     mc.mem[0x100 + 0xF1] = 0xFE
@@ -443,12 +416,23 @@ def run_scenario(prg, uci, keys, steps=150_000_000, on_step=None, vfs=None):
             done = True
             break
         pc = m.pc
-        if pc in (0xFFBD, 0xFFBA, 0xFFC0, 0xFFC3, 0xFFC6, 0xFFC9, 0xFFCC, 0xFFCF, 0xFFB7):
-            mc.kernal_file(pc)
+        if pc in traps:
+            k = traps[pc]
+            if k == "con_putc":
+                mc.out.append(m.a)
+            elif k == "con_getin":
+                m.x, m.y = 0x31, 0x41
+                m.a = mc.keys.pop(0) if mc.keys else 0
+                m.p = (m.p & ~0x02) | (0x02 if m.a == 0 else 0)
+                m.p = (m.p & ~0x80) | (0x80 if m.a & 0x80 else 0)
+            else:                                        # print_dec: A = high byte, X = low byte
+                mc.out += str((m.a << 8) | m.x).encode()
+            m.processorCycles += 12
+            mc._rts()
             continue
         if pc in (0xFFD2, 0xFFE4, 0xFFDE, 0xBDCD):
             if pc == 0xFFD2:
-                (mc.wbuf if mc.outfile else mc.out).append(m.a)
+                mc.out.append(m.a)
                 m.x, m.y = 0x55, 0xAA            # CHROUT: do not rely on X/Y
             elif pc == 0xFFE4:
                 m.x, m.y = 0x31, 0x41            # GETIN clobbers X and Y

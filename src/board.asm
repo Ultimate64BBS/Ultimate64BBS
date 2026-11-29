@@ -15,8 +15,8 @@
 ; NAME.P80 (PETSCII, 80 columns, else NAME.P40); see docs/design.md.
 ; Edit those files and the new text shows up after the board is restarted
 ; (or press F5 for a reload). Telnet callers get ANSI, raw callers PETSCII.
-; RUN/STOP + RESTORE quits (RUN/STOP alone ends a local call). The screen shows node states, the call count and the time
-; the last disk read took.
+; RUN/STOP + RESTORE quits (RUN/STOP alone ends a local call). The console shows the status screen
+; (systext/status): the nodes and their callers, the date and time.
 ; ---------------------------------------------------------------------------
 
         .enc "none"

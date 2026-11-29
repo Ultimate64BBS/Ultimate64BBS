@@ -33,7 +33,7 @@ The board creates `SYSDATA` (the accounts) and `LOG` (the daily log) in its fold
 
 ## Settings
 
-The setup menu runs on the C64U's own screen (F3 or C while the board runs, or at the first start). It has six
+The setup menu runs on the C64U's own screen (F3 while the board runs, or at the first start). It has six
 items and saves them to `/FLASH/CONFIG/U64BBSCFG.SEQ`, always that path. The file is plain text, one
 `KEY=value` line each, so it can be edited on a PC:
 
@@ -49,19 +49,6 @@ items and saves them to `/FLASH/CONFIG/U64BBSCFG.SEQ`, always that path. The fil
 `0` for the idle times switches them off. If the board lives on the SD card, set `BBSDIR` to
 `/SD/U64BBS` (or wherever you unzipped the `U64BBS` folder). Saving restarts the link to the relay with the
 new host and port. Setup (and F5 reload) wait until no caller is online.
-
-## Autostart (optional)
-
-The board needs nothing from BASIC or the KERNAL once it runs, but something has to load it at power-on.
-The author uses a patched HyperKernal ROM (not part of this repository) whose boot screen reads
-"ULTIMATE64 BBS AUTOSTART" and, after a short countdown, loads a program by name from device 8:
-
-- In the ROM image the file name sits at `$FC31` (copied to `$02DE`; this board uses `U64BBS`) and the
-  length of the name is the byte after `A9` at `$FC15` (6 for `U64BBS`).
-- Device 8 has to be the SoftIEC drive: in the Ultimate's Drive settings, enable the **IEC Drive** on bus 8
-  (not "UCI only") and make its partition 1 the flash root, so `U64BBS.PRG` in `/flash` is `U64BBS` on
-  device 8.
-- Any other way to run a PRG at start-up (an Ultimate menu autostart, a cartridge or a disk) works as well.
 
 ## Quitting
 

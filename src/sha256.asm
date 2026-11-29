@@ -7,7 +7,7 @@
 ; sh_in, set sh_n to 32 and call again. It takes about 0.2 s at 1 MHz and blocks
 ; everything else while it runs.
 
-        .virtual $C800          ; variables, not part of the program
+        .virtual $CE00          ; variables, not part of the program ($C800-$CBFF are the node rings)
 sh_w    .fill 256               ; the message schedule, 64 words
 sh_v    .fill 32                ; a..h, the working variables
 sh_hh   .fill 32                ; the hash state H0..H7

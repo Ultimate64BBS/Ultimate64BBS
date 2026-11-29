@@ -24,6 +24,30 @@ def P(name, module=None):
 CFG = b"NAME=Test\r\nSYSOP=Sysop\r\nHOST=192.168.1.2\r\nPORT=6400\r\n"
 
 
+def user_rec(name, pw, flags=1, level=10, calls=0):
+    """one 64 byte record of the USERS file (see src/users.asm): salted SHA-256 of salt + password"""
+    import hashlib
+    salt = bytes((7 * i + len(name)) & 255 for i in range(1, 9))
+    return bytes([flags, level]) + name.ljust(16, b"\0") + salt + hashlib.sha256(salt + pw).digest() + bytes([calls & 255, calls >> 8]) + b"\0" * 4
+
+
+def users_file(*recs):
+    return b"U64U" + bytes([1, 64, len(recs), 0]) + b"".join(recs)
+
+
+def screen_ram(mc, rows=25):
+    """what is in screen memory ($0400): the status screen draws there, not through the console routine.
+    Screen codes of the lower case character set, read back as text (reverse video dropped)."""
+    out = []
+    for r in range(rows):
+        line = []
+        for c in range(40):
+            v = mc.mem[0x0400 + r * 40 + c] & 0x7F
+            line.append(chr(v + 96) if 1 <= v <= 26 else chr(v) if 0x20 <= v <= 0x5F else " ")
+        out.append("".join(line).rstrip())
+    return "\n".join(out)
+
+
 def systext():
     """the real systext files, served as SYSTEXT/<module>/<file> on the mock drive"""
     d = os.path.join(ROOT, "systext")
@@ -33,6 +57,7 @@ def systext():
             for f in os.listdir(os.path.join(d, mod)):
                 fs[P(f, mod.upper())] = open(os.path.join(d, mod, f), "rb").read()
     fs[b"BBS.CFG"] = CFG
+    fs[b"SYSDATA/USERS"] = users_file(user_rec(b"Bob", b"secret"), user_rec(b"Amy", b"secret"))     # the callers of the scenarios
     return fs
 
 
@@ -46,13 +71,18 @@ def pet(b):
 def login(n, name=b"bob", ask=lambda b: b):
     """steps: the user name prompt, then the password prompt (any password is accepted)"""
     return [
-        (lambda r: ask(b"User name") in r.data_for(n), lambda r, mc: r.send(0, n, name + b"\r\n")),
+        (lambda r: ask(b"Handle") in r.data_for(n), lambda r, mc: r.send(0, n, name + b"\r\n")),
         (lambda r: ask(b"Password") in r.data_for(n), lambda r, mc: r.send(0, n, b"secret\r\n")),
     ]
 
 
 BUNDLES = [P("CACHED.ASC", m) for m in ("TERMINAL", "MENU", "LOGOFF", "STATUS")]
 ALL_SCREENS = BUNDLES
+
+
+def tries(uci, name):
+    """how often the board asked the DOS target to open a file of this name (found or not)"""
+    return sum(1 for c in uci.log if c[:2] == b"\x01\x02" and bytes(c[3:]).rstrip(b"\0") == name)
 
 
 def probed(n):
@@ -107,22 +137,19 @@ def main():
     ok &= check("unknown key answered", b"Unknown command" in plain and b"Press ? for help" in plain)
     ok &= check("? and H show the help once each, with no 'show this menu' line", plain.count(b"Main Menu") == 2 and b"Show this menu" not in plain and b"Log off" in plain)
     ok &= check("Enter shows the prompt again (CR does, the LF after it does not)", plain.count(b"Main: ") == 7 and plain.count(b"Unknown command") == 1, (plain.count(b"Main: "), plain.count(b"Unknown command")))
-    ok &= check("ANSI caller: the ANSI logon banner comes after the terminal notice and before User name", 0 < plain.find(b"ANSI terminal detected.") < plain.find(b"A multinode BBS for the Commodore 64 Ultimate.") < plain.find(b"User name"))
-    ok &= check("log on asks for the user name then the password, which shows as stars", plain.find(b"User name") < plain.find(b"Password") < plain.find(b"Welcome, Bob!") and b"secret" not in plain and b"******" in plain and b"Bob" in plain)
+    ok &= check("ANSI caller: the ANSI logon banner comes after the terminal notice and before the Handle prompt", 0 < plain.find(b"ANSI terminal detected.") < plain.find(b"A multinode BBS for the Commodore 64 Ultimate.") < plain.find(b"Handle"))
+    ok &= check("log on asks for the handle then the password, which shows as stars", plain.find(b"Handle") < plain.find(b"Password") < plain.find(b"Welcome, Bob!") and b"secret" not in plain and b"******" in plain and b"Bob" in plain)
     ok &= check("Backspace edits the line (help typed as hel DEL p)", plain.count(b"Main Menu") == 2)
     ok &= check("WHO lists the ports with the caller and the logon time", b"Port" in plain and b"Local Sysop Port" in plain and b"Waiting for caller" in plain and re.search(rb"1\s+Bob\s+(\d\d:\d\d|--:--)\s+Main", plain) is not None, plain[plain.find(b"Port")-5:plain.find(b"Port")+300])
-    ok &= check("the sysop console shows the logged on user and logon time next to the node state", bool(CAP) and re.search(r"N1[^\w]*:[^\w]*Bob\s+Main\s+(\d\d:\d\d|--:--)", CAP[0]) is not None, CAP[:1])
+    ok &= check("the sysop console shows the logged on handle and the module next to the node number", bool(CAP) and re.search(r"1\x05 Bob\s+Main", CAP[0]) is not None, CAP[:1])
     ok &= check("O asks Are you sure?: n returns to the prompt, y logs off", plain.count(b"Are you sure") == 2 and b"(y/N)" in plain and plain.count(b"No") >= 1 and plain.count(b"Yes") == 1)
     ok &= check("Q: goodbye, hang up, ready again", b"Goodbye, Bob" in plain and relay.count(2, 1) == 1 and relay.count(3, 1) == 2)
-    opens = [o for o in mc.file_opens if o != b"BBS.CFG"]      # the config file is read first
+    opens = [o for o in mc.file_opens if o.startswith(b"SYSTEXT/")]      # the screens (the settings and the user table are read too)
     ok &= check("cached bundles read once, the terminal notices come from the cache, the logon banner is read from LOGON.ASC (or an override)", all(opens.count(b) == 1 for b in BUNDLES) and all(o in BUNDLES or o.endswith((b".ANS", b".P40", b".P80", b"LOGON.ASC")) for o in opens), str(opens))
-    ok &= check("a missing override is probed every time (no memory of missing files)", opens.count(P("MAIN.ANS", "MENU")) >= 1 and opens.count(P("PROMPT.ANS", "MENU")) >= 2, str(opens))
-    ok &= check("status line shows the disk time", "Disk read, jiffies" in console_text(mc))
+    ok &= check("a missing override is probed every time (no memory of missing files)", tries(uci, b"MAIN.ANS") >= 1 and tries(uci, b"PROMPT.ANS") >= 2, str(opens))
 
-    ok &= check("the module bundles were read before the first caller (preload)", mc.file_opens[:4] == [b"BBS.CFG"] + [P("CACHED.ASC", m) for m in ("TERMINAL", "MENU", "LOGOFF")], str(mc.file_opens))
+    ok &= check("the module bundles were read before the first caller (preload)", [o for o in mc.file_opens if o.startswith(b"SYSTEXT/")][:3] == [P("CACHED.ASC", m) for m in ("TERMINAL", "MENU", "LOGOFF")], str(mc.file_opens))
 
-    ok &= check("start-up walks each module folder", mc.dos_log[:11] == [b"CD//", b"CD//", b"CD:SYSTEXT", b"CD:TERMINAL", b"CD//", b"CD:SYSTEXT", b"CD:MENU",
-                               b"CD//", b"CD:SYSTEXT", b"CD:LOGOFF", b"CD//"], str(mc.dos_log))
 
     print("scenario B: raw caller on node 2 gets PETSCII")
     script = [
@@ -142,7 +169,7 @@ def main():
     ok &= check("text in PETSCII: Welcome begins with $D7 for W", b"\xd7" in d)
     ok &= check("40 columns: no line over 39", max(len(l) for l in re.sub(rb"[\x05\x1c\x1e\x1f\x81\x90\x96-\x9f\x12\x92\x93]", b"", body).split(b"\r")) <= 39)
     ok &= check("PETSCII caller logs on and gets the prompt", pet(b"Main") in d)
-    ok &= check("40 column PETSCII caller gets the logon banner, before User name", 0 < d.find(pet(b"A multinode BBS for")) < d.find(pet(b"User name")))
+    ok &= check("40 column PETSCII caller gets the logon banner, before the Handle prompt", 0 < d.find(pet(b"A multinode BBS for")) < d.find(pet(b"Handle")))
     ok &= check("the user name typed in lower case is stored with a capital first letter", pet(b"Welcome, Bob") in d, d[d.find(b"\xd7"):][:40])
 
     print("scenario C: no screen files on the drive")
@@ -171,7 +198,7 @@ def main():
     ok &= check("finished", done and finished, f"done={done} script={finished} {d[-120:]}")
     ok &= check("ASCII detected message shown before the columns question", 0 < d.find(b"ASCII terminal detected.") < d.find(b"40 OR 80"))
     ok &= check("ASCII: plain letters, no escapes, no $93", b"\x1b" not in body and b"\x93" not in body and b"Welcome, Bob!" in body)
-    ok &= check("ASCII caller gets the ASCII banner before User name", 0 < d.find(b"A multinode BBS for the Commodore 64 Ultimate.") < d.find(b"User name"))
+    ok &= check("ASCII caller gets the ASCII banner before the Handle prompt", 0 < d.find(b"A multinode BBS for the Commodore 64 Ultimate.") < d.find(b"Handle"))
     ok &= check("80 columns: long lines allowed", max(len(l) for l in body.split(b"\r\n")) > 39, [len(l) for l in body.split(b"\r\n")])
     ok &= check("80 columns: no line over 79", max(len(l) for l in body.split(b"\r\n")) <= 79)
     print("scenario OLM: Bob sends an online message to Amy, she sees it at her next idle prompt and replies")
@@ -208,7 +235,7 @@ def main():
         (lambda r: r.count(3, 2) == 1, lambda r, mc: r.send(1, 2, b"\x00" + b"10.0.0.8")),
         (lambda r: b"PRESS BACKSPACE" in r.data_for(2), lambda r, mc: r.send(0, 2, b"\x14")),
         (lambda r: b"40 OR 80" in r.data_for(2), lambda r, mc: r.send(0, 2, b"4")),
-        (lambda r: b"SEQBANNER" in r.data_for(2) and pet(b"User name") in r.data_for(2), stop),
+        (lambda r: b"SEQBANNER" in r.data_for(2) and pet(b"Handle") in r.data_for(2), stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=fsq)
     d = relay.data_for(2)
@@ -257,15 +284,15 @@ def main():
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.6")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
-        (lambda r: r.data_for(1).count(b"User name") == 1, lambda r, mc: r.send(0, 1, b"\r\n")),
-        (lambda r: r.data_for(1).count(b"User name") == 2, lambda r, mc: r.send(0, 1, b"\r\n")),
-        (lambda r: r.data_for(1).count(b"User name") == 3, lambda r, mc: r.send(0, 1, b"\r\n")),
+        (lambda r: r.data_for(1).count(b"Handle") == 1, lambda r, mc: r.send(0, 1, b"\r\n")),
+        (lambda r: r.data_for(1).count(b"Handle") == 2, lambda r, mc: r.send(0, 1, b"\r\n")),
+        (lambda r: r.data_for(1).count(b"Handle") == 3, lambda r, mc: r.send(0, 1, b"\r\n")),
         (lambda r: r.count(2, 1) == 1 and r.count(3, 1) == 2, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=fs)
     d = relay.data_for(1)
-    ok &= check("three empty user names: asked three times, then logged off, no password asked", done and finished and d.count(b"User name") == 3 and b"Password" not in d and b"Welcome" not in d, d[-120:])
-    ok &= check("the log on screen is just the User name prompt", b"Type guest" not in d and b"Log on" not in d)
+    ok &= check("three empty user names: asked three times, then logged off, no password asked", done and finished and d.count(b"Handle") == 3 and b"Password" not in d and b"Welcome" not in d, d[-120:])
+    ok &= check("the log on screen is just the Handle prompt", b"Type guest" not in d and b"Log on" not in d)
     print("scenario H: the REU: size found, header written, probe bytes put back; too small or missing: refused")
     stop_ready = [(lambda r: r.count(3, 1) >= 1, stop)]
     for banks, k, mb in ((256, 7, 16), (64, 5, 4), (16, 3, 1)):

@@ -4,7 +4,7 @@
 ; A menu's commands are a text file, one command per line:
 ;
 ;     ; comment
-;     O, OFF    0   module LOGOFF      names (letters, or ?), access level (0-255), action, operand
+;     O, OFF    0   module LOGOFF      names (letters, or ?), access level (0-3, users.asm UL_*), action, operand
 ;     WHO       0   module WHO
 ;     #         0   select             "#" is a bare number: 1 means select item 1
 ;
@@ -84,6 +84,7 @@ cmd_rl      .byte ?
 cmd_tx      .byte ?
 cmd_nc      .byte ?
 cmd_k       .byte ?
+cmd_deny    .byte ?         ; cmd_find: a command of that name exists but needs a higher level
         .endv
 
 ; ---- characters ----
@@ -254,6 +255,8 @@ _end    jsr cmd_st_sp
 ; cmd_find: the command cmd_name in the menu's table, then the global one. A record the caller's
 ; access level does not reach counts as missing. C=0: cmd_act and cmd_opp are set.
 cmd_find:
+        lda #0
+        sta cmd_deny
         lda cmd_bad
         bne _no
         lda cmd_menu
@@ -279,12 +282,7 @@ cmd_scan:
 _rec    ldy #0
         lda (ZP_CT),y
         beq _none               ; the end
-        ldy #1
-        lda (ZP_CT),y
-        cmp cmd_access
-        beq _acc
-        bcs _next               ; needs more than the caller has
-_acc    ldy #3
+        ldy #3
         lda (ZP_CT),y
         cmp cmd_nlen
         bne _next
@@ -300,7 +298,15 @@ _cm     cpx cmd_nlen
         bne _next
         inx
         bne _cm
-_match  ldy #2
+_match  ldy #1                  ; the name fits: does the caller's level reach it?
+        lda (ZP_CT),y
+        cmp cmd_access
+        beq _ok
+        bcc _ok
+        lda #1                  ; no: it counts as missing, but remember that it exists
+        sta cmd_deny
+        jmp _next
+_ok     ldy #2
         lda (ZP_CT),y
         sta cmd_act
         ldy #3
@@ -325,7 +331,8 @@ _next   ldy #0
 _none   sec
         rts
 
-; cmd_step: A=0 a command was found, A=1 the line is used up, A=2 unknown or not allowed (line dropped)
+; cmd_step: A=0 a command was found, A=1 the line is used up, A=2 unknown (line dropped),
+; A=3 it exists but the caller's level does not reach it (line dropped)
 cmd_step:
         jsr cmd_next
         bcs _done
@@ -336,7 +343,11 @@ cmd_step:
 _done   lda #1
         rts
 _fail   jsr cmd_flush
-        lda #2
+        lda cmd_deny
+        beq _unk
+        lda #3
+        rts
+_unk    lda #2
         rts
 
 ; ---- compiling a .MEN file ----

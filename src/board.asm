@@ -60,15 +60,17 @@ B_RPS    = 20           ; showing "Choose a password", then the password
 B_RCS    = 21           ; showing "Again", then the password again
 B_RES    = 22           ; showing a message about a logon or registration that failed, then the logon
 B_RDS    = 23           ; showing the welcome of a new user, then the main menu
-B_LUSER  = 24           ; typing the user name (from here up: typing a line)
-B_LPASS  = 25           ; typing the password
-B_SURE   = 26           ; waiting for the answer
-B_OLMP   = 27           ; typing the port to send an online message to
-B_OLMM   = 28           ; typing the online message
-B_OLMR   = 29           ; a message arrived: Y replies, any other key goes on
-B_RNAME  = 30           ; typing the name of a new user
-B_RPASS  = 31           ; typing the password of a new user
-B_RPAS2  = 32           ; typing the password again
+B_EAS    = 24           ; showing "Edit account", then the new level
+B_LUSER  = 25           ; typing the user name (from here up: typing a line)
+B_LPASS  = 26           ; typing the password
+B_SURE   = 27           ; waiting for the answer
+B_OLMP   = 28           ; typing the port to send an online message to
+B_OLMM   = 29           ; typing the online message
+B_OLMR   = 30           ; a message arrived: Y replies, any other key goes on
+B_RNAME  = 31           ; typing the name of a new user
+B_RPASS  = 32           ; typing the password of a new user
+B_RPAS2  = 33           ; typing the password again
+B_EAL    = 34           ; typing the new level of an account (EA)
 
 DET_JIFFIES = 90        ; 1.5 s to wait for the ANSI answer
 
@@ -109,7 +111,11 @@ SCR_LOCKED   = 32        ; account locked
 SCR_IDLEWARN = 33        ; idle warning (ends with the prompt)
 SCR_IDLEOUT  = 34        ; idle log off
 SCR_BADUSER = 35        ; no such user name
-SCR_COUNT  = 36
+SCR_ULIST  = 36        ; the user list (UL), folder MENU
+SCR_EAUSER = 37        ; EA: "Edit account", the new level prompt
+SCR_EAMSG  = 38        ; EA: one line of text (v108), then the prompt
+SCR_DENIED  = 39        ; "Sorry, you have not been cleared to use that command" (then the prompt)
+SCR_COUNT  = 40
 MOD_COUNT  = 4
 
 print   .macro
@@ -279,7 +285,15 @@ _node   stx cur
 _nd     lda node_state,x
         cmp #ND_CALL
         beq _call
-        lda #B_IDLE             ; no caller: forget this node's progress
+        lda hup_pend,x          ; the relay ended the call (the caller hung up or it timed out): say so in the log
+        beq _nh
+        lda #0
+        sta hup_pend,x
+        lda #<ev_hup
+        ldy #>ev_hup
+        jsr log_sys
+        ldx cur
+_nh     lda #B_IDLE             ; no caller: forget this node's progress
         sta bstate,x
         cpx #0
         bne _nl
@@ -1140,6 +1154,8 @@ _nm     lda ur_rec+UR_NAME,x
         sta ur_name,x
 _nz     lda #0
         sta cur
+        lda ur_rec+UR_LEVEL     ; (the console sysop: user #1)
+        sta n_level
         jsr copy_handle
         jsr ur_touch
         lda #SCR_MAIN
@@ -1439,6 +1455,8 @@ run_screen:
         beq _toom
         cmp #B_OLMRS
         beq _toor
+        cmp #B_EAS
+        beq _toea
         cmp #B_DMSGA
         bcs det_done            ; B_DMSGA / B_DMSGB
         cmp #B_MAIN
@@ -1488,6 +1506,8 @@ _toop   lda #B_OLMP
 _toom   lda #B_OLMM
         .byte $2C
 _toor   lda #B_OLMR
+        .byte $2C
+_toea   lda #B_EAL
         .byte $2C
 _tolu   lda #B_LUSER
         .byte $2C
@@ -1765,8 +1785,11 @@ _n2     cmp #B_RPAS2
         jmp reg_again
 _n3
         cmp #B_OLMP
-        bne _dcm
+        bne _n4
         jmp olm_pick
+_n4     cmp #B_EAL
+        bne _dcm
+        jmp ea_apply
 _dcm    jmp do_command
 _user   lda llen,x
         bne _name
@@ -1877,12 +1900,15 @@ _st     sta cmd_line,y
         bcc _cp
 _end    lda #0
         sta cmd_line,y
+        ldx cur
+        lda n_level,x           ; commands that need more than the caller's level do not exist for him
+        sta cmd_access
         lda #<cmd_line
         ldy #>cmd_line
         jsr cmd_start
         jsr cmd_step
         cmp #0
-        bne _unk                ; unknown, or not allowed
+        bne _no                 ; unknown (2) or not cleared (3)
         lda cmd_act
         cmp #CA_HANGUP
         beq _hang
@@ -1890,6 +1916,11 @@ _end    lda #0
         beq _scr
         cmp #CA_ENTRY
         beq _ent
+_no     cmp #3
+        bne _unk
+        lda #SCR_DENIED
+        ldx #B_UNK
+        jmp start_screen
 _unk    lda #SCR_UNK
         ldx #B_UNK
         jmp start_screen
@@ -1914,8 +1945,12 @@ _who    jsr fill_who            ; the who list, then the prompt
         lda #SCR_WHO
         ldx #B_MAIN
         jmp start_screen
-_ent    jsr opp_first           ; the operand names the entry point: OLM
+_ent    jsr opp_first           ; the operand names the entry point: OLM or UL
 
+        cmp #'U'
+        beq _ul
+        cmp #'E'
+        beq _ea
         cmp #'O'
         bne _unk
         lda cmd_alen
@@ -1933,6 +1968,52 @@ _olm    jsr fill_who            ; OLM: who is online, then "Send to port"
         lda #SCR_OLM
         ldx #B_OLMS
         jmp start_screen
+
+_ul     lda #0                  ; UL [page]: the overlay fills the list, the screen shows it
+        sta ovl_op
+        lda #OVL_USERS
+        jsr ovl_call
+        bcs _ulx
+        lda #SCR_ULIST
+        ldx #B_MAIN
+        jmp start_screen
+_ulx    jsr ovl_unavail         ; the overlay could not be loaded: one line, then the prompt
+        jmp ea_show_msg
+_ea     lda #2                  ; EA n: the overlay checks the account and names it
+        sta ovl_op
+        lda #OVL_USERS
+        jsr ovl_call
+        bcs _ulx
+        lda ea_res
+        bne ea_show_msg
+        ldx cur
+        lda ea_num
+        sta n_ea,x
+        lda #SCR_EAUSER
+        ldx #B_EAS
+        jmp start_screen
+ea_show_msg  lda #SCR_EAMSG          ; the overlay left its text in v108
+        ldx #B_MAIN
+        jmp start_screen
+
+; ea_apply: the new level is typed (lbuf of this node): empty keeps the level, else the overlay sets it
+ea_apply:
+        ldx cur
+        lda llen,x
+        beq _ea0
+        lda n_ea,x
+        sta ea_num
+        lda #3
+        sta ovl_op
+        lda #OVL_USERS
+        jsr ovl_call
+        bcs _ea1
+        jmp ea_show_msg
+_ea1    jsr ovl_unavail
+        jmp ea_show_msg
+_ea0    jmp olm_cancel
+
+n_ea        .fill 6, 0          ; the account being edited, per node
 
 ; opp_first: A = the first letter of the operand, upper case
 opp_first:
@@ -2025,6 +2106,7 @@ _r      rts
 n_menucmd   .null "MAIN.MEN"
 n_globcmd   .null "GLOBAL.MEN"
 cmd_line    .fill 20, 0
+n_level     .fill 6, 0              ; the access level of the user on each node (users.asm UR_LEVEL)
 
 ; --- status: node states, calls, last disk read ---
 show:
@@ -2497,6 +2579,9 @@ _x      rts
 
 ; note_logon: remember the time (HH:MM) at which node cur's caller arrived
 note_logon:
+        ldx cur
+        lda ur_rec+UR_LEVEL     ; the access level of the user who logged on
+        sta n_level,x
         lda #1
         sta stat_dirty          ; the console shows the name and time: draw it again
         lda cur
@@ -2920,8 +3005,8 @@ tries       .fill 6, 0              ; empty user names entered so far, per node
 secs        .word 0                 ; seconds since start (wraps after 18 hours: only differences are used)
 sec_last    .byte 0
 ts_n        .byte 60
-idle_warn_s .word 300
-idle_out_s  .word 360
+idle_warn_s .word 0                 ; 0 = off: the idle timeout is switched off until it is rebuilt as part of the access levels (it was 300 and 360)
+idle_out_s  .word 0
 act_lo      .fill 6, 0              ; per node: when the caller last sent anything
 act_hi      .fill 6, 0
 a_tail      .fill 6, 0              ; per node: the ring's write position at that time
@@ -3252,6 +3337,7 @@ ev_new      .text "NEW USER", 0
 ev_baduser  .text "UNKNOWN HANDLE", 0
 ev_start    .text "BOARD START", 0
 ev_drop     .text "LINK DROP", 0
+ev_hup      .text "RELAY HANGUP", 0
 llen        .fill 6, 0              ; characters typed so far, per node
 lbuf        .fill 6 * 17, 0         ; the line being typed, per node (like bi_handle)
 m_back       .byte 8, 32, 8, 0
@@ -3325,7 +3411,7 @@ mod_names   .text "Logon", 0, 0, 0     ; the modules, 8 bytes each (node_where i
             .text "Logoff", 0, 0
 mod_short   .text "Logn", "Main", "Bye "      ; the status screen: 4 characters each
 node_where  .fill 6, 0                  ; the module each node is in
-scr_where   .byte 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 0, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0   ; the module of each screen
+scr_where   .byte 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 0, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1   ; the module of each screen
             .cerror * - scr_where != SCR_COUNT, "scr_where needs one entry per screen"
 logon_t     .fill 5 * 6, 0              ; HH:MM, zero terminated, per port
 s_nolog     .null "--:--"
@@ -3356,7 +3442,7 @@ scrname .macro
         .text \1
         .fill 11 - len(\1), 0
 .endm
-mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 1, 1, 1, 1, 1, 1, 1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1    ; module of each screen (4: LOGON, no bundle)
+mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 1, 1, 1, 1, 1, 1, 1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1    ; module of each screen (4: LOGON, no bundle)
             .cerror * - mod_tab != SCR_COUNT, "mod_tab needs one entry per screen"
 mod_first   .byte 0, 3, 6, 7               ; the first screen of each module
 n_bundle    .text "CACHED.ASC"
@@ -3399,6 +3485,10 @@ scr_names2
         #scrname "IDLEWARN"
         #scrname "IDLEOUT"
         #scrname "BADUSER"
+        #scrname "ULIST"
+        #scrname "EAUSER"
+        #scrname "EAMSG"
+        #scrname "DENIED"
         .cerror * - scr_names2 != (SCR_COUNT - 21) * 12, "screen name table must be 12 bytes per screen"
 
 ; module folders (SYSTEXT/<module>), 9 bytes each: length, name, padded
@@ -3472,7 +3562,7 @@ CMD_END = $C0
 cmd_default                 ; the global commands when GLOBAL.MEN is not there
         .text "?, H, HELP   0  screen HELP", 10
         .text "WHO          0  screen WHO", 10
-        .text "OLM          0  entry OLM", 10
+        .text "OLM          1  entry OLM", 10
         .text "O, OFF       0  hangup", 10, 0
         .enc "none"
 

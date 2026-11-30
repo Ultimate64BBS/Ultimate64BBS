@@ -56,6 +56,7 @@ lc_y        .byte ?         ; local node: index while CHROUT runs
 mux_why     .byte ?         ; why the last link failure: the UCI status, or $FF if it did not answer
 mux_calls   .byte ?         ; CALL frames seen (low byte), for the demo screen
 node_state  .fill 6
+hup_pend    .fill 6         ; a call the relay hung up, not yet logged
 node_flags  .fill 6         ; bit 0: telnet caller
 ring_head   .fill 6
 ring_tail   .fill 6
@@ -453,7 +454,12 @@ _call   lda #ND_CALL
         sta node_flags,x
 _cnt    inc mux_calls
         rts
-_hung   lda #ND_DOWN
+_hung   lda node_state,x        ; the relay ended a call that was on: the board logs it (hup_pend)
+        cmp #ND_CALL
+        bne _hd
+        lda #1
+        sta hup_pend,x
+_hd     lda #ND_DOWN
         sta node_state,x
         rts
 _error  lda frame_buf

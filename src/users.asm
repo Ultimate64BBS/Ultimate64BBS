@@ -13,7 +13,7 @@
 ;
 ; A record (64 bytes):
 ;   0       flags       bit 0 in use, bit 1 sysop
-;   1       level       access level (255 sysop, 10 new user)
+;   1       level       access level, 0-3 (UL_NEW waiting for validation, UL_USER, UL_ASSIST, UL_SYSOP)
 ;   2-17    name        ASCII, padded with zeros (16 characters at most)
 ;   18-25   salt        random bytes, different for every user
 ;   26-57   hash        SHA-256 of salt + password
@@ -36,6 +36,10 @@ UR_MAX     = 255
 UR_VERSION = 1
 UR_FLAGS   = 0
 UR_LEVEL   = 1
+UL_NEW     = 0          ; registered, not validated yet
+UL_USER    = 1          ; validated by the sysop
+UL_ASSIST  = 2          ; assistant sysop
+UL_SYSOP   = 3
 UR_NAME    = 2
 UR_SALT    = 18
 UR_HASH    = 26
@@ -204,11 +208,11 @@ _z      sta ur_rec,y
         dey
         bpl _z
         lda #UF_ACTIVE
-        ldx #10
+        ldx #UL_NEW             ; a new user waits for the sysop to validate him
         ldy ur_n
         bne _lv
         lda #UF_ACTIVE | UF_SYSOP
-        ldx #255
+        ldx #UL_SYSOP
 _lv     sta ur_rec+UR_FLAGS
         stx ur_rec+UR_LEVEL
         ldy #0

@@ -148,8 +148,8 @@ class Machine:
             a, r = self.step()
             if a == 1:
                 return out
-            if a == 2:
-                out.append("DENIED")
+            if a in (2, 3):
+                out.append("UNKNOWN" if a == 2 else "DENIED")     # 2: no such command, 3: it exists but needs a higher level
                 continue
             out.append(r)
             if switch and r[0] == "MODULE" and r[1] in switch:
@@ -207,10 +207,10 @@ def main():
     check("two names, same command", m.run_line("goodbye;g"), [("SCREEN", "BYE", 0, "")] * 2)
 
     # exact matching only
-    check("no prefix matching: OF", m.run_line("OF"), ["DENIED"])
-    check("no prefix matching: SBX", m.run_line("SBX"), ["DENIED"])
-    check("unknown", m.run_line("ZZZ;SB"), ["DENIED"])
-    check("the rest of a line after a bad command is dropped", m.run_line("ZZZ;SB;M"), ["DENIED"])
+    check("no prefix matching: OF", m.run_line("OF"), ["UNKNOWN"])
+    check("no prefix matching: SBX", m.run_line("SBX"), ["UNKNOWN"])
+    check("unknown", m.run_line("ZZZ;SB"), ["UNKNOWN"])
+    check("the rest of a line after a bad command is dropped", m.run_line("ZZZ;SB;M"), ["UNKNOWN"])
 
     # the menu comes first, then the global table
     m.setup(T_MENU + 0x200, T_GLOB, 0)
@@ -219,12 +219,12 @@ def main():
     check("Q in the main menu is the global one", m.run_line("Q"), [("MODULE", "QUIT", 0, "")])
     check("a global command in any menu", m.run_line("who"), [("MODULE", "WHO", 0, "")])
     m.setup(T_MENU + 0x200, T_GLOB, 0)
-    check("SB does not exist in the boards menu", m.run_line("SB"), ["DENIED"])
+    check("SB does not exist in the boards menu", m.run_line("SB"), ["UNKNOWN"])
     check("P needs access 10", m.run_line("P"), ["DENIED"])
     m.setup(T_MENU + 0x200, T_GLOB, 10)
     check("P at access 10", m.run_line("P"), [("ENTRY", "POST", 0, "")])
     m.setup(0, 0, 0)
-    check("no tables at all", m.run_line("SB"), ["DENIED"])
+    check("no tables at all", m.run_line("SB"), ["UNKNOWN"])
 
     # the line
     m.setup(T_MENU + 0x200, T_GLOB, 0)
@@ -235,10 +235,10 @@ def main():
     check("a bare number", m.run_line("12"), [("SELECT", "", 0, "12")])
     check("empty line", m.run_line(""), [])
     check("only spaces and ;", m.run_line("  ; ; "), [])
-    check("a name that is too long", m.run_line("ABCDEFGHIJKLMNOP"), ["DENIED"])
-    check("an argument that is too long", m.run_line("R" + "1" * 41), ["DENIED"])
+    check("a name that is too long", m.run_line("ABCDEFGHIJKLMNOP"), ["UNKNOWN"])
+    check("an argument that is too long", m.run_line("R" + "1" * 41), ["UNKNOWN"])
     check("an argument of the longest size", m.run_line("R" + "1" * 40), [("ENTRY", "READ", 0, "1" * 40)])
-    check("a stray character", m.run_line("@;R"), ["DENIED"])
+    check("a stray character", m.run_line("@;R"), ["UNKNOWN"])
 
     # the compiler
     bad = "NOACCESS module X\nX 300 module M\nY 0 nothing\n0 0 back\nTOOLONGNAMEXXXXX 0 back\nOK 0 back\n"

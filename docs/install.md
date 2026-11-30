@@ -42,11 +42,9 @@ items and saves them to `/FLASH/CONFIG/U64BBSCFG.SEQ`, always that path. The fil
 | `NAME` | BBS name | Ultimate64 BBS |
 | `HOST` | Relay host | 192.168.1.2 |
 | `PORT` | Relay port | 6400 |
-| `IDLEWRN` | Idle warning, minutes | 5 |
-| `IDLEOUT` | Idle log off, minutes | 6 |
 | `BBSDIR` | BBS folder | /FLASH/U64BBS |
 
-`0` for the idle times switches them off. If the board lives on the SD card, set `BBSDIR` to
+If the board lives on the SD card, set `BBSDIR` to
 `/SD/U64BBS` (or wherever you unzipped the `U64BBS` folder). Saving restarts the link to the relay with the
 new host and port. Setup (and F5 reload) wait until no caller is online.
 

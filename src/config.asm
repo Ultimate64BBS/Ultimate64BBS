@@ -3,8 +3,8 @@
 ;
 ; Kept in a plain text file, always /FLASH/CONFIG/U64BBSCFG.SEQ, one "KEY=value" line
 ; per setting, so it can also be edited on a PC:
-;     NAME=...  HOST=192.168.1.2  PORT=6400  IDLEWRN=5  IDLEOUT=6  BBSDIR=/FLASH/U64BBS
-; (unknown lines, such as an old ID= or THEME=, are ignored)
+;     NAME=...  HOST=192.168.1.2  PORT=6400  BBSDIR=/FLASH/U64BBS
+; (unknown lines, such as an old ID=, THEME=, IDLEWRN= or IDLEOUT=, are ignored)
 ;
 ;   cfg_defaults  fill in the defaults
 ;   cfg_load      read /FLASH/CONFIG/U64BBSCFG.SEQ.  C=0 loaded, C=1 no file (defaults stay)
@@ -19,13 +19,11 @@
 ; ---------------------------------------------------------------------------
 
 K_CKOUT   = $FFC9
-CF_FIELDS = 6
+CF_FIELDS = 4
 
 cf_name     .fill 25
 cf_host     .fill 41
 cf_port     .fill 6
-cf_idlew    .fill 4
-cf_idleo    .fill 4
 cf_dir      .fill 41
 cf_buf      .fill 256
 cf_key      .fill 9
@@ -43,30 +41,24 @@ cf_in       .fill 41
 cf_v        .word 0
 cf_t        .word 0
 
-fl_lo       .byte <cf_name, <cf_host, <cf_port, <cf_idlew, <cf_idleo, <cf_dir
-fl_hi       .byte >cf_name, >cf_host, >cf_port, >cf_idlew, >cf_idleo, >cf_dir
-fl_max      .byte 24, 40, 5, 3, 3, 40
-dd_lo       .byte <d_name, <d_host, <d_port, <d_idlew, <d_idleo, <d_dir
-dd_hi       .byte >d_name, >d_host, >d_port, >d_idlew, >d_idleo, >d_dir
+fl_lo       .byte <cf_name, <cf_host, <cf_port, <cf_dir
+fl_hi       .byte >cf_name, >cf_host, >cf_port, >cf_dir
+fl_max      .byte 24, 40, 5, 40
+dd_lo       .byte <d_name, <d_host, <d_port, <d_dir
+dd_hi       .byte >d_name, >d_host, >d_port, >d_dir
 d_name      .text "Ultimate64 BBS", 0
 d_host      .text "192.168.1.2", 0
 d_port      .text "6400", 0
-d_idlew     .text "5", 0
-d_idleo     .text "6", 0
 d_dir       .text 0                 ; (cfg_defaults fills in the folder the board was found in)
 fkeys       .text "NAME", 0, 0, 0, 0
             .text "HOST", 0, 0, 0, 0
             .text "PORT", 0, 0, 0, 0
-            .text "IDLEWRN", 0
-            .text "IDLEOUT", 0
             .text "BBSDIR", 0, 0
 flabel      .text "BBS name", 0
             .text "Relay host", 0
             .text "Relay port", 0
-            .text "Idle warning, min", 0
-            .text "Idle log off, min", 0
             .text "BBS folder", 0
-flab_off    .byte 0, 9, 20, 31, 49, 67
+flab_off    .byte 0, 9, 20, 31
 n_cfg       .text "U64BBSCFG.SEQ", 0
 n_cfgdir    .text "/FLASH/CONFIG", 0    ; the config file is always /FLASH/CONFIG/U64BBSCFG.SEQ
 
@@ -363,107 +355,4 @@ _pok    lda cf_v
         sta net_port
         lda cf_v+1
         sta net_port+1
-        lda #<cf_idlew
-        ldy #>cf_idlew
-        jsr cf_secs
-        lda cf_v
-        sta idle_warn_s
-        lda cf_v+1
-        sta idle_warn_s+1
-        lda #<cf_idleo
-        ldy #>cf_idleo
-        jsr cf_secs
-        lda cf_v
-        sta idle_out_s
-        lda cf_v+1
-        sta idle_out_s+1
-        lda idle_warn_s         ; both set and log off not after the warning (a hand
-        ora idle_warn_s+1       ; edited file): log off = warning + 1 minute
-        beq _iok
-        lda idle_out_s
-        ora idle_out_s+1
-        beq _iok
-        lda idle_warn_s
-        cmp idle_out_s
-        lda idle_warn_s+1
-        sbc idle_out_s+1
-        bcc _iok
-        clc
-        lda idle_warn_s
-        adc #60
-        sta idle_out_s
-        lda idle_warn_s+1
-        adc #0
-        sta idle_out_s+1
-_iok    rts
-
-; cf_secs: A/Y = minutes as digits -> cf_v = seconds (a bad or empty value is 0 = off)
-cf_secs sta ZP_STR
-        sty ZP_STR+1
-        lda #0
-        sta cf_v
-        sta cf_v+1
-        ldy #0
-_dg     lda (ZP_STR),y
-        beq _dn
-        sec
-        sbc #'0'
-        cmp #10
-        bcs _bd
-        sta cf_ch
-        lda cf_v                ; v = v * 10 + digit
-        sta cf_t
-        lda cf_v+1
-        sta cf_t+1
-        asl cf_v
-        rol cf_v+1
-        asl cf_v
-        rol cf_v+1
-        asl cf_v
-        rol cf_v+1
-        asl cf_t
-        rol cf_t+1
-        clc
-        lda cf_v
-        adc cf_t
-        sta cf_v
-        lda cf_v+1
-        adc cf_t+1
-        sta cf_v+1
-        clc
-        lda cf_v
-        adc cf_ch
-        sta cf_v
-        bcc _nx2
-        inc cf_v+1
-_nx2    iny
-        cpy #3
-        bcc _dg
-_dn     ldx #6                  ; * 60 = (v * 4 - v) * 16 ... done as v * 64 - v * 4
-_m      lda cf_v
-        sta cf_t
-        lda cf_v+1
-        sta cf_t+1
-        asl cf_t
-        rol cf_t+1
-        asl cf_t
-        rol cf_t+1              ; t = v * 4
-        lda #0
-        sta cf_n
-        ldx #6
-_sh     asl cf_v
-        rol cf_v+1
-        dex
-        bne _sh                 ; v = v * 64
-        lda cf_v
-        sec
-        sbc cf_t
-        sta cf_v
-        lda cf_v+1
-        sbc cf_t+1
-        sta cf_v+1
-        rts
-_bd     lda #0
-        sta cf_v
-        sta cf_v+1
         rts

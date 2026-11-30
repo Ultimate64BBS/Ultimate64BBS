@@ -27,6 +27,9 @@ runs in a fixed window of RAM.
 - Do not read an overlay from disk while a screen or another disk read is in progress: the file system has
   one open file. So the board reads every overlay into the REU at start and on F5 (`ovl_preload`); an overlay
   that callers need (SHA) is required, and the board stops with a message when it is missing.
+  A read that fails at start is tried once more. After the preload `ovl_nodisk` is set: the USERS overlay is
+  then never read from disk inside a caller's command. If it is not in the REU, UL and EA show the caller
+  "Not available right now." and the prompt returns; F5 (or a restart) loads it again.
 - An overlay must not call another overlay (one window). Put what belongs together into one overlay.
 
 ## Slots
@@ -35,6 +38,7 @@ runs in a fixed window of RAM.
 | --- | --- | --- | --- |
 | 0 | `SETUP.OVL` | `OVL_SETUP` | the console setup menu: C=0 saved, C=1 left without saving (`ovl_setup.asm`: setup menu, save, idle check) |
 | 1 | `SHA.OVL` | `OVL_SHA` | SHA-256 of `sh_in`, `sh_n` bytes into `sh_out` (`ovl_sha.asm` includes `sha256.asm`; the variables stay in the core, `sha256vars.asm`). The board does not start without it |
+| 2 | `USERS.OVL` | `OVL_USERS` | the sysop tools, chosen by `ovl_op`: 0 `ul_list` (one page of the user list for the `ULIST` screen: `UL`, `UL 2`; ten users per page into v108-v118), 2 `ea_show` (EA n: names the account in v108/v109, or leaves a message in v108 and `ea_res`=1), 3 `ea_apply2` (sets the level typed at "New level", saves the account). Missing: the command says so and nothing else happens |
 
 Adding one: write `src/ovl_<name>.asm` (start it like `ovl_setup.asm`), add its name to `ovl_names` and a
-`OVL_<NAME>` slot number in `src/ovl.asm`, and a line in `build.sh`.
+`OVL_<NAME>` slot number in `src/ovl.asm`, and a line in `build.sh` and `scripts/release.py`.

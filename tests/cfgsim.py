@@ -35,7 +35,7 @@ def screen_text(mc):
 
 CFG = b"NAME=My BBS\r\nHOST=10.0.0.5\r\nPORT=6401\r\n"
 USERS = boardsim.users_file(boardsim.user_rec(b"Sysop", b"letmein", 3, 255), boardsim.user_rec(b"Joe", b"x"))
-CFG_SAVED = CFG + b"IDLEWRN=5\r\nIDLEOUT=6\r\nBBSDIR=/FLASH/U64BBS\r\n"     # what a save writes: every setting
+CFG_SAVED = CFG + b"BBSDIR=/FLASH/U64BBS\r\n"     # what a save writes: every setting
 
 
 def stop_when_dialled(uci, after=400_000):

@@ -97,6 +97,11 @@ sysop tools) and callers will use different ones at the same time. The program h
 - One command file per menu or context in `SYSTEXT/MENU/` (`MAIN.MEN`, a module's own file), plus
   `GLOBAL.MEN` for commands that work everywhere (`WHO`, `OLM`, `O`, `O!`).
 - A line is: key or word, minimum access level, action (`screen`, `module`, `entry`, `back`, `hangup`).
+- Four access levels (`UL_*` in `src/users.asm`, stored in the user record): **0** new (registered, the sysop has not
+  validated him yet), **1** user, **2** assistant sysop, **3** sysop. A command's level is the lowest level that may
+  use it. The first account is the sysop (3), everyone who registers after that starts at 0. A level above 3 (older
+  records used 10 and 255) simply passes every check. The board keeps the level of the user on each node
+  (`n_level`) and gives it to the parser (`cmd_access`) before every command.
 - Lookup: the current menu's file first, then `GLOBAL.MEN`, so a menu can override a global key. A command
   listed only in `MAIN.MEN` (for example the boards module) does not exist in any other menu; a command
   listed only in a module's file (for example list boards) exists only there.

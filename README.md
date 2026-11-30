@@ -15,7 +15,7 @@ edits and reloads without rebuilding anything.
   working", local logon still works, and the link is retried every 5 seconds (not during a local call).
 - Logon with a handle and password (`NEW` at the prompt registers; the first account is the sysop).
   Passwords are stored as SHA-256 hashes only. Five wrong passwords lock an account for ten minutes;
-  idle callers get a warning at 5 minutes and are logged off at 6 (both settable).
+  there is no idle timeout for now (it comes back with the access levels).
 - Terminal detection per call: ANSI first, else ASCII or Commodore graphics, then 40 or 80 columns.
 - Screens from `SYSTEXT/<module>/` (see [systext/README.md](systext/README.md)), cached per module,
   with per-terminal overrides.

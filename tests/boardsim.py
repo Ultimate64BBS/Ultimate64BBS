@@ -5,6 +5,7 @@ import os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sim import check, ROOT
 from muxsim import run, stop
+import sim
 import usersim
 
 
@@ -24,7 +25,7 @@ def P(name, module=None):
 CFG = b"NAME=Test\r\nSYSOP=Sysop\r\nHOST=192.168.1.2\r\nPORT=6400\r\n"
 
 
-def user_rec(name, pw, flags=1, level=10, calls=0):
+def user_rec(name, pw, flags=1, level=1, calls=0):
     """one 64 byte record of the USERS file (see src/users.asm): salted SHA-256 of salt + password"""
     import hashlib
     salt = bytes((7 * i + len(name)) & 255 for i in range(1, 9))
@@ -98,6 +99,165 @@ def console_text(mc):
 
 
 CAP = []
+
+def access_scenario(prg, fs):
+    """commands in MAIN.MEN with an access level: a caller below it gets Unknown command, one at or above runs it"""
+    men = b"LOW 1 screen WHO\r\nHIGH 2 screen WHO\r\n"
+    users = users_file(user_rec(b"Bob", b"secret"), user_rec(b"Boss", b"secret", 1, 3))
+    prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ")
+    ok = True
+    for who, level in ((b"Bob", 1), (b"Boss", 3)):
+        print(f"scenario access: {who.decode()} (level {level}): LOW needs 1, HIGH needs 2")
+        vfs = dict(fs)
+        vfs[P("MAIN.MEN", "MENU")] = men
+        vfs[b"SYSDATA/USERS"] = users
+        script = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        ] + login(1, who) + [
+            (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"low\r")),
+            (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"high\r")),
+            (lambda r: prompts(r) >= 3, stop),
+        ]
+        mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+        d = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+        ok &= check(f"{who.decode()}: finished", done and finished, d[-160:])
+        ok &= check(f"{who.decode()}: LOW (needs 1) runs", d.count(b"Port") >= 1, d[-200:])
+        ok &= check(f"{who.decode()}: HIGH (needs 2) " + ("runs" if level >= 2 else "is unknown"), d.count(b"Unknown command") == 0 and d.count(b"not been cleared to use") == (0 if level >= 2 else 1) and d.count(b"Port") == (4 if level >= 2 else 2), (d.count(b"Port"), d.count(b"not been cleared")))
+    return ok
+
+
+def ul_scenario(prg, fs):
+    """UL (MAIN.MEN, level 1): the user list in pages of ten from the USERS overlay; a level 0 caller does not get it"""
+    men = b"UL 1 entry UL\r\n"
+    names = [b"Boss", b"Bob"] + [b"User%02d" % i for i in range(3, 13)]
+    ok = True
+    for who, level in ((b"Bob", 1), (b"Zed", 0)):
+        print(f"scenario UL: {who.decode()} (level {level})")
+        recs = [user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret")] + [user_rec(n, b"secret") for n in names[2:]]
+        if who == b"Zed":
+            recs.append(user_rec(b"Zed", b"secret", 1, 0))
+        vfs = dict(fs)
+        vfs[P("MAIN.MEN", "MENU")] = men
+        vfs[b"SYSDATA/USERS"] = users_file(*recs)
+        prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ")
+        script = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        ] + login(1, who) + [
+            (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"ul\r")),
+            (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"ul 2\r")),
+            (lambda r: prompts(r) >= 3, stop),
+        ]
+        mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+        d = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+        ok &= check(f"{who.decode()}: finished", done and finished, d[-200:])
+        if level >= 1:
+            ok &= check("UL page 1: ten users, Boss at level 3, Page 1 of 2", re.search(rb"  1 Boss +3 +\d+", d) is not None and b"Page 1 of 2" in d and b" 10 User10" in d and b" 11 User11" not in d.split(b"Page 1 of 2")[0], d[-500:])
+            ok &= check("UL 2: users 11 and 12, Page 2 of 2", b"Page 2 of 2" in d and b" 11 User11" in d.split(b"Page 1 of 2")[1] and b" 12 User12" in d, d[-300:])
+        else:
+            ok &= check("level 0: UL says Sorry, you have not been cleared to use that command", d.count(b"Sorry, you have not been cleared to use\r\nthat command.") == 2 and b"Unknown command" not in d and b"Page 1" not in d, d[-300:])
+    return ok
+
+
+def ovlmiss_scenario(prg, fs):
+    """USERS.OVL unusable (wrong build): UL and EA tell the caller and the prompt returns; no file is read in the command"""
+    men = b"UL 1 entry UL\r\nEA 3 entry EA\r\n"
+    prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ")
+    print("scenario OVL: USERS.OVL cannot be loaded")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MENU")] = men
+    vfs[b"SYSDATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret"))
+    vfs[b"MODULES/USERS.OVL"] = b"XX\x00\x00\x4c\x00\xe0\x60"      # not an overlay of this build
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"ul\r")),
+        (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"ea 2\r")),
+        (lambda r: prompts(r) >= 3, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+    ok = check("finished: the prompt came back after UL and EA", done and finished, d[-200:])
+    ok &= check("both commands said they are not available", d.count(b"Not available right now.") == 2, d[-300:])
+    return ok
+
+
+def ea_scenario(prg, fs):
+    """EA n (MAIN.MEN, level 3): show an account, take its new level, save it; own account and unknown numbers are refused"""
+    men = b"UL 1 entry UL\r\nEA 3 entry EA\r\n"
+    prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ")
+    ok = True
+    for who, level in ((b"Boss", 3), (b"Bob", 1)):
+        print(f"scenario EA: {who.decode()} (level {level})")
+        vfs = dict(fs)
+        vfs[P("MAIN.MEN", "MENU")] = men
+        vfs[b"SYSDATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret", 1, 8 if level == 3 else 1))
+        head = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        ] + login(1, who)
+        if level < 3:
+            script = head + [
+                (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"ea 2\r")),
+                (lambda r: prompts(r) >= 2, stop),
+            ]
+        else:
+          script = head + [
+            (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"ea 2\r")),
+            (lambda r: b"New level" in r.data_for(1), lambda r, mc: r.send(0, 1, b"x\r")),
+            (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"ea 2\r")),
+            (lambda r: r.data_for(1).count(b"New level") == 2, lambda r, mc: r.send(0, 1, b"0\r")),
+            (lambda r: prompts(r) >= 3, lambda r, mc: r.send(0, 1, b"ea 1\r")),
+            (lambda r: prompts(r) >= 4, lambda r, mc: r.send(0, 1, b"ea 9\r")),
+            (lambda r: prompts(r) >= 5, lambda r, mc: r.send(0, 1, b"ul\r")),
+            (lambda r: prompts(r) >= 6, stop),
+        ]
+        mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+        d = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+        ok &= check(f"{who.decode()}: finished", done and finished, d[-300:])
+        if level == 3:
+            ok &= check("EA 2 shows Bob (an old level byte 8) as level ? and asks for the new level", b"Edit Bob is level ?" in d and d.count(b"New level (0-3): ") == 2, d[-600:])
+            ok &= check("a bad level is refused, 0 is taken: Bob: level 0", b"The level must be 0 to 3." in d and b"Bob: level 0" in d, d[-500:])
+            ok &= check("own account and no such account are refused", b"Not your own account." in d and b"No such account." in d, d[-300:])
+            ok &= check("UL shows Bob at level 0 now", re.search(rb"  2 Bob +0 +", d) is not None, d[-300:])
+        else:
+            ok &= check("level 1: EA says Sorry, you have not been cleared", d.count(b"Sorry, you have not been cleared") == 1 and b"Edit" not in d, d.count(b"Unknown command"))
+    return ok
+
+
+def hup_scenario(prg, fs):
+    """the relay hangs a call up: the board frees the node, logs RELAY HANGUP, and takes the next call"""
+    import muxsim
+    print("scenario hangup: the relay ends a call at the logon prompt")
+    labels = sim.read_labels(prg)
+    logged = []
+    orig = muxsim.run_scenario
+
+    def traced(prg_, uci, keys, steps=0, on_step=None, vfs=None):
+        def hook(mc):
+            m = mc.mpu
+            if m.pc == labels["log_sys"]:               # (the mock's log file does not take a third line: look at the call)
+                ad = m.a | (m.y << 8)
+                logged.append((mc.mem[labels["cur"]], bytes(mc.mem[ad:ad + 24]).split(b"\0")[0]))
+            on_step(mc)
+        return orig(prg_, uci, keys, steps=steps, on_step=hook, vfs=vfs)
+
+    muxsim.run_scenario = traced
+    try:
+        script = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+            (lambda r: b"Handle" in r.data_for(1), lambda r, mc: r.send(2, 1)),
+            (lambda r: r.count(3, 1) == 2, stop),
+        ]
+        mc, done, relay, uci, finished = run(prg, script, vfs=dict(fs))
+    finally:
+        muxsim.run_scenario = orig
+    ok = check("finished, the node is ready again", done and finished, relay.count(3, 1))
+    ok &= check("the board logged CALL, then RELAY HANGUP, for node 1", [e for e in logged if e[1] in (b"CALL", b"RELAY HANGUP")] == [(1, b"CALL"), (1, b"RELAY HANGUP")], logged)
+    return ok
 
 
 def main():
@@ -305,6 +465,11 @@ def main():
         mc, done, relay, uci, finished = run(prg, [], vfs=fs, uci_args={"reu_banks": banks}, steps=30_000_000)
         ok &= check(f"{banks * 64} KB REU: refused with a message, the board does not start", done and "no reu" in console_text(mc).lower() and relay.count(3, 1) == 0, mc.text()[-120:])
 
+    ok &= access_scenario(prg, fs)
+    ok &= ul_scenario(prg, fs)
+    ok &= ea_scenario(prg, fs)
+    ok &= ovlmiss_scenario(prg, fs)
+    ok &= hup_scenario(prg, fs)
     ok &= usersim.scenario(prg, fs)
     print("ALL PASSED" if ok else "FAILURES")
     return 0 if ok else 1

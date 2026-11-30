@@ -5,9 +5,9 @@ Ideas and open work, roughly in the order we expect to do them. Not a commitment
 ## Core services
 
 - Done: account lockout (5 failed logons lock the account for 10 minutes; the console logon is exempt; hardware-tested with a TESTCON build).
-- Done: idle timeout (warn at 5, log off at 6 minutes, set in setup items 5 and 6, 0 = off; console exempt; hardware-tested).
-- Done: dated system log `LOG/YYYYMMDD.TXT` (call, logon, bad password, locked, idle, log off, new user, board start).
-- Sysop tools: edit, delete and validate users, access levels.
+- Idle timeout: switched off (the code stays, `idle_warn_s` and `idle_out_s` in board.asm are 0; the setup items are gone). To be rebuilt as part of the access levels.
+- Done: dated system log `LOG/YYYYMMDD.TXT` (call, logon, bad password, locked, idle, log off, relay hangup, new user, board start).
+- Sysop tools: `UL` (user list, level 1) and `EA n` (set an account's level 0-3, level 3; not your own account) are built, main menu only. Still to do: lock, delete and validate in `EA`; a level change reaches a caller who is online at his next logon.
 - Node watch for the sysop: pick a node, watch the session, type into it, break into chat, log it off.
 - Account existence is visible to callers: an unknown handle gets "Invalid handle." straight away, and a locked account gets the LOCKED screen before any password prompt. Hiding it means asking for a password for every handle and answering one generic "Invalid login" (and treating a locked account the same way). Accepted as is: New registration answers "That handle is taken.", so existence is public anyway.
 - REU extras: `reu_clear`, show the REU size on the status screen.

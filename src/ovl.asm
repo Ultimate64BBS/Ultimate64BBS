@@ -21,6 +21,7 @@ OVL_BANK   = 15             ; the REU bank that holds the overlays (any REU of 1
 OVL_SLOTS  = 4
 
 OVL_SETUP  = 0              ; the setup menu: C=0 saved, C=1 left without saving
+OVL_USERS  = 2              ; the sysop tools: ul_list fills the user list page (cmd_arg = the page)
 OVL_SHA    = 1              ; SHA-256 of sh_in[0..sh_n-1] into sh_out (users.asm). Needed: the board does not start without it
 
 ; ovl_call: A = slot. C=1: the overlay is missing or made for another build (a message is shown).
@@ -34,10 +35,30 @@ _r      rts
 ; ovl_preload: read every overlay into the REU now, so that no caller's command ever has to read a file.
 ; C=1: an overlay the board cannot run without (SHA) is missing: the board does not start
 ovl_preload:
+        lda #0
+        sta ovl_nodisk          ; reading files is allowed now (nobody is in a command)
         lda #OVL_SETUP
-        jsr ovl_ensure          ; (a missing setup overlay is only told; the first run needs it, nothing else)
+        jsr ovl_try2            ; (a missing setup overlay is only told; the first run needs it, nothing else)
+        lda #OVL_USERS
+        jsr ovl_try2            ; (also only told when missing)
         lda #OVL_SHA
+        jsr ovl_ensure
+        php
+        lda #1
+        sta ovl_nodisk          ; from here on a caller's command never reads an overlay file (see ovl_ensure)
+        plp
+        rts
+
+; ovl_try2: ovl_ensure for the slot in A, once more if the first read failed (the file may have been
+; mid-copy, or the drive busy for a moment). C=1 if it failed twice.
+ovl_try2:
+        pha
+        jsr ovl_ensure
+        bcc _t2
+        pla
         jmp ovl_ensure
+_t2     pla
+        rts
 
 ; ovl_reset: forget everything that was read (start-up, reload)
 ovl_reset:
@@ -66,7 +87,11 @@ ovl_ensure:
         lda #RC_FETCH
         jsr reu_do
         jmp _check
-_disk   jsr ovl_read
+_disk   cpx #OVL_USERS          ; the sysop tools run inside a caller's command: no file may be read now.
+        bne _rd                 ; (They were not read at start-up; F5 tries again.)
+        lda ovl_nodisk
+        bne _quiet
+_rd     jsr ovl_read
         bcs _fail
         ldx ovl_want
         lda ms_len_lo
@@ -110,6 +135,22 @@ _fail   ldx ovl_want
         sta ovl_cur
         #print s_ovlbad
         sec
+        rts
+_quiet  lda #$FF                ; not loaded and not allowed to load: say nothing on the console
+        sta ovl_cur             ; (the caller is told, see ovl_unavail)
+        sec
+        rts
+
+; ovl_unavail: the sysop tools overlay could not run: the text goes to v108 and ea_res says so
+ovl_unavail:
+        ldy #0
+_u      lda s_unavail,y
+        sta bi_gstr + 8 * 32,y
+        beq _ud
+        iny
+        bne _u
+_ud     lda #1
+        sta ea_res
         rts
 
 ; ovl_reuset: the REU transfer for the slot in ovl_want: window <-> bank OVL_BANK
@@ -180,8 +221,12 @@ _d      sty sc_nlen
         plp
         rts
 
+ovl_op      .byte 0         ; what the USERS overlay is asked: 0 user list, 2 EA show, 3 EA apply
+ea_num      .byte 0         ; the account EA works on
+ea_res      .byte 0         ; 0 ok, 1 the overlay left a message in v108
 ovl_cur     .byte $FF       ; the slot that is in the window ($FF: none)
 ovl_want    .byte 0
+ovl_nodisk  .byte 0         ; 1 while a caller can be in a command: no overlay file may be read then
 reu_ready   .byte 0         ; 1 once the REU is known to be there
 ovl_inreu   .fill OVL_SLOTS, 0
 ovl_llo     .fill OVL_SLOTS, 0
@@ -190,5 +235,8 @@ ovl_names   .text "SETUP.OVL"
             .fill 16-9, 0
             .text "SHA.OVL"
             .fill 16-7, 0
-            .fill (OVL_SLOTS-2)*16, 0
+            .text "USERS.OVL"
+            .fill 16-9, 0
+            .fill (OVL_SLOTS-3)*16, 0
+s_unavail   .text "Not available right now.", 0     ; (must fit a 32 byte string slot)
 s_ovlbad    .text 13, "Module missing or not for this build (MODULES)", 13, 0

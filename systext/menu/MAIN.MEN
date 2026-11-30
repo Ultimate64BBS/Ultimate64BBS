@@ -1,2 +1,4 @@
-; Commands that work only at the main menu (none yet).
+; Commands that work only at the main menu.
 ; Same format as GLOBAL.MEN.
+UL           1  entry UL
+EA           3  entry EA

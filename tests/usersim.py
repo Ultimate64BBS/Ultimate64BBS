@@ -20,7 +20,7 @@ def scenario(prg, fs):
         return r
     sysop_salt = bytes(range(1, 9))
     fs2 = dict(fs)
-    fs2[b"SYSDATA/USERS"] = b"U64U" + bytes([1, 64, 1, 0]) + rec(b"Sysop", b"letmein", sysop_salt, 3, 255)
+    fs2[b"SYSDATA/USERS"] = b"U64U" + bytes([1, 64, 1, 0]) + rec(b"Sysop", b"letmein", sysop_salt, 3, 3)
     seen_n = {}
     def after(text, send, node=1):
         """wait for the next occurrence of text in the node's output, then send"""
@@ -79,11 +79,11 @@ def scenario(prg, fs):
     if len(f) == 136:
         amy = f[8 + 64:]
         salt = amy[18:26]
-        ok &= check("Amy: active user level 10, name, salted SHA-256 of salt + password, one call", amy[0] == 1 and amy[1] == 10 and amy[2:18].rstrip(b"\0") == b"Amy" and amy[26:58] == hashlib.sha256(salt + b"secret1").digest() and amy[58] == 1, amy.hex())
+        ok &= check("Amy: active, level 0 (new, not validated), name, salted SHA-256 of salt + password, one call", amy[0] == 1 and amy[1] == 0 and amy[2:18].rstrip(b"\0") == b"Amy" and amy[26:58] == hashlib.sha256(salt + b"secret1").digest() and amy[58] == 1, amy.hex())
         ok &= check("the salt is not the zero or a copy of the sysop's", salt != bytes(8) and salt != sysop_salt)
         ok &= check("the password is nowhere in the file", b"secret1" not in f and b"letmein" not in f)
         sy = f[8:72]
-        ok &= check("the sysop's record is unchanged but for the call count", sy[:58] == rec(b"Sysop", b"letmein", sysop_salt, 3, 255)[:58] and sy[58] == 1)
+        ok &= check("the sysop's record is unchanged but for the call count", sy[:58] == rec(b"Sysop", b"letmein", sysop_salt, 3, 3)[:58] and sy[58] == 1)
         reu = bytes(uci.reu.mem.get(1 * 65536 + 64 + i, 0) for i in range(128))
         ok &= check("the REU table holds the same records", reu == f[8:], reu[:8].hex())
     fs3 = dict(fs)

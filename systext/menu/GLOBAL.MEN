@@ -1,7 +1,8 @@
 ; Commands that work at every prompt. One line per command:
 ;   names (comma separated)   access level   action   operand
+; Access level: 0 new, 1 user, 2 assistant sysop, 3 sysop (the lowest level that may use the command).
 ; Actions: screen NAME, entry NAME, hangup. Typing O! logs off without asking.
 ?, H, HELP   0  screen HELP
 WHO          0  screen WHO
-OLM          0  entry OLM
+OLM          1  entry OLM
 O, OFF       0  hangup

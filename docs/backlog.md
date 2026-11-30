@@ -15,7 +15,7 @@ Ideas and open work, roughly in the order we expect to do them. Not a commitment
 
 ## KERNAL removal
 
-- Done: the board runs with the KERNAL and BASIC ROMs banked out (`src/kfree.asm`: console, keyboard, clock, IRQ, NMI). Files use the UCI DOS target; `$A000-$BFFF` and `$E000-$FFFF` are RAM (code image at `$A000`, screen cache at `$A800-$B5FF`).
+- Done: the board runs with the KERNAL and BASIC ROMs banked out (`src/kfree.asm`: console, keyboard, clock, IRQ, NMI). Files use the UCI DOS target; `$A000-$BFFF` and `$E000-$FFFF` are RAM (code image at `$A000`; the screens are kept in REU bank 2).
 - Done: RUN/STOP + RESTORE quits; RUN/STOP alone only ends a local call.
 
 ## 80-column local display (CCGMS style)

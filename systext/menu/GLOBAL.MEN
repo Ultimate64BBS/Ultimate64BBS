@@ -5,4 +5,5 @@
 ?, H, HELP   0  screen HELP
 WHO          0  screen WHO
 OLM          1  entry OLM
+PW, PASSWORD 0  entry PW
 O, OFF       0  hangup

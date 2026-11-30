@@ -43,7 +43,7 @@ echo $BUILD > build/buildnum
 "$TASS" -D PROMPT_HOST=$PROMPT -D BUILD=$BUILD -D BBSVER=\"${BBSVER:-dev}\" -D DEMO_NODES=$DEMO_NODES -D BOARD_NODES=$DEMO_NODES -D TESTCON=${TESTCON:-0} $TASS_FLAGS -C -B -Wall -o "build/$NAME.prg" -L "build/$NAME.lst" -l "build/$NAME.lab" src/$PROG.asm
 echo "built build/$NAME.prg (build $BUILD)"
 if [ "$PROG" = board ]; then      # the overlays, made against this core build
-    for ov in setup sha users; do
+    for ov in setup sha users init reg; do
         python3 scripts/ovl.py $ov "build/$NAME.lab" "build/$NAME.$ov.ovl" "$BUILD"
     done
 fi

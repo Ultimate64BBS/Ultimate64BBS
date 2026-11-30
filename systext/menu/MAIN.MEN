@@ -1,4 +1,5 @@
 ; Commands that work only at the main menu.
 ; Same format as GLOBAL.MEN.
+?, H, HELP   0  entry MENU
 UL           1  entry UL
 EA           3  entry EA

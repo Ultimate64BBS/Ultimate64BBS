@@ -125,7 +125,7 @@ def main():
     build = assemble(tass, "board.asm", os.path.join(WORK, "U64BBS.prg"), ver)
 
     ovls = []                                    # the overlays, made against this core build
-    for name in ("setup", "sha", "users"):
+    for name in ("setup", "sha", "users", "init", "reg"):
         o = os.path.join(WORK, "%s.OVL" % name.upper())
         run(os.path.join("scripts", "ovl.py"), name, os.path.join(WORK, "U64BBS.lab"), o, str(build))
         ovls.append((o, "MODULES/%s.OVL" % name.upper()))
@@ -146,7 +146,7 @@ def main():
     for need in ("U64BBS.PRG", "README.txt"):
         assert need in names, need
     assert any(n.startswith("U64BBS/SYSTEXT/") for n in names), "no screens in the zip"
-    for need in ("SETUP", "SHA"):
+    for need in ("SETUP", "SHA", "INIT"):
         assert "U64BBS/MODULES/%s.OVL" % need in names, "no %s overlay in the zip" % need
 
     sums = []

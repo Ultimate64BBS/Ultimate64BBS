@@ -35,87 +35,7 @@ JIFFY  = $A2            ; low byte of the jiffy clock (TI), kept by kfree.asm
 ; BOARD_NODES, BUILD and BBSVER (the version text, for example "0.1.0") come from build.sh and release.py (-D)
 
 ; per node screen progress
-B_IDLE   = 0
-B_MAIN   = 1            ; main menu running
-B_PROMPT = 2            ; prompt running
-B_KEY    = 3            ; waiting for a command key
-B_BYE    = 4            ; goodbye running, then hang up
-B_UNK    = 5            ; "unknown command" running, then the prompt
-; terminal detection (states from here up)
-B_DANSI  = 6            ; sent ESC[6n, waiting for the cursor position report
-B_DBS    = 7            ; asked for a Backspace
-B_DCOLS  = 8            ; asked for 40 or 80 columns
-B_DMSGA  = 9            ; showing the "ANSI detected" screen, then the menu
-B_DMSGB  = 10           ; showing the "ASCII/graphics detected" screen, then the columns question
-B_LOGS   = 11           ; showing the log on screen, then the user name prompt
-B_PWS    = 12           ; showing the password prompt, then the password
-B_BANR   = 13           ; showing the logon banner for the terminal, then the user name prompt
-B_YESS   = 14           ; showing "Yes" after Y, then the goodbye
-B_SURES  = 15           ; showing "Are you sure?" after O, then the answer
-B_OLMS   = 16           ; showing the online users, then "Send to port"
-B_OLMMS  = 17           ; showing "Message:", then the message
-B_OLMRS  = 18           ; showing a message that arrived, then "Y to reply"
-B_RNS    = 19           ; showing "Choose a user name", then the name
-B_RPS    = 20           ; showing "Choose a password", then the password
-B_RCS    = 21           ; showing "Again", then the password again
-B_RES    = 22           ; showing a message about a logon or registration that failed, then the logon
-B_RDS    = 23           ; showing the welcome of a new user, then the main menu
-B_EAS    = 24           ; showing "Edit account", then the new level
-B_LUSER  = 25           ; typing the user name (from here up: typing a line)
-B_LPASS  = 26           ; typing the password
-B_SURE   = 27           ; waiting for the answer
-B_OLMP   = 28           ; typing the port to send an online message to
-B_OLMM   = 29           ; typing the online message
-B_OLMR   = 30           ; a message arrived: Y replies, any other key goes on
-B_RNAME  = 31           ; typing the name of a new user
-B_RPASS  = 32           ; typing the password of a new user
-B_RPAS2  = 33           ; typing the password again
-B_EAL    = 34           ; typing the new level of an account (EA)
-
-DET_JIFFIES = 90        ; 1.5 s to wait for the ANSI answer
-
-; screen names: index * 12 -> length, then the name
-SCR_ANSI   = 0          ; module TERMINAL (the terminal detection notices)
-SCR_ASCII  = 1
-SCR_CGFX   = 2
-SCR_MAIN   = 3          ; module MENU
-SCR_PROMPT = 4
-SCR_UNK    = 5
-SCR_BYE    = 6          ; module LOGOFF
-SCR_STATUS = 7          ; module STATUS: the console status screen
-SCR_HELP   = 8          ; module MENU: the command list, for ? and H
-SCR_WHO    = 9          ; module MENU: who is on, for W
-SCR_LOGIN  = 10          ; module MENU: log on banner and "User name:"
-SCR_PASS   = 11          ; module MENU: "Password:"
-SCR_SURE   = 12          ; module MENU: "Are you sure?" before logging off
-SCR_YES    = 13          ; module MENU: "Yes" (the answer to "Are you sure?")
-SCR_NO     = 14          ; module MENU: "No"
-SCR_LOGON  = 15          ; folder LOGON: the banner before the user name prompt (no bundle)
-SCR_OLM    = 16         ; the online message screens (folder MENU)
-SCR_OLMMSG = 17
-SCR_OLMOK  = 18
-SCR_OLMNO  = 19
-SCR_OLMRX  = 20
-SCR_NEWUSER  = 21        ; the registration screens (folder MENU)
-SCR_NEWPASS  = 22
-SCR_NEWAGAIN = 23
-SCR_NEWDONE  = 24
-SCR_NEWTAKEN = 25
-SCR_NEWMISS  = 26
-SCR_NEWSHORT = 27
-SCR_NEWCLOSE = 28
-SCR_NEWFULL  = 29
-SCR_BADLOGIN = 30
-SCR_NEWNAME  = 31
-SCR_LOCKED   = 32        ; account locked
-SCR_IDLEWARN = 33        ; idle warning (ends with the prompt)
-SCR_IDLEOUT  = 34        ; idle log off
-SCR_BADUSER = 35        ; no such user name
-SCR_ULIST  = 36        ; the user list (UL), folder MENU
-SCR_EAUSER = 37        ; EA: "Edit account", the new level prompt
-SCR_EAMSG  = 38        ; EA: one line of text (v108), then the prompt
-SCR_DENIED  = 39        ; "Sorry, you have not been cleared to use that command" (then the prompt)
-SCR_COUNT  = 40
+        .include "states.asm"
 MOD_COUNT  = 4
 
 print   .macro
@@ -132,7 +52,26 @@ print   .macro
 _next   .word 0
         .cerror * != 2061, "start must be at 2061 for the SYS"
 
+; The per-node text buffers are RAM outside the program file (labels only, nothing is written to the PRG);
+; start clears them. MENU_BUF ($A800-$AFFF) lies below.
+        .virtual $B000
+omsg        .fill 6 * 48            ; the message being typed, per node
+inbox       .fill 6 * 48            ; the waiting message, per node (the receiver)
+lbuf        .fill 6 * 17            ; the line being typed, per node (like bi_handle)
+rg_name     .fill 6 * 17            ; the name chosen so far at New, per node (like lbuf)
+rg_pw       .fill 6 * 17            ; the first password typed at New or PW, per node, ASCII
+        .endv
+TEXTBUF_END = $B400
+
 start:
+        ldx #0                  ; clear the text buffers ($B000-$B3FF)
+        txa
+_zb     sta $B000,x
+        sta $B100,x
+        sta $B200,x
+        sta $B300,x
+        inx
+        bne _zb
         jsr ovl_reset
         jsr kf_boot             ; the ROMs go off: our own console, keyboard and clock
         lda #0
@@ -180,8 +119,8 @@ _ovok   jsr ur_load
         lda skip_load           ; coming back from setup with the same folder: the screens are still good
         bne _noscr
         jsr scr_init
-        jsr preload             ; read every screen now, before callers arrive
-        jsr cmd_load            ; and the command files
+        lda #OVL_INIT           ; every screen is read now, before callers arrive, and the command files (INIT.OVL)
+        jsr ovl_call
 _noscr  lda #0
         sta skip_load
         ldx #1                  ; what the screens may show for every node
@@ -629,8 +568,8 @@ restore:
 ; Where a screen comes from (see docs/design.md):
 ;   1. an override for this caller's terminal, read from the disk each time and
 ;      shown raw:   ANSI: NAME.ANS   PETSCII: NAME.P80 (80 columns) then NAME.P40
-;   2. the section [NAME] of the module's CACHED.ASC, read once at start-up and
-;      run in place (it may wait for keys)
+;   2. the section [NAME] of the module's CACHED.ASC, read once at start-up into the
+;      REU (bank 2), fetched into the transient buffer and run to the end at once
 ;   3. the file NAME.ASC in the module folder, read from the disk each time and
 ;      run to the end at once (it cannot wait for a key; it simply ends there)
 ; ---------------------------------------------------------------------------
@@ -639,51 +578,38 @@ restore:
 ; sc_nlen. Also the module folder (sc_dir/sc_dlen2).
 base_name:
         sta tmp_a
-        cmp #21                 ; the offset (* 12) has to fit a byte: the second table
-        bcs _hi
-        asl a                   ; * 12
-        asl a
-        sta tmp_b
-        asl a
+        lda #<scr_names
+        sta ZP_STR
+        lda #>scr_names
+        sta ZP_STR+1
+        ldx tmp_a
+        beq _got
+_skip   ldy #0                  ; past the names before ours (each ends with a zero)
+_s      lda (ZP_STR),y
+        iny
+        cmp #0
+        bne _s
+        tya
         clc
-        adc tmp_b
-        tax
-        lda scr_names,x
-        sta sc_nlen
-        ldy #0
-_c      inx
-        lda scr_names,x
+        adc ZP_STR
+        sta ZP_STR
+        bcc _n
+        inc ZP_STR+1
+_n      dex
+        bne _skip
+_got    ldy #0
+_c      lda (ZP_STR),y
+        beq _d
         sta sc_name,y
         iny
-        cpy sc_nlen
-        bcc _c
+        bne _c
+_d      sty sc_nlen
         lda tmp_a
-        jmp load_dir
-_hi     sec
-        sbc #21
-        asl a
-        asl a
-        sta tmp_b
-        asl a
-        clc
-        adc tmp_b
-        tax
-        lda scr_names2,x
-        sta sc_nlen
-        ldy #0
-_c2     inx
-        lda scr_names2,x
-        sta sc_name,y
-        iny
-        cpy sc_nlen
-        bcc _c2
-        lda tmp_a
-; load_dir: A = screen number -> the module folder sc_dir/sc_dlen2
+; load_dir: A = screen number -> the module folder sc_dir/sc_dlen2 (the module is mod_tab[screen])
 load_dir:
-        cmp #21                 ; the registration screens are all in MENU (the folder of screen 3)
-        bcc _ld
-        lda #SCR_MAIN
-_ld     sta tmp_a
+        tax
+        lda mod_tab,x
+        sta tmp_a
         asl a                   ; * 9
         asl a
         asl a
@@ -752,25 +678,24 @@ note_time:
         sta max_load
 _n      rts
 
-; --- read the CACHED.ASC of every module at start-up (and for R) ---
-preload:
+; bund_reu: X = module -> the REU transfer for its bundle (the buffer TR_BASE <-> bank RB_SCREENS)
+bund_reu:
+        lda #<TR_BASE
+        sta reu_c64
+        lda #>TR_BASE
+        sta reu_c64+1
         lda #0
-        sta mod
-_pl     lda mod
-        jsr set_bundle
-        lda JIFFY
-        sta t0
-        jsr scr_get
-        lda #0
-        rol a                   ; 1 = not there
-        eor #1
-        ldx mod
-        sta bund_ok,x
-        jsr note_time
-        inc mod
-        lda mod
-        cmp #MOD_COUNT
-        bcc _pl
+        sta reu_off
+        txa
+        asl a                   ; * $4000
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        sta reu_off+1
+        lda #RB_SCREENS
+        sta reu_bank
         rts
 
 ; sect_find: the bundle is at ms_lo/ms_hi (length ms_len_lo/hi); find the
@@ -1035,8 +960,8 @@ _c      lda node_state,x
         jsr scr_init
         jsr ovl_reset           ; the overlays are read again too
         jsr ovl_preload
-        jsr preload
-        jsr cmd_load
+        lda #OVL_INIT
+        jsr ovl_call
         lda #1                  ; redraw the status screen (this clears the message)
         sta stat_dirty
         jmp loop
@@ -1303,9 +1228,8 @@ _nota   cmp #TERM_PET
 _40     lda #VAR_SEQ
         jsr try_over
         bcc _ran
-_plain        jsr try_bundle          ; [NAME] in the module's CACHED.ASC: run in place
-        bcs _dyn
-        jmp begin_screen
+_plain        jsr try_bundle          ; [NAME] in the module's CACHED.ASC (in the REU)
+        bcc _ran
 _dyn    lda #VAR_ASC            ; NAME.ASC from the disk, run to the end now
         sta var
         lda which
@@ -1376,22 +1300,201 @@ try_over:
 _no     sec
         rts
 
-; try_bundle: C=0: the screen is a section of its module's cached CACHED.ASC (ms_ set)
+; try_bundle: C=0: the screen is a section of its module's CACHED.ASC, kept in the REU: the
+; bundle is fetched into the transient buffer and the section found there (ms_ set). The
+; screen then runs to its end at once (run_sync) before anything else uses the buffer.
 try_bundle:
         ldx which
         lda mod_tab,x
         tax
         lda bund_ok,x
         beq _no
-        txa
-        jsr set_bundle
-        jsr scr_get             ; (cached since start-up: no disk)
-        bcs _no
+        lda bund_llo,x
+        sta reu_len
+        sta ms_len_lo
+        lda bund_lhi,x
+        sta reu_len+1
+        sta ms_len_hi
+        jsr bund_reu
+        lda #RC_FETCH
+        jsr reu_do
+        lda #<TR_BASE
+        sta ms_lo
+        lda #>TR_BASE
+        sta ms_hi
         lda which
+        cmp #SCR_MMENU
+        beq _mb
+        cmp #SCR_HELP
+        bne _nm
+_mb     jmp menu_build          ; the command lists are made for the caller's level
+_nm     lda which
         jsr base_name
         jmp sect_find
 _no     sec
         rts
+
+; menu_build: the command list for SCR_MMENU (the main menu table, sections ZM<name>) or SCR_HELP
+; (the global table, ZH<name>): the section named like the screen, then the section of every command
+; the caller's level reaches (a command without a section is not listed, so are its aliases), then the
+; section with Q added. The bundle is in the transient buffer (ms_); the text is put together at
+; MENU_BUF and ms_ points to it. C=0.
+MENU_BUF = $A800
+menu_build:
+        lda ms_lo
+        sta bm_bl
+        lda ms_hi
+        sta bm_bh
+        lda ms_len_lo
+        sta bm_bnl
+        lda ms_len_hi
+        sta bm_bnh
+        lda #<MENU_BUF
+        sta bm_o
+        lda #>MENU_BUF
+        sta bm_o+1
+        lda which
+        jsr base_name           ; sc_name = MMENU or HELP
+        ldx sc_nlen
+        stx bm_hl
+_sv     lda sc_name-1,x
+        sta bm_name-1,x
+        dex
+        bne _sv
+        jsr bm_append
+        lda which
+        cmp #SCR_MMENU
+        beq _m
+        lda cmd_glob
+        ldx cmd_glob+1
+        ldy #'H'
+        bne _go
+_m      lda cmd_menu
+        ldx cmd_menu+1
+        ldy #'M'
+_go     sta bm_t
+        stx bm_t+1
+        sty bm_pfx
+_rec    lda bm_t
+        sta ZP_STR
+        lda bm_t+1
+        sta ZP_STR+1
+        ldy #0
+        lda (ZP_STR),y
+        beq _end
+        sta bm_rl
+        ldy #1
+        lda (ZP_STR),y          ; the access level of this command
+        ldx cur
+        cmp n_level,x
+        beq _show
+        bcs _next
+_show   ldy #3
+        lda (ZP_STR),y          ; the name length
+        cmp #9                  ; (a section name is 10 characters at most, with Z and M or H)
+        bcs _next
+        sta bm_nl
+        lda #'Z'
+        sta sc_name
+        lda bm_pfx
+        sta sc_name+1
+        ldx #0
+_cn     cpx bm_nl
+        beq _nd
+        txa
+        clc
+        adc #4
+        tay
+        lda (ZP_STR),y
+        sta sc_name+2,x
+        inx
+        bne _cn
+_nd     lda bm_nl
+        clc
+        adc #2
+        sta sc_nlen
+_look   jsr bm_append
+_next   lda bm_t
+        clc
+        adc bm_rl
+        sta bm_t
+        bcc _rec
+        inc bm_t+1
+        jmp _rec
+_end    ldx bm_hl               ; the trailer: the screen's name and Q
+_ld     lda bm_name-1,x
+        sta sc_name-1,x
+        dex
+        bne _ld
+        ldx bm_hl
+        lda #'Q'
+        sta sc_name,x
+        inx
+        stx sc_nlen
+        jsr bm_append
+        lda bm_o                ; the sentinel the interpreter stops at
+        sta ZP_RG
+        lda bm_o+1
+        sta ZP_RG+1
+        ldy #0
+        tya
+        sta (ZP_RG),y
+        lda #<MENU_BUF
+        sta ms_lo
+        lda #>MENU_BUF
+        sta ms_hi
+        lda bm_o
+        sec
+        sbc #<MENU_BUF
+        sta ms_len_lo
+        lda bm_o+1
+        sbc #>MENU_BUF
+        sta ms_len_hi
+        clc
+        rts
+
+; bm_append: sc_name/sc_nlen name a section of the bundle: put it at bm_o if it is there
+bm_append:
+        lda bm_bl
+        sta ms_lo
+        lda bm_bh
+        sta ms_hi
+        lda bm_bnl
+        sta ms_len_lo
+        lda bm_bnh
+        sta ms_len_hi
+        jsr sect_find
+        bcs _x
+        lda ms_lo
+        sta ZP_STR
+        lda ms_hi
+        sta ZP_STR+1
+        lda bm_o
+        sta ZP_RG
+        lda bm_o+1
+        sta ZP_RG+1
+        ldy #0
+_cp     lda ms_len_lo
+        ora ms_len_hi
+        beq _dn
+        lda (ZP_STR),y
+        sta (ZP_RG),y
+        inc ZP_STR
+        bne _a
+        inc ZP_STR+1
+_a      inc ZP_RG
+        bne _b
+        inc ZP_RG+1
+_b      lda ms_len_lo
+        bne _c
+        dec ms_len_hi
+_c      dec ms_len_lo
+        jmp _cp
+_dn     lda ZP_RG
+        sta bm_o
+        lda ZP_RG+1
+        sta bm_o+1
+_x      rts
 
 scr_missing:
         ldx cur
@@ -1489,7 +1592,15 @@ _tords  jsr note_logon          ; the new user's welcome was shown
 _tolog  lda #SCR_LOGIN           ; the banner was shown: ask for the user name
         ldx #B_LOGS
         jmp start_screen
-_toyes  lda #SCR_BYE            ; "Yes" was shown: say goodbye
+_toyes  ldx cur
+        lda n_ask,x             ; "Yes" was shown: to the global commands, or goodbye
+        beq _tobye
+        lda #0
+        sta n_ask,x
+        lda #SCR_HELP
+        ldx #B_MAIN
+        jmp start_screen
+_tobye  lda #SCR_BYE
         ldx #B_BYE
         jmp start_screen
 _tosure lda #B_SURE
@@ -1507,15 +1618,16 @@ _toom   lda #B_OLMM
         .byte $2C
 _toor   lda #B_OLMR
         .byte $2C
-_toea   lda #B_EAL
-        .byte $2C
 _tolu   lda #B_LUSER
         .byte $2C
 _topw   lda #B_LPASS
-        sta bstate,x
+_setst  sta bstate,x
         lda #0
         sta llen,x
         rts
+_toea   ldx cur                 ; EA: the state that follows the table or the prompt (n_ean)
+        lda n_ean,x
+        jmp _setst
 
 ; a detection message has been shown (or skipped): go on
 det_done:
@@ -1571,7 +1683,11 @@ sure_key:
         ldx #B_MAIN
         jmp start_screen
 _sr     rts
-_yes    lda #SCR_YES
+_yes    ldx cur
+        lda n_ask,x
+        cmp #2
+        beq ea_delete_yes       ; "Delete <handle>?" answered Y
+        lda #SCR_YES
         ldx #B_YESS
         jmp start_screen
 
@@ -1638,6 +1754,59 @@ _st     sta lbuf,x
         jmp _nl
 _nd     rts
 
+; num_to_name: the typed line is the number of an account that is not deleted: it becomes that account's handle
+; (so "3" logs on as account 3). Anything else is left as it is.
+num_to_name:
+        jsr all_digits
+        bcc _r
+        jsr lb_base
+        tax
+        lda #0
+        sta tmp_a
+_n      lda lbuf,x
+        beq _go
+        sec
+        sbc #'0'
+        sta tmp_b
+        lda tmp_a               ; tmp_a = tmp_a * 10 + digit, leaving at 255 or more
+        asl a
+        bcs _r
+        sta tmp_c
+        asl a
+        bcs _r
+        asl a
+        bcs _r
+        clc
+        adc tmp_c
+        bcs _r
+        adc tmp_b
+        bcs _r
+        sta tmp_a
+        inx
+        bne _n
+_go     lda tmp_a
+        beq _r
+        cmp ur_n
+        beq _ok
+        bcs _r
+_ok     jsr ur_get
+        lda ur_rec+UR_FLAGS
+        and #UF_DELETED
+        bne _r
+        jsr lb_base
+        tax
+        ldy #0
+_c      lda ur_rec+UR_NAME,y
+        sta lbuf,x
+        beq _r
+        inx
+        iny
+        cpy #16
+        bcc _c
+        lda #0
+        sta lbuf,x
+_r      rts
+
 ; begin_banner: the logon banner for this caller's terminal, then the user name prompt
 begin_banner:
         lda #SCR_LOGON
@@ -1684,6 +1853,8 @@ _ch     sta lc
         cmp #B_LUSER
         beq _cap
         cmp #B_RNAME
+        beq _cap
+        cmp #B_EAN
         bne _nc
 _cap    lda lc
         ldy nterm,x
@@ -1724,6 +1895,8 @@ _nc     ldx cur
         beq _star
         cpy #B_RPASS
         beq _star
+        cpy #B_PWO              ; (PW and EA passwords are the highest states)
+        bcs _star
         cpy #B_RPAS2
         bne _e
 _star   lda #'*'                ; a password shows as stars
@@ -1776,20 +1949,44 @@ _enl    jsr lb_base
         beq _user
         cmp #B_RNAME
         bne _n1
-        jmp reg_name
+        lda #OP_REGNAME
+        jmp reg_ovl
 _n1     cmp #B_RPASS
         bne _n2
-        jmp reg_pass
+        lda #OP_REGPASS
+        jmp reg_ovl
 _n2     cmp #B_RPAS2
         bne _n3
-        jmp reg_again
+        lda #OP_REGAGAIN
+        jmp reg_ovl
 _n3
         cmp #B_OLMP
         bne _n4
         jmp olm_pick
 _n4     cmp #B_EAL
-        bne _dcm
+        bne _n5
         jmp ea_apply
+_n5     cmp #B_EAC
+        bne _n6
+        jmp ea_choose
+_n6     cmp #B_EAN
+        bne _n7
+        jmp ea_rename_in
+_n7     cmp #B_PWO
+        bne _n8
+        lda #OP_PWOLD
+        jmp reg_ovl
+_n8     cmp #B_PWN
+        bne _n9
+        lda #OP_PWNEW
+        jmp reg_ovl
+_n9     cmp #B_PWA
+        bne _n10
+        lda #OP_PWAGAIN
+        jmp reg_ovl
+_n10    cmp #B_EAP
+        bne _dcm
+        jmp ea_setpw
 _dcm    jmp do_command
 _user   lda llen,x
         bne _name
@@ -1812,7 +2009,8 @@ _name   jsr norm_name           ; first letter capital
 _closed lda #SCR_NEWCLOSE
         ldx #B_RES
         jmp start_screen
-_known  jsr ur_from_lbuf        ; is there such a user? no guests: an unknown name is turned away
+_known  jsr num_to_name         ; an account number works as the handle
+        jsr ur_from_lbuf        ; is there such a user? no guests: an unknown name is turned away
         lda ur_n
         beq _inval
         jsr ur_find
@@ -1926,6 +2124,9 @@ _unk    lda #SCR_UNK
         jmp start_screen
 _hang   lda cmd_bang            ; O! logs off now, O asks first
         bne _bye
+        ldx cur
+        lda #0
+        sta n_ask,x             ; (this question is "Are you sure?")
         lda #SCR_SURE
         ldx #B_SURES
         jmp start_screen
@@ -1951,6 +2152,10 @@ _ent    jsr opp_first           ; the operand names the entry point: OLM or UL
         beq _ul
         cmp #'E'
         beq _ea
+        cmp #'M'
+        beq _mm
+        cmp #'P'
+        beq pw_start
         cmp #'O'
         bne _unk
         lda cmd_alen
@@ -1969,6 +2174,12 @@ _olm    jsr fill_who            ; OLM: who is online, then "Send to port"
         ldx #B_OLMS
         jmp start_screen
 
+_mm     ldx cur                 ; ?: the main menu commands, then the question
+        lda #1
+        sta n_ask,x
+        lda #SCR_MMENU
+        ldx #B_SURES
+        jmp start_screen
 _ul     lda #0                  ; UL [page]: the overlay fills the list, the screen shows it
         sta ovl_op
         lda #OVL_USERS
@@ -1989,6 +2200,12 @@ _ea     lda #2                  ; EA n: the overlay checks the account and names
         ldx cur
         lda ea_num
         sta n_ea,x
+        lda #0
+        sta ea_note
+ea_table:                       ; the table of fields, then "Field:"
+        ldx cur
+        lda #B_EAC
+        sta n_ean,x
         lda #SCR_EAUSER
         ldx #B_EAS
         jmp start_screen
@@ -1996,24 +2213,76 @@ ea_show_msg  lda #SCR_EAMSG          ; the overlay left its text in v108
         ldx #B_MAIN
         jmp start_screen
 
-; ea_apply: the new level is typed (lbuf of this node): empty keeps the level, else the overlay sets it
-ea_apply:
-        ldx cur
-        lda llen,x
-        beq _ea0
-        lda n_ea,x
-        sta ea_num
-        lda #3
-        sta ovl_op
-        lda #OVL_USERS
-        jsr ovl_call
-        bcs _ea1
-        jmp ea_show_msg
-_ea1    jsr ovl_unavail
-        jmp ea_show_msg
-_ea0    jmp olm_cancel
+; The rest of EA (the field typed, the level, the handle, the delete answered, the new password) is
+; ovl_users.asm: ea_ovl hands it the op (OP_EA*). Without the overlay the caller is told so.
+ea_choose   lda #OP_EACHOOSE
+            bne ea_ovl
+ea_delete_yes lda #OP_EADELYES
+            bne ea_ovl
+ea_apply    lda #OP_EAAPPLY
+            bne ea_ovl
+ea_rename_in lda #OP_EARENAME
+            bne ea_ovl
+ea_setpw    lda #OP_EASETPW
+ea_ovl      sta ovl_op
+            lda #OVL_USERS
+            jsr ovl_call
+            bcc _ok
+            jsr ovl_unavail
+            jmp ea_show_msg
+_ok         rts
 
+; put_v108: AY = a zero ended text (31 characters at most) into v108, ea_res = 1
+put_v108:
+        sta ZP_STR
+        sty ZP_STR+1
+        ldy #0
+_p      lda (ZP_STR),y
+        sta bi_gstr + 8 * 32,y
+        beq _d
+        iny
+        bne _p
+_d      lda #1
+        sta ea_res
+        rts
+
+s_pwbad     .text "That is not your password.", 0
+s_pwshort   .text "At least 4 characters.", 0
+s_pwdiff    .text "The two do not match.", 0
+s_pwdone    .text "Password changed.", 0
+s_pwnone    .text "That account is deleted.", 0
+
+; --- PW: the caller changes his own password; EA 3: the sysop sets one ---
+pw_start:
+        ldx cur
+        lda #B_PWO
+        sta n_ean,x
+        lda #SCR_PWOLD
+        ldx #B_EAS
+        jmp start_screen
+
+; reg_ovl: A = what to do (OP_*): the REG overlay (new users, PW) does it. Without the overlay a
+; registration is told the board is closed to new users, and PW says it is not available.
+reg_ovl:
+        sta ovl_op
+        pha
+        lda #OVL_REG
+        jsr ovl_call
+        pla
+        bcc _ok
+        cmp #OP_PWOLD
+        bcs _pw
+        lda #SCR_NEWCLOSE
+        ldx #B_RES
+        jmp start_screen
+_pw     jsr ovl_unavail
+        jmp ea_show_msg
+_ok     rts
+
+ea_note     .fill 32, 0         ; the message shown above "Field:" (kept while the overlay makes the table again)
+n_ean       .fill 6, 0          ; the typing state that follows the screen being shown (EA)
 n_ea        .fill 6, 0          ; the account being edited, per node
+n_ask       .fill 6, 0          ; the y/N question of a node: 0 "Are you sure?" (log off), 1 "see the global commands?"
 
 ; opp_first: A = the first letter of the operand, upper case
 opp_first:
@@ -2025,86 +2294,6 @@ opp_first:
         lda (ZP_STR),y
         jmp cmd_upc
 
-; cmd_load: read MAIN.MEN and GLOBAL.MEN from SYSTEXT/MENU and compile them (start-up and reload).
-; A file that is not there leaves the menu table empty; the global list falls back to the built-in one.
-cmd_load:
-        lda #0
-        sta cmd_menu
-        sta cmd_menu+1
-        sta cmd_glob
-        sta cmd_glob+1
-        sta cmd_access
-        lda #<CMD_MENU_TAB
-        sta cmd_dst
-        lda #>CMD_MENU_TAB
-        sta cmd_dst+1
-        lda #>CMD_GLOB_TAB
-        sta cmd_limit
-        lda #<n_menucmd
-        ldy #>n_menucmd
-        jsr cl_read
-        bcs _glob
-        jsr cmd_compile
-        lda #<CMD_MENU_TAB
-        sta cmd_menu
-        lda #>CMD_MENU_TAB
-        sta cmd_menu+1
-_glob   lda #<CMD_GLOB_TAB
-        sta cmd_dst
-        lda #>CMD_GLOB_TAB
-        sta cmd_dst+1
-        lda #CMD_END
-        sta cmd_limit
-        lda #<n_globcmd
-        ldy #>n_globcmd
-        jsr cl_read
-        bcc _comp
-        lda #<cmd_default       ; no file: the built-in commands
-        ldy #>cmd_default
-_comp   jsr cmd_compile
-        lda #<CMD_GLOB_TAB
-        sta cmd_glob
-        lda #>CMD_GLOB_TAB
-        sta cmd_glob+1
-        rts
-
-; cl_read: A/Y = the file name (zero ended) in SYSTEXT/MENU -> C=0: the text, zero ended, is at A/Y
-cl_read:
-        pha
-        tya
-        pha
-        lda #1
-        jsr set_bundle          ; the folder SYSTEXT/MENU
-        pla
-        sta ZP_STR+1
-        pla
-        sta ZP_STR
-        ldy #0
-_n      lda (ZP_STR),y
-        sta sc_name,y
-        beq _d
-        iny
-        bne _n
-_d      sty sc_nlen
-        jsr scr_dyn
-        bcs _r
-        lda ms_lo
-        clc
-        adc ms_len_lo
-        sta ZP_STR
-        lda ms_hi
-        adc ms_len_hi
-        sta ZP_STR+1
-        ldy #0
-        tya
-        sta (ZP_STR),y
-        lda ms_lo
-        ldy ms_hi
-        clc
-_r      rts
-
-n_menucmd   .null "MAIN.MEN"
-n_globcmd   .null "GLOBAL.MEN"
 cmd_line    .fill 20, 0
 n_level     .fill 6, 0              ; the access level of the user on each node (users.asm UR_LEVEL)
 
@@ -2956,8 +3145,6 @@ _x      rts
 olm_from    .fill 6, 0              ; per node: the sender + 1 of a waiting message (0: none)
 olm_to      .fill 6, 0              ; per node: who it is writing to (or replying to)
 olm_time    .fill 6 * 6, 0          ; when the waiting message was sent, HH:MM
-omsg        .fill 6 * 48, 0         ; the message being typed, per node
-inbox       .fill 6 * 48, 0         ; the waiting message, per node (the receiver)
 
 print_str:
         sta ZP_STR
@@ -3339,13 +3526,25 @@ ev_start    .text "BOARD START", 0
 ev_drop     .text "LINK DROP", 0
 ev_hup      .text "RELAY HANGUP", 0
 llen        .fill 6, 0              ; characters typed so far, per node
-lbuf        .fill 6 * 17, 0         ; the line being typed, per node (like bi_handle)
 m_back       .byte 8, 32, 8, 0
 tmp_b       .byte 0
 tmp_c       .byte 0
 var         .byte 0         ; screen variant being loaded or shown (VAR_xxx)
 got         .byte 0
 bund_ok     .fill MOD_COUNT+1, 0   ; the module has a CACHED.ASC (1)
+bm_bl       .byte 0                ; menu_build: the bundle (address, length)
+bm_bh       .byte 0
+bm_bnl      .byte 0
+bm_bnh      .byte 0
+bm_o        .word 0                ; where the next section goes
+bm_t        .word 0                ; the next record of the command table
+bm_hl       .byte 0
+bm_name     .fill 10, 0
+bm_pfx      .byte 0
+bm_rl       .byte 0
+bm_nl       .byte 0
+bund_llo    .fill MOD_COUNT+1, 0   ; its length
+bund_lhi    .fill MOD_COUNT+1, 0
 mod         .byte 0
 raw         .byte 0
 t0          .byte 0
@@ -3411,7 +3610,7 @@ mod_names   .text "Logon", 0, 0, 0     ; the modules, 8 bytes each (node_where i
             .text "Logoff", 0, 0
 mod_short   .text "Logn", "Main", "Bye "      ; the status screen: 4 characters each
 node_where  .fill 6, 0                  ; the module each node is in
-scr_where   .byte 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 0, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1   ; the module of each screen
+scr_where   .byte 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 0, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1   ; the module of each screen
             .cerror * - scr_where != SCR_COUNT, "scr_where needs one entry per screen"
 logon_t     .fill 5 * 6, 0              ; HH:MM, zero terminated, per port
 s_nolog     .null "--:--"
@@ -3435,14 +3634,12 @@ m_cols      .byte 13, 10
 m_crlf      .byte 13, 10, 0
 m_nofile    .text 13, "(SCREEN FILE MISSING)", 13, 0
 
-; screen names without the extension, 12 bytes each: length, then the name, padded
+; screen names without the extension, each ended by a zero, in the order of the screen numbers
 ; (the extension comes from the variant: see sfx)
 scrname .macro
-        .byte len(\1)
-        .text \1
-        .fill 11 - len(\1), 0
+        .text \1, 0
 .endm
-mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 1, 1, 1, 1, 1, 1, 1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1    ; module of each screen (4: LOGON, no bundle)
+mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 1, 1, 1, 1, 1, 1, 1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1    ; module of each screen (4: LOGON, no bundle)
             .cerror * - mod_tab != SCR_COUNT, "mod_tab needs one entry per screen"
 mod_first   .byte 0, 3, 6, 7               ; the first screen of each module
 n_bundle    .text "CACHED.ASC"
@@ -3468,8 +3665,6 @@ scr_names
         #scrname "OLMSENT"
         #scrname "OLMNO"
         #scrname "OLMRX"
-        .cerror * - scr_names != 21 * 12, "the first name table holds 21 screens"
-scr_names2
         #scrname "NEWUSER"
         #scrname "NEWPASS"
         #scrname "NEWAGAIN"
@@ -3489,9 +3684,15 @@ scr_names2
         #scrname "EAUSER"
         #scrname "EAMSG"
         #scrname "DENIED"
-        .cerror * - scr_names2 != (SCR_COUNT - 21) * 12, "screen name table must be 12 bytes per screen"
+        #scrname "MMENU"
+        #scrname "EANAME"
+        #scrname "EALVL"
+        #scrname "EADEL"
+        #scrname "PWOLD"
+        #scrname "PWNEW"
+        #scrname "PWAGAIN"
 
-; module folders (SYSTEXT/<module>), 9 bytes each: length, name, padded
+; module folders (SYSTEXT/<module>), 9 bytes each: length, name, padded; in the order of mod_tab
 scrdir  .macro
         .byte len(\1)
         .text \1
@@ -3499,27 +3700,10 @@ scrdir  .macro
 .endm
 scr_dirs
         #scrdir "TERMINAL"
-        #scrdir "TERMINAL"
-        #scrdir "TERMINAL"
-        #scrdir "MENU"
-        #scrdir "MENU"
         #scrdir "MENU"
         #scrdir "LOGOFF"
         #scrdir "STATUS"
-        #scrdir "MENU"
-        #scrdir "MENU"
-        #scrdir "MENU"
-        #scrdir "MENU"
-        #scrdir "MENU"
-        #scrdir "MENU"
-        #scrdir "MENU"
         #scrdir "LOGON"
-        #scrdir "MENU"
-        #scrdir "MENU"
-        #scrdir "MENU"
-        #scrdir "MENU"
-        #scrdir "MENU"
-        .cerror * - scr_dirs != 21 * 9, "folder table must be 9 bytes per screen"
 
 ; file name endings per variant, 8 bytes each: length, text, padded
 ; variant 0 is the plain ASCII source, the others are shown raw
@@ -3559,11 +3743,6 @@ CMD_GLOB_TAB = $BC00
 CMD_END = $C0
         .include "cmd.asm"
         .include "ovl.asm"
-cmd_default                 ; the global commands when GLOBAL.MEN is not there
-        .text "?, H, HELP   0  screen HELP", 10
-        .text "WHO          0  screen WHO", 10
-        .text "OLM          1  entry OLM", 10
-        .text "O, OFF       0  hangup", 10, 0
         .enc "none"
 
 program_end:

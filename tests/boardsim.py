@@ -160,6 +160,18 @@ def ul_scenario(prg, fs):
     return ok
 
 
+def initmiss_scenario(prg, fs):
+    """INIT.OVL unusable (wrong build): the board says so and stops, instead of running without screens"""
+    print("scenario INIT: INIT.OVL cannot be loaded")
+    vfs = dict(fs)
+    vfs[b"MODULES/INIT.OVL"] = b"XX\x00\x00\x4c\x00\xe0\x60"
+    mc, done, relay, uci, finished = run(prg, [], vfs=vfs)
+    txt = console_text(mc) + screen_ram(mc)
+    ok = check("the board stopped by itself", done, txt[-200:])
+    ok &= check("with the module message", "module missing or not for this build" in txt.lower(), txt[-300:])
+    return ok
+
+
 def ovlmiss_scenario(prg, fs):
     """USERS.OVL unusable (wrong build): UL and EA tell the caller and the prompt returns; no file is read in the command"""
     men = b"UL 1 entry UL\r\nEA 3 entry EA\r\n"
@@ -184,10 +196,74 @@ def ovlmiss_scenario(prg, fs):
     return ok
 
 
+def mainmenu_scenario(prg, fs):
+    """? at the main menu: the main commands, then "global commands?"; Y shows them, N returns; O still asks "Are you sure?" """
+    men = b"?, H, HELP 0 entry MENU\r\nUL 1 entry UL\r\nEA 3 entry EA\r\n"
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ")
+    asks = lambda r: strip(r).count(b"global commands? (y/N)")
+    print("scenario ?: the main menu question")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MENU")] = men
+    vfs[b"SYSDATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"?\r")),
+        (lambda r: asks(r) >= 1, lambda r, mc: r.send(0, 1, b"y")),
+        (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"?\r")),
+        (lambda r: asks(r) >= 2, lambda r, mc: r.send(0, 1, b"n")),
+        (lambda r: prompts(r) >= 3, lambda r, mc: r.send(0, 1, b"o\r")),
+        (lambda r: strip(r).count(b"Are you sure") >= 1, lambda r, mc: r.send(0, 1, b"n")),
+        (lambda r: prompts(r) >= 4, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    first = d.split(b"global commands? (y/N)")
+    ok = check("finished", done and finished, d[-300:])
+    ok &= check("the main commands (UL, EA) come before the question", b"User list" in first[0] and b"Edit acct" in first[0], d[-400:])
+    ok &= check("Y: Yes, then the global commands and the prompt", len(first) > 2 and b"Yes" in first[1] and b"Global Commands" in first[1] and b"Who is on" in first[1] and b"Main: " in first[1], d[-500:])
+    ok &= check("N: back at the prompt without the global list", len(first) > 2 and b"Who is on" not in first[2].split(b"Are you sure")[0] and b"No" in first[2], d[-300:])
+    ok &= check("O still asks Are you sure", b"Are you sure" in d and b"Goodbye" not in d.split(b"Are you sure")[0], d[-200:])
+    return ok
+
+
+def numlogin_scenario(prg, fs):
+    """logon with the account number: "2" logs on as account 2; a deleted account's number does not"""
+    print("scenario number logon")
+    ok = True
+    for typed, deleted, expect in ((b"2", False, b"Welcome, Bob!"), (b"2", True, None)):
+        vfs = dict(fs)
+        bob = user_rec(b"Bob", b"secret", 1, 1)
+        if deleted:
+            bob = bob[:0] + bytes([bob[0] | 4]) + bob[1:]
+        vfs[b"SYSDATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), bob)
+        script = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        ]
+        if deleted:
+            script += [
+                (lambda r: b"Handle" in r.data_for(1), lambda r, mc: r.send(0, 1, typed + b"\r\n")),
+                (lambda r: r.data_for(1).count(b"Handle") >= 2, stop),
+            ]
+        else:
+            script += login(1, typed) + [(lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ") >= 1, stop)]
+        mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+        d = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+        if expect:
+            ok &= check("number 2 logs on as Bob", expect in d, d[-300:])
+        else:
+            ok &= check("the number of a deleted account is turned away", b"Welcome" not in d, d[-300:])
+    return ok
+
+
 def ea_scenario(prg, fs):
     """EA n (MAIN.MEN, level 3): show an account, take its new level, save it; own account and unknown numbers are refused"""
     men = b"UL 1 entry UL\r\nEA 3 entry EA\r\n"
-    prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ")
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ")
     ok = True
     for who, level in ((b"Boss", 3), (b"Bob", 1)):
         print(f"scenario EA: {who.decode()} (level {level})")
@@ -204,26 +280,109 @@ def ea_scenario(prg, fs):
                 (lambda r: prompts(r) >= 2, stop),
             ]
         else:
+          fields = lambda n: (lambda r: strip(r).count(b"Field: ") >= n)
           script = head + [
             (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"ea 2\r")),
-            (lambda r: b"New level" in r.data_for(1), lambda r, mc: r.send(0, 1, b"x\r")),
-            (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"ea 2\r")),
-            (lambda r: r.data_for(1).count(b"New level") == 2, lambda r, mc: r.send(0, 1, b"0\r")),
-            (lambda r: prompts(r) >= 3, lambda r, mc: r.send(0, 1, b"ea 1\r")),
-            (lambda r: prompts(r) >= 4, lambda r, mc: r.send(0, 1, b"ea 9\r")),
-            (lambda r: prompts(r) >= 5, lambda r, mc: r.send(0, 1, b"ul\r")),
-            (lambda r: prompts(r) >= 6, stop),
+            (fields(1), lambda r, mc: r.send(0, 1, b"2\r")),
+            (lambda r: strip(r).count(b"New level (0-3): ") >= 1, lambda r, mc: r.send(0, 1, b"x\r")),
+            (fields(2), lambda r, mc: r.send(0, 1, b"2\r")),
+            (lambda r: strip(r).count(b"New level (0-3): ") >= 2, lambda r, mc: r.send(0, 1, b"0\r")),
+            (fields(3), lambda r, mc: r.send(0, 1, b"\r")),
+            (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"ea 1\r")),
+            (lambda r: prompts(r) >= 3, lambda r, mc: r.send(0, 1, b"ea 9\r")),
+            (lambda r: prompts(r) >= 4, lambda r, mc: r.send(0, 1, b"ul\r")),
+            (lambda r: prompts(r) >= 5, lambda r, mc: r.send(0, 1, b"ea 2\r")),
+            (fields(4), lambda r, mc: r.send(0, 1, b"1\r")),
+            (lambda r: strip(r).count(b"New handle: ") >= 1, lambda r, mc: r.send(0, 1, b"Boss\r")),
+            (fields(5), lambda r, mc: r.send(0, 1, b"1\r")),
+            (lambda r: strip(r).count(b"New handle: ") >= 2, lambda r, mc: r.send(0, 1, b"777\r")),
+            (fields(6), lambda r, mc: r.send(0, 1, b"1\r")),
+            (lambda r: strip(r).count(b"New handle: ") >= 3, lambda r, mc: r.send(0, 1, b"robert\r")),
+            (fields(7), lambda r, mc: r.send(0, 1, b"x\r")),
+            (fields(8), lambda r, mc: r.send(0, 1, b"d\r")),
+            (lambda r: strip(r).count(b"Delete Robert? (y/N)") >= 1, lambda r, mc: r.send(0, 1, b"y")),
+            (lambda r: prompts(r) >= 6, lambda r, mc: r.send(0, 1, b"ul\r")),
+            (lambda r: prompts(r) >= 7, stop),
         ]
         mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
         d = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
         ok &= check(f"{who.decode()}: finished", done and finished, d[-300:])
         if level == 3:
-            ok &= check("EA 2 shows Bob (an old level byte 8) as level ? and asks for the new level", b"Edit Bob is level ?" in d and d.count(b"New level (0-3): ") == 2, d[-600:])
-            ok &= check("a bad level is refused, 0 is taken: Bob: level 0", b"The level must be 0 to 3." in d and b"Bob: level 0" in d, d[-500:])
+            ok &= check("EA 2: the table shows Bob (an old level byte 8) as level ? with the fields 1, 2 and D", b"Edit account 2" in d and re.search(rb"1 +Handle +Bob", d) is not None and re.search(rb"2 +Level \(0-3\) +\?", d) is not None and re.search(rb"D +Delete", d) is not None, d[:900])
+            ok &= check("a bad level is refused with the table again; 0 is taken", b"The level must be 0 to 3." in d and b"Level changed." in d and re.search(rb"2 +Level \(0-3\) +0", d) is not None, d[-900:])
             ok &= check("own account and no such account are refused", b"Not your own account." in d and b"No such account." in d, d[-300:])
             ok &= check("UL shows Bob at level 0 now", re.search(rb"  2 Bob +0 +", d) is not None, d[-300:])
+            ok &= check("a taken handle and an all-digit handle are refused", b"That handle is taken." in d and b"That handle is not allowed." in d, d[-900:])
+            ok &= check("the handle is changed (first letter a capital) and shown", b"Handle changed." in d and re.search(rb"1 +Handle +Robert", d) is not None, d[-900:])
+            ok &= check("a field that does not exist is refused", b"Choose 1, 2, 3 or D." in d, d[-500:])
+            ok &= check("delete asks first, then flags the account", b"Delete Robert? (y/N)" in d and b"Account deleted." in d, d[-500:])
+            ok &= check("UL lists the deleted account", re.search(rb"  2 \(deleted\) +0 +", d) is not None, d[-300:])
         else:
             ok &= check("level 1: EA says Sorry, you have not been cleared", d.count(b"Sorry, you have not been cleared") == 1 and b"Edit" not in d, d.count(b"Unknown command"))
+    return ok
+
+
+def pw_scenario(prg, fs):
+    """PW: wrong current password, short and mismatching new ones are refused, a good change works (checked by PW again);
+    EA 3: the sysop sets Bob's password and Bob logs on with it, and not with the old one"""
+    print("scenario PW")
+    men = b"UL 1 entry UL\r\nEA 3 entry EA\r\n"
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MENU")] = men
+    vfs[b"SYSDATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret", 1, 1))
+    st = lambda r, n: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(n))
+    pr = lambda n, k: (lambda r: st(r, n).count(b"Main: ") >= k)
+    seen = lambda n, t, k=1: (lambda r: st(r, n).count(t) >= k)
+    snd = lambda n, t: (lambda r, mc: r.send(0, n, t))
+    script = [
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (r.send(1, 1, b"\x01" + b"10.0.0.1"), r.send(1, 2, b"\x01" + b"10.0.0.2"))),
+        (lambda r: probed(1)(r) and probed(2)(r), lambda r, mc: (r.send(0, 1, ANSI_REPLY), r.send(0, 2, ANSI_REPLY))),
+    ] + login(1, b"boss") + login(2, b"bob") + [
+        (lambda r: pr(1, 1)(r) and pr(2, 1)(r), snd(2, b"pw\r")),
+        (seen(2, b"Current password: "), snd(2, b"wrong\r")),
+        (seen(2, b"That is not your password."), snd(2, b"\r")),
+        (pr(2, 2), snd(2, b"pw\r")),
+        (seen(2, b"Current password: ", 2), snd(2, b"secret\r")),
+        (seen(2, b"New password: "), snd(2, b"abc\r")),
+        (seen(2, b"At least 4 characters."), snd(2, b"\r")),
+        (pr(2, 3), snd(2, b"pw\r")),
+        (seen(2, b"Current password: ", 3), snd(2, b"secret\r")),
+        (seen(2, b"New password: ", 2), snd(2, b"newpw1\r")),
+        (seen(2, b"Again: "), snd(2, b"newpw2\r")),
+        (seen(2, b"The two do not match."), snd(2, b"\r")),
+        (pr(2, 4), snd(2, b"pw\r")),
+        (seen(2, b"Current password: ", 4), snd(2, b"secret\r")),
+        (seen(2, b"New password: ", 3), snd(2, b"newpw1\r")),
+        (seen(2, b"Again: ", 2), snd(2, b"newpw1\r")),
+        (seen(2, b"Password changed."), snd(2, b"\r")),
+        (pr(2, 5), snd(2, b"pw\r")),
+        (seen(2, b"Current password: ", 5), snd(2, b"newpw1\r")),
+        (seen(2, b"New password: ", 4), snd(2, b"\r")),
+        (pr(2, 6), snd(1, b"ea 2\r")),
+        (seen(1, b"Field: "), snd(1, b"3\r")),
+        (seen(1, b"New password: "), snd(1, b"zork99\r")),
+        (seen(1, b"Password changed."), snd(1, b"\r")),
+        (seen(1, b"Field: ", 2), snd(1, b"\r")),
+        (pr(1, 2), snd(2, b"o!\r")),
+        (lambda r: r.count(2, 2) == 1, lambda r, mc: r.send(1, 2, b"\x01" + b"10.0.0.3")),
+        (lambda r: r.count(3, 2) == 2, lambda r, mc: None),
+        (lambda r: probed(2)(r) and r.data_for(2).count(b"\x1b[6n") >= 2, snd(2, ANSI_REPLY)),
+        (lambda r: st(r, 2).count(b"your Handle: ") >= 2, snd(2, b"bob\r\n")),
+        (lambda r: st(r, 2).count(b"Password: ") >= 2, snd(2, b"newpw1\r\n")),
+        (lambda r: st(r, 2).count(b"your Handle: ") >= 3, snd(2, b"bob\r\n")),
+        (lambda r: st(r, 2).count(b"Password: ") >= 3, snd(2, b"zork99\r\n")),
+        (lambda r: st(r, 2).count(b"Welcome, Bob!") >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, steps=250_000_000, vfs=vfs)
+    d2 = st(relay, 2)
+    ok = check("PW finished", done and finished, d2[-400:])
+    ok &= check("the wrong current password is refused", b"That is not your password." in d2)
+    ok &= check("a short new password is refused", b"At least 4 characters." in d2)
+    ok &= check("two different new passwords are refused", b"The two do not match." in d2)
+    ok &= check("a good change is accepted and the new password is then the current one", b"Password changed." in d2 and d2.count(b"New password: ") >= 4)
+    ok &= check("the passwords show as stars", b"newpw1" not in d2 and b"zork99" not in d2 and b"secret" not in d2)
+    ok &= check("EA 3 sets the password of another account", b"Password changed." in st(relay, 1))
+    ok &= check("Bob logs on with the password the sysop set, not with the old one", d2.count(b"Welcome, Bob!") >= 2 and d2.count(b"your Handle: ") >= 3, d2[-300:])
     return ok
 
 
@@ -265,6 +424,7 @@ def main():
     prg = build(2)
     fs = systext()
 
+    pl = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     print("scenario A: telnet caller on node 1: log on as Bob, Main: prompt, unknown command, ?, Enter, help, who, quit")
     script = [
         (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
@@ -272,12 +432,14 @@ def main():
     ] + login(1) + [
         (lambda r: b"Main" in r.data_for(1), lambda r, mc: r.send(0, 1, b"x\r\n")),
         (lambda r: b"Unknown command" in r.data_for(1), lambda r, mc: r.send(0, 1, b"?\r")),
-        (lambda r: r.data_for(1).count(b"Main Menu") == 1 and r.data_for(1).count(b"Main") >= 4, lambda r, mc: r.send(0, 1, b"\r\n")),
-        (lambda r: r.data_for(1).count(b"Main") >= 5, lambda r, mc: r.send(0, 1, b"helx\x7fp\r")),
-        (lambda r: r.data_for(1).count(b"Main Menu") == 2 and r.data_for(1).count(b"Main") >= 7, lambda r, mc: r.send(0, 1, b"who\r")),
-        (lambda r: r.data_for(1).count(b"Main") >= 9, lambda r, mc: r.send(0, 1, b"o\r")),
+        (lambda r: pl(r).count(b"global commands? (y/N)") >= 1, lambda r, mc: r.send(0, 1, b"y")),
+        (lambda r: pl(r).count(b"Global Commands") == 1 and pl(r).count(b"Main: ") >= 3, lambda r, mc: r.send(0, 1, b"\r\n")),
+        (lambda r: pl(r).count(b"Main: ") >= 4, lambda r, mc: r.send(0, 1, b"helx\x7fp\r")),
+        (lambda r: pl(r).count(b"global commands? (y/N)") >= 2, lambda r, mc: r.send(0, 1, b"n")),
+        (lambda r: pl(r).count(b"Main: ") >= 5, lambda r, mc: r.send(0, 1, b"who\r")),
+        (lambda r: pl(r).count(b"Main: ") >= 6, lambda r, mc: r.send(0, 1, b"o\r")),
         (lambda r: b"Are you sure" in r.data_for(1), lambda r, mc: (CAP.append(console_text(mc)), r.send(0, 1, b"x"))),
-        (lambda r: r.data_for(1).count(b"Main") >= 10, lambda r, mc: r.send(0, 1, b"o\r")),
+        (lambda r: pl(r).count(b"Main: ") >= 7, lambda r, mc: r.send(0, 1, b"o\r")),
         (lambda r: r.data_for(1).count(b"Are you sure") == 2, lambda r, mc: r.send(0, 1, b"y")),
         (lambda r: r.count(2, 1) == 1 and r.count(3, 1) == 2, stop),
     ]
@@ -293,16 +455,17 @@ def main():
     ok &= check("ANSI caller gets ANSI colors", b"\x1b[" in d[4:] and b"Welcome, Bob!" in plain)
     ok &= check("user name variable shown", b"Welcome, Bob!" in plain)
     ok &= check("no see-more question and no menu at logon: welcome, then the prompt", b"see more" not in plain and plain.find(b"Welcome, Bob!") < plain.find(b"Main: ") < plain.find(b"Main Menu"))
-    ok &= check("prompt reads Main:", b"Main: " in plain and b"Command" not in plain)
+    ok &= check("prompt reads Main:", b"Main: " in plain and b"Command: " not in plain)
     ok &= check("unknown key answered", b"Unknown command" in plain and b"Press ? for help" in plain)
-    ok &= check("? and H show the help once each, with no 'show this menu' line", plain.count(b"Main Menu") == 2 and b"Show this menu" not in plain and b"Log off" in plain)
+    ok &= check("? and help show the main menu with the question, Y adds the global commands (once)", plain.count(b"Main Menu") == 2 and plain.count(b"Global Commands") == 1 and b"Show this menu" not in plain and b"Log off" in plain)
+    ok &= check("a level 1 caller sees UL in the menus but not EA", b"User list" in plain and b"Edit acct" not in plain)
     ok &= check("Enter shows the prompt again (CR does, the LF after it does not)", plain.count(b"Main: ") == 7 and plain.count(b"Unknown command") == 1, (plain.count(b"Main: "), plain.count(b"Unknown command")))
     ok &= check("ANSI caller: the ANSI logon banner comes after the terminal notice and before the Handle prompt", 0 < plain.find(b"ANSI terminal detected.") < plain.find(b"A multinode BBS for the Commodore 64 Ultimate.") < plain.find(b"Handle"))
     ok &= check("log on asks for the handle then the password, which shows as stars", plain.find(b"Handle") < plain.find(b"Password") < plain.find(b"Welcome, Bob!") and b"secret" not in plain and b"******" in plain and b"Bob" in plain)
     ok &= check("Backspace edits the line (help typed as hel DEL p)", plain.count(b"Main Menu") == 2)
     ok &= check("WHO lists the ports with the caller and the logon time", b"Port" in plain and b"Local Sysop Port" in plain and b"Waiting for caller" in plain and re.search(rb"1\s+Bob\s+(\d\d:\d\d|--:--)\s+Main", plain) is not None, plain[plain.find(b"Port")-5:plain.find(b"Port")+300])
     ok &= check("the sysop console shows the logged on handle and the module next to the node number", bool(CAP) and re.search(r"1\x05 Bob\s+Main", CAP[0]) is not None, CAP[:1])
-    ok &= check("O asks Are you sure?: n returns to the prompt, y logs off", plain.count(b"Are you sure") == 2 and b"(y/N)" in plain and plain.count(b"No") >= 1 and plain.count(b"Yes") == 1)
+    ok &= check("O asks Are you sure?: n returns to the prompt, y logs off", plain.count(b"Are you sure") == 2 and b"(y/N)" in plain and plain.count(b"No") >= 1 and plain.count(b"Yes") == 2)
     ok &= check("Q: goodbye, hang up, ready again", b"Goodbye, Bob" in plain and relay.count(2, 1) == 1 and relay.count(3, 1) == 2)
     opens = [o for o in mc.file_opens if o.startswith(b"SYSTEXT/")]      # the screens (the settings and the user table are read too)
     ok &= check("cached bundles read once, the terminal notices come from the cache, the logon banner is read from LOGON.ASC (or an override)", all(opens.count(b) == 1 for b in BUNDLES) and all(o in BUNDLES or o.endswith((b".ANS", b".P40", b".P80", b"LOGON.ASC", b".MEN")) for o in opens), str(opens))
@@ -350,6 +513,7 @@ def main():
         (lambda r: b"40 OR 80" in r.data_for(1), lambda r, mc: r.send(0, 1, b"x8")),             # x ignored, 8 accepted
     ] + login(1) + [
         (lambda r: b"Main" in r.data_for(1), lambda r, mc: r.send(0, 1, b"?\r\n")),
+        (lambda r: b"global commands? (y/N)" in r.data_for(1), lambda r, mc: r.send(0, 1, b"y")),
         (lambda r: b"hang up" in r.data_for(1), stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=fs)
@@ -468,7 +632,11 @@ def main():
     ok &= access_scenario(prg, fs)
     ok &= ul_scenario(prg, fs)
     ok &= ea_scenario(prg, fs)
+    ok &= pw_scenario(prg, fs)
+    ok &= mainmenu_scenario(prg, fs)
+    ok &= numlogin_scenario(prg, fs)
     ok &= ovlmiss_scenario(prg, fs)
+    ok &= initmiss_scenario(prg, fs)
     ok &= hup_scenario(prg, fs)
     ok &= usersim.scenario(prg, fs)
     print("ALL PASSED" if ok else "FAILURES")

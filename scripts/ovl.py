@@ -56,8 +56,9 @@ def main():
         print("\n".join(errs) or r.stderr, file=sys.stderr)
         sys.exit(1)
     size = os.path.getsize(out)
-    if size > 0x1000:
-        print(f"overlay {name} is {size} bytes: the window holds 4096", file=sys.stderr)
+    limit = 0xFFA if name == "sha" else 0x1000      # sha sits at $F000, below the vectors at $FFFA
+    if size > limit:
+        print(f"overlay {name} is {size} bytes: it may hold {limit}", file=sys.stderr)
         sys.exit(1)
     print(f"built {out} ({size} bytes)")
 

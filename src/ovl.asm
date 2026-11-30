@@ -18,11 +18,26 @@ OVL_BASE   = $E000
 OVL_ENTRY  = OVL_BASE + 4
 OVL_LIMIT  = $F0            ; the window ends below this page
 OVL_BANK   = 15             ; the REU bank that holds the overlays (any REU of 1 MB or more has it)
-OVL_SLOTS  = 4
+OVL_SLOTS  = 5
+SHA_BASE   = $F000          ; SHA-256 stays in memory all the time, in the free RAM above the overlay window (ovl_sha.asm)
+SHA_ENTRY  = SHA_BASE + 4
 
 OVL_SETUP  = 0              ; the setup menu: C=0 saved, C=1 left without saving
 OVL_USERS  = 2              ; the sysop tools: ul_list fills the user list page (cmd_arg = the page)
-OVL_SHA    = 1              ; SHA-256 of sh_in[0..sh_n-1] into sh_out (users.asm). Needed: the board does not start without it
+OVL_REG    = 4              ; new users and PW: reg_ovl does ovl_call with ovl_op = OP_*
+OP_REGNAME  = 10
+OP_REGPASS  = 11
+OP_REGAGAIN = 12
+OP_PWOLD    = 13
+OP_PWNEW    = 14
+OP_PWAGAIN  = 15
+OP_EACHOOSE = 8             ; USERS ops of the EA glue (2..7 are the account ops themselves)
+OP_EAAPPLY  = 9
+OP_EARENAME = 10
+OP_EADELYES = 11
+OP_EASETPW  = 12
+OVL_INIT   = 3              ; start-up work: the screens into the REU, the command files compiled. Needed
+OVL_SHA    = 1              ; SHA-256 of sh_in[0..sh_n-1] into sh_out (users.asm): not in the window, at SHA_BASE. Needed: the board does not start without it
 
 ; ovl_call: A = slot. C=1: the overlay is missing or made for another build (a message is shown).
 ; Otherwise the overlay's entry runs and its carry comes back.
@@ -41,12 +56,42 @@ ovl_preload:
         jsr ovl_try2            ; (a missing setup overlay is only told; the first run needs it, nothing else)
         lda #OVL_USERS
         jsr ovl_try2            ; (also only told when missing)
-        lda #OVL_SHA
-        jsr ovl_ensure
-        php
+        lda #OVL_REG
+        jsr ovl_try2            ; (the same: registering and PW say they are not available)
+        lda #OVL_INIT
+        jsr ovl_try2
+        bcs _bad                ; (the board cannot run without it)
+        jsr sha_load
+_bad    php
         lda #1
         sta ovl_nodisk          ; from here on a caller's command never reads an overlay file (see ovl_ensure)
         plp
+        rts
+
+; sha_load: SHA.OVL from MODULES to SHA_BASE (it stays there). C=1: missing, or made for another build
+sha_load:
+        lda #OVL_SHA
+        sta ovl_want
+        jsr ovl_read
+        bcs _f
+        lda SHA_BASE
+        cmp #'O'
+        bne _f
+        lda SHA_BASE+1
+        cmp #'V'
+        bne _f
+        lda SHA_BASE+2
+        cmp #<BUILD
+        bne _f
+        lda SHA_BASE+3
+        cmp #>BUILD
+        bne _f
+        clc
+        rts
+_f      lda #$FF
+        sta ovl_cur
+        #print s_ovlbad
+        sec
         rts
 
 ; ovl_try2: ovl_ensure for the slot in A, once more if the first read failed (the file may have been
@@ -87,9 +132,11 @@ ovl_ensure:
         lda #RC_FETCH
         jsr reu_do
         jmp _check
-_disk   cpx #OVL_USERS          ; the sysop tools run inside a caller's command: no file may be read now.
+_disk   cpx #OVL_USERS          ; the sysop tools and REG run inside a caller's command: no file may be read now.
+        beq _nd
+        cpx #OVL_REG
         bne _rd                 ; (They were not read at start-up; F5 tries again.)
-        lda ovl_nodisk
+_nd     lda ovl_nodisk
         bne _quiet
 _rd     jsr ovl_read
         bcs _fail
@@ -204,7 +251,14 @@ _d      sty sc_nlen
         sta sc_tophi
         lda #OVL_LIMIT
         sta sc_limit
-        lda #1
+        lda ovl_want
+        cmp #OVL_SHA
+        bne _win
+        lda #>SHA_BASE          ; SHA goes above the window, below the vectors
+        sta sc_tophi
+        lda #$FF
+        sta sc_limit
+_win    lda #1
         sta sc_dyn
         jsr scr_loadnow
         php
@@ -237,6 +291,9 @@ ovl_names   .text "SETUP.OVL"
             .fill 16-7, 0
             .text "USERS.OVL"
             .fill 16-9, 0
-            .fill (OVL_SLOTS-3)*16, 0
+            .text "INIT.OVL"
+            .fill 16-8, 0
+            .text "REG.OVL"
+            .fill 16-7, 0
 s_unavail   .text "Not available right now.", 0     ; (must fit a 32 byte string slot)
 s_ovlbad    .text 13, "Module missing or not for this build (MODULES)", 13, 0

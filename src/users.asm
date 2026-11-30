@@ -46,6 +46,7 @@ UR_HASH    = 26
 UR_CALLS   = 58
 UF_ACTIVE  = 1
 UF_SYSOP   = 2
+UF_DELETED = 4          ; deleted by the sysop (EA): the record stays so account numbers never move; it can not log on
 
 ur_rec     .fill UR_SIZE
 ur_hdr     .fill UR_SIZE
@@ -155,7 +156,10 @@ _nx     inc ur_i
         bne _lp
 _no     sec
         rts
-_hit    lda ur_i
+_hit    lda ur_rec+UR_FLAGS     ; a deleted account is not found (its name is free again)
+        and #UF_DELETED
+        bne _nx
+        lda ur_i
         sta ur_idx
         clc
         rts
@@ -178,8 +182,7 @@ _d      tya
         clc
         adc #8
         sta sh_n
-        lda #OVL_SHA            ; the hash is an overlay (SHA.OVL)
-        jmp ovl_call
+        jmp SHA_ENTRY           ; SHA.OVL stays in memory at SHA_BASE
 
 ; ur_check: C=0 when ur_pw is the password of the user in ur_rec
 ur_check:
@@ -222,7 +225,25 @@ _nm     lda ur_name,y
         iny
         cpy #16
         bcc _nm
-_nd     ldx #7                  ; a salt: timers, the clock, and what the last hash left
+_nd     jsr ur_newsalt
+        jsr ur_hash
+        ldx #31
+_h      lda sh_out,x
+        sta ur_rec+UR_HASH,x
+        dex
+        bpl _h
+        inc ur_n
+        lda ur_n
+        jsr ur_put
+        jsr ur_hput
+        lda ur_n
+        jsr ur_save_rec
+        clc
+        rts
+
+; ur_newsalt: a new salt in ur_rec: timers, the clock, and what the last hash left
+ur_newsalt:
+        ldx #7
 _sl     lda $DC04
         eor $DD04
         eor $A2
@@ -238,19 +259,29 @@ _sl     lda $DC04
         sta ur_rec+UR_SALT,x
         dex
         bpl _sl
+        rts
+
+; ur_setpw: the password of account ur_idx becomes ur_pw (a new salt). C=1: no such account or it is deleted
+ur_setpw:
+        lda ur_idx
+        jsr ur_get
+        lda ur_rec+UR_FLAGS
+        and #UF_DELETED
+        bne _no
+        jsr ur_newsalt
         jsr ur_hash
         ldx #31
-_h      lda sh_out,x
+_sh     lda sh_out,x
         sta ur_rec+UR_HASH,x
         dex
-        bpl _h
-        inc ur_n
-        lda ur_n
+        bpl _sh
+        lda ur_idx
         jsr ur_put
-        jsr ur_hput
-        lda ur_n
+        lda ur_idx
         jsr ur_save_rec
         clc
+        rts
+_no     sec
         rts
 
 ; ur_touch: one more logon for the user in ur_rec (number ur_idx)

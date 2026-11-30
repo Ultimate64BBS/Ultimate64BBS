@@ -6,6 +6,7 @@
 
 Needs build/U64BBS.lst and build/U64BBS.lab (PROG=board ./build.sh).
 """
+import os
 import re
 import sys
 
@@ -18,10 +19,11 @@ FIXED = [
     ("transient screen buffer", 0x7600, 0x99FF),
     ("node output buffers", 0x9A00, 0x9A00 + 0x100 * NODES - 1),
     ("console, keyboard, IRQ code", 0xA000, 0xA7FF),
-    ("screen cache", 0xA800, 0xB5FF),
     ("node input rings", 0xC700, 0xC700 + 0x100 * NODES - 1),
     ("command parser variables", 0x9E00, 0x9FFF),
     ("command tables (menu, then global)", 0xB600, 0xBFFF),
+    ("menu text (MENU_BUF)", 0xA800, 0xAFFF),
+    ("per-node text buffers (omsg, inbox, lbuf, rg_name, rg_pw; cleared at start)", 0xB000, 0xB3FF),
     ("overlay window (overlays are assembled for $E000)", 0xE000, 0xEFFF),
 ]
 # where each .virtual block may live: the area the design table (docs/design.md) gives it
@@ -109,6 +111,9 @@ def virtual_blocks(syms):
     return blocks
 
 
+SHA_OVL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build", "U64BBS.sha.ovl")
+
+
 def main():
     check = "--check" in sys.argv
     syms = labels()
@@ -128,11 +133,11 @@ def main():
     out.append(f"- Load address `$0801`, ends at `${prog_end:04X}` ({prog_end - 0x0801} bytes, "
                f"including the {kf_end - 0xA000} byte console code that is copied to `$A000` at start).")
     out.append(f"- Screen buffers begin at `${tr:04X}`: **{tr - prog_end} bytes of headroom** before the build fails.")
-    out.append(f"- The console code at `$A000` ends at `${kf_end:04X}`: **{0xA800 - kf_end} bytes of room** before the screen cache.\n")
+    out.append(f"- The console code at `$A000` ends at `${kf_end:04X}`: **{0xA800 - kf_end} bytes of room** before the free area.\n")
     if prog_end > tr:
         bad.append("the program has grown into the screen buffers")
     if kf_end > 0xA800:
-        bad.append("the console code has grown into the screen cache")
+        bad.append("the console code has grown past $A7FF")
 
     out.append("## Code and data emitted per source file\n")
     out.append("| File | Bytes |")
@@ -192,8 +197,10 @@ def main():
         out.append(f"| `${a:04X}-${b:04X}` | {b - a + 1} | {note} |")
     out.append("")
     high = [n for n, a in syms.items() if 0xD000 <= a < 0xFFFA and not n.startswith(("UCI_", "REU_", "K_"))]
-    out.append("`$E000-$FFF9` is RAM while the ROMs are banked out (8186 bytes): the overlay window takes `$E000-$EFFF`, "
-               "`$F000-$FFF9` (4090 bytes) is unused. The vectors at `$FFFA-$FFFF` are the board's own.\n")
+    shasz = os.path.getsize(SHA_OVL) if os.path.exists(SHA_OVL) else 0
+    out.append("`$E000-$FFF9` is RAM while the ROMs are banked out (8186 bytes): the overlay window takes `$E000-$EFFF`; "
+               f"SHA-256 (SHA.OVL) stays resident at `$F000` ({shasz} bytes), which leaves {4090 - shasz} bytes free up to `$FFF9`. "
+               "The vectors at `$FFFA-$FFFF` are the board's own.\n")
 
     text = "\n".join(out)
     print(text)

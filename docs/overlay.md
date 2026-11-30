@@ -18,6 +18,13 @@ runs in a fixed window of RAM.
   loader compares the build number and refuses any other (message "Module missing or not for this build").
   The release carries the core and its overlays together.
 
+## SHA is resident
+
+`SHA.OVL` is the one exception: it is not loaded into the window. The board reads it once at start-up (and on F5)
+to `$F000`, in the free RAM above the window, and keeps it there (`SHA_BASE`, `sha_load` in `ovl.asm`). Every part
+of the board, an overlay included, can therefore hash a password at any time without swapping anything out
+(`ur_hash` does `jmp SHA_ENTRY`). It is built for `$F000` (`ovl_sha.asm`) and may be at most 4090 bytes.
+
 ## Rules for an overlay
 
 - Under 4096 bytes (the build fails otherwise). Put the entry in the header's `jmp`.
@@ -27,7 +34,7 @@ runs in a fixed window of RAM.
 - Do not read an overlay from disk while a screen or another disk read is in progress: the file system has
   one open file. So the board reads every overlay into the REU at start and on F5 (`ovl_preload`); an overlay
   that callers need (SHA) is required, and the board stops with a message when it is missing.
-  A read that fails at start is tried once more. After the preload `ovl_nodisk` is set: the USERS overlay is
+  A read that fails at start is tried once more. After the preload `ovl_nodisk` is set: the USERS and REG overlays are
   then never read from disk inside a caller's command. If it is not in the REU, UL and EA show the caller
   "Not available right now." and the prompt returns; F5 (or a restart) loads it again.
 - An overlay must not call another overlay (one window). Put what belongs together into one overlay.
@@ -38,7 +45,8 @@ runs in a fixed window of RAM.
 | --- | --- | --- | --- |
 | 0 | `SETUP.OVL` | `OVL_SETUP` | the console setup menu: C=0 saved, C=1 left without saving (`ovl_setup.asm`: setup menu, save, idle check) |
 | 1 | `SHA.OVL` | `OVL_SHA` | SHA-256 of `sh_in`, `sh_n` bytes into `sh_out` (`ovl_sha.asm` includes `sha256.asm`; the variables stay in the core, `sha256vars.asm`). The board does not start without it |
-| 2 | `USERS.OVL` | `OVL_USERS` | the sysop tools, chosen by `ovl_op`: 0 `ul_list` (one page of the user list for the `ULIST` screen: `UL`, `UL 2`; ten users per page into v108-v118), 2 `ea_show` (EA n: names the account in v108/v109, or leaves a message in v108 and `ea_res`=1), 3 `ea_apply2` (sets the level typed at "New level", saves the account). Missing: the command says so and nothing else happens |
+| 2 | `USERS.OVL` | `OVL_USERS` | the sysop tools, chosen by `ovl_op`: 0 `ul_list` (one page of the user list for the `ULIST` screen: `UL`, `UL 2`; ten users per page into v108-v118), 2 `ea_show` (EA n: names the account in v108/v109, or leaves a message in v108 and `ea_res`=1), 3 `ea_apply2` (sets the level typed at "New level", saves the account). Ops 8..12 (`OP_EA*`) are the EA glue the core used to hold: the field typed, the level, the handle, Delete answered Y, the new password; each ends in a screen. Missing: the command says so and nothing else happens |
+| 4 | `REG.OVL` | `OVL_REG` | new users and PW, chosen by `ovl_op` (`OP_REGNAME` 10 ... `OP_PWAGAIN` 15): the name, password and confirmation typed after New, and PW's current/new/again. `reg_ovl` in `board.asm` starts it; the data (`rg_name`, `rg_pw`) stays in the core and the routines leave any carry (the entry clears it). Missing: registering shows the closed-to-new-users screen, PW says it is not available. Read at start (not from disk during a caller's command) |
 
 Adding one: write `src/ovl_<name>.asm` (start it like `ovl_setup.asm`), add its name to `ovl_names` and a
 `OVL_<NAME>` slot number in `src/ovl.asm`, and a line in `build.sh` and `scripts/release.py`.

@@ -1,6 +1,6 @@
 ; ---------------------------------------------------------------------------
 ; screen.asm - loads systext screen files through the UCI DOS target (dos.asm) into a
-; shared cache, so the interpreter (mci.asm) can run them in place.
+; transient buffer; the board keeps the CACHED.ASC bundles in the REU (bank 2).
 ;
 ; Files live in folders below the board's folder: SYSTEXT/<module>/<file>. The loader
 ; changes into SYSTEXT/<module> only when the module changes, so load all of a module's
@@ -17,7 +17,7 @@
 ; be called while a node is in the middle of a screen.
 ; ---------------------------------------------------------------------------
 
-SC_BASE     = $A800         ; cache (the CACHED.ASC bundles): $A800 - $B5FF, the RAM under the BASIC ROM
+SC_BASE     = $A800         ; start of the (unused) RAM cache: screens now live in the REU (bank 2), see board.asm preload
 SC_LIMIT_HI = $B6           ; a write pointer at this page is "full"
 TR_BASE     = $7600         ; transient buffer for screens read on demand: $7600 - $99FF
 TR_LIMIT_HI = $9A

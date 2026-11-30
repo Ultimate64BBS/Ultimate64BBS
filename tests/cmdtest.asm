@@ -11,3 +11,4 @@ _next   .word 0
         .enc "none"
 CMD_VARS = $9E00
         .include "../src/cmd.asm"
+        .include "../src/cmd_compile.asm"

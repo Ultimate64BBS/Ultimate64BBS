@@ -5,23 +5,62 @@
 ; Reads only the user table in the REU, never a file.
 
         .enc "none"
+        .include "states.asm"
 OVL_BASE = $E000
 UL_PAGE  = 10
 UL_SLOT0 = bi_gstr + 8 * 32     ; v108
 UR_NAME  = 2                    ; as in users.asm
 UR_LEVEL = 1
 UR_CALLS = 58
+UR_FLAGS = 0
+UF_DELETED = 4                  ; an account the sysop deleted: its record stays, so numbers never move
+V108     = bi_gstr + 8 * 32
+V109     = bi_gstr + 9 * 32
+V110     = bi_gstr + 10 * 32
+V111     = bi_gstr + 11 * 32
         * = OVL_BASE
         .text "OV"
         .word BUILD
-        jmp ov_main
+        jmp ov_entry
 
+ov_entry
+        jsr ov_main
+        clc                     ; carry set means "overlay missing" to the core: the ops may leave any carry
+        rts
 ov_main lda ovl_op
         cmp #2
-        beq ea_show
-        cmp #3
+        bne _o3
+        jmp ea_show             ; EA n: parse the number
+_o3     cmp #3
+        bne _o4
+        jmp ea_apply2           ; the new level
+_o4     cmp #4
+        bne _o5
+        jmp ea_rename           ; the new handle
+_o5     cmp #5
+        bne _o6
+        jmp ea_delchk           ; D: may this account be deleted?
+_o6     cmp #6
+        bne _o7
+        jmp ea_delete           ; the delete was confirmed
+_o7     cmp #7
+        bne _o8
+        jmp ea_fill             ; show the table again
+_o8     cmp #8
+        bne _o9
+        jmp g_choose            ; the field typed at "Field:"
+_o9     cmp #9
+        bne _o10
+        jmp g_apply             ; the level typed
+_o10    cmp #10
+        bne _o11
+        jmp g_rename            ; the handle typed
+_o11    cmp #11
+        bne _o12
+        jmp g_delyes            ; Delete? answered Y
+_o12    cmp #12
         bne ul_list
-        jmp ea_apply2
+        jmp g_setpw             ; the new password typed
 ul_list
         lda #0                  ; the page: the argument, 1 when there is none
         sta ul_pg
@@ -90,6 +129,15 @@ _line   inc ul_u
         beq _have
         bcs _blank
 _have   jsr ur_get
+        lda ur_rec+UR_FLAGS     ; a deleted account is listed as such
+        and #UF_DELETED
+        beq _live
+        ldx #9
+_dl     lda ul_dels,x
+        sta ur_rec+UR_NAME,x
+        dex
+        bpl _dl
+_live
         ; number, right aligned in 3
         lda ul_u
         ldx #0
@@ -241,6 +289,7 @@ ul_tl   .byte <10000, <1000, <100, <10
 ul_th   .byte >10000, >1000, >100, >10
 ul_pt   .text "Page "
 ul_of   .text " of "
+ul_dels .null "(deleted)"
 ul_pg   .byte 0
 ul_pg2  .byte 0
 ul_pages .byte 0
@@ -253,9 +302,12 @@ ul_hi   .byte 0
 ul_d    .fill 6, 0
 ul_ln   .fill 32, 0
 
-; ---- EA n: edit account n. ea_show names it (v108 name, v109 level) or leaves a message in v108 (ea_res=1) ----
+; ---- EA n: edit account n (the table of fields: 1 handle, 2 level, D delete) -------------------------------------
+; Every op leaves its result in the core variables: ea_res = 1 means a message is in v108, else the op worked.
+
+; ea_show (op 2): the number of the account is cmd_arg
 ea_show
-        lda #0                  ; the number: cmd_arg, decimal
+        lda #0
         sta ul_u
         ldx #0
 _d      lda cmd_arg,x
@@ -290,10 +342,23 @@ _o2     ldx cur
         cmp n_uidx,x
         beq _self
         sta ea_num
+        jmp ea_fill
+_no     lda #<ea_mn
+        ldy #>ea_mn
+        jmp ea_msg
+
+; ea_fill (op 7): v108 handle, v109 level, v110 number, v111 empty, for account ea_num
+ea_fill lda ea_num
         jsr ur_get
-        lda #<(bi_gstr + 8 * 32)    ; v108: the name
+        lda ur_rec+UR_FLAGS
+        and #UF_DELETED
+        beq _live
+        lda #<ea_md
+        ldy #>ea_md
+        jmp ea_msg
+_live   lda #<V108
         sta ZP_RG
-        lda #>(bi_gstr + 8 * 32)
+        lda #>V108
         sta ZP_RG+1
         ldy #0
 _n      lda ur_rec+UR_NAME,y
@@ -310,19 +375,30 @@ _nd     lda ur_rec+UR_LEVEL     ; v109: the level, one digit (? for an old value
         lda #'?'-'0'
 _lv9    clc
         adc #'0'
-        sta bi_gstr + 9 * 32
+        sta V109
         lda #0
-        sta bi_gstr + 9 * 32 + 1
+        sta V109+1
+        sta V111                ; (the core puts its note there)
+        lda ea_num              ; v110: the number
+        ldx #0
+        jsr ul_dec
+        lda #<V110
+        sta ZP_RG
+        lda #>V110
+        sta ZP_RG+1
+        ldy #0
+        jsr ul_cat
+        lda #0
+        sta (ZP_RG),y
         sta ea_res
         clc
         rts
-_no     lda #<ea_mn
-        ldy #>ea_mn
+
 ea_msg  sta ZP_STR
         sty ZP_STR+1
         ldy #0
 _m      lda (ZP_STR),y
-        sta bi_gstr + 8 * 32,y
+        sta V108,y
         beq _md
         iny
         bne _m
@@ -331,7 +407,7 @@ _md     lda #1
         clc
         rts
 
-; ea_apply2: the typed line (first character) is the new level of account ea_num
+; ea_apply2 (op 3): the typed line (first character) is the new level of account ea_num
 ea_apply2
         jsr lb_base
         tax
@@ -348,43 +424,268 @@ _lv     sta ul_t
         jsr ur_get
         lda ul_t                ; the whole byte is the level (this also clears an old value above 3)
         sta ur_rec+UR_LEVEL
+        jsr ea_store
+        lda #<ea_dl
+        ldy #>ea_dl
+        jmp ea_msg
+
+; ea_store: ur_rec is account ea_num: into the table and the file
+ea_store
         lda ea_num
         jsr ur_put
         lda ea_num
-        jsr ur_save_rec
-        ldy #0                  ; "Name: level n"
-_c      lda ur_rec+UR_NAME,y
-        beq _e
-        sta bi_gstr + 8 * 32,y
+        jmp ur_save_rec
+
+; ea_rename (op 4): the typed line is the new handle of account ea_num (the rules of a new user's name)
+ea_rename
+        ldx cur
+        lda llen,x
+        cmp #3
+        bcs _l3
+        lda #<ea_mshort
+        ldy #>ea_mshort
+        jmp ea_msg
+_l3     jsr norm_name           ; first letter a capital
+        jsr is_new
+        bcs _bad
+        jsr all_digits          ; a number is how a handle is not told from an account number
+        bcs _bad
+        jsr ur_from_lbuf
+        jsr ur_find
+        bcs _free
+        lda ur_idx
+        cmp ea_num
+        beq _free               ; the same account (a change of capitals)
+        lda #<ea_mtaken
+        ldy #>ea_mtaken
+        jmp ea_msg
+_free   lda ea_num
+        jsr ur_get
+        ldy #0
+_c      lda ur_name,y
+        sta ur_rec+UR_NAME,y
+        beq _p
         iny
         cpy #16
         bcc _c
-_e      lda #':'
-        sta bi_gstr + 8 * 32,y
-        iny
-        lda #' '
-        sta bi_gstr + 8 * 32,y
-        iny
-        ldx #0
-_w      lda ea_lv,x
-        sta bi_gstr + 8 * 32,y
-        iny
-        inx
-        cpx #6
-        bcc _w
-        lda ul_t
-        clc
-        adc #'0'
-        sta bi_gstr + 8 * 32,y
-        iny
+        bcs _done
+_p      iny                     ; the rest of the 16 bytes zero
+        cpy #16
+        bcs _done
         lda #0
-        sta bi_gstr + 8 * 32,y
+        sta ur_rec+UR_NAME,y
+        beq _p
+_done   jsr ea_store
+        lda #<ea_mrn
+        ldy #>ea_mrn
+        jmp ea_msg
+_bad    lda #<ea_mbad
+        ldy #>ea_mbad
+        jmp ea_msg
+
+; ea_delchk (op 5): D was chosen. Not an account that is on now, not a sysop (lower the level first).
+; Otherwise v108 is its handle for the question.
+ea_delchk
+        ldx #0
+_on     lda node_state,x
+        cmp #2
+        bne _nx
+        lda n_uidx,x
+        cmp ea_num
+        beq _online
+_nx     inx
+        cpx #5
+        bcc _on
+        lda ea_num
+        jsr ur_get
+        lda ur_rec+UR_LEVEL
+        cmp #3
+        bcc _ok
+        lda #<ea_msys
+        ldy #>ea_msys
+        jmp ea_msg
+_online lda #<ea_mon
+        ldy #>ea_mon
+        jmp ea_msg
+_ok     ldy #0
+_h      lda ur_rec+UR_NAME,y
+        sta V108,y
+        beq _hd
+        iny
+        cpy #16
+        bcc _h
+        lda #0
+        sta V108,y
+_hd     lda #0
         sta ea_res
-        inc ea_res
         clc
         rts
 
-ea_mn   .null "No such account."
-ea_ms   .null "Not your own account."
-ea_ml   .null "The level must be 0 to 3."
-ea_lv   .text "level "
+; ea_delete (op 6): the delete was confirmed: the record stays, flagged, at level 0
+ea_delete
+        lda ea_num
+        jsr ur_get
+        lda ur_rec+UR_FLAGS
+        ora #UF_DELETED
+        sta ur_rec+UR_FLAGS
+        lda #0
+        sta ur_rec+UR_LEVEL
+        jsr ea_store
+        lda #<ea_mdel
+        ldy #>ea_mdel
+        jmp ea_msg
+
+ea_mn    .null "No such account."
+ea_ms    .null "Not your own account."
+ea_ml    .null "The level must be 0 to 3."
+ea_md    .null "That account is deleted."
+ea_dl    .null "Level changed."
+ea_mrn   .null "Handle changed."
+ea_mdel  .null "Account deleted."
+ea_mshort .null "At least 3 characters."
+ea_mtaken .null "That handle is taken."
+ea_mbad  .null "That handle is not allowed."
+ea_msys  .null "Lower its level first."
+ea_mon   .null "That account is online."
+
+; --- the EA glue: what the core did between the ops above, now here ---
+; g_after: an op has finished. Its message (v108, when ea_res is 1) is kept as the note, the table is made again
+; and shown with the note above the "Field:" prompt.
+g_after
+        lda ea_res
+        beq _nonote
+        ldx #31
+_cp     lda V108,x
+        sta ea_note,x
+        dex
+        bpl _cp
+        bmi _go
+_nonote lda #0
+        sta ea_note
+_go     ldx cur
+        lda n_ea,x
+        sta ea_num
+        jsr ea_fill
+        lda ea_res
+        beq _ok
+        jmp ea_show_msg
+_ok     ldx #31
+_c2     lda ea_note,x
+        sta V111,x
+        dex
+        bpl _c2
+        jmp ea_table
+
+; g_choose: the field typed at "Field:": 1 handle, 2 level, 3 password, D delete; empty leaves
+g_choose
+        ldx cur
+        lda llen,x
+        bne _t
+        jmp olm_cancel
+_t      jsr lb_base
+        tax
+        lda lbuf,x
+        cmp #'1'
+        beq _f1
+        cmp #'2'
+        beq _f2
+        cmp #'3'
+        beq _f3
+        and #$5F
+        cmp #'D'
+        beq _fd
+        lda #<gs_choose         ; anything else: say so and show the table again
+        ldy #>gs_choose
+        jsr ea_msg
+        jmp g_after
+_f1     ldx cur
+        lda #B_EAN
+        sta n_ean,x
+        lda #SCR_EANAME
+        ldx #B_EAS
+        jmp start_screen
+_f2     ldx cur
+        lda #B_EAL
+        sta n_ean,x
+        lda #SCR_EALVL
+        ldx #B_EAS
+        jmp start_screen
+_f3     ldx cur
+        lda #B_EAP
+        sta n_ean,x
+        lda #SCR_PWNEW
+        ldx #B_EAS
+        jmp start_screen
+_fd     ldx cur
+        lda n_ea,x
+        sta ea_num
+        jsr ea_delchk           ; may it be deleted?
+        lda ea_res
+        bne _no
+        ldx cur
+        lda #2                  ; the y/N question is the delete
+        sta n_ask,x
+        lda #SCR_EADEL
+        ldx #B_SURES
+        jmp start_screen
+_no     jmp g_after
+gs_choose .null "Choose 1, 2, 3 or D."
+
+; g_delyes: "Delete <handle>?" was answered Y: the account is flagged
+g_delyes
+        ldx cur
+        lda #0
+        sta n_ask,x
+        lda n_ea,x
+        sta ea_num
+        jsr ea_delete
+        jmp ea_show_msg
+
+; g_apply: the new level is typed: empty keeps the level
+g_apply
+        ldx cur
+        lda llen,x
+        bne _go
+        lda #0
+        sta ea_res
+        jmp g_after
+_go     lda n_ea,x
+        sta ea_num
+        jsr ea_apply2
+        jmp g_after
+
+; g_rename: the new handle is typed: empty keeps it
+g_rename
+        ldx cur
+        lda llen,x
+        bne _go
+        lda #0
+        sta ea_res
+        jmp g_after
+_go     lda n_ea,x
+        sta ea_num
+        jsr ea_rename
+        jmp g_after
+
+; g_setpw: the new password of the account being edited
+g_setpw
+        ldx cur
+        lda llen,x
+        cmp #4
+        bcs _ok
+        lda #<s_pwshort
+        ldy #>s_pwshort
+        jsr ea_msg
+        jmp g_after
+_ok     jsr pw_from_lbuf
+        ldx cur
+        lda n_ea,x
+        sta ur_idx
+        jsr ur_setpw
+        lda #<s_pwdone
+        ldy #>s_pwdone
+        bcc _m
+        lda #<s_pwnone
+        ldy #>s_pwnone
+_m      jsr ea_msg
+        jmp g_after

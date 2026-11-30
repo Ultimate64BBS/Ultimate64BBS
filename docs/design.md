@@ -219,7 +219,7 @@ Fixed RAM areas above the program (each library declares its own with `.virtual`
 | `$7600-$99FF` | transient screen buffer (screens read on demand) |
 | `$9A00-$9EFF` | node output buffers (`OBUF_HI`, one page per node) |
 | `$A000-$A7FF` | the console, keyboard and interrupt code (kfree.asm) |
-| `$A800-$B5FF` | the screen cache (the CACHED.ASC bundles) |
+| `$A800-$B5FF` | free (the screens live in REU bank 2; a CACHED.ASC bundle is fetched into the transient buffer when a screen starts) |
 | `$C000-$C3FF` | UCI variables and the response buffer |
 | `$C400-$C6FF` | relay link variables, frame buffer, transmit buffer |
 | `$C700-$CBFF` | the node input rings (`RING_HI`, one page per node, node 0 first) |

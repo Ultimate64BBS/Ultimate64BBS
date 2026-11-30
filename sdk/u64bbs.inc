@@ -1,0 +1,57 @@
+; u64bbs.inc - the PFile SDK for the Ultimate64 BBS (see docs/pfile-sdk.md)
+;
+; A PFile is assembled for $E000 with the header below. The board calls pf_enter when the caller types the
+; command and pf_input for what he sends after that (a line, or single keys after api_mode 1). Everything a PFile
+; keeps between two events lives in PF_STATE (256 bytes per node) or in the store; its own code area is
+; restored from the REU every time.
+
+PF_ABI      = 1
+
+PF_STATE    = $CB00         ; this node's state block (256 bytes): copied in before an event, saved after it
+PF_SCRATCH  = $B500         ; 256 bytes of scratch, valid during one event only
+
+; the service table: jsr one of these. Entries are only ever added at the end.
+PF_API      = $FC00
+api_putc        = PF_API + 0    ; A = character
+api_print       = PF_API + 3    ; AY = zero ended string, sent as it is
+api_mci         = PF_API + 6    ; AY = zero ended string, run as a screen (C-Net codes: ^Y c f ...). C=0
+api_setvar      = PF_API + 9    ; (not built yet) C=1
+api_num         = PF_API + 12   ; AY = 16 bit number, printed in decimal
+api_user        = PF_API + 15   ; out: AY = the caller's handle (zero ended), X = his level
+api_store_get   = PF_API + 18   ; A = record 0-63, X/Y = a 32 byte buffer. C=1: empty (a used record starts with a byte <> 0)
+api_store_put   = PF_API + 21   ; A = record 0-63, X/Y = a 32 byte buffer: kept in the REU and saved to disk
+api_rand        = PF_API + 24   ; out: A = a random byte
+api_clock       = PF_API + 27   ; (not built yet)
+api_nodes       = PF_API + 30   ; (not built yet)
+api_msg         = PF_API + 33   ; (not built yet)
+api_mode        = PF_API + 36   ; A = 0 lines (the board edits the line), 1 single keys (every byte arrives at once)
+api_cls         = PF_API + 39   ; (not built yet)
+api_part        = PF_API + 42   ; (not built yet)
+api_flush       = PF_API + 48   ; drops the keys that arrived and wait (an arrow key held down: only the last move counts)
+api_area        = PF_API + 51   ; (area editor) out: A = the caller's area (0 = main), X/Y = its name (low, high)
+api_menu_read   = PF_API + 54   ; (area editor) PF_SCRATCH = a file name NAME.LST/.MEN in SYSTEXT/MENU -> AY = its text (zero ended), C=1 not there (empty text)
+api_menu_write  = PF_API + 57   ; (area editor) PF_SCRATCH = NAME.LST/.MEN, AY = the text: the file is rewritten and the lists are read again after the event; a .MEN is never overwritten
+api_module_ok   = PF_API + 60   ; (area editor) AY = a name: C=0 when MODULES/NAME/NAME.PF is there
+api_term        = PF_API + 45   ; out: A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns (40 or 80)
+
+; what pf_enter and pf_input return in A (carry set = an error: the caller is sent back too)
+PF_STAY     = 0
+PF_LEAVE    = 1
+
+; Zero page: $FB-$FE are yours between two service calls; a service call may change them.
+; In pf_enter: AY = the argument typed after the command (zero ended).
+; In pf_input: AY = the line (zero ended); with api_mode 1, A = the byte and Y = 0.
+
+; the 16 byte header; the code starts at $E010
+pf_header .macro enter, input
+        .text "PF"
+        .word PF_ABI
+        .byte 0, 0              ; flags, reserved
+        .word 0
+        jmp \enter
+        jmp \input
+        .byte 0, 0
+.endm
+
+; C-Net codes that the interpreter understands (^Y is byte 25)
+CN_NL       = 'n'               ; ^Y n 1: a new line

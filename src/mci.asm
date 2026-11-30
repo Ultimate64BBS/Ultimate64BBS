@@ -58,6 +58,8 @@ mc_end_hi   .fill 5
 mc_olen     .fill 5
 mc_ydef     .fill 5
 mc_gvar     .fill 5         ; register (0-4) that G stores the key into
+mc_pdir     .fill 5         ; ^Y P n: the direction a character is printed in (1 right, 2 up, 3 down, 4 left)
+mc_ests     .fill 5         ; inside an ESC [ ... sequence of the text (0 no, 1 after ESC, 2 inside): it takes no column
 mc_wlo      .fill 5
 ; built-in variables the board sets per node before running a screen:
 ;   v48 = subboard number, v49 = subboard name (up to 16 chars), v81 = item number
@@ -132,6 +134,9 @@ mci_start:
         sta mc_flags,x
         sta mc_cmp,x
         sta mc_olen,x
+        sta mc_ests,x
+        lda #1
+        sta mc_pdir,x
         jsr mc_regbase
         ldy #63
         lda #0
@@ -187,9 +192,11 @@ _plain  lda tmp
         beq _nl
         cmp #$0D
         beq _loop
+        cmp #27                 ; ESC starts a raw ANSI sequence of the text (mc_char passes it on)
+        beq _esc
         cmp #$20
         bcc _loop
-        jsr mc_char
+_esc    jsr mc_char
         jmp _loop
 _raw    lda tmp                 ; {@64}: bytes go out untouched, except ^Y commands
         cmp #$19
@@ -372,6 +379,51 @@ _r      rts
 mc_char:
         sta tmp
         ldx cn
+        lda mc_ests,x           ; a raw ANSI sequence in the text (ESC [ ... letter) goes out as it is, no column
+        beq _noesc
+        lda tmp
+        jsr mc_emit
+        ldx cn
+        lda mc_ests,x
+        cmp #1
+        bne _csi
+        lda tmp
+        cmp #'['
+        beq _in
+        lda #0                  ; ESC and something else: the sequence is over
+        sta mc_ests,x
+        rts
+_in     lda #2
+        sta mc_ests,x
+        rts
+_csi    lda tmp
+        cmp #$40                ; parameters and ; up to a letter ($40-$7E)
+        bcc _er
+        lda #0
+        sta mc_ests,x
+        lda tmp
+        cmp #'H'                ; a cursor position: the column is not known, start counting again
+        bne _er
+        lda #0
+        sta mc_col,x
+_er     rts
+_noesc  lda tmp
+        cmp #27
+        bne _mc1
+        jsr mc_emit
+        ldx cn
+        lda #1
+        sta mc_ests,x
+        rts
+_mc1    ldx cn
+        lda mc_pdir,x
+        cmp #1
+        beq _mc2
+        lda tmp                 ; printing up, down or left: no word wrap and no column
+        jsr mc_xlate
+        jsr mc_emit
+        jmp mc_pstep
+_mc2    lda tmp
         cmp #' '
         beq _space
         lda mc_inword,x
@@ -405,7 +457,7 @@ _emit   lda tmp
         jsr mc_emit
         ldx cn
         inc mc_col,x
-        rts
+        jmp mc_pstep            ; (printing down, up or left: the cursor goes on from there)
 _space  lda #0
         sta mc_inword,x
         lda mc_col,x
@@ -629,7 +681,10 @@ mc_dispatch:
         beq _rt
         cmp #'<'
         beq _lf
+        cmp #'P'
+        beq _p
         rts                     ; the rest (K, A, S, ...) is ignored for now
+_p      jmp mc_c_p
 _n      jmp mc_c_n
 _c      jmp mc_color
 _z      jmp mc_bg
@@ -808,11 +863,54 @@ _ansi   jsr mc_esc
         jmp mc_emit
 _x      rts
 
+; P: the direction characters are printed in: 1 right (normal), 2 up, 3 down, 4 left (ANSI terminals)
+mc_c_p:
+        ldx cn
+        lda argv
+        beq _x
+        cmp #5
+        bcs _x
+        sta mc_pdir,x
+_x      rts
+
+; mc_pstep: after a character printed: with direction up, down or left the cursor moves on (ANSI only)
+mc_pstep:
+        ldx cn
+        lda mc_pdir,x
+        cmp #2
+        bcc _r
+        lda mc_term,x
+        cmp #TERM_ANSI
+        bne _r
+        lda mc_pdir,x
+        cmp #4
+        beq _left
+        jsr mc_esc
+        lda mc_pdir,x
+        cmp #2
+        beq _up
+        lda #'B'                ; down: one row down and back one column
+        bne _v
+_up     lda #'A'
+_v      jsr mc_emit
+        jsr mc_esc
+        lda #'D'
+        jmp mc_emit
+_left   jsr mc_esc              ; left: two columns back (the character moved one on)
+        lda #'2'
+        jsr mc_emit
+        lda #'D'
+        jmp mc_emit
+_r      rts
+
 ; Q: 1 cancels every active mode
 mc_c_q:
         lda argv
         cmp #1
         bne _x
+        ldx cn
+        lda #1
+        sta mc_pdir,x
         ldx cn
         lda mc_term,x
         cmp #TERM_ANSI

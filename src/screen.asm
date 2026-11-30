@@ -185,7 +185,17 @@ _fs     lda sc_dlen,x
 _slot   stx sc_idx
         lda #1
         sta sc_loaded
-        jsr scr_enter           ; be in the module's folder
+        lda sc_mods             ; where: see the places below: 0 a screen (LOCAL/MODULES, then SYSTEM/MODULES), 8 an overlay (LOCAL, then SYSTEM),
+        beq _loc                ; any other value is that place alone
+        cmp #8
+        bne _pl
+        lda #5
+_pl     sta sc_pre
+        bne _try
+_loc    lda #0
+        sta sc_pre
+_try    jsr scr_enter           ; be in the module's folder
+        bcs _nf
         lda sc_toplo
         sta ZP_RG
         lda sc_tophi
@@ -202,8 +212,23 @@ _nm     lda sc_name,y
         ldx #<sc_dosname
         ldy #>sc_dosname
         jsr dos_open
-        bcs _fail
-        lda sc_toplo            ; (the DOS calls use $FB/$FC themselves: ZP_RG is kept aside)
+        bcc _opn
+_nf     lda sc_mods             ; not in LOCAL: the shipped one in SYSTEM
+        beq _n0
+        cmp #8
+        bne _fail
+        lda sc_pre
+        cmp #5
+        bne _fail
+        lda #6                  ; an overlay: LOCAL, then SYSTEM
+        sta sc_pre
+        jmp _try
+_n0     lda sc_pre              ; a screen: LOCAL/MODULES, then SYSTEM/MODULES
+        bne _fail
+        lda #1
+        sta sc_pre
+        jmp _try
+_opn    lda sc_toplo            ; (the DOS calls use $FB/$FC themselves: ZP_RG is kept aside)
         sta sc_wp
         lda sc_tophi
         sta sc_wp+1
@@ -358,10 +383,14 @@ scr_set ldx sc_idx              ; hand the cached screen to the interpreter
 
 ; --- folders ---
 
-; scr_enter: make sc_dir the current folder (SYSTEXT, then the module)
+; scr_enter: make sc_dir the current folder: <place>/<module>, the place by sc_pre (see n_places).
+; C=1: the folder is not there
 scr_enter:
         lda sc_cwdok
         beq _go
+        lda sc_cwdpre
+        cmp sc_pre
+        bne _go
         lda sc_cwdlen
         cmp sc_dlen2
         bne _go
@@ -373,20 +402,25 @@ _cm     cpy sc_dlen2
         bne _go
         iny
         bne _cm
-_same   rts
+_same   clc
+        rts
 _go     lda #0
         sta sc_cwdok            ; unknown until we are there
+        lda sc_pre
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        tay
         ldx #0
-_sy     lda sc_mods             ; SYSTEXT/<module>, or MODULES (the overlays)
-        beq _sx
-        lda n_modules,x
-        jmp _sz
-_sx     lda n_systext,x
-_sz     sta sc_cmd,x
+_sy     lda n_places,y
+        beq _sd
+        sta sc_cmd,x
         inx
-        cpx #7
-        bcc _sy
-        ldy #0
+        iny
+        bne _sy
+_sd     ldy #0
         lda sc_dlen2
         beq _end
         lda #'/'
@@ -414,10 +448,28 @@ _cp     lda sc_dir,y
         bcc _cp
 _ok     lda sc_dlen2
         sta sc_cwdlen
+        lda sc_pre
+        sta sc_cwdpre
         lda #1
         sta sc_cwdok
+        clc
 _out    rts
 
-n_systext  .text "SYSTEXT"
-n_modules  .text "MODULES"
-sc_mods    .byte 0         ; 1: the folder is MODULES (set by the overlay loader around a read)
+; the places below the board's folder (32 bytes each): see docs/layout.md
+n_places   .null "LOCAL/MODULES"             ; 0
+           .fill 32-14, 0
+           .null "SYSTEM/MODULES"            ; 1
+           .fill 32-15, 0
+           .null "LOCAL/MODULES/PFILES"      ; 2
+           .fill 32-21, 0
+           .null "LOCAL/DATA/STORE"          ; 3
+           .fill 32-17, 0
+           .null "SYSTEM/MODULES/PFILES"     ; 4
+           .fill 32-22, 0
+           .null "LOCAL/OVERLAYS"            ; 5 (an overlay of yours)
+           .fill 32-15, 0
+           .null "SYSTEM/OVERLAYS"           ; 6 (the shipped overlays)
+           .fill 32-16, 0
+sc_pre     .byte 0         ; the place scr_enter goes to (see n_places)
+sc_cwdpre  .byte 0
+sc_mods    .byte 0         ; where scr_loadnow looks: 0 a screen (LOCAL, then SYSTEM), 1 SYSTEM/MODULES, 2 LOCAL/MODULES/PFILES/<dir>, 3 LOCAL/DATA/STORE, 4 SYSTEM/MODULES/PFILES/<dir>, 6 SYSTEM, 8 an overlay (set around a read)

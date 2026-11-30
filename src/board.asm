@@ -181,7 +181,10 @@ _rq     jsr GETIN
 _n7     cmp #$8C                ; F8 = log on as the sysop, no questions
         bne _nf
         lda #1
-        sta sysop_auto
+        ldx ur_n
+        bne _s8
+        lda #0                  ; nobody has registered: no sysop to log on, F8 takes the F7 path (he registers)
+_s8     sta sysop_auto
         jmp local_start
 _f1     jmp status_toggle
 _f3     jmp setup
@@ -651,7 +654,7 @@ _e      lda sfx,x
         pla
         jmp load_dir
 
-; set_bundle: A = module (0 TERMINAL, 1 MENU, 2 LOGOFF, 3 STATUS) -> sc_name = CACHED.ASC and the folder
+; set_bundle: A = module (0 TERMTYPE, 1 MAIN, 2 LOGOFF, 3 CONSOLE) -> sc_name = CACHED.ASC and the folder
 set_bundle:
         tax
         lda mod_first,x
@@ -984,9 +987,37 @@ _c      lda node_state,x
 _b      clc
         rts
 
-; --- a new caller on node cur ---
-new_call:
-        lda cur                 ; this node's name slots are 17 bytes apart
+; --- nothing of one call may reach the next: node_wipe clears everything the board keeps for node cur ---
+; (the typed lines and passwords, the account, the level, the area, a waiting message, the MCI registers).
+; It runs when a call starts, and when one ends, so that no password waits in memory for the next caller.
+node_wipe:
+        ldx cur
+        lda #0
+        sta n_ean,x
+        sta n_ea,x
+        sta n_ask,x
+        sta n_area,x
+        sta n_level,x
+        sta n_uidx,x
+        sta olm_from,x
+        sta olm_to,x
+        sta tries,x
+        sta warned,x
+        sta llen,x
+        sta dstate,x
+        sta node_where,x
+        sta pf_nslot,x
+        sta bi_area_hi,x
+        sta bi_item_lo,x
+        sta bi_item_hi,x
+        sta bi_acct_lo,x
+        sta bi_acct_hi,x
+        lda #0
+        cpx #0
+        beq _a0                 ; (the console keeps 0, as at start-up)
+        lda #1
+_a0     sta bi_area_lo,x        ; v48, the sub board number: 1 until he is in an area (the start-up value)
+        lda cur                 ; the 17 byte slices: line, name, password
         asl a
         asl a
         asl a
@@ -994,13 +1025,85 @@ new_call:
         clc
         adc cur
         tax
-        ldy #0
-_n      lda s_area,y
-        sta bi_name,x
-        beq _h
+        ldy #17
+_w17    lda #0
+        sta lbuf,x
+        sta rg_name,x
+        sta rg_pw,x
         inx
-        iny
-        bne _n
+        dey
+        bne _w17
+        lda cur                 ; the 48 byte slices: the message typed, the message waiting
+        asl a
+        asl a
+        asl a
+        asl a
+        sta nw_t
+        lda cur
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc nw_t                ; (cur * 16) + (cur * 32)
+        tax
+        ldy #48
+_w48    lda #0
+        sta omsg,x
+        sta inbox,x
+        inx
+        dey
+        bne _w48
+        lda cur                 ; when that message was sent: 6 bytes
+        asl a
+        sta nw_t
+        asl a
+        clc
+        adc nw_t
+        tax
+        ldy #6
+_w6     lda #0
+        sta olm_time,x
+        inx
+        dey
+        bne _w6
+        lda cur                 ; the MCI registers: 64 bytes at RG_HI + node * 64
+        and #3
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        sta ZP_STR
+        lda cur
+        lsr a
+        lsr a
+        clc
+        adc #RG_HI
+        sta ZP_STR+1
+        ldy #63
+        lda #0
+_wr     sta (ZP_STR),y
+        dey
+        bpl _wr
+        ldy #63                 ; the password work areas shared by all nodes: the plain text of the last one
+        lda #0
+_wp     sta sh_in,y
+        dey
+        bpl _wp
+        ldy #16
+_wq     sta ur_pw,y
+        dey
+        bpl _wq
+        rts
+nw_t    .byte 0
+
+; --- a new caller on node cur ---
+new_call:
+        jsr node_wipe
+        jsr set_area_name       ; v49: Main Menu
 _h      lda cur
         asl a
         asl a
@@ -1020,7 +1123,10 @@ _g      lda s_guest,y
 _nd     ldx cur
         lda #0
         sta olm_from,x          ; no message waits for the new caller
-        jsr note_logon
+        jsr note_logon          ; (the arrival time; it also copies the level of the user record that was last loaded: not his)
+        ldx cur
+        lda #0
+        sta n_level,x           ; nobody has logged on yet: no level
         ldx cur
         bne _rem
         jmp new_local           ; node 0: the sysop at the console
@@ -1059,12 +1165,7 @@ _auto   lda #TERM_PET
         sta nterm
         lda #39
         sta ncols
-        lda ur_n
-        bne _have
-        lda #SCR_NEWUSER        ; nobody has registered: the sysop is the first
-        ldx #B_RNS
-        jmp start_screen
-_have   lda #1                  ; user #1 is the sysop
+        lda #1                  ; user #1 is the sysop
         sta ur_idx
         sta n_uidx
         jsr ur_get
@@ -1202,7 +1303,14 @@ _w      tya
 start_screen:
         stx want
         sta which
-        tay                     ; the module this screen belongs to
+        cmp #SCR_PROMPT         ; in an area the prompt has its title
+        bne _nap
+        ldy cur
+        lda n_area,y
+        beq _nap0
+        jmp area_prompt
+_nap0   lda which
+_nap    tay                     ; the module this screen belongs to
         ldx cur
         lda scr_where,y
         sta node_where,x
@@ -1374,6 +1482,8 @@ _m      lda cmd_menu
         ldy #'M'
 _go     sta bm_t
         stx bm_t+1
+        sta bm_t0
+        stx bm_t0+1
         sty bm_pfx
 _rec    lda bm_t
         sta ZP_STR
@@ -1389,7 +1499,13 @@ _rec    lda bm_t
         cmp n_level,x
         beq _show
         bcs _next
-_show   ldy #3
+_show   ldy #2
+        lda (ZP_STR),y
+        cmp #CA_ITEM            ; (the entries of an area and its title are not commands)
+        beq _next
+        cmp #CA_TITLE
+        beq _next
+        ldy #3
         lda (ZP_STR),y          ; the name length
         cmp #9                  ; (a section name is 10 characters at most, with Z and M or H)
         bcs _next
@@ -1413,7 +1529,41 @@ _nd     lda bm_nl
         clc
         adc #2
         sta sc_nlen
-_look   jsr bm_append
+_look   lda bm_t0               ; a name an earlier record has too (the sysop's own .LOC command): listed once
+        sta ZP_CT
+        lda bm_t0+1
+        sta ZP_CT+1
+_dq     lda ZP_CT
+        cmp ZP_STR
+        bne _dk
+        lda ZP_CT+1
+        cmp ZP_STR+1
+        beq _ap
+_dk     ldy #3
+        lda (ZP_CT),y
+        cmp bm_nl
+        bne _dn
+        ldx #0
+_dc     cpx bm_nl
+        beq _next               ; the same name: this record is the shadowed one
+        txa
+        clc
+        adc #4
+        tay
+        lda (ZP_CT),y
+        cmp sc_name+2,x
+        bne _dn
+        inx
+        bne _dc
+_dn     ldy #0
+        lda (ZP_CT),y
+        clc
+        adc ZP_CT
+        sta ZP_CT
+        bcc _dq
+        inc ZP_CT+1
+        jmp _dq
+_ap     jsr bm_append
 _next   lda bm_t
         clc
         adc bm_rl
@@ -1586,6 +1736,9 @@ _tores  ldx cur                 ; a failure was shown: the logon again, or goodb
         ldx #B_BYE
         jmp start_screen
 _tords  jsr note_logon          ; the new user's welcome was shown
+        ldx cur
+        lda #0
+        sta n_area,x
         lda #SCR_MAIN
         ldx #B_MAIN
         jmp start_screen
@@ -1648,6 +1801,7 @@ finish_bye:
         lda #<ev_bye
         ldy #>ev_bye
         jsr log_event
+        jsr node_wipe
         ldx cur
         jsr mux_hangup
         ldx cur
@@ -1827,6 +1981,14 @@ line_key:
         beq olmr_key
         jsr node_getc
         bcs _r
+        pha                     ; a PFile that asked for single keys gets every byte
+        ldx cur
+        lda bstate,x
+        cmp #B_PFK
+        bne _nk
+        pla
+        jmp pf_key
+_nk     pla
         cmp #$0D
         beq _enter
         cmp #$0A                ; line feed, NUL from telnet: ignore
@@ -1895,7 +2057,9 @@ _nc     ldx cur
         beq _star
         cpy #B_RPASS
         beq _star
-        cpy #B_PWO              ; (PW and EA passwords are the highest states)
+        cpy #B_PF               ; a PFile line shows as typed
+        bcs _e
+        cpy #B_PWO              ; (PW and EA passwords are the highest states below B_PF)
         bcs _star
         cpy #B_RPAS2
         bne _e
@@ -1985,8 +2149,12 @@ _n9     cmp #B_PWA
         lda #OP_PWAGAIN
         jmp reg_ovl
 _n10    cmp #B_EAP
-        bne _dcm
+        bne _npf
         jmp ea_setpw
+_npf    cmp #B_PF
+        bne _dcm
+        lda #PF_INPUT
+        jmp pf_event
 _dcm    jmp do_command
 _user   lda llen,x
         bne _name
@@ -2001,9 +2169,11 @@ _again  jmp begin_login
 _name   jsr norm_name           ; first letter capital
         jsr is_new
         bcc _known
-        lda ur_n                ; New: only once the sysop has registered
-        beq _closed
-        lda #SCR_NEWUSER
+        lda ur_n                ; New: only once the sysop has registered (at the console: he registers first)
+        bne _newok
+        lda cur
+        bne _closed
+_newok  lda #SCR_NEWUSER
         ldx #B_RNS
         jmp start_screen
 _closed lda #SCR_NEWCLOSE
@@ -2068,6 +2238,9 @@ _accept jsr lock_clear
         ldy #>ev_logon
         jsr log_event
         jsr note_logon
+        ldx cur
+        lda #0
+        sta n_area,x            ; a new call starts at the main menu, not where the last caller left
         lda #SCR_MAIN
         ldx #B_MAIN
         jmp start_screen
@@ -2099,6 +2272,14 @@ _st     sta cmd_line,y
 _end    lda #0
         sta cmd_line,y
         ldx cur
+        lda n_area,x            ; the commands of the area he is in (0 = the main menu)
+        asl a
+        tax
+        lda ar_tab,x
+        sta cmd_menu
+        lda ar_tab+1,x
+        sta cmd_menu+1
+        ldx cur
         lda n_level,x           ; commands that need more than the caller's level do not exist for him
         sta cmd_access
         lda #<cmd_line
@@ -2114,6 +2295,18 @@ _end    lda #0
         beq _scr
         cmp #CA_ENTRY
         beq _ent
+        cmp #CA_PFILE
+        beq pf_start
+        cmp #CA_AREA
+        beq area_start
+        cmp #CA_BACK
+        beq area_back
+        cmp #CA_LIST
+        bne _nl
+        jmp area_show
+_nl
+        cmp #CA_SELECT
+        beq area_select
 _no     cmp #3
         bne _unk
         lda #SCR_DENIED
@@ -2284,6 +2477,558 @@ n_ean       .fill 6, 0          ; the typing state that follows the screen being
 n_ea        .fill 6, 0          ; the account being edited, per node
 n_ask       .fill 6, 0          ; the y/N question of a node: 0 "Are you sure?" (log off), 1 "see the global commands?"
 
+n_area      .fill 6, 0              ; the area each node is in: 0 = the main menu
+ar_cnt      .byte 1                 ; areas (the INIT overlay fills the tables)
+ar_tab      .fill 16, 0             ; the command table of each area (area 0 = MAIN.MEN)
+ar_name     .fill 72, 0             ; its name, 9 bytes each
+ar_par      .fill 8, 0              ; the area it was opened from
+ar_src      .fill 8, 0              ; the area whose NAME.MEN holds its commands (its own, or its parent's); 0 none
+it_nm       .fill 10, 0
+al_n        .byte 0
+al_h        .byte 0
+al_rl       .byte 0
+
+; ---- areas: a menu with its own art, entries and prompt (SYSTEXT/MENU/<NAME>.MEN and .ASC) ----
+; ar_find: AY = a name (zero ended; a space ends it too) -> C=0, A = the area; C=1 none
+ar_find:
+        sta ZP_STR
+        sty ZP_STR+1
+        ldx #1
+_a      cpx ar_cnt
+        bcs _no
+        stx al_n
+        txa
+        asl a
+        asl a
+        asl a
+        clc
+        adc al_n                ; * 9
+        tax
+        ldy #0
+_c      lda (ZP_STR),y
+        cmp #' '
+        bne _nsp
+        lda #0
+_nsp    cmp ar_name,x
+        bne _nx
+        cmp #0
+        beq _hit
+        inx
+        iny
+        cpy #9
+        bcc _c
+_nx     ldx al_n
+        inx
+        bne _a
+_hit    lda al_n
+        clc
+        rts
+_no     sec
+        rts
+
+; ar_nptr: A = an area -> ZP_STR = its name
+ar_nptr:
+        sta al_n
+        asl a
+        asl a
+        asl a
+        clc
+        adc al_n
+        clc
+        adc #<ar_name
+        sta ZP_STR
+        lda #>ar_name
+        adc #0
+        sta ZP_STR+1
+        rts
+
+; ar_dir: A = an area (1 or more) -> the module folder of its files in sc_dir/sc_dlen2: the name of the area
+; at the top of its chain (the one the main menu opens), so ANSIGAME, opened from PFILES, is in PFILES
+ar_dir: tax
+_up     lda ar_par,x
+        beq _top
+        tax
+        bne _up
+_top    txa
+        jsr ar_nptr
+        ldy #0
+_c      lda (ZP_STR),y
+        sta sc_dir,y
+        beq _d
+        iny
+        bne _c
+_d      sty sc_dlen2
+        lda #0
+        sta sc_cwdok
+        rts
+
+; ar_ct: ZP_CT = the command table of the area of this node (C=1: none)
+ar_ct:  ldx cur
+        lda n_area,x
+        asl a
+        tax
+        lda ar_tab,x
+        sta ZP_CT
+        lda ar_tab+1,x
+        sta ZP_CT+1
+        ora ZP_CT
+        bne _ok
+        sec
+        rts
+_ok     clc
+        rts
+
+; the text goes to ($F7)
+ob_put: sty al_y
+        ldy #0
+        sta ($F7),y
+        inc $F7
+        bne _r
+        inc $F8
+_r      ldy al_y
+        rts
+
+ob_str: sta ZP_STR
+        sty ZP_STR+1
+        ldy #0
+_l      lda (ZP_STR),y
+        beq _d
+        jsr ob_put
+        iny
+        bne _l
+_d      rts
+
+ob_dec: cmp #10
+        bcs _t
+        pha
+        lda #' '
+        jsr ob_put
+        pla
+        ora #'0'
+        jmp ob_put
+_t      ldx #'0'
+_l      cmp #10
+        bcc _u
+        sbc #10
+        inx
+        bne _l
+_u      pha
+        txa
+        jsr ob_put
+        pla
+        ora #'0'
+        jmp ob_put
+
+area_start:
+        lda cmd_opp
+        ldy cmd_opp+1
+        jsr ar_find
+        bcs area_unk
+area_go ldx cur
+        sta n_area,x
+        jsr set_area_name
+        jmp area_show
+area_unk:
+        lda #SCR_UNK
+        ldx #B_UNK
+        jmp start_screen
+
+area_back:
+        ldx cur
+        ldy n_area,x
+        lda ar_par,y            ; one level up
+        ldy cmd_bang            ; Q! goes all the way to the main prompt
+        beq _ab
+        lda #0
+_ab
+        sta n_area,x
+        jsr set_area_name
+        ldx cur
+        lda n_area,x
+        bne _up
+        lda #SCR_PROMPT
+        ldx #B_PROMPT
+        jmp start_screen
+_up     jmp area_show
+
+; a number typed in an area: its n-th entry (an area or a PFile)
+area_select:
+        lda cmd_alen
+        beq area_unk
+        lda #0
+        sta al_n
+        tay
+_d      lda cmd_arg,y
+        beq _dn
+        sec
+        sbc #'0'
+        cmp #10
+        bcs area_unk
+        sta al_h
+        lda al_n
+        asl a
+        asl a
+        clc
+        adc al_n
+        asl a
+        clc
+        adc al_h
+        sta al_n
+        iny
+        bne _d
+_dn     lda al_n
+        beq area_unk
+        sta al_y
+        jsr ar_ct
+        bcs area_unk
+        lda #0
+        sta al_h
+_r      ldy #0
+        lda (ZP_CT),y
+        beq area_unk
+        sta al_rl
+        ldy #2
+        lda (ZP_CT),y
+        cmp #CA_ITEM
+        bne _nx
+        ldy #1
+        lda (ZP_CT),y
+        ldx cur
+        cmp n_level,x
+        beq _v
+        bcs _nx
+_v      inc al_h
+        lda al_h
+        cmp al_y
+        bne _nx
+        ldy #3
+        lda (ZP_CT),y
+        clc
+        adc #4
+        tay
+        ldx #0
+_cp     lda (ZP_CT),y
+        beq _ce
+        cmp #' '
+        beq _ce
+        sta it_nm,x
+        iny
+        inx
+        cpx #9
+        bcc _cp
+_ce     lda #0
+        sta it_nm,x
+        lda #<it_nm
+        ldy #>it_nm
+        jsr ar_find
+        bcc area_go
+        lda #<it_nm             ; not an area: a PFile
+        sta cmd_opp
+        lda #>it_nm
+        sta cmd_opp+1
+        jmp pf_start
+_nx     lda ZP_CT
+        clc
+        adc al_rl
+        sta ZP_CT
+        bcc _r
+        inc ZP_CT+1
+        jmp _r
+
+; area_show: the art of the area (NAME.ASC, if there is one), the list of its entries, then its prompt
+area_show:
+        lda #1
+        jsr set_bundle
+        ldx cur
+        lda n_area,x
+        jsr ar_dir              ; the files of an area are in its module's folder
+        ldx cur
+        lda n_area,x
+        jsr ar_nptr
+        ldy #0
+_n      lda (ZP_STR),y
+        beq _nd
+        sta sc_name,y
+        iny
+        bne _n
+_nd     ldx #0
+_e      lda s_asc,x
+        sta sc_name,y
+        beq _ed
+        inx
+        iny
+        bne _e
+_ed     sty sc_nlen
+        jsr scr_dyn
+        bcc _have
+        lda #<TR_BASE
+        sta ms_lo
+        lda #>TR_BASE
+        sta ms_hi
+        lda #0
+        sta ms_len_lo
+        sta ms_len_hi
+_have   clc
+        lda ms_lo
+        adc ms_len_lo
+        sta $F7
+        lda ms_hi
+        adc ms_len_hi
+        sta $F8
+        jsr area_list
+        sec
+        lda $F7
+        sbc ms_lo
+        sta ms_len_lo
+        lda $F8
+        sbc ms_hi
+        sta ms_len_hi
+        lda ms_len_lo
+        ora ms_len_hi
+        bne _show
+        lda #SCR_PROMPT
+        ldx #B_PROMPT
+        jmp start_screen
+_show   lda #B_MAIN             ; the prompt follows
+        sta want
+        lda #0
+        sta raw
+        jsr begin_screen
+        jmp run_sync
+
+; area_list: the entries of the area as a numbered list, appended at ($F7)
+area_list:
+        jsr ar_ct
+        bcs _done
+        lda #0
+        sta al_n
+        sta al_h
+_rec    ldy #0
+        lda (ZP_CT),y
+        beq _done
+        sta al_rl
+        ldy #2
+        lda (ZP_CT),y
+        cmp #CA_ITEM
+        bne _next
+        ldy #1
+        lda (ZP_CT),y
+        ldx cur
+        cmp n_level,x
+        beq _vis
+        bcs _next
+_vis    lda al_h
+        bne _row
+        inc al_h
+        lda #<s_alh
+        ldy #>s_alh
+        jsr ob_str
+_row    inc al_n
+        lda #<s_al1
+        ldy #>s_al1
+        jsr ob_str
+        lda al_n
+        jsr ob_dec
+        lda #<s_al2
+        ldy #>s_al2
+        jsr ob_str
+        ldy #3                  ; the description: after the name and the spaces
+        lda (ZP_CT),y
+        clc
+        adc #4
+        adc ZP_CT
+        sta ZP_STR
+        lda ZP_CT+1
+        adc #0
+        sta ZP_STR+1
+        ldy #0
+_w      lda (ZP_STR),y          ; the name of the entry
+        beq _dd
+        cmp #' '
+        beq _sp
+        iny
+        bne _w
+_sp     lda (ZP_STR),y          ; the spaces
+        cmp #' '
+        bne _dd
+        iny
+        bne _sp
+_dd     tya
+        clc
+        adc ZP_STR
+        pha
+        lda ZP_STR+1
+        adc #0
+        tay
+        pla
+        jsr ob_str
+        lda #<s_al3
+        ldy #>s_al3
+        jsr ob_str
+_next   lda ZP_CT
+        clc
+        adc al_rl
+        sta ZP_CT
+        bcc _rec
+        inc ZP_CT+1
+        jmp _rec
+_done   rts
+
+; area_prompt: the prompt of an area: its TITLE (or its name) in the colours of the main prompt
+area_prompt:
+        lda #<TR_BASE
+        sta $F7
+        lda #>TR_BASE
+        sta $F8
+        lda #<s_ap1
+        ldy #>s_ap1
+        jsr ob_str
+        ldx cur
+        lda n_area,x
+        jsr ar_title            ; al_rl/al_y: the title of the area, or its name
+lda al_rl
+        ldy al_y
+        jsr ob_str
+        lda #<s_ap2
+        ldy #>s_ap2
+        jsr ob_str
+        lda #<TR_BASE
+        sta ms_lo
+        lda #>TR_BASE
+        sta ms_hi
+        sec
+        lda $F7
+        sbc ms_lo
+        sta ms_len_lo
+        lda $F8
+        sbc ms_hi
+        sta ms_len_hi
+        lda #0
+        sta raw
+        jsr begin_screen
+        jmp run_sync
+
+; ar_title: A = an area number -> al_rl/al_y = its title (the last TITLE of its commands and list), else its name.
+; (The command table found is the one of the area of node cur.)
+ar_title:
+        jsr ar_nptr             ; (the name, unless there is a title)
+        lda ZP_STR
+        sta al_rl
+        lda ZP_STR+1
+        sta al_y
+        jsr ar_ct
+        bcs _tt
+_t      ldy #0
+        lda (ZP_CT),y
+        beq _tt
+        sta al_h
+        ldy #2
+        lda (ZP_CT),y
+        cmp #CA_TITLE
+        bne _nx
+        ldy #3
+        lda (ZP_CT),y
+        clc
+        adc #4
+        adc ZP_CT
+        sta al_rl
+        lda ZP_CT+1
+        adc #0
+        sta al_y
+        jmp _nx                 ; (the last TITLE counts: the list file overrides the command file)
+_nx     lda ZP_CT
+        clc
+        adc al_h
+        sta ZP_CT
+        bcc _t
+        inc ZP_CT+1
+        jmp _t
+_tt     rts
+
+; set_area_name: v49 (bi_name) of node cur = the title of its area, "Main Menu" at the main menu
+set_area_name:
+        ldx cur
+        lda n_area,x
+        beq _main
+        jsr ar_title
+        lda al_rl
+        sta ZP_STR
+        lda al_y
+        sta ZP_STR+1
+        jmp _go
+_main   lda #<s_area
+        sta ZP_STR
+        lda #>s_area
+        sta ZP_STR+1
+_go     lda cur
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc cur
+        tax
+        ldy #0
+_c      lda (ZP_STR),y
+        beq _e
+        sta bi_name,x
+        inx
+        iny
+        cpy #16
+        bcc _c
+_e      lda #0
+        sta bi_name,x
+        rts
+
+; who_area: X = a port that is in an area or a PFile: its name (at most 8 characters) to (ZP_RG)
+who_area:
+        lda cur
+        pha
+        stx cur
+        lda bstate,x
+        cmp #B_PF
+        bne _ar
+        lda pf_nslot,x          ; the PFile: pf_names + slot * 9
+        asl a
+        asl a
+        asl a
+        clc
+        adc pf_nslot,x
+        clc
+        adc #<pf_names
+        sta ZP_STR
+        lda #>pf_names
+        adc #0
+        sta ZP_STR+1
+        jmp _cp
+_ar     lda n_area,x
+        jsr ar_title
+        lda al_rl
+        sta ZP_STR
+        lda al_y
+        sta ZP_STR+1
+_cp     pla
+        sta cur
+        ldy #0
+_l      lda (ZP_STR),y
+        beq _e
+        sta (ZP_RG),y
+        iny
+        cpy #8
+        bcc _l
+_e      lda #0
+        sta (ZP_RG),y
+        rts
+
+al_y        .byte 0
+s_asc       .byte 46, 65, 83, 67, 0                     ; .ASC
+s_ap1       .byte 25, 110, 49, 25, 99, 53, 0            ; ^Yn1 ^Yc5
+s_ap2       .byte 25, 99, 54, 58, 32, 25, 99, 55, 0     ; ^Yc6 ": " ^Yc7
+s_alh       .byte 25, 110, 49, 25, 99, 55, 35, 35, 32, 68, 101, 115, 99, 114, 105, 112, 116, 105, 111, 110, 25, 110, 49, 0   ; ^Yc7 "## Description" ^Yn1
+s_al1       .byte 25, 99, 102, 0                        ; ^Ycf
+s_al2       .byte 32, 25, 99, 51, 0                     ; " " ^Yc3
+s_al3       .byte 25, 110, 49, 0                        ; ^Yn1
+
 ; opp_first: A = the first letter of the operand, upper case
 opp_first:
         lda cmd_opp
@@ -2379,7 +3124,7 @@ _w      #print s_wait
 _nb     #print s_cmenu
         rts
 
-; --- the status screen: STATUS/CACHED.ASC [STATUS], or the built-in one (show) ---
+; --- the status screen: CONSOLE/CACHED.ASC [STATUS], or the built-in one (show) ---
 ; F1: status screen on/off
 status_toggle:
         lda stat_on
@@ -2905,7 +3650,14 @@ _mod    lda tmp_a               ; the module slot: bi_gstr + 576 + port * 32
         lda node_state,x
         cmp #2
         bne _next
-        lda node_where,x        ; mod_names + where * 8
+        lda bstate,x            ; in a PFile or an area: its name instead of "Main"
+        cmp #B_PF
+        beq _inar
+        lda n_area,x
+        beq _inmod
+_inar   jsr who_area            ; (X = the port; (ZP_RG) = the module slot)
+        jmp _next
+_inmod  lda node_where,x        ; mod_names + where * 8
         asl a
         asl a
         asl a
@@ -3532,6 +4284,7 @@ tmp_c       .byte 0
 var         .byte 0         ; screen variant being loaded or shown (VAR_xxx)
 got         .byte 0
 bund_ok     .fill MOD_COUNT+1, 0   ; the module has a CACHED.ASC (1)
+bm_t0       .word 0                ; menu_build: the start of the table
 bm_bl       .byte 0                ; menu_build: the bundle (address, length)
 bm_bh       .byte 0
 bm_bnl      .byte 0
@@ -3619,7 +4372,7 @@ s_waiting   .null "Waiting for caller"
 s_down      .null "Down"
 m_online    .text "Callers online: no setup/reload", 0
 m_wait      .text "Reload waits for last caller", 0
-s_area      .text "General", 0
+s_area      .text "Main Menu", 0
 s_guest     .text "Guest", 0
 s_sysop     .text "Sysop", 0
 ; detection prompts use capitals only: they read the same on ASCII and on
@@ -3699,10 +4452,10 @@ scrdir  .macro
         .fill 8 - len(\1), 0
 .endm
 scr_dirs
-        #scrdir "TERMINAL"
-        #scrdir "MENU"
+        #scrdir "TERMTYPE"
+        #scrdir "MAIN"
         #scrdir "LOGOFF"
-        #scrdir "STATUS"
+        #scrdir "CONSOLE"
         #scrdir "LOGON"
 
 ; file name endings per variant, 8 bytes each: length, text, padded
@@ -3743,6 +4496,7 @@ CMD_GLOB_TAB = $BC00
 CMD_END = $C0
         .include "cmd.asm"
         .include "ovl.asm"
+        .include "pfile.asm"
         .enc "none"
 
 program_end:

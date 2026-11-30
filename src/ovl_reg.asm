@@ -60,10 +60,30 @@ _c      lda lbuf,x
         ldx #B_RPS
         jmp start_screen
 _bad    lda #SCR_NEWNAME
+        jmp reg_nfail
+_taken  lda #SCR_NEWTAKEN
+reg_nfail:
+        pha                     ; a handle that will not do counts as a try; the third ends the call (B_RES)
+        ldx cur
+        inc tries,x
+        pla
         ldx #B_RES
         jmp start_screen
-_taken  lda #SCR_NEWTAKEN
-        ldx #B_RES
+
+; reg_retry: A = the message screen (it ends with "Choose a password"): a password that will not do counts as a
+; try, the handle stays; the third ends the call
+reg_retry:
+        pha
+        ldx cur
+        inc tries,x
+        lda tries,x
+        cmp #3
+        pla
+        bcc _again
+        lda #SCR_BYE
+        ldx #B_BYE
+        jmp start_screen
+_again  ldx #B_RPS
         jmp start_screen
 
 ; The first password
@@ -86,8 +106,7 @@ _c      lda ur_pw,y
         ldx #B_RCS
         jmp start_screen
 _short  lda #SCR_NEWSHORT
-        ldx #B_RES
-        jmp start_screen
+        jmp reg_retry
 
 ; The password again: the same, then the user is made
 reg_again:
@@ -142,8 +161,7 @@ _w2     sta rg_pw,x
         dey
         bne _w2
         lda #SCR_NEWMISS
-        ldx #B_RES
-        jmp start_screen
+        jmp reg_retry
 _full   lda #SCR_NEWFULL
         ldx #B_RES
         jmp start_screen

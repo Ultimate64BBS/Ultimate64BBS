@@ -13,11 +13,19 @@ lg_len     .byte 0
 lg_fn      .fill 13
 lg_h       .byte 0
 lg_ep      .word 0
-n_log      .text "LOG", 0
+n_log      .text "LOCAL/DATA/LOG", 0
+n_logd     .text "LOCAL/DATA", 0
+n_logl     .text "LOCAL", 0
 n_nolog    .text "NOCLOCK.TXT", 0
 n_nolt     .text "--:--:--"
 
 log_init:
+        lda #<n_logl
+        ldy #>n_logl
+        jsr dos_mkdir
+        lda #<n_logd
+        ldy #>n_logd
+        jsr dos_mkdir
         lda #<n_log
         ldy #>n_log
         jsr dos_mkdir

@@ -59,7 +59,8 @@ ur_t       .byte 0
 ur_st      .byte 0
 ur_x       .byte 0
 n_usr      .text "USERS.SEQ", 0
-n_sysdata  .text "SYSDATA", 0
+n_sysdata  .text "LOCAL/DATA", 0
+n_syslocal .text "LOCAL", 0
 ur_s       .byte 0
 
 ; ur_seek: A = record number -> the transfer registers for ur_rec
@@ -294,8 +295,11 @@ _s      lda ur_idx
         lda ur_idx
         jmp ur_save_rec
 
-; ur_enter: into the folder SYSDATA (next to SYSTEXT), made when it is not there yet
+; ur_enter: into the folder LOCAL/DATA, made when it is not there yet
 ur_enter:
+        lda #<n_syslocal
+        ldy #>n_syslocal
+        jsr dos_mkdir
         lda #<n_sysdata
         ldy #>n_sysdata
         jsr dos_mkdir           ; (fails when it exists: nothing to do about that)

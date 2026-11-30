@@ -15,21 +15,24 @@ A release is one zip, `U64BBS-<version>.zip`:
 
 ```
 U64BBS.PRG
-U64BBS/SYSTEXT/LOGOFF/CACHED.ASC
-U64BBS/SYSTEXT/LOGON/LOGON.ASC
-U64BBS/SYSTEXT/MENU/CACHED.ASC
-U64BBS/SYSTEXT/STATUS/CACHED.ASC
-U64BBS/SYSTEXT/TERMINAL/CACHED.ASC
+U64BBS/SYSTEM/MODULES/LOGOFF/CACHED.ASC
+U64BBS/SYSTEM/MODULES/LOGON/LOGON.ASC
+U64BBS/SYSTEM/MODULES/MAIN/CACHED.ASC
+U64BBS/SYSTEM/MODULES/CONSOLE/CACHED.ASC
+U64BBS/SYSTEM/MODULES/TERMTYPE/CACHED.ASC
+U64BBS/SYSTEM/MODULES/PFILES/PFADM/...  (the area editor)
+U64BBS/SYSTEM/OVERLAYS/SETUP.OVL  (and the other overlays)
+U64BBS/LOCAL/README.TXT
 README.txt
 ```
 
 1. Unzip it onto the Ultimate's flash (`/flash`) or SD card (`/sd`), for example to `/flash/U64BBS.PRG`
-   and `/flash/U64BBS/SYSTEXT/...`. Use any way to get files there: FTP, USB, the SD card in a PC.
+   and `/flash/U64BBS/SYSTEM/...`. Use any way to get files there: FTP, USB, the SD card in a PC.
    Upper case names are what a C64 file system expects; `tools/deploy.ps1` does that for you.
 2. Run `U64BBS.PRG` from the Ultimate's file browser, or `LOAD"U64BBS",8,1` and `RUN`.
 3. The first run has no settings file and opens the setup menu (below). Save, and the board starts.
 
-The board creates `SYSDATA` (the accounts) and `LOG` (the daily log) in its folder by itself.
+The board creates `LOCAL` and `LOCAL/DATA` (the accounts, the PFiles' stores in `DATA/STORE`, the daily log in `DATA/LOG`) by itself. See [layout.md](layout.md) for what each folder is for.
 
 ## Settings
 
@@ -55,6 +58,7 @@ local call it ends the call).
 
 ## Updating
 
-Replace `U64BBS.PRG`. The settings (`/FLASH/CONFIG`), the accounts (`SYSDATA`) and your edited screens
-stay as they are, so when you unzip a new release over an old one, leave your own `SYSTEXT` files alone
-or merge them (F5 reloads the screens without restarting).
+Replace `U64BBS.PRG` and the `SYSTEM` folder with the ones of the new release. The settings
+(`/FLASH/CONFIG`), the accounts and logs (`DATA`) and everything of yours (`LOCAL`) are not in the release and
+stay as they are. F5 reloads the screens without restarting. Never edit files in `SYSTEM`: put your version in
+`LOCAL/MODULES` (same module, same name), so an upgrade can overwrite `SYSTEM` safely.

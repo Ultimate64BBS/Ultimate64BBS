@@ -5,7 +5,7 @@ runs with the MCI interpreter (src/mci.asm). Edit them with any text editor
 that keeps control bytes (^Y = 0x19, ^Q = 0x11 and `}` end), restart the board
 and the change shows. No assembler needed.
 
-Copy the `SYSTEXT` folder into the folder the board is started from.
+Copy the `modules` folder to `SYSTEM/MODULES` in the folder the board is started from. Your own versions of these files go in `LOCAL/MODULES` (see ../docs/layout.md).
 
 Each module folder (`logon`, `menu`, `logoff`, `status`) can hold a `CACHED.ASC`: one file
 with every screen of that module that should stay in memory. A screen starts at a
@@ -17,15 +17,15 @@ Any other screen is read from disk as `NAME.ASC` every time it is needed and run
 straight to its end (it cannot wait for a key). Edits show at once, no reload.
 
 Overrides, read from disk and sent raw (no MCI): ANSI callers `NAME.ANS`;
-PETSCII callers `NAME80.SEQ` (80 columns only) then `NAME.SEQ`.
+PETSCII callers `NAME.P80` (80 columns only) then `NAME.P40`.
 
 | screen | where | shown |
 | --- | --- | --- |
-| menu/CACHED.ASC [MAIN] | cached | when a call connects and for M |
-| menu/CACHED.ASC [PROMPT] | cached | the command prompt |
-| menu/CACHED.ASC [UNKNOWN] | cached | any other key |
+| main/CACHED.ASC [MAIN] | cached | when a call connects and for M |
+| main/CACHED.ASC [PROMPT] | cached | the command prompt |
+| main/CACHED.ASC [UNKNOWN] | cached | any other key |
 | logoff/CACHED.ASC [BYE] | cached | for Q, then the call is hung up |
-| status/CACHED.ASC [STATUS] | cached | the status screen on the C64's own screen (40 columns, PETSCII) |
+| console/CACHED.ASC [STATUS] | cached | the status screen on the C64's own screen (40 columns, PETSCII) |
 | logon/ANSI.ASC | disk | the ANSI probe was answered |
 | logon/ASCII.ASC | disk | Backspace shows ASCII (before the 40/80 question) |
 | logon/CGFX.ASC | disk | Backspace shows Commodore graphics |
@@ -47,8 +47,8 @@ shows its built-in status screen.
 Console keys: F1 status screen on/off, F3 setup, F5 reload the systext screens,
 F7 local logon (asks for a handle like a telnet caller), F8 local logon as the sysop (no questions), C and R still work for setup and reload, RUN/STOP + RESTORE quits (RUN/STOP alone ends a local call).
 
-Layout on the drive: `SYSTEXT/<module>/<file>`. The drive does not accept
-a path inside a file name, so the board changes folder with `CD//`, `CD:SYSTEXT` and `CD:<module>`, reads that module's files, and goes back to the
+Layout on the drive: `SYSTEM/MODULES/<module>/<file>`. The drive does not accept
+a path inside a file name, so the board changes folder with `CD//`, `CD:SYSTEM` and `CD:<module>`, reads that module's files, and goes back to the
 root. 
 
 The files here are the sysop's to change: edit them in place. The board has no

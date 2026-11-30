@@ -1,0 +1,955 @@
+; ---------------------------------------------------------------------------
+; pfile.asm - PFiles: program areas written by sysops (see docs/pfile-sdk.md)
+;
+; A PFile is a native overlay (assembled for the window $E000, header "PF") that the board runs as an event
+; handler: pf_enter when a caller types its command, pf_input for every line he sends after that. The command is
+; a line of MAIN.MEN:  G, GAME  1  pfile HELLO   and the code is LOCAL/MODULES/PFILES/HELLO/HELLO.PF. The INIT overlay
+; reads the file at start-up into the REU (bank 14, slot 16+n of the overlay loader) and installs the
+; service table at PF_API; here is what runs while a caller is in a PFile.
+; ---------------------------------------------------------------------------
+
+PF_API      = $FC00             ; the service table (3 byte jmp entries, never moved)
+PF_ABI      = 1
+PF_ENTER    = 8                 ; the offset of the pf_enter jmp in the header
+PF_INPUT    = 11                ; the offset of the pf_input jmp
+PF_MAX      = 16                ; PFiles (parts) a board holds
+PF_NAMELEN  = 9                 ; 8 characters and the zero
+PF_STATE    = $CB00             ; this node's state block while an event runs (256 bytes, copied in and out of the REU)
+PF_SCRATCH  = $B500             ; 256 bytes of scratch, only valid during one event
+STATE_BANK  = 12                ; REU bank of the state blocks: node n at n * 256
+STORE_BANK  = 13                ; REU bank of the stores: PFile n at n * 2048, 64 records of 32 bytes
+TR_BUF      = TR_BASE           ; the transient buffer, free between screens (chunks of a store file)
+
+        .virtual $B400
+pf_nslot    .fill 6             ; the PFile each node is in
+pf_names    .fill PF_MAX * PF_NAMELEN
+pf_sok      .fill PF_MAX        ; 1: the store of that PFile exists (in the REU)
+pf_count    .byte ?
+pf_slot     .byte ?
+pf_ent      .byte ?
+pf_kb       .byte ?             ; the key of a key event
+pf_vec      .word ?
+pf_rnd      .word ?
+ps_key      .byte ?
+ps_buf      .word ?
+pf_path     .fill 32
+pf_tmpnm    .fill PF_NAMELEN    ; the name of the PFile while the tables are rebuilt
+pf_rl       .byte ?             ; 1: the area lists were changed, rebuild them after this event
+pf_argp     .word ?             ; where pf_enter finds its argument
+        .endv
+
+; pf_find: AY = a name (zero ended) -> C=0, A = the slot of the PFile of that name; C=1 none
+pf_find:
+        sta ZP_STR
+        sty ZP_STR+1
+        lda #0
+        sta pf_slot
+_s      lda pf_slot
+        cmp pf_count
+        bcs _nf
+        asl a                   ; * 9
+        asl a
+        asl a
+        adc pf_slot
+        tax
+        ldy #0
+_c      lda (ZP_STR),y
+        cmp #' '                ; (an operand: the name, then more text)
+        bne _c2
+        lda #0
+_c2     cmp pf_names,x
+        bne _nx
+        cmp #0
+        beq _hit
+        inx
+        iny
+        cpy #PF_NAMELEN
+        bcc _c
+_nx     inc pf_slot
+        bne _s
+_hit    lda pf_slot
+        clc
+        rts
+_nf     sec
+        rts
+
+; the node's state block in and out of PF_STATE (REU bank STATE_BANK, node * 256)
+pf_in:
+        lda #RC_FETCH
+        bne pf_blk
+pf_out:
+        lda #RC_STASH
+pf_blk: pha
+        lda #<PF_STATE
+        sta reu_c64
+        lda #>PF_STATE
+        sta reu_c64+1
+        lda cur
+        sta reu_off+1
+        lda #0
+        sta reu_off
+        sta reu_len
+        lda #1
+        sta reu_len+1
+        lda #STATE_BANK
+        sta reu_bank
+        pla
+        jmp reu_do
+
+; pf_start: the caller typed the command of a PFile (the operand names it): pf_enter
+pf_start:
+        lda #0
+        sta pf_rl               ; (set by the area editor's services during this PFile)
+        lda cmd_opp
+        ldy cmd_opp+1
+        jsr pf_find
+        bcc _go
+        lda #SCR_UNK            ; (named in MAIN.MEN but not loaded)
+        ldx #B_UNK
+        jmp start_screen
+_go     ldx cur
+        sta pf_nslot,x
+        lda #<cmd_arg           ; the argument: what was typed, with the text after the name in the command line in front of it
+        sta pf_argp
+        lda #>cmd_arg
+        sta pf_argp+1
+        lda cmd_opp
+        sta ZP_STR
+        lda cmd_opp+1
+        sta ZP_STR+1
+        ldy #0
+_sk     lda (ZP_STR),y          ; over the name
+        beq _noex
+        cmp #' '
+        beq _sp
+        iny
+        bne _sk
+_sp     iny                     ; over the spaces
+        lda (ZP_STR),y
+        cmp #' '
+        beq _sp
+        cmp #0
+        beq _noex
+        ldx #0
+_cx     lda (ZP_STR),y          ; the text
+        beq _cd
+        cpx #12
+        bcs _cd
+        sta pf_path,x
+        inx
+        iny
+        bne _cx
+_cd     ldy #0
+        lda cmd_arg
+        beq _ce
+        lda #' '
+        sta pf_path,x
+        inx
+_ca     lda cmd_arg,y
+        beq _ce
+        cpx #22
+        bcs _ce
+        sta pf_path,x
+        inx
+        iny
+        bne _ca
+_ce     lda #0
+        sta pf_path,x
+        lda #<pf_path
+        sta pf_argp
+        lda #>pf_path
+        sta pf_argp+1
+_noex   ldx cur
+        lda #0                  ; a clean state block
+        tay
+_z      sta PF_STATE,y
+        iny
+        bne _z
+        ldx cur
+        lda #B_PF
+        sta bstate,x
+        lda #0
+        sta llen,x
+        lda #PF_ENTER
+        jmp pf_run
+
+; pf_key: a byte arrived for a PFile that asked for single keys (api_mode)
+pf_key:
+        sta pf_kb
+        lda #PF_INPUT
+        jmp pf_event
+
+; pf_event: A = PF_ENTER or PF_INPUT for the PFile of this node (its state block comes in first)
+pf_event:
+        pha
+        jsr pf_in
+        pla
+; pf_run: as pf_event, the state block is in PF_STATE already
+pf_run:
+        sta pf_ent
+        ldx cur
+        lda pf_nslot,x
+        clc
+        adc #16
+        sta ovl_want
+        jsr ovl_reuset
+        ldx ovl_want
+        lda ovl_llo,x
+        sta reu_len
+        lda ovl_lhi,x
+        sta reu_len+1
+        lda #RC_FETCH
+        jsr reu_do
+        lda #$FF
+        sta ovl_cur             ; the window holds a PFile now, not an overlay
+        lda pf_ent
+        sta pf_vec
+        lda #>OVL_BASE
+        sta pf_vec+1
+        lda pf_ent
+        cmp #PF_ENTER
+        bne _in
+        lda pf_argp             ; pf_enter: the argument
+        ldy pf_argp+1
+        bne _call
+_in     ldx cur
+        lda bstate,x
+        cmp #B_PFK
+        bne _ln
+        lda pf_kb               ; single keys: A = the byte
+        ldy #0
+        beq _call
+_ln     jsr lb_base             ; lines: AY = the line
+        clc
+        adc #<lbuf
+        pha
+        lda #>lbuf
+        adc #0
+        tay
+        pla
+_call   jsr _jmp
+        php
+        pha
+        jsr pf_out              ; the state block goes back
+        lda pf_rl
+        beq _nr
+        jsr pf_rebuild          ; the sysop changed an area list: read the lists again
+_nr     pla
+        plp
+        bcs _leave
+        cmp #0
+        bne _leave
+        ldx cur                 ; stay: the next line starts empty
+        lda #0
+        sta llen,x
+        rts
+_leave  ldx cur
+        lda n_area,x
+        beq _lv
+        jmp area_show           ; back to the area it was started from
+_lv     jmp olm_cancel          ; back to the main prompt
+_jmp    jmp (pf_vec)
+
+; --- the service table (copied to PF_API by the INIT overlay; entries are only ever added at the end) ---
+pf_api_img:
+        jmp pa_putc             ; 0 api_putc    A = character
+        jmp pa_print            ; 1 api_print   AY = string (sent as is)
+        jmp pa_mci              ; 2 api_mci     AY = string, run as a screen (C-Net codes, as in CACHED.ASC)
+        jmp pa_none             ; 3 api_setvar
+        jmp pa_num              ; 4 api_num     AY = number
+        jmp pa_user             ; 5 api_user    AY = handle, X = level
+        jmp pa_sget             ; 6 api_store_get  A = key, X/Y = buffer; C=1 empty
+        jmp pa_sput             ; 7 api_store_put  A = key, X/Y = buffer
+        jmp pa_rand             ; 8 api_rand    A = 0..255
+        jmp pa_none             ; 9 api_clock
+        jmp pa_none             ; 10 api_nodes
+        jmp pa_none             ; 11 api_msg
+        jmp pa_mode             ; 12 api_mode   A = 0 lines, 1 single keys
+        jmp pa_none             ; 13 api_cls
+        jmp pa_none             ; 14 api_part
+        jmp pa_term             ; 15 api_term   A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns
+        jmp pa_flush            ; 16 api_flush  drop the keys that are waiting
+        jmp pa_area             ; 17 api_area   out: A = the caller's area, X/Y = its name
+        jmp pa_mrd              ; 18 api_menu_read   PF_SCRATCH = NAME.LST/.MEN -> AY = its text (at the transient buffer); C=1 not there
+        jmp pa_mwr              ; 19 api_menu_write  PF_SCRATCH = NAME.LST/.MEN, AY = the text; C=1 failed or a .MEN that is there already
+        jmp pa_modok            ; 20 api_module_ok   AY = a name: C=0 when LOCAL/MODULES/PFILES/NAME/NAME.PF is there
+pf_api_end:
+PF_API_LEN = pf_api_end - pf_api_img
+
+pa_term ldx cur
+        ldy ncols,x
+        lda nterm,x
+        pha
+        tya
+        tax
+        pla
+        clc
+        rts
+pa_flush ldx cur
+        lda ring_tail,x
+        sta ring_head,x
+        clc
+        rts
+pa_none sec                     ; a service that does not exist yet says so
+        rts
+pa_mode ldx cur
+        cmp #0
+        beq _l
+        lda #B_PFK
+        bne _s
+_l      lda #B_PF
+_s      sta bstate,x
+        lda #0
+        sta llen,x
+        clc
+        rts
+pa_putc ldx cur
+        jmp node_putc
+pa_print:
+        ldx cur
+        jmp node_puts
+
+; pa_mci: AY = a zero ended text, run through the screen interpreter for this node
+pa_mci  sta ms_lo
+        sty ms_hi
+        sta ZP_STR
+        sty ZP_STR+1
+        lda #0
+        sta ms_len_hi
+        ldy #0
+_l      lda (ZP_STR),y
+        beq _d
+        iny
+        bne _l
+        inc ZP_STR+1
+        inc ms_len_hi
+        bne _l
+_d      sty ms_len_lo
+        ldx cur
+        lda bstate,x
+        sta want                ; (begin_screen sets the state it ends in: the one it is in)
+        lda #0
+        sta raw
+        jsr begin_screen
+        jsr run_sync
+        clc
+        rts
+
+pa_num  sta pn_v                ; AY = the number, printed in decimal
+        sty pn_v+1
+        lda #0
+        sta pn_started
+        ldx #4
+_d      lda #0
+        sta pn_digit
+_s      lda pn_v
+        sec
+        sbc pn_tab_lo,x
+        tay
+        lda pn_v+1
+        sbc pn_tab_hi,x
+        bcc _out
+        sta pn_v+1
+        sty pn_v
+        inc pn_digit
+        bne _s
+_out    lda pn_digit
+        ora pn_started
+        bne _p
+        cpx #0                  ; leading zeros are dropped, but a single 0 is shown
+        bne _n
+_p      lda #1
+        sta pn_started
+        lda pn_digit
+        clc
+        adc #'0'
+        stx pn_x
+        ldx cur
+        jsr node_putc
+        ldx pn_x
+_n      dex
+        bpl _d
+        clc
+        rts
+pn_tab_lo .byte <1, <10, <100, <1000, <10000
+pn_tab_hi .byte >1, >10, >100, >1000, >10000
+pn_v        .word 0
+pn_started  .byte 0
+pn_digit    .byte 0
+pn_x        .byte 0
+
+pa_user lda cur                 ; AY = the handle of the caller on this node, X = his level
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc cur
+        clc
+        adc #<bi_handle
+        pha
+        lda #>bi_handle
+        adc #0
+        tay
+        ldx cur
+        lda n_level,x
+        tax
+        pla
+        clc
+        rts
+
+; pa_rand: A = a random byte (a 16 bit LFSR mixed with the clock)
+pa_rand lda pf_rnd
+        ora pf_rnd+1
+        bne _g
+        lda #$E1
+        sta pf_rnd
+        lda #$AC
+        sta pf_rnd+1
+_g      lsr pf_rnd+1
+        ror pf_rnd
+        bcc _n
+        lda pf_rnd+1
+        eor #$B4
+        sta pf_rnd+1
+_n      lda pf_rnd
+        eor JIFFY
+        clc
+        rts
+
+; --- the store: 64 records of 32 bytes for each PFile, in the REU and saved to DATA/STORE/<NAME>.BIN ---
+; ps_setup: A = key -> the REU registers for that record of this node's PFile; X/Y (the buffer) are in ps_buf
+ps_setup:
+        sta ps_key
+        stx ps_buf
+        sty ps_buf+1
+        lda ps_buf
+        sta reu_c64
+        lda ps_buf+1
+        sta reu_c64+1
+        ldx cur
+        lda pf_nslot,x
+        asl a                   ; slot * 2048 = slot * 8 pages
+        asl a
+        asl a
+        sta reu_off+1
+        lda ps_key
+        lsr a                   ; key * 32: 8 records to a page
+        lsr a
+        lsr a
+        clc
+        adc reu_off+1
+        sta reu_off+1
+        lda ps_key
+        and #7
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        sta reu_off
+        lda #STORE_BANK
+        sta reu_bank
+        lda #32
+        sta reu_len
+        lda #0
+        sta reu_len+1
+        rts
+
+pa_sget jsr ps_setup
+        ldx cur
+        ldy pf_nslot,x
+        lda pf_sok,y
+        beq _empty              ; never written
+        lda #RC_FETCH
+        jsr reu_do
+        lda ps_buf
+        sta ZP_STR
+        lda ps_buf+1
+        sta ZP_STR+1
+        ldy #0
+        lda (ZP_STR),y
+        beq _empty              ; (a record is in use when its first byte is not zero)
+        clc
+        rts
+_empty  sec
+        rts
+
+pa_sput pha
+        stx ps_buf
+        sty ps_buf+1
+        ldx cur
+        ldy pf_nslot,x
+        lda pf_sok,y
+        bne _have
+        sty pf_slot             ; the first record: the store starts out empty (2048 zero bytes)
+        jsr ps_clear
+        ldy pf_slot
+        lda #1
+        sta pf_sok,y
+_have   pla
+        ldx ps_buf
+        ldy ps_buf+1
+        jsr ps_setup
+        lda #RC_STASH
+        jsr reu_do
+        jsr ps_save             ; and to the disk, now: a handler may open, write and close
+        clc
+        rts
+
+; ps_clear: the store of slot pf_slot in the REU becomes 2048 zero bytes
+ps_clear:
+        ldy #0
+        tya
+_z      sta TR_BUF,y
+        sta TR_BUF+$100,y
+        sta TR_BUF+$200,y
+        sta TR_BUF+$300,y
+        sta TR_BUF+$400,y
+        sta TR_BUF+$500,y
+        sta TR_BUF+$600,y
+        sta TR_BUF+$700,y
+        iny
+        bne _z
+        lda #<TR_BUF
+        sta reu_c64
+        lda #>TR_BUF
+        sta reu_c64+1
+        lda pf_slot
+        asl a
+        asl a
+        asl a
+        sta reu_off+1
+        lda #0
+        sta reu_off
+        lda #STORE_BANK
+        sta reu_bank
+        lda #0
+        sta reu_len
+        lda #8
+        sta reu_len+1
+        lda #RC_STASH
+        jmp reu_do
+
+; ps_save: the store of this node's PFile to DATA/STORE/<NAME>.BIN (4 chunks of 512 bytes). A failure is dropped:
+; the records are still in the REU.
+ps_save:
+        ldx cur
+        lda pf_nslot,x
+        sta pf_slot
+        asl a
+        asl a
+        asl a
+        adc pf_slot
+        tax                     ; the name
+        ldy #0
+_n      lda pf_names,x          ; <name>.BIN
+        beq _nd
+        sta sc_name,y
+        inx
+        iny
+        bne _n
+_nd     ldx #0
+_e      lda n_binext,x
+        sta sc_name,y
+        beq _ed
+        inx
+        iny
+        bne _e
+_ed     lda #<n_local           ; LOCAL, LOCAL/DATA and LOCAL/DATA/STORE are made when they are not there yet
+        ldy #>n_local
+        jsr dos_mkdir
+        lda #<n_data
+        ldy #>n_data
+        jsr dos_mkdir
+        lda #<n_dstore
+        ldy #>n_dstore
+        jsr dos_mkdir
+        lda #<n_dstore
+        ldy #>n_dstore
+        jsr pf_cd
+        bcs _out
+        lda #0
+        sta dos_pos
+        sta dos_pos+1
+        lda #DA_CREATE
+        ldx #<sc_name
+        ldy #>sc_name
+        jsr dos_open
+        bcs _out
+        lda #0
+        sta ps_chunk
+_ch     lda #<TR_BUF
+        sta reu_c64
+        lda #>TR_BUF
+        sta reu_c64+1
+        lda pf_slot
+        asl a
+        asl a
+        asl a
+        sta reu_off+1
+        lda ps_chunk
+        asl a
+        clc
+        adc reu_off+1
+        sta reu_off+1
+        lda #0
+        sta reu_off
+        lda #STORE_BANK
+        sta reu_bank
+        lda #0
+        sta reu_len
+        lda #2
+        sta reu_len+1
+        lda #RC_FETCH
+        jsr reu_do
+        lda #<TR_BUF
+        sta dos_dp
+        lda #>TR_BUF
+        sta dos_dp+1
+        lda #0
+        sta dos_dn
+        lda #2
+        sta dos_dn+1
+        jsr dos_write
+        bcs _clo
+        inc ps_chunk
+        lda ps_chunk
+        cmp #4
+        bcc _ch
+_clo    jsr dos_close
+_out    rts
+ps_chunk .byte 0
+; pf_cd: dos_dir, and the screen loader is told that the folder it was in is not the current one any more
+pf_cd   pha
+        lda #0
+        sta sc_cwdok
+        pla
+        jmp dos_dir
+pm_ck    .word 0
+n_mods   .text "LOCAL/MODULES/PFILES/"
+n_binext .null ".BIN"
+n_data   .null "LOCAL/DATA"
+n_dstore .null "LOCAL/DATA/STORE"
+n_local  .null "LOCAL"
+n_menu   .null "MAIN"
+pm_dir   .fill 32
+n_lomod  .null "LOCAL/MODULES"
+
+; --- the services of the area editor (17-20) ---
+pa_area ldx cur
+        lda n_area,x
+        jsr ar_nptr             ; ZP_STR = the name
+        ldx ZP_STR
+        ldy ZP_STR+1
+        ldx cur
+        lda n_area,x
+        ldx ZP_STR
+        clc
+        rts
+
+; pm_chk: PF_SCRATCH holds a file name: capital letters, digits and one dot, 5 to 12 characters, ending .LST or .MEN.
+; C=0: ok, Y = its length, pm_men = 1 for a .MEN
+pm_chk  ldy #0
+_l      lda PF_SCRATCH,y
+        beq _e
+        cmp #'.'
+        beq _ok
+        cmp #'0'
+        bcc _bad
+        cmp #'9'+1
+        bcc _ok
+        cmp #'A'
+        bcc _bad
+        cmp #'Z'+1
+        bcs _bad
+_ok     iny
+        cpy #13
+        bcc _l
+_bad    sec
+        rts
+_e      cpy #5
+        bcc _bad
+        lda PF_SCRATCH-4,y
+        cmp #'.'
+        bne _bad
+        lda #0
+        sta pm_men
+        lda PF_SCRATCH-3,y
+        cmp #'M'
+        bne _lst
+        inc pm_men
+        lda PF_SCRATCH-2,y
+        cmp #'E'
+        bne _bad
+        lda PF_SCRATCH-1,y
+        cmp #'N'
+        bne _bad
+        clc
+        rts
+_lst    cmp #'L'
+        bne _bad
+        lda PF_SCRATCH-2,y
+        cmp #'S'
+        bne _bad
+        lda PF_SCRATCH-1,y
+        cmp #'T'
+        bne _bad
+        clc
+        rts
+pm_men  .byte 0
+pm_len  .word 0
+pm_tp   .word 0
+
+pa_mrd  jsr pm_chk
+        bcs _no
+        sty sc_nlen
+        lda #1
+        jsr set_bundle
+        ldx cur
+        lda n_area,x
+        beq _nm
+        jsr ar_dir              ; the module folder of the area the PFile was started from
+_nm     ldy #0
+_n      lda PF_SCRATCH,y
+        sta sc_name,y
+        iny
+        cpy sc_nlen
+        bcc _n
+        jsr scr_dyn
+        bcs _no
+        lda ms_lo
+        clc
+        adc ms_len_lo
+        sta ZP_STR
+        lda ms_hi
+        adc ms_len_hi
+        sta ZP_STR+1
+        ldy #0
+        tya
+        sta (ZP_STR),y          ; the end mark
+        lda ms_lo
+        ldy ms_hi
+        clc
+        rts
+_no     lda #0                  ; nothing there: an empty text
+        sta TR_BASE
+        lda #<TR_BASE
+        ldy #>TR_BASE
+        sec
+        rts
+
+pa_mwr  sta pm_tp
+        sty pm_tp+1
+        jsr pm_chk
+        bcs _fail
+        lda #<n_local           ; LOCAL and LOCAL/MODULES/<module> are made when they are not there yet
+        ldy #>n_local
+        jsr dos_mkdir
+        lda #<n_lomod
+        ldy #>n_lomod
+        jsr dos_mkdir
+        ldx cur                 ; LOCAL/MODULES/<the module of the area>: the files of an area are in its module's folder
+        lda n_area,x
+        bne _am
+        ldy #4
+_dm     lda n_menu,y
+        sta sc_dir,y
+        dey
+        bpl _dm
+        bmi _bd
+_am     jsr ar_dir
+_bd     ldy #0
+_p1     lda n_lomod,y
+        beq _p2
+        sta pm_dir,y
+        iny
+        bne _p1
+_p2     lda #'/'
+        sta pm_dir,y
+        iny
+        ldx #0
+_p3     lda sc_dir,x
+        sta pm_dir,y
+        beq _p4
+        inx
+        iny
+        bne _p3
+_p4     lda #<pm_dir
+        ldy #>pm_dir
+        jsr dos_mkdir
+        lda #<pm_dir
+        ldy #>pm_dir
+        jsr pf_cd
+        bcs _fail
+        lda pm_men              ; a .MEN is only ever made, never overwritten
+        beq _go
+        lda #DA_READ
+        ldx #<PF_SCRATCH
+        ldy #>PF_SCRATCH
+        jsr dos_open
+        bcs _go
+        jsr dos_close
+        jmp _fail
+_go     lda #0
+        sta pm_len
+        sta pm_len+1
+        lda pm_tp
+        sta ZP_STR
+        lda pm_tp+1
+        sta ZP_STR+1
+_sl     ldy #0                  ; its length
+        lda (ZP_STR),y
+        beq _ld
+        inc ZP_STR
+        bne _s2
+        inc ZP_STR+1
+_s2     inc pm_len
+        bne _sl
+        inc pm_len+1
+        bne _sl
+_ld
+        lda #DA_CREATE
+        ldx #<PF_SCRATCH
+        ldy #>PF_SCRATCH
+        jsr dos_open
+        bcs _fail
+_wr     lda pm_len
+        ora pm_len+1
+        beq _clo
+        lda pm_len+1            ; at most 512 at a time
+        cmp #2
+        bcs _big
+        lda pm_len
+        sta pm_ck
+        lda pm_len+1
+        sta pm_ck+1
+        jmp _w
+_big    lda #0
+        sta pm_ck
+        lda #2
+        sta pm_ck+1
+_w      lda pm_tp
+        sta dos_dp
+        lda pm_tp+1
+        sta dos_dp+1
+        lda pm_ck               ; (dos_write counts dos_dn down to 0: the chunk is kept here)
+        sta dos_dn
+        lda pm_ck+1
+        sta dos_dn+1
+        jsr dos_write
+        bcs _bad2
+        lda pm_tp
+        clc
+        adc pm_ck
+        sta pm_tp
+        lda pm_tp+1
+        adc pm_ck+1
+        sta pm_tp+1
+        lda pm_len
+        sec
+        sbc pm_ck
+        sta pm_len
+        lda pm_len+1
+        sbc pm_ck+1
+        sta pm_len+1
+        jmp _wr
+_clo    jsr dos_close
+        lda #1
+        sta pf_rl
+        clc
+        rts
+_bad2   jsr dos_close
+_fail   sec
+        rts
+
+pa_modok sta ZP_STR
+        sty ZP_STR+1
+        ldx #0
+_m      lda n_mods,x            ; LOCAL/MODULES/PFILES/NAME
+        sta pf_path,x
+        inx
+        cpx #21
+        bcc _m
+        ldy #0
+_a      lda (ZP_STR),y
+        beq _d
+        cpy #8
+        bcs _no
+        sta pf_path,x
+        inx
+        iny
+        bne _a
+_d      lda #0
+        sta pf_path,x
+        cpy #0                  ; (an empty name)
+        beq _no
+        lda #<pf_path
+        ldy #>pf_path
+        jsr pf_cd
+        bcs _no
+        ldy #0                  ; NAME.PF (the name is in pf_path after LOCAL/MODULES/PFILES/)
+_f      lda pf_path+21,y
+        beq _fe
+        sta sc_name,y
+        iny
+        bne _f
+_fe     ldx #0
+_g      lda n_pfext,x
+        sta sc_name,y
+        beq _fd
+        inx
+        iny
+        bne _g
+_fd     lda #DA_READ
+        ldx #<sc_name
+        ldy #>sc_name
+        jsr dos_open
+        bcs _no
+        jsr dos_close
+        clc
+        rts
+_no     sec
+        rts
+
+; pf_rebuild: read MAIN.MEN, GLOBAL.MEN, the areas and the PFiles again (not the screens): the lists changed
+pf_rebuild:
+        lda #0
+        sta pf_rl
+        ldx cur                 ; this node's PFile, by its name
+        lda pf_nslot,x
+        sta pf_slot
+        asl a
+        asl a
+        asl a
+        adc pf_slot
+        tax
+        ldy #0
+_k      lda pf_names,x
+        sta pf_tmpnm,y
+        inx
+        iny
+        cpy #PF_NAMELEN
+        bcc _k
+        lda #1
+        sta ovl_op              ; (INIT: lists only)
+        lda #OVL_INIT
+        jsr ovl_call
+        lda #0
+        sta ovl_op
+        lda #<pf_tmpnm
+        ldy #>pf_tmpnm
+        jsr pf_find
+        bcs _x
+        ldx cur
+        sta pf_nslot,x
+_x      ldx #5                  ; an area that is gone: back to the main prompt
+_c      lda n_area,x
+        cmp ar_cnt
+        bcc _ok
+        lda #0
+        sta n_area,x
+_ok     dex
+        bpl _c
+        rts
+n_pfext   .null ".PF"

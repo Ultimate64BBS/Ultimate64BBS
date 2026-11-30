@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Runs build/board on the simulator against the mock relay, with the real skin
-files from systext/default served as the SoftIEC drive."""
+files from system served as the SoftIEC drive."""
 import os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sim import check, ROOT
@@ -19,7 +19,7 @@ MODULES = {"CACHED.ASC": None}
 
 
 def P(name, module=None):
-    return f"SYSTEXT/{module or MODULES[name]}/{name}".encode()
+    return f"SYSTEM/MODULES/{module or MODULES[name]}/{name}".encode()
 
 
 CFG = b"NAME=Test\r\nSYSOP=Sysop\r\nHOST=192.168.1.2\r\nPORT=6400\r\n"
@@ -50,15 +50,16 @@ def screen_ram(mc, rows=25):
 
 
 def systext():
-    """the real systext files, served as SYSTEXT/<module>/<file> on the mock drive"""
-    d = os.path.join(ROOT, "systext")
+    """the real systext files, served as SYSTEM/MODULES/<module>/<file> on the mock drive"""
+    d = os.path.join(ROOT, "system", "modules")
     fs = {}
     for mod in os.listdir(d):
         if os.path.isdir(os.path.join(d, mod)):
             for f in os.listdir(os.path.join(d, mod)):
-                fs[P(f, mod.upper())] = open(os.path.join(d, mod, f), "rb").read()
+                if os.path.isfile(os.path.join(d, mod, f)):       # (the shipped PFiles, SYSTEM/MODULES/PFILES/<NAME>/, are not screens)
+                    fs[P(f, mod.upper())] = open(os.path.join(d, mod, f), "rb").read()
     fs[b"BBS.CFG"] = CFG
-    fs[b"SYSDATA/USERS"] = users_file(user_rec(b"Bob", b"secret"), user_rec(b"Amy", b"secret"))     # the callers of the scenarios
+    fs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Bob", b"secret"), user_rec(b"Amy", b"secret"))     # the callers of the scenarios
     return fs
 
 
@@ -77,7 +78,7 @@ def login(n, name=b"bob", ask=lambda b: b):
     ]
 
 
-BUNDLES = [P("CACHED.ASC", m) for m in ("TERMINAL", "MENU", "LOGOFF", "STATUS")]
+BUNDLES = [P("CACHED.ASC", m) for m in ("TERMTYPE", "MAIN", "LOGOFF", "CONSOLE")]
 ALL_SCREENS = BUNDLES
 
 
@@ -109,8 +110,8 @@ def access_scenario(prg, fs):
     for who, level in ((b"Bob", 1), (b"Boss", 3)):
         print(f"scenario access: {who.decode()} (level {level}): LOW needs 1, HIGH needs 2")
         vfs = dict(fs)
-        vfs[P("MAIN.MEN", "MENU")] = men
-        vfs[b"SYSDATA/USERS"] = users
+        vfs[P("MAIN.MEN", "MAIN")] = men
+        vfs[b"LOCAL/DATA/USERS"] = users
         script = [
             (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
             (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -138,8 +139,8 @@ def ul_scenario(prg, fs):
         if who == b"Zed":
             recs.append(user_rec(b"Zed", b"secret", 1, 0))
         vfs = dict(fs)
-        vfs[P("MAIN.MEN", "MENU")] = men
-        vfs[b"SYSDATA/USERS"] = users_file(*recs)
+        vfs[P("MAIN.MEN", "MAIN")] = men
+        vfs[b"LOCAL/DATA/USERS"] = users_file(*recs)
         prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ")
         script = [
             (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
@@ -164,11 +165,11 @@ def initmiss_scenario(prg, fs):
     """INIT.OVL unusable (wrong build): the board says so and stops, instead of running without screens"""
     print("scenario INIT: INIT.OVL cannot be loaded")
     vfs = dict(fs)
-    vfs[b"MODULES/INIT.OVL"] = b"XX\x00\x00\x4c\x00\xe0\x60"
+    vfs[b"SYSTEM/OVERLAYS/INIT.OVL"] = b"XX\x00\x00\x4c\x00\xe0\x60"
     mc, done, relay, uci, finished = run(prg, [], vfs=vfs)
     txt = console_text(mc) + screen_ram(mc)
     ok = check("the board stopped by itself", done, txt[-200:])
-    ok &= check("with the module message", "module missing or not for this build" in txt.lower(), txt[-300:])
+    ok &= check("with the module message", "init.ovl is not for this build" in txt.lower(), txt[-300:])
     return ok
 
 
@@ -178,9 +179,9 @@ def ovlmiss_scenario(prg, fs):
     prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ")
     print("scenario OVL: USERS.OVL cannot be loaded")
     vfs = dict(fs)
-    vfs[P("MAIN.MEN", "MENU")] = men
-    vfs[b"SYSDATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret"))
-    vfs[b"MODULES/USERS.OVL"] = b"XX\x00\x00\x4c\x00\xe0\x60"      # not an overlay of this build
+    vfs[P("MAIN.MEN", "MAIN")] = men
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret"))
+    vfs[b"SYSTEM/OVERLAYS/USERS.OVL"] = b"XX\x00\x00\x4c\x00\xe0\x60"      # not an overlay of this build
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -196,6 +197,43 @@ def ovlmiss_scenario(prg, fs):
     return ok
 
 
+
+def pfile_scenario(prg, fs):
+    """a PFile (examples/hello.asm): MAIN.MEN names it, the caller types its command, talks to it, Q leaves; the visit
+    counter is in the store, which the board writes to LOCAL/DATA/STORE/HELLO.BIN"""
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-o", os.path.join(ROOT, "build", "HELLO.PF"),
+                           os.path.join(ROOT, "examples", "hello.asm")], stdout=subprocess.DEVNULL)
+    pf = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
+    men = b"HI 1 pfile HELLO\r\nUL 1 entry UL\r\n"
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ")
+    print("scenario PFile: hello")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = men
+    vfs[b"LOCAL/MODULES/PFILES/HELLO/HELLO.PF"] = pf
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"hi\r")),
+        (lambda r: b"> " in strip(r).split(b"Visit number")[-1], lambda r, mc: r.send(0, 1, b"abc\r")),
+        (lambda r: b"You said: abc" in strip(r), lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"hi\r")),
+        (lambda r: strip(r).count(b"Visit number") >= 2, lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: prompts(r) >= 3, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-400:])
+    ok &= check("the PFile greets", b"Hello from a PFile" in d, d[-400:])
+    ok &= check("visit number 1, then 2", b"Visit number 1" in d and b"Visit number 2" in d, d[-400:])
+    ok &= check("a line is echoed back by the PFile", b"You said: abc" in d, d[-400:])
+    ok &= check("Q leaves: Bye! and the main prompt again", b"Bye!" in d and prompts(relay) >= 3, d[-300:])
+    store = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/STORE/HELLO.BIN")
+    ok &= check("the store was written to disk (2048 bytes, record 0 = 1, count 2)", store is not None and len(store) == 2048 and store[0] == 1 and store[1] == 2, repr(store[:8]) if store else "no file")
+    return ok
+
 def mainmenu_scenario(prg, fs):
     """? at the main menu: the main commands, then "global commands?"; Y shows them, N returns; O still asks "Are you sure?" """
     men = b"?, H, HELP 0 entry MENU\r\nUL 1 entry UL\r\nEA 3 entry EA\r\n"
@@ -204,8 +242,8 @@ def mainmenu_scenario(prg, fs):
     asks = lambda r: strip(r).count(b"global commands? (y/N)")
     print("scenario ?: the main menu question")
     vfs = dict(fs)
-    vfs[P("MAIN.MEN", "MENU")] = men
-    vfs[b"SYSDATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[P("MAIN.MEN", "MAIN")] = men
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -238,7 +276,7 @@ def numlogin_scenario(prg, fs):
         bob = user_rec(b"Bob", b"secret", 1, 1)
         if deleted:
             bob = bob[:0] + bytes([bob[0] | 4]) + bob[1:]
-        vfs[b"SYSDATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), bob)
+        vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), bob)
         script = [
             (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
             (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -268,8 +306,8 @@ def ea_scenario(prg, fs):
     for who, level in ((b"Boss", 3), (b"Bob", 1)):
         print(f"scenario EA: {who.decode()} (level {level})")
         vfs = dict(fs)
-        vfs[P("MAIN.MEN", "MENU")] = men
-        vfs[b"SYSDATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret", 1, 8 if level == 3 else 1))
+        vfs[P("MAIN.MEN", "MAIN")] = men
+        vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret", 1, 8 if level == 3 else 1))
         head = [
             (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
             (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -328,8 +366,8 @@ def pw_scenario(prg, fs):
     print("scenario PW")
     men = b"UL 1 entry UL\r\nEA 3 entry EA\r\n"
     vfs = dict(fs)
-    vfs[P("MAIN.MEN", "MENU")] = men
-    vfs[b"SYSDATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret", 1, 1))
+    vfs[P("MAIN.MEN", "MAIN")] = men
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret", 1, 1))
     st = lambda r, n: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(n))
     pr = lambda n, k: (lambda r: st(r, n).count(b"Main: ") >= k)
     seen = lambda n, t, k=1: (lambda r: st(r, n).count(t) >= k)
@@ -383,6 +421,51 @@ def pw_scenario(prg, fs):
     ok &= check("the passwords show as stars", b"newpw1" not in d2 and b"zork99" not in d2 and b"secret" not in d2)
     ok &= check("EA 3 sets the password of another account", b"Password changed." in st(relay, 1))
     ok &= check("Bob logs on with the password the sysop set, not with the old one", d2.count(b"Welcome, Bob!") >= 2 and d2.count(b"your Handle: ") >= 3, d2[-300:])
+    return ok
+
+
+def isolation_scenario(prg, fs):
+    """nothing of one call reaches the next: every per-node variable of node 1 is filled with junk, a call starts
+    on node 1, and all of it is zero by the time the board probes the terminal (node 2 keeps its junk)"""
+    print("scenario isolation: a new call starts with a clean node")
+    labels = sim.read_labels(prg)
+    one = ["n_ean", "n_ea", "n_ask", "n_area", "n_level", "n_uidx", "olm_from", "olm_to", "tries", "warned", "llen",
+           "dstate", "node_where", "pf_nslot", "bi_area_hi", "bi_item_lo", "bi_item_hi", "bi_acct_lo", "bi_acct_hi"]
+    sl = [("lbuf", 17), ("rg_name", 17), ("rg_pw", 17), ("omsg", 48), ("inbox", 48), ("olm_time", 6)]
+    spans = {}
+    for n in (1, 2):
+        for name in one:
+            spans[(name, n)] = (labels[name] + n, 1)
+        for name, w in sl:
+            spans[(name, n)] = (labels[name] + n * w, w)
+        spans[("registers", n)] = (0xCE00 + n * 64, 64)
+    spans[("bi_area_lo", 1)] = (labels["bi_area_lo"] + 1, 1)
+    spans[("bi_area_lo", 2)] = (labels["bi_area_lo"] + 2, 1)
+    spans[("sh_in", 1)] = (labels["sh_in"], 64)           # (shared by all nodes: the last password typed)
+    spans[("ur_pw", 1)] = (labels["ur_pw"], 17)
+    seen = {}
+
+    def dirty(r, mc):
+        for (a, w) in spans.values():
+            for i in range(w):
+                mc.mem[a + i] = 0x55
+        r.send(1, 1, b"\x01" + b"10.0.0.7")
+
+    def look(r, mc):
+        for k, (a, w) in spans.items():
+            seen[k] = bytes(mc.mem[a:a + w])
+
+    script = [
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, dirty),
+        (probed(1), look),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=fs, steps=60_000_000) if "steps" in run.__code__.co_varnames else run(prg, script, vfs=fs)
+    ok = check("the call was started and probed", bool(seen))
+    ok &= check("v48 (the sub board number) is back to its start-up value, 1", seen.get(("bi_area_lo", 1)) == b"\x01")
+    bad = [k for k, v in seen.items() if k[1] == 1 and k[0] != "bi_area_lo" and any(v)]
+    ok &= check("node 1 is clean: " + ", ".join(sorted(set(k[0] for k in bad))) if bad else "node 1 is clean when a call starts", not bad, bad)
+    other = [k for k, v in seen.items() if k[1] == 2 and v != bytes([0x55]) * len(v)]
+    ok &= check("node 2 is not touched", not other, other)
     return ok
 
 
@@ -467,11 +550,11 @@ def main():
     ok &= check("the sysop console shows the logged on handle and the module next to the node number", bool(CAP) and re.search(r"1\x05 Bob\s+Main", CAP[0]) is not None, CAP[:1])
     ok &= check("O asks Are you sure?: n returns to the prompt, y logs off", plain.count(b"Are you sure") == 2 and b"(y/N)" in plain and plain.count(b"No") >= 1 and plain.count(b"Yes") == 2)
     ok &= check("Q: goodbye, hang up, ready again", b"Goodbye, Bob" in plain and relay.count(2, 1) == 1 and relay.count(3, 1) == 2)
-    opens = [o for o in mc.file_opens if o.startswith(b"SYSTEXT/")]      # the screens (the settings and the user table are read too)
+    opens = [o for o in mc.file_opens if o.startswith(b"SYSTEM/") and not o.endswith((b".OVL", b".LST"))]      # the screens (the settings and the user table are read too)
     ok &= check("cached bundles read once, the terminal notices come from the cache, the logon banner is read from LOGON.ASC (or an override)", all(opens.count(b) == 1 for b in BUNDLES) and all(o in BUNDLES or o.endswith((b".ANS", b".P40", b".P80", b"LOGON.ASC", b".MEN")) for o in opens), str(opens))
     ok &= check("a missing override is probed every time (no memory of missing files)", tries(uci, b"MAIN.ANS") >= 1 and tries(uci, b"PROMPT.ANS") >= 2, str(opens))
 
-    ok &= check("the module bundles were read before the first caller (preload)", [o for o in mc.file_opens if o.startswith(b"SYSTEXT/")][:3] == [P("CACHED.ASC", m) for m in ("TERMINAL", "MENU", "LOGOFF")], str(mc.file_opens))
+    ok &= check("the module bundles were read before the first caller (preload)", [o for o in mc.file_opens if o.startswith(b"SYSTEM/") and not o.endswith(b".OVL")][:3] == [P("CACHED.ASC", m) for m in ("TERMTYPE", "MAIN", "LOGOFF")], str(mc.file_opens))
 
 
     print("scenario B: raw caller on node 2 gets PETSCII")
@@ -567,9 +650,9 @@ def main():
 
     print("scenario E: the sysop changes the ANSI message; a missing ASCII message is skipped")
     fs2 = dict(fs)
-    tb = fs2[P("CACHED.ASC", "TERMINAL")]
+    tb = fs2[P("CACHED.ASC", "TERMTYPE")]
     i = tb.index(b"[ANSI]"); j = tb.index(b"[ASCII]")
-    fs2[P("CACHED.ASC", "TERMINAL")] = tb[:i] + b"[ANSI]\nSysop says: hello ANSI caller\n\n" + tb[j:]
+    fs2[P("CACHED.ASC", "TERMTYPE")] = tb[:i] + b"[ANSI]\nSysop says: hello ANSI caller\n\n" + tb[j:]
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.4")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -578,11 +661,11 @@ def main():
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=fs2)
     d = relay.data_for(1)
-    ok &= check("the edited [ANSI] section of TERMINAL/CACHED.ASC is what the caller sees", done and finished and b"Sysop says: hello ANSI caller" in d and b"ANSI terminal detected" not in d, d[:120])
+    ok &= check("the edited [ANSI] section of TERMTYPE/CACHED.ASC is what the caller sees", done and finished and b"Sysop says: hello ANSI caller" in d and b"ANSI terminal detected" not in d, d[:120])
     fs3 = dict(fs)
-    tb = fs3[P("CACHED.ASC", "TERMINAL")]
+    tb = fs3[P("CACHED.ASC", "TERMTYPE")]
     i = tb.index(b"[ASCII]"); j = tb.index(b"[CGFX]")
-    fs3[P("CACHED.ASC", "TERMINAL")] = tb[:i] + tb[j:]
+    fs3[P("CACHED.ASC", "TERMTYPE")] = tb[:i] + tb[j:]
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x00" + b"10.0.0.4")),
         (lambda r: b"PRESS BACKSPACE" in r.data_for(1), lambda r, mc: r.send(0, 1, b"\x08")),
@@ -593,7 +676,7 @@ def main():
     ok &= check("missing [ASCII] section: no error text, the columns question still comes", done and finished and b"MISSING" not in d and b"40 OR 80" in d, d[-80:])
     print("scenario F: ANSI override MAIN.ANS is shown raw; the terminal notices are cached")
     fs4 = dict(fs)
-    fs4[P("MAIN.ANS", "MENU")] = b"\x1b[1;31m\xdb\xb2RAW \x19n1end\r\n"
+    fs4[P("MAIN.ANS", "MAIN")] = b"\x1b[1;31m\xdb\xb2RAW \x19n1end\r\n"
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.4")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -633,11 +716,13 @@ def main():
     ok &= ul_scenario(prg, fs)
     ok &= ea_scenario(prg, fs)
     ok &= pw_scenario(prg, fs)
+    ok &= pfile_scenario(prg, fs)
     ok &= mainmenu_scenario(prg, fs)
     ok &= numlogin_scenario(prg, fs)
     ok &= ovlmiss_scenario(prg, fs)
     ok &= initmiss_scenario(prg, fs)
     ok &= hup_scenario(prg, fs)
+    ok &= isolation_scenario(prg, fs)
     ok &= usersim.scenario(prg, fs)
     print("ALL PASSED" if ok else "FAILURES")
     return 0 if ok else 1

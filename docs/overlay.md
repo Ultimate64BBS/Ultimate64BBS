@@ -1,7 +1,7 @@
 # Overlays
 
 The board's resident core has to stay small (see [memory-map.md](memory-map.md)), so a module that is not
-needed all the time is an **overlay**: a file in `MODULES/` (next to `SYSTEXT/`, in the board's folder) that
+needed all the time is an **overlay**: a file in `SYSTEM/OVERLAYS/` (in the board's folder) that
 runs in a fixed window of RAM.
 
 ## How it works
@@ -10,7 +10,7 @@ runs in a fixed window of RAM.
   `$E000` by `scripts/ovl.py`, which `build.sh` runs after the core. Output: `build/<core>.<name>.ovl`.
 - Header: `"OV"`, the core build number (word), then `jmp entry`. `ovl_call` (A = slot) loads the overlay into
   the window and calls the entry; the entry's carry comes back.
-- First use reads the file from `MODULES/` (the slot's name is in `ovl_names`); once the REU is known the
+- First use reads the file from `SYSTEM/OVERLAYS/` (the slot's name is in `ovl_names`); once the REU is known the
   image is also stashed in REU bank 15 (slot *n* at offset *n* x `$1000`). Later calls fetch from the REU:
   about 1 ms per KB, no disk access. F5 (reload) forgets what was loaded.
 - The overlay uses the core's variables and routines **by name**: `scripts/ovl.py` turns the core's label

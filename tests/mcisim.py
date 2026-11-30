@@ -47,7 +47,7 @@ class Box:
         mem.subscribe_to_read(range(sim.CTRL, sim.SDAT + 1), lambda a: self.uci.read(a))
         mem.subscribe_to_write(range(sim.CTRL, sim.SDAT + 1), lambda a, v: self.uci.write(a, v))
 
-    SYS = "/FLASH/U64BBS/SYSTEXT/TEST/"
+    SYS = "/FLASH/U64BBS/SYSTEM/MODULES/TEST/"
 
     @property
     def vfs(self):
@@ -59,7 +59,7 @@ class Box:
         self.vfs_ = files
         for k in [k for k in self.uci.files if k.startswith(self.SYS)]:
             del self.uci.files[k]
-        self.uci.dirs.update(["/FLASH/U64BBS/SYSTEXT", self.SYS.rstrip("/")])
+        self.uci.dirs.update(["/FLASH/U64BBS/SYSTEM", "/FLASH/U64BBS/SYSTEM/MODULES", self.SYS.rstrip("/")])
         for name, data in files.items():
             self.uci.files[self.SYS + name.decode()] = bytearray(data)
 
@@ -170,6 +170,8 @@ def main():
     ok &= check("ANSI: clear, color, text, newlines, reset",
                 out == b"\x1b[2J\x1b[H\x1b[22;36mHello\r\n\r\n\x1b[22;31mred\x1b[0m", out)
     ok &= check("finishes in DONE", st == ST["DONE"])
+    out, st, _ = box.run_screen(b"a\x1b[3;3H\x19cfX\x19P3ab\x19q1\x1b[?25lz", ANSI)
+    ok &= check("raw ESC sequences pass through; print direction down", out.startswith(b"a\x1b[3;3H") and b"\x1b[B\x1b[D" in out and out.endswith(b"\x1b[?25lz"), out)
     out, st, _ = box.run_screen(b"\x19f1\x19c6Hello World\x19n1\x19z2x\x19z0", PET)
     ok &= check("PETSCII: clear, color, letters swapped to PETSCII, reverse for background",
                 out == bytes([0x93, 0x9F]) + bytes([0xC8, 0x45, 0x4C, 0x4C, 0x4F, 0x20, 0xD7, 0x4F, 0x52, 0x4C, 0x44, 0x0D, 0x12, 0x58, 0x92]), out.hex())
@@ -265,6 +267,19 @@ def main():
     o = box.opens
     get(b"MAIN")
     ok &= check("reload (scr_init) empties the cache", box.opens == o + 1)
+
+    # LOCAL beats SYSTEM: a file of the same name in LOCAL/MODULES/<module> is the one that is read
+    box.uci.dirs.update(["/FLASH/U64BBS/LOCAL", "/FLASH/U64BBS/LOCAL/MODULES", "/FLASH/U64BBS/LOCAL/MODULES/TEST"])
+    box.uci.files["/FLASH/U64BBS/LOCAL/MODULES/TEST/MAIN"] = bytearray(b"mine")
+    box.call("scr_init")
+    c = get(b"MAIN")
+    base = box.mem[box.L["ms_lo"]] | (box.mem[box.L["ms_hi"]] << 8)
+    n = box.mem[box.L["ms_len_lo"]] | (box.mem[box.L["ms_len_hi"]] << 8)
+    got = bytes(box.mem[base + i] for i in range(n))
+    ok &= check("a file in LOCAL hides the one in SYSTEM", c == 0 and got == b"mine", (c, got))
+    c = get(b"SECOND")
+    n = box.mem[box.L["ms_len_lo"]] | (box.mem[box.L["ms_len_hi"]] << 8)
+    ok &= check("a file only in SYSTEM is still found", c == 0 and n == 3, (c, n))
 
     print("buffering: a screen bigger than one buffer arrives in pieces, nothing lost")
     big = (b"0123456789 " * 40) + b"\n"

@@ -42,18 +42,20 @@ B_PWO    = 37           ; typing the current password (PW)
 B_PWN    = 38           ; typing the new password (PW)
 B_PWA    = 39           ; typing it again (PW)
 B_EAP    = 40           ; typing a new password for an account (EA)
+B_PF     = 41           ; in a PFile: lines go to its pf_input (pfile.asm)
+B_PFK    = 42           ; in a PFile that asked for single keys (api_mode): every byte goes to its pf_input
 
 DET_JIFFIES = 90        ; 1.5 s to wait for the ANSI answer
 
 ; screen names: index * 12 -> length, then the name
-SCR_ANSI   = 0          ; module TERMINAL (the terminal detection notices)
+SCR_ANSI   = 0          ; module TERMTYPE (the terminal detection notices)
 SCR_ASCII  = 1
 SCR_CGFX   = 2
 SCR_MAIN   = 3          ; module MENU
 SCR_PROMPT = 4
 SCR_UNK    = 5
 SCR_BYE    = 6          ; module LOGOFF
-SCR_STATUS = 7          ; module STATUS: the console status screen
+SCR_STATUS = 7          ; module CONSOLE: the console status screen
 SCR_HELP   = 8          ; module MENU: the command list, for ? and H
 SCR_WHO    = 9          ; module MENU: who is on, for W
 SCR_LOGIN  = 10          ; module MENU: log on banner and "User name:"

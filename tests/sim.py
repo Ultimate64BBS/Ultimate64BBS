@@ -365,9 +365,9 @@ def build(version, prompt="0"):
 
 def seed_dos(uci, vfs):
     """the files of the UCI DOS target: the board's folder is /FLASH/U64BBS. BBS.CFG and USERS are
-    stored as BBS.CFG.SEQ and SYSDATA/USERS.SEQ (the SoftIEC adds .seq to sequential files)"""
+    stored as BBS.CFG.SEQ and LOCAL/DATA/USERS.SEQ (the SoftIEC adds .seq to sequential files)"""
     uci.files = {}
-    uci.dirs = {Uci.ROOT, Uci.ROOT + "/LOG"}
+    uci.dirs = {Uci.ROOT, Uci.ROOT + "/LOCAL", Uci.ROOT + "/LOCAL/DATA"}
     uci.dos_cwd, uci.dos_file, uci.dos_pos, uci.dos_log = "/", None, 0, []
     uci.opened = []
     uci.cds = []
@@ -377,7 +377,7 @@ def seed_dos(uci, vfs):
             uci.dirs.add("/FLASH/CONFIG")
             uci.files["/FLASH/CONFIG/U64BBSCFG.SEQ"] = bytearray(data)
             continue
-        elif name == "SYSDATA/USERS":
+        elif name == "LOCAL/DATA/USERS":
             name += ".SEQ"
         path = Uci.ROOT + "/" + name
         uci.files[path] = bytearray(data)
@@ -403,8 +403,8 @@ def run_scenario(prg, uci, keys, steps=150_000_000, on_step=None, vfs=None):
     mc = Machine(prg, uci, keys)
     mc.vfs = dict(vfs or {})
     import glob
-    for ovl in glob.glob(prg[:-4] + ".*.ovl"):       # the overlays made with this build: MODULES/<NAME>.OVL
-        mc.vfs.setdefault(("MODULES/" + ovl.rsplit(".", 2)[-2].upper() + ".OVL").encode(), open(ovl, "rb").read())
+    for ovl in glob.glob(prg[:-4] + ".*.ovl"):       # the overlays made with this build: SYSTEM/<NAME>.OVL
+        mc.vfs.setdefault(("SYSTEM/OVERLAYS/" + ovl.rsplit(".", 2)[-2].upper() + ".OVL").encode(), open(ovl, "rb").read())
     labels = read_labels(prg)
     # the board has its own console, keyboard and number printing (kfree.asm) in place of the KERNAL's
     traps = {labels[k]: k for k in ("con_putc", "con_getin", "print_dec") if k in labels}
@@ -459,7 +459,7 @@ def run_scenario(prg, uci, keys, steps=150_000_000, on_step=None, vfs=None):
         if not (_ & 1023):                              # the KERNAL's jiffy clock ($A0-$A2)
             j = mc.jiffies()
             mc.mem[0xA0], mc.mem[0xA1], mc.mem[0xA2] = (j >> 16) & 255, (j >> 8) & 255, j & 255
-    for key, path in ((b"BBS.CFG", "/FLASH/CONFIG/U64BBSCFG.SEQ"), (b"SYSDATA/USERS", "/FLASH/U64BBS/SYSDATA/USERS.SEQ")):
+    for key, path in ((b"BBS.CFG", "/FLASH/CONFIG/U64BBSCFG.SEQ"), (b"LOCAL/DATA/USERS", "/FLASH/U64BBS/LOCAL/DATA/USERS.SEQ")):
         if path in uci.files:
             mc.vfs[key] = bytes(uci.files[path])
     return mc, done

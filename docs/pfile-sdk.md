@@ -1,0 +1,143 @@
+# PFile SDK (ABI 1)
+
+A **PFile** is a program area of the board (a game, a file area, a poll, a door) written in 6502 assembly,
+that a sysop can copy onto the board and that other sysops can share. It is more than an MCI script: it has
+code, per-caller state and stored data. This document is the contract between a PFile and the board.
+
+## What a PFile is, technically
+
+A native overlay with a stable interface. It is assembled for the overlay window (`$E000-$EFFF`), kept in the REU
+and brought into the window when a caller does something in it. It does **not** link against the core's labels
+(those change every build); it calls the **service table** (below), whose addresses never move.
+
+Limits, all of them hard:
+
+- **4080 bytes of code and constants per part** (the window minus the 16 byte header). A PFile can have up to **4 parts**
+  (`<NAME>.PF`, `<NAME>.P1`, `.P2`, `.P3`: 16 KB of code); see "Parts".
+- **One at a time.** The window is shared by every node and every overlay. Between two events another node may
+  have swapped it out, so a PFile keeps nothing in its own code area: everything that has to survive an event
+  goes into the node's state block or into the store (below).
+- **It cannot wait.** A handler runs to the end and returns. No loops waiting for a key, no delays.
+- **No disk.** It never opens a file. The store is cached in the REU and written by the board.
+- **Other overlays only through the board.** A part calls another part of its own PFile with `api_part`; it cannot
+  call another PFile or the board's overlays.
+- **Trust.** It is native code with the whole machine open to it. There is no sandbox on a 6510. A sysop installs
+  only what he trusts. Packages carry a checksum (`PFILE.INF`) so a copy can be verified against what the author
+  published; that proves the file is unchanged, not that it is safe.
+
+## Package (what a sysop receives)
+
+One folder, `LOCAL/MODULES/PFILES/<NAME>/` (name: letters and digits, up to 8):
+
+| File | Contents |
+| --- | --- |
+| `<NAME>.PF` | the code, assembled for `$E000` with the header below (at most 4096 bytes) |
+| `PFILE.INF` | made by `pfbuild.py`: title, ABI, version, size and CRC-32 so a copy can be checked against what the author published |
+
+Install: copy the folder to `LOCAL/MODULES/PFILES/` and add an `ITEM` line to an area's `.MEN` (see `areas.md`):
+`ITEM  1  item NAME Description`. A PFile can also be started directly by a command line
+(`G, GAME  1  pfile NAME`). At start (and on F5) the board loads every PFile that is named, into REU bank 14
+(one 4 KB slot each, 16 in all). The PFile's own screens can come from its own folder.
+
+## Header (16 bytes at `$E000`)
+
+```
+$E000  "PF"                     id
+$E002  .word ABI_VERSION        the service table version it was written for (1)
+$E004  .byte flags, reserved
+$E006  .word 0                  reserved
+$E008  jmp pf_enter             the caller started the PFile
+$E00B  jmp pf_input             a line (or key) arrived
+$E00E  .byte 0, 0               reserved   (code starts at $E010)
+```
+
+The board refuses a PFile whose ABI version is higher than its own. Service-table entries are only ever added
+at the end, so a PFile written for ABI 1 runs on every later board.
+
+## Events
+
+| Entry | When | Input | Must do |
+| --- | --- | --- | --- |
+| `pf_enter` | the caller types the command | the argument is in `PF_ARG` | initialise `state`, show a screen or text, return |
+| `pf_input` | the caller sent a line (or a key, if flag bit 0 is set) | `PF_LINE` (length in `PF_LEN`) | act on it, show the result, return |
+
+Both return **A**: `0` stay in the PFile (the next input comes to `pf_input`), nonzero leave (back to the area it was
+started from, or the main prompt). Carry set = error and leaves too, so end every entry with `clc`.
+
+## Parts (planned, not built yet)
+
+A part is one 4 KB image, in its own REU slot, with the same header (its `pf_enter` entry is the part's function,
+called with A = the function number the author chose). `api_part` (A = part 1..3, X = function) makes the loader:
+remember the part in the window, bring in the called part, run its entry, bring the first part back from the REU and
+return to it with the carry and A the part left. The cost is two REU transfers, about 8 ms for a 4 KB part. Rules:
+
+- The window is restored from the REU image, so a part's own variables in its code area are lost when it calls
+  another part. Anything that has to survive goes into the state, the store or the registers.
+- Parts nest to a depth of 3 (the 6502 stack is shared by all nodes' events, an event never holds more).
+- The same mechanism is planned for the board's own overlays (`ovl_call` restoring the one that was in the window),
+  which would let USERS and REG share code.
+
+## Per-node data
+
+- `PF_STATE` (`$CB00`, 256 bytes) is **this node's** state block: the board copies it in before an event and saves
+  it after. A turn-based game keeps its position here. It starts zeroed.
+- `PF_SCRATCH` (`$B500`, 256 bytes) is scratch RAM, valid during one event only.
+- Zero page: `$FB-$FE` are free for a PFile between two service calls; a service call may change them.
+
+## Service table (`PF_API = $FC00`, 3-byte `jmp` entries)
+
+Registers: A, X, Y as listed; all registers are free to be changed unless stated. Strings end with a zero.
+
+| # | Entry | In | Out | Does |
+| --- | --- | --- | --- | --- |
+| 0 | `api_putc` | A = character | | print one character to the caller |
+| 1 | `api_print` | AY = string | | print a string as it is (no codes) |
+| 2 | `api_mci` | AY = string | C=0 | print a string with C-Net codes (`^Y c f` colours, `^Y P n` print direction, raw ESC sequences pass through) |
+| 3 | `api_setvar` | | C=1 | not built yet |
+| 4 | `api_num` | AY = 16 bit number | | print a decimal number |
+| 5 | `api_user` | | AY = handle (zero ended), X = level | the caller |
+| 6 | `api_store_get` | A = record 0..63, X/Y = 32 byte buffer | C=1 empty | read a record of the PFile's store (a used record starts with a byte <> 0) |
+| 7 | `api_store_put` | A = record 0..63, X/Y = 32 byte buffer | | write a record (kept in the REU, saved to disk) |
+| 8 | `api_rand` | | A = 0..255 | a random byte |
+| 9-11 | `api_clock`, `api_nodes`, `api_msg` | | | not built yet |
+| 12 | `api_mode` | A = 0 line, 1 single keys | | line editing or every byte at once |
+| 13-14 | `api_cls`, `api_part` | | | not built yet |
+| 15 | `api_term` | | A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns | the caller's terminal |
+| 16 | `api_flush` | | | drop the keys that arrived and wait (a held arrow key: only the last move counts) |
+
+The table is at `PF_API`; entry n is the `jmp` at `PF_API + 3n` (`sdk/u64bbs.inc` has the names).
+
+Output is queued; a call never waits for the caller. A handler may print up to 400 bytes per event; more is cut
+off and the board logs it. Reaching another caller's state is not possible, only `api_msg` and the store.
+
+The **store** is 64 records of 32 bytes (2 KB) per PFile, kept in the REU and written to
+`LOCAL/DATA/STORE/<NAME>.BIN` (not in the PFile's folder, which never changes at run time) by the board after a change (at most once a minute and at shutdown). High score tables,
+a message wall or a shared board are built on it. A handler runs to the end before the next one starts, so
+`get` then `put` inside one event cannot be interleaved with another caller's.
+
+## The SDK (what the author gets)
+
+```
+sdk/u64bbs.inc       constants: header macro, service table addresses, PF_* addresses, return codes
+sdk/pfbuild.py       assembles with 64tass, checks the result, writes <out>/<NAME>/ with PFILE.INF (CRC-32)
+sdk/pfcheck.py       checks a built PFile: header, ABI, size, entry jumps, calls that leave the window
+examples/hello.asm   the smallest PFile: a greeting, a visit counter in the store, echoes lines, Q leaves
+```
+
+Write a PFile in four steps:
+
+1. Copy `examples/hello.asm`, keep the `.include "../sdk/u64bbs.inc"` and the `pf_header` macro.
+2. `pf_enter` runs when the caller starts it, `pf_input` for every line (or key, after `api_mode 1`). Both
+   **must `clc`** before returning: carry set means an error and the caller is sent back. A in the return: `PF_STAY`
+   (0) or `PF_LEAVE` (1).
+3. `python3 sdk/pfbuild.py mygame.asm MYGAME --title "My Game"` builds and checks it and prints the `ITEM` line.
+4. Copy `LOCAL/MODULES/PFILES/MYGAME/` to the board, add the line to an area `.MEN`, restart the board.
+
+Everything a PFile keeps between two events goes into `PF_STATE` (256 bytes, per node) or the store; its own
+code area is restored from the REU every time.
+
+## Not built yet
+
+`api_setvar`, `api_clock`, `api_nodes`, `api_msg`, `api_cls`, `api_part` (parts: a PFile of more than 4 KB), the
+per-PFile `CACHED.ASC` screens, a simulator for PFiles. Entries are only ever added at the end of the table, so a
+PFile written for ABI 1 runs on every later board.

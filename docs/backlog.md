@@ -35,7 +35,7 @@ Render the screen as a hires bitmap with our own 4x8 font instead of the charact
 - Simulator tests (`tests/`) all pass again and run in CI (`python3 tests/<name>.py`; about 4 minutes in total). Still to cover: PAL timing, the idle and lockout paths on remote nodes, node watch.
 
 - Remove the old root `USERS.seq`, `BENCHK.DAT` in the board folder, `BENCHD.DAT` in `/SD/U64BBS`, and `FSBENCH.PRG`.
-- Delete the `Tester` test account from `SYSDATA/USERS.SEQ` when no longer needed.
+- Delete the `Tester` test account from `DATA/USERS.SEQ` when no longer needed.
 - Relay: refuse explicit port-forward requests.
 - Installer (`src/install.asm`): the 25 KB board no longer fits its packs (buffers at `$C400` collide); releases are a zip only. Fix or delete.
 - Tested on hardware: SSH remote caller (logon shows the handle at Main), setup save, three wrong passwords hanging up, lockout and idle on the console.

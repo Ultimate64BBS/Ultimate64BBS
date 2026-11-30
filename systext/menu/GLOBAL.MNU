@@ -1,7 +1,0 @@
-; Commands that work at every prompt. One line per command:
-;   names (comma separated)   access level   action   operand
-; Actions: screen NAME, entry NAME, hangup. Typing O! logs off without asking.
-?, H, HELP   0  screen HELP
-WHO          0  screen WHO
-OLM          0  entry OLM
-O, OFF       0  hangup

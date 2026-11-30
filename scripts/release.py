@@ -8,8 +8,9 @@ The version defaults to `git describe --tags --always`, then to today's date. Ne
 
   U64BBS-<version>.zip   unzip onto the Ultimate's flash or SD card:
                            U64BBS.PRG          the board
-                           U64BBS/SYSTEXT/...  the board's folder with its screens
-                           U64BBS/MODULES/...  its overlays (made for this build)
+                           U64BBS/SYSTEM/...   the shipped modules and overlays (an upgrade replaces this)
+                           U64BBS/LOCAL/        yours (your screens, PFiles and the board's data): nothing here is
+                                                ever shipped or overwritten
                            README.txt          how to use it
   SHA256SUMS.txt         the checksum of the zip
 
@@ -84,7 +85,7 @@ def run(*args):
 def screens():
     """(path on disk, name inside the board's folder) for every screen file, upper case like
     the installer writes them"""
-    base = os.path.join(ROOT, "systext")
+    base = os.path.join(ROOT, "system")
     out = []
     for dp, dn, fn in os.walk(base):
         dn.sort()
@@ -92,8 +93,19 @@ def screens():
             if f.lower() == "readme.md" or f.startswith("."):
                 continue
             rel = os.path.relpath(os.path.join(dp, f), base).replace(os.sep, "/")
-            out.append((os.path.join(dp, f), "SYSTEXT/" + rel.upper()))
+            out.append((os.path.join(dp, f), "SYSTEM/" + rel.upper()))
     return out
+
+
+LOCAL_README = """This folder is yours. An upgrade never touches it.
+
+A file here hides the file of the same name in SYSTEM (same place): your own screens,
+menus (NAME.MEN), command additions (NAME.LOC), lists (NAME.LST) and LOCAL.ASC help/screen sections.
+MODULES/ holds those, one folder per module, and MODULES/PFILES/<NAME>/ the PFiles you install
+(a PFile and its PFILE.INF).
+The board writes here: DATA/ (the accounts, the PFiles' stores, the daily log) and the lists you change
+with the area commands (A, AT, K, ML, X). Back up this folder and nothing else (and /FLASH/CONFIG).
+"""
 
 
 def add(z, name, data):
@@ -108,7 +120,7 @@ README = """Ultimate64 BBS %(ver)s (build %(build)d)
 A multinode BBS for the C64 Ultimate.
 
 Unzip onto the Ultimate's flash or SD card so that U64BBS.PRG and the U64BBS folder sit
-side by side (for example /flash/U64BBS.PRG and /flash/U64BBS/SYSTEXT/...).
+side by side (for example /flash/U64BBS.PRG and /flash/U64BBS/SYSTEM/...).
 Run U64BBS.PRG from the Ultimate's menu. The first run asks for the
 settings (relay host and port, the board's folder, idle times).
 
@@ -128,7 +140,7 @@ def main():
     for name in ("setup", "sha", "users", "init", "reg"):
         o = os.path.join(WORK, "%s.OVL" % name.upper())
         run(os.path.join("scripts", "ovl.py"), name, os.path.join(WORK, "U64BBS.lab"), o, str(build))
-        ovls.append((o, "MODULES/%s.OVL" % name.upper()))
+        ovls.append((o, "SYSTEM/OVERLAYS/%s.OVL" % name.upper()))
 
     zp = os.path.join(REL, "U64BBS-%s.zip" % ver)
     with zipfile.ZipFile(zp, "w") as z:
@@ -137,6 +149,7 @@ def main():
             add(z, "U64BBS/" + name, open(path, "rb").read())
         for path, name in ovls:
             add(z, "U64BBS/" + name, open(path, "rb").read())
+        add(z, "U64BBS/LOCAL/README.TXT", LOCAL_README.replace("\n", "\r\n").encode("ascii"))
         add(z, "README.txt", (README % {"ver": ver, "build": build}).replace("\n", "\r\n").encode("ascii"))
 
     # a look inside what was made
@@ -145,9 +158,9 @@ def main():
         names = z.namelist()
     for need in ("U64BBS.PRG", "README.txt"):
         assert need in names, need
-    assert any(n.startswith("U64BBS/SYSTEXT/") for n in names), "no screens in the zip"
+    assert any(n.startswith("U64BBS/SYSTEM/") for n in names), "no screens in the zip"
     for need in ("SETUP", "SHA", "INIT"):
-        assert "U64BBS/MODULES/%s.OVL" % need in names, "no %s overlay in the zip" % need
+        assert "U64BBS/SYSTEM/OVERLAYS/%s.OVL" % need in names, "no %s overlay in the zip" % need
 
     sums = []
     for p in (zp,):

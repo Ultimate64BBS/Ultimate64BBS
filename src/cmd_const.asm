@@ -5,6 +5,11 @@ CA_MODULE = 2               ; enter the module
 CA_ENTRY  = 3               ; call an entry point of the current module
 CA_BACK   = 4               ; leave the current menu
 CA_HANGUP = 5               ; log off
+CA_PFILE  = 7               ; start the PFile named by the operand (pfile.asm)
+CA_AREA   = 8               ; enter the area named by the operand (MODULES/<module>/<NAME>.MEN, .ASC)
+CA_TITLE  = 9               ; the prompt text of the area (not a command)
+CA_ITEM   = 10              ; a numbered entry of the area: NAME description (an area or a PFile)
+CA_LIST   = 11              ; show the area again (art and numbered list)
 CA_SELECT = 6               ; select an item of the last list (the argument is its number)
 
 CMD_NAMEMAX = 12

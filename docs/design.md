@@ -94,7 +94,7 @@ sysop tools) and callers will use different ones at the same time. The program h
 
 ### Menus as text files
 
-- One command file per menu or context in `SYSTEXT/MENU/` (`MAIN.MEN`, a module's own file), plus
+- One command file per menu or context in `SYSTEM/MODULES/MAIN/` (`MAIN.MEN`, a module's own file), plus
   `GLOBAL.MEN` for commands that work everywhere (`WHO`, `OLM`, `O`, `O!`).
 - A line is: key or word, minimum access level, action (`screen`, `module`, `entry`, `back`, `hangup`).
 - Four access levels (`UL_*` in `src/users.asm`, stored in the user record): **0** new (registered, the sysop has not
@@ -164,7 +164,7 @@ sysop tools) and callers will use different ones at the same time. The program h
 
 ### Order of work
 
-1. Overlay loader (built, [overlay.md](overlay.md)): `MODULES/*.OVL` in a window at `$E000`, cached in REU bank 15,
+1. Overlay loader (built, [overlay.md](overlay.md)): `SYSTEM/OVERLAYS/*.OVL` in a window at `$E000`, cached in REU bank 15,
    with the F3 setup screen as the first overlay. Overlays use the core by name and are made for one build, so
    there is no service table yet; add a jump table when third-party modules need a stable interface.
 2. Menu command table and parser (built and tested; `GLOBAL.MEN` and `MAIN.MEN` are read at start and on F5 and run
@@ -202,6 +202,14 @@ share a file.
 The screen cache holds 16 entries (about 20 KB); the preload should read
 only variants that exist, and the entry limit may have to grow.
 
+
+### Your own screens and help: LOCAL.ASC
+
+Each module folder may hold a `LOCAL.ASC` next to the shipped `CACHED.ASC`. It is read first, so a `[NAME]`
+section in it replaces the section of the same name in `CACHED.ASC`, and a section that exists only there is
+added. Keep every change of yours in `LOCAL.ASC` and an upgrade can overwrite `CACHED.ASC` (and the rest of the
+shipped files) without losing them. End the file with a line break. It is read at start-up and by F5.
+
 ## Memory without the ROMs
 
 With `$01 = $35` the board has RAM at `$A000-$BFFF` and `$E000-$FFFF` and I/O at `$D000`. `kf_boot`
@@ -227,3 +235,12 @@ Fixed RAM areas above the program (each library declares its own with `.virtual`
 | `$CE00-$CFFF` | SHA-256 workspace |
 
 The SHA-256 workspace used to sit at `$C800`, on top of the rings of nodes 1 and 2: two callers logging on at once could corrupt each other's typing. It is at `$CE00` now.
+
+### Your own commands: NAME.LOC
+
+For a command file `NAME.MEN` (`MAIN.MEN`, `GLOBAL.MEN`, an area's) an optional `NAME.LOC` in `LOCAL/MODULES/MAIN` holds
+your own lines in the same format. They are compiled ahead of the shipped ones, so a command of yours wins over
+one of the same name and a new one is added; `?` lists a name once. An area that uses the commands of another
+(no `.MEN`, only a `.LST`) uses that one's `.LOC`. Keep a `TITLE` of yours in the area's `.LST`: the one that
+comes last wins. Read at start-up and by F5, like the other menu files.
+

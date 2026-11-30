@@ -1,7 +1,7 @@
 ; ---------------------------------------------------------------------------
 ; ovl.asm - the overlay loader (the core's side; see docs/overlay.md)
 ;
-; A module that is not needed all the time is an overlay: a file in MODULES (next to SYSTEXT) that is
+; A module that is not needed all the time is an overlay: a file in SYSTEM (or LOCAL, which wins when it is for this build) that is
 ; assembled for the window OVL_BASE ($E000-$EFFF, RAM under the KERNAL ROM) and starts with a header:
 ;
 ;     "OV", the core build number (word), jmp entry
@@ -18,7 +18,8 @@ OVL_BASE   = $E000
 OVL_ENTRY  = OVL_BASE + 4
 OVL_LIMIT  = $F0            ; the window ends below this page
 OVL_BANK   = 15             ; the REU bank that holds the overlays (any REU of 1 MB or more has it)
-OVL_SLOTS  = 5
+OVL_SLOTS  = 32             ; 0-15 the board's overlays (bank 15), 16-31 PFile parts (bank 14, pfile.asm)
+PF_BANK    = 14
 SHA_BASE   = $F000          ; SHA-256 stays in memory all the time, in the free RAM above the overlay window (ovl_sha.asm)
 SHA_ENTRY  = SHA_BASE + 4
 
@@ -68,29 +69,34 @@ _bad    php
         plp
         rts
 
-; sha_load: SHA.OVL from MODULES to SHA_BASE (it stays there). C=1: missing, or made for another build
+; sha_load: SHA.OVL from SYSTEM to SHA_BASE (it stays there). C=1: missing, or made for another build
 sha_load:
         lda #OVL_SHA
         sta ovl_want
         jsr ovl_read
-        bcs _f
+        bcs _fm
         lda SHA_BASE
         cmp #'O'
-        bne _f
+        bne _fb
         lda SHA_BASE+1
         cmp #'V'
-        bne _f
+        bne _fb
         lda SHA_BASE+2
         cmp #<BUILD
-        bne _f
+        bne _fb
         lda SHA_BASE+3
         cmp #>BUILD
-        bne _f
+        bne _fb
         clc
         rts
-_f      lda #$FF
+_fm     lda #0                  ; not found
+        beq _f
+_fb     lda #1                  ; not for this build
+_f      pha
+        lda #$FF
         sta ovl_cur
-        #print s_ovlbad
+        pla
+        jsr ovl_say
         sec
         rts
 
@@ -98,12 +104,21 @@ _f      lda #$FF
 ; mid-copy, or the drive busy for a moment). C=1 if it failed twice.
 ovl_try2:
         pha
+        lda #1
+        sta ovl_mute            ; the first failure is not told: only the second one is (once, not twice)
+        pla
+        pha
         jsr ovl_ensure
+        php
+        lda #0
+        sta ovl_mute
+        plp
         bcc _t2
         pla
         jmp ovl_ensure
 _t2     pla
         rts
+ovl_mute .byte 0
 
 ; ovl_reset: forget everything that was read (start-up, reload)
 ovl_reset:
@@ -139,7 +154,7 @@ _disk   cpx #OVL_USERS          ; the sysop tools and REG run inside a caller's 
 _nd     lda ovl_nodisk
         bne _quiet
 _rd     jsr ovl_read
-        bcs _fail
+        bcs _fmiss
         ldx ovl_want
         lda ms_len_lo
         sta ovl_llo,x
@@ -161,27 +176,34 @@ _rd     jsr ovl_read
         sta ovl_inreu,x
 _check  lda OVL_BASE            ; the header: "OV" and this build
         cmp #'O'
-        bne _fail
+        bne _fbad
         lda OVL_BASE+1
         cmp #'V'
-        bne _fail
+        bne _fbad
         lda OVL_BASE+2
         cmp #<BUILD
-        bne _fail
+        bne _fbad
         lda OVL_BASE+3
         cmp #>BUILD
-        bne _fail
+        bne _fbad
         lda ovl_want
         sta ovl_cur
 _ok     clc
         rts
-_fail   ldx ovl_want
+_fbad   lda #1                  ; not for this build
+        bne _fail
+_fmiss  lda #0                  ; not found
+_fail   pha
+        ldx ovl_want
         lda #0
         sta ovl_inreu,x
         lda #$FF
         sta ovl_cur
-        #print s_ovlbad
-        sec
+        pla
+        ldx ovl_mute
+        bne _mu
+        jsr ovl_say
+_mu     sec
         rts
 _quiet  lda #$FF                ; not loaded and not allowed to load: say nothing on the console
         sta ovl_cur             ; (the caller is told, see ovl_unavail)
@@ -200,6 +222,118 @@ _ud     lda #1
         sta ea_res
         rts
 
+; ovl_say: A = 0 not found, 1 not for this build, 2 the one in LOCAL is not for this build (SYSTEM is used).
+; Tells the console which overlay (ovl_want) and where it looked, and writes the same to the log.
+ovl_say:
+        sta ov_ty
+        lda #13
+        jsr CHROUT
+        lda ov_ty
+        cmp #2
+        bne _nl
+        #print s_ovlloc
+_nl     lda ovl_want            ; the name, upper case as the mixed case console shows it
+        asl a
+        asl a
+        asl a
+        asl a
+        tax
+_pn     lda ovl_names,x
+        beq _pd
+        cmp #'A'
+        bcc _po
+        cmp #'['
+        bcs _po
+        ora #$80
+_po     jsr CHROUT
+        inx
+        bne _pn
+_pd     ldx ov_ty
+        lda ov_sl,x
+        ldy ov_sh,x
+        jsr print_str
+        lda #13
+        jsr CHROUT
+        ldy #0                  ; the log: "OVL <name> MISSING"
+_la     lda ov_lg,y
+        beq _lb
+        sta ov_ev,y
+        iny
+        bne _la
+_lb     lda ovl_want
+        asl a
+        asl a
+        asl a
+        asl a
+        tax
+_lc     lda ovl_names,x
+        beq _ld
+        sta ov_ev,y
+        inx
+        iny
+        bne _lc
+_ld     lda ov_ty
+        asl a
+        asl a
+        asl a
+        asl a
+        tax
+_le     lda ov_lt,x
+        sta ov_ev,y
+        beq _lf
+        inx
+        iny
+        bne _le
+_lf     lda #<ov_ev
+        ldy #>ov_ev
+        jsr log_sys
+        lda #0
+        sta sc_cwdok            ; (the log changed the DOS target's folder)
+        rts
+
+ov_ty   .byte 0
+ov_ev   .fill 28, 0
+ov_lg   .text "OVL ", 0
+ov_lt   .text " MISSING", 0
+        .fill 16-9, 0
+        .text " BAD BUILD", 0
+        .fill 16-11, 0
+        .text " LOCAL OLD", 0
+        .fill 16-11, 0
+ov_sl   .byte <s_ovl0, <s_ovl1, <s_ovl2
+ov_sh   .byte >s_ovl0, >s_ovl1, >s_ovl2
+
+; ovl_ld: read the file of ovl_want fresh (the places by sc_mods)
+ovl_ld: lda #0
+        sta sc_cwdok
+        sta sc_loaded
+        jmp scr_loadnow
+
+; ovl_hdrok: C=0 when what was just read has the header "OV" and this build
+ovl_hdrok:
+        ldx #3
+        lda ovl_want
+        cmp #OVL_SHA
+        beq _sh
+_w      lda OVL_BASE,x
+        cmp ovl_hd,x
+        bne _bad
+        dex
+        bpl _w
+        clc
+        rts
+_sh     lda SHA_BASE,x
+        cmp ovl_hd,x
+        bne _bad
+        dex
+        bpl _sh
+        clc
+        rts
+_bad    sec
+        rts
+ovl_hd  .text "OV"
+        .word BUILD
+
 ; ovl_reuset: the REU transfer for the slot in ovl_want: window <-> bank OVL_BANK
 ovl_reuset:
         lda #<OVL_BASE
@@ -215,11 +349,14 @@ ovl_reuset:
         lda #0
         sta reu_off
         lda #OVL_BANK
-        sta reu_bank
         ldx ovl_want
+        cpx #16
+        bcc _bk
+        lda #PF_BANK            ; a PFile part: its own bank
+_bk     sta reu_bank
         rts
 
-; ovl_read: the file of slot ovl_want from MODULES into the window. C=1 failed.
+; ovl_read: the file of slot ovl_want from LOCAL or SYSTEM into the window. C=1 failed.
 ovl_read:
         lda ovl_want
         asl a
@@ -239,8 +376,8 @@ _d      sty sc_nlen
         sta sc_dlen2            ; the folder itself
         sta sc_cwdok
         sta sc_loaded
-        lda #1
-        sta sc_mods
+        lda #8
+        sta sc_mods             ; LOCAL first, then SYSTEM (see ovl_ld)
         lda sc_toplo            ; (the screen cache keeps its place)
         sta sc_slo
         lda sc_tophi
@@ -260,8 +397,21 @@ _d      sty sc_nlen
         sta sc_limit
 _win    lda #1
         sta sc_dyn
-        jsr scr_loadnow
-        php
+        jsr ovl_ld
+        bcs _ldone
+        jsr ovl_hdrok           ; a file of LOCAL for another build is not used: the shipped one in SYSTEM is
+        bcc _ldone
+        lda sc_pre
+        cmp #5
+        beq _lold
+        clc                     ; (it came from SYSTEM: the check in the caller tells about it)
+        bcc _ldone
+_lold   lda #2
+        jsr ovl_say             ; LOCAL/<name> is not for this build: the one in SYSTEM is used
+        lda #6
+        sta sc_mods
+        jsr ovl_ld
+_ldone  php
         lda sc_slo
         sta sc_toplo
         lda sc_shi
@@ -296,4 +446,9 @@ ovl_names   .text "SETUP.OVL"
             .text "REG.OVL"
             .fill 16-7, 0
 s_unavail   .text "Not available right now.", 0     ; (must fit a 32 byte string slot)
-s_ovlbad    .text 13, "Module missing or not for this build (MODULES)", 13, 0
+        .enc "pet"              ; console text: the mixed case character set
+s_ovl0      .text " not found (LOCAL, SYSTEM)", 0
+s_ovl1      .text " is not for this build", 0
+s_ovl2      .text " is old, using SYSTEM", 0
+s_ovlloc    .text "LOCAL/", 0
+        .enc "none"

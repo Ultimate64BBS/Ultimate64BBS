@@ -74,6 +74,21 @@ act_tab .text "SCREEN"
         .text "SELECT"
         .fill 2, 0
         .byte CA_SELECT
+        .text "PFILE"
+        .fill 3, 0
+        .byte CA_PFILE
+        .text "AREA"
+        .fill 4, 0
+        .byte CA_AREA
+        .text "TITLE"
+        .fill 3, 0
+        .byte CA_TITLE
+        .text "ITEM"
+        .fill 4, 0
+        .byte CA_ITEM
+        .text "LIST"
+        .fill 4, 0
+        .byte CA_LIST
         .byte 0
 
 cmd_compile:

@@ -17,7 +17,7 @@ edits and reloads without rebuilding anything.
   Passwords are stored as SHA-256 hashes only. Five wrong passwords lock an account for ten minutes;
   there is no idle timeout for now (it comes back with the access levels).
 - Terminal detection per call: ANSI first, else ASCII or Commodore graphics, then 40 or 80 columns.
-- Screens from `SYSTEXT/<module>/` (see [systext/README.md](systext/README.md)), cached per module,
+- Screens from `SYSTEM/MODULES/<module>/` (see [system/README.md](system/README.md)), cached per module,
   with per-terminal overrides.
 - A dated text log in `LOG/YYYYMMDD.TXT`.
 - It runs with the KERNAL and BASIC ROMs banked out: its own console, keyboard, clock and interrupt
@@ -60,9 +60,9 @@ python3 scripts/release.py 1.0.0   # release/U64BBS-1.0.0.zip and SHA256SUMS.txt
 ```
 
 `build.sh` counts up a build number (shown on the status screen) on every build. `release.py` rebuilds
-the board and zips `U64BBS.PRG` with the `U64BBS/SYSTEXT/...` folders; it never touches `dist/`.
+the board and zips `U64BBS.PRG` with the `U64BBS/SYSTEM/...` folders; it never touches `dist/`.
 
-`tools/deploy.ps1` puts the PRG and SYSTEXT on a C64U over FTP and can reset or run it.
+`tools/deploy.ps1` puts the PRG and SYSTEM on a C64U over FTP and can reset or run it.
 
 ## Layout
 
@@ -76,7 +76,8 @@ the board and zips `U64BBS.PRG` with the `U64BBS/SYSTEXT/...` folders; it never 
 | `src/sha256.asm`, `src/lz4.asm` | Password hashing; LZ4 for the installer's packs. |
 | `src/install.asm`, `scripts/mkpak.py`, `scripts/mkd81.py` | The old disk installer. Not part of a release (the board no longer fits its packs). |
 | `src/socktest.asm`, `muxdemo`, `stattest`, `logread`, `fsbench`, `pathtest`, `probe` | Test and demo programs. |
-| `systext/` | The screens. |
+| `system/modules/` | The shipped modules: screens, menus and PFiles (the board's `SYSTEM/MODULES` folder). |
+| `addons/` | Where `sdk/pfbuild.py` writes a PFile package by default. The area editor PFADM ships in `system/modules/pfiles/PFADM/`. |
 | `tests/` | 6502 simulator tests (`pip install py65`): `python3 tests/boardsim.py`, `cfgsim.py`, `mcisim.py`, `muxsim.py`, `sim.py`, `sha.py`, `lz4sim.py`, `cmdsim.py`. About 4 minutes in all; CI runs them. |
-| `docs/` | `install.md`, `design.md`, `mux-protocol.md`, `measurements.md`, `memory-map.md`, `overlay.md`, `socket-test.md`, `backlog.md`. |
+| `docs/` | `install.md`, `design.md`, `mux-protocol.md`, `measurements.md`, `memory-map.md`, `overlay.md`, `areas.md`, `layout.md`, `pfile-sdk.md`, `socket-test.md`, `backlog.md`. |
 | `release/`, `build/`, `dist/` | Output; ignored by git. |

@@ -20,7 +20,7 @@ def scenario(prg, fs):
         return r
     sysop_salt = bytes(range(1, 9))
     fs2 = dict(fs)
-    fs2[b"SYSDATA/USERS"] = b"U64U" + bytes([1, 64, 1, 0]) + rec(b"Sysop", b"letmein", sysop_salt, 3, 3)
+    fs2[b"LOCAL/DATA/USERS"] = b"U64U" + bytes([1, 64, 1, 0]) + rec(b"Sysop", b"letmein", sysop_salt, 3, 3)
     seen_n = {}
     def after(text, send, node=1):
         """wait for the next occurrence of text in the node's output, then send"""
@@ -42,10 +42,7 @@ def scenario(prg, fs):
         after(b"Handle", b"new\r\n"), after(b"Choose a handle", b"amy\r\n"),
         after(b"Choose a password", b"secret1\r\n"), after(b"Password again", b"secret2\r\n"),
         after(b"The passwords differ", b""),
-        after(b"Handle", b"new\r\n"), after(b"Choose a handle", b"amy\r\n"),
-        after(b"Choose a password", b"abc\r\n"), after(b"needs 4 characters", b""),
-        after(b"Handle", b"new\r\n"), after(b"Choose a handle", b"amy\r\n"),
-        after(b"Choose a password", b"secret1\r\n"), after(b"Password again", b"secret1\r\n"),
+        after(b"Choose a password", b"secret1\r\n"), after(b"Password again", b"secret1\r\n"),      # the handle stays: only the password is asked again
         after(b"You are registered.", b""), after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 1 and r.count(3, 1) == 2, lambda r, mc: None),
     ] + connect(2) + [
@@ -65,16 +62,22 @@ def scenario(prg, fs):
         after(b"Handle", b"Sysop\r\n"), after(b"Password", b"2\r\n"),
         after(b"Invalid ", b""),
         after(b"Handle", b"Sysop\r\n"), after(b"Password", b"3\r\n"),
-        (lambda r: r.count(2, 1) == 4 and r.count(3, 1) == 5, stop),
+        (lambda r: r.count(2, 1) == 4 and r.count(3, 1) == 5, lambda r, mc: None),
+    ] + connect(5) + [
+        after(b"Handle", b"new\r\n"), after(b"Choose a handle", b"bob\r\n"),
+        after(b"Choose a password", b"abc\r\n"), after(b"Choose a password", b"abc\r\n"),
+        after(b"Choose a password", b"abc\r\n"),                       # the third password that will not do ends the call
+        (lambda r: r.count(2, 1) == 5 and r.count(3, 1) == 6, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=fs2, steps=int(os.environ.get("STEPS", 400_000_000)))
     d = relay.data_for(1)
     plain = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", d)
+    if os.environ.get("OPENS"): print([o for o in mc.file_opens][:60])
     ok &= check("the whole script ran", done and finished, f"done={done} script={finished} tail={plain[-300:]}")
-    ok &= check("a taken handle, differing passwords and a short password are refused", b"That handle is taken" in plain and b"The passwords differ" in plain and b"needs 4 characters" in plain)
+    ok &= check("a taken handle, differing passwords and a short password are refused", b"That handle is taken" in plain and b"The passwords differ" in plain and plain.count(b"needs 4 characters") == 2)
     ok &= check("Amy registered and is welcomed; a wrong password or handle is refused; the name matches in any case", b"You are registered." in plain and plain.count(b"Invalid ") == 5 and b"Welcome, Amy" in plain and b"Welcome, Sysop" in plain)
-    ok &= check("three wrong passwords hang up (no fourth try)", plain.count(b"Invalid ") == 5 and relay.count(2, 1) == 4)
-    f = bytes(uci.files.get("/FLASH/U64BBS/SYSDATA/USERS.SEQ", b""))
+    ok &= check("three wrong passwords hang up (no fourth try)", plain.count(b"Invalid ") == 5 and relay.count(2, 1) == 5, "calls ended: %d" % relay.count(2, 1))
+    f = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/DATA/USERS.SEQ", b""))
     ok &= check("the USERS file: header and two records", len(f) == 8 + 128 and f[:8] == b"U64U" + bytes([1, 64, 2, 0]), str(len(f)))
     if len(f) == 136:
         amy = f[8 + 64:]
@@ -87,7 +90,7 @@ def scenario(prg, fs):
         reu = bytes(uci.reu.mem.get(1 * 65536 + 64 + i, 0) for i in range(128))
         ok &= check("the REU table holds the same records", reu == f[8:], reu[:8].hex())
     fs3 = dict(fs)
-    fs3.pop(b"SYSDATA/USERS", None)           # a new board: nobody has registered
+    fs3.pop(b"LOCAL/DATA/USERS", None)           # a new board: nobody has registered
     seen_n.clear()
     script = connect(1) + [after(b"Handle", b"new\r\n"), after(b"has not set up the board yet", b""), after(b"Handle", b""),
                            (lambda r: False, stop)]

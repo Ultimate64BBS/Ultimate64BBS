@@ -26,7 +26,7 @@ api_nodes       = PF_API + 30   ; (not built yet)
 api_msg         = PF_API + 33   ; (not built yet)
 api_mode        = PF_API + 36   ; A = 0 lines (the board edits the line), 1 single keys (every byte arrives at once)
 api_cls         = PF_API + 39   ; (not built yet)
-api_part        = PF_API + 42   ; (not built yet)
+api_part        = PF_API + 42   ; A = part 1..3 (NAME1.PF ..), X = function, Y = a byte: runs the part's pf_enter with A = X; out: A / carry as the part returned, C=1 A=0 no such part
 api_flush       = PF_API + 48   ; drops the keys that arrived and wait (an arrow key held down: only the last move counts)
 api_area        = PF_API + 51   ; (area editor) out: A = the caller's area (0 = main), X/Y = its name (low, high)
 api_menu_read   = PF_API + 54   ; (area editor) PF_SCRATCH = a file name NAME.LST/.MEN in SYSTEXT/MENU -> AY = its text (zero ended), C=1 not there (empty text)

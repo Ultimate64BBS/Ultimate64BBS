@@ -21,7 +21,10 @@ init_entry:
 _n2     cmp #3
         bne _n3
         jmp mb_run
-_n3     cmp #1                  ; 1: the lists only (the sysop changed an area), the screens stay as they are
+_n3     cmp #4                  ; 4: the PFiles only (F5 with callers online)
+        bne _n4
+        jmp pf_load
+_n4     cmp #1                  ; 1: the lists only (the sysop changed an area), the screens stay as they are
         beq _lists
         jsr preload
 _lists
@@ -612,10 +615,17 @@ pf_load:
         beq _keep
         lda #0
         sta pf_count
+        sta pf_bad
         ldx #PF_MAX-1
-_k      sta pf_sok,x
-        dex
+_k      sta pf_pfirst,x         ; (no parts yet)
+        ldy ovl_op
+        cpy #4
+        beq _k2                 ; (4: the stores in the REU are live, they stay)
+        sta pf_sok,x
+_k2     dex
         bpl _k
+        lda #PF_MAX-1
+        sta pf_pn               ; parts take the slots from the top, PFiles from the bottom
 _keep   ldx #0
 _ai     lda pf_api_img,x        ; the service table
         sta PF_API,x
@@ -695,9 +705,18 @@ _ce     lda #0
         jsr pf_find
         bcc _skip               ; loaded already (the same PFile under another word)
         lda pf_count
-        cmp #PF_MAX
+        cmp pf_pn
         bcs _skip
-        jmp pf_read
+        lda #0
+        sta pf_dig
+        lda pf_count
+        sta pf_sl
+        sta pf_n0
+        jsr pf_rd2
+        lda pf_count
+        cmp pf_n0               ; (a PFile that is in raises the count; pf_sl is changed by its parts)
+        bne _skip
+        inc pf_bad
 _skip   rts
 
 ; pf_get: scr_dyn for sc_name in the place pf_gm (2 LOCAL/MODULES/PFILES/<sc_dir>, 3 LOCAL/DATA/STORE, 4 SYSTEM/MODULES/PFILES/<sc_dir>): C=1 not there
@@ -715,7 +734,9 @@ pf_get: lda pf_gm
 pf_gm   .byte 2
 
 ; pf_read: LOCAL/MODULES/PFILES/<pf_nm>/<pf_nm>.PF (or SYSTEM/MODULES/PFILES/<pf_nm>/, for the ones that ship) into the REU (slot 16 + pf_count of the overlay loader), and its LOCAL/DATA/STORE/<pf_nm>.BIN
-pf_read:
+pf_rd2:
+        lda #0
+        sta pf_ok
         ldy #0
 _n      lda pf_nm,y
         beq _nd
@@ -724,7 +745,11 @@ _n      lda pf_nm,y
         iny
         bne _n
 _nd     sty sc_dlen2
-        ldx #0
+        lda pf_dig              ; a part: NAME1.PF .. NAME3.PF in the folder of NAME
+        beq _e0
+        sta sc_name,y
+        iny
+_e0     ldx #0
 _e      lda pf_ext,x
         beq _ed
         sta sc_name,y
@@ -756,7 +781,8 @@ _got    lda ms_lo
         lda (ZP_CT),y
         cmp #PF_ABI+1
         bcs _out
-_sz
+_sz     lda pf_dig
+        bne _rd                 ; (a part has no name)
         lda pf_count            ; the name, in the table
         asl a
         asl a
@@ -770,7 +796,7 @@ _r      lda pf_nm,y
         inx
         iny
         bne _r
-_rd     lda pf_count
+_rd     lda pf_sl
         clc
         adc #16
         sta ovl_want
@@ -790,7 +816,15 @@ _rd     lda pf_count
         sta ovl_lhi,x
         lda #RC_STASH
         jsr reu_do
-        ldy #0                  ; the store of the PFile, if it has one: LOCAL/DATA/STORE/<name>.BIN
+        lda pf_dig
+        beq _main
+        inc pf_ok               ; a part is in
+        rts
+_main   lda ovl_op
+        cmp #4
+        bne _st
+        jmp _fin                ; (4: never read the store file over the live one)
+_st     ldy #0                  ; the store of the PFile, if it has one: LOCAL/DATA/STORE/<name>.BIN
 _s      lda pf_nm,y
         beq _sa
         sta sc_name,y
@@ -838,7 +872,31 @@ _sd     sty sc_nlen
         lda #1
         sta pf_sok,x
 _fin    inc pf_count
+        ldx #'1'                ; the parts of this PFile: NAME1.PF, NAME2.PF, NAME3.PF
+_pp     stx pf_dig
+        lda pf_pn
+        sta pf_sl
+        jsr pf_rd2
+        lda pf_ok
+        beq _pd
+        ldy pf_count            ; (the PFile is the one before the count)
+        dey
+        lda pf_pfirst,y
+        bne _hp
+        lda pf_pn
+        sta pf_pfirst,y         ; part 1: where it is; the next ones follow downwards
+_hp     dec pf_pn
+        ldx pf_dig
+        inx
+        cpx #'4'
+        bcc _pp
+_pd     lda #0
+        sta pf_dig
 _out    rts
+pf_dig      .byte 0             ; 0 the PFile itself, else the digit of the part
+pf_sl       .byte 0             ; the slot index it is read into
+pf_n0       .byte 0
+pf_ok       .byte 0
 
 pf_ext      .null ".PF"
 pf_nst      .null ".BIN"

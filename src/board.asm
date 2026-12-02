@@ -1069,7 +1069,7 @@ skip_load   .byte 0
 reload: ldx #1
 _c      lda node_state,x
         cmp #ND_CALL
-        beq _busy
+        beq _live
         inx
         cpx mux_nodes
         beq _c
@@ -1091,12 +1091,52 @@ _c      lda node_state,x
         sta ovl_op              ; (INIT: everything. An op left over from EA or PW would run a part of it only)
         lda #OVL_INIT
         jsr ovl_call
-        lda #1                  ; redraw the status screen (this clears the message)
-        sta stat_dirty
-        jmp loop
-_busy   lda #2                  ; wait: the reload runs when the last caller has left
-        sta busy_flag
-        jmp loop
+        lda #13
+        jsr CHROUT
+        #print s_rlall          ; the report stays on the screen (no redraw)
+        lda pf_count
+        jsr rl_num
+        lda #13
+        jsr CHROUT
+        jmp rl_check
+; callers are online: only the PFiles are read again (INIT op 4), their stores in the REU stay as they are
+_live   lda #8
+        sta st_goto
+        lda #0
+        sta st_gcol
+        jsr cur_goto
+        lda #4
+        sta ovl_op
+        lda #OVL_INIT
+        jsr ovl_call
+        lda #0
+        sta ovl_op
+        #print s_rllive
+        lda pf_count
+        jsr rl_num
+        lda #13
+        jsr CHROUT
+        #print s_rlnot
+rl_check:
+        lda pf_bad
+        beq _ok
+        #print s_rlbad
+_ok     jmp loop
+rl_num: cmp #10
+        bcc _o
+        pha
+        lda #'1'
+        jsr CHROUT
+        pla
+        sbc #10
+_o      ora #'0'
+        jmp CHROUT
+        .enc "pet"
+s_rlall     .text "Reloaded everything. PFiles: ", 0
+s_rllive    .text "Callers online. PFiles reloaded: ", 0
+s_rlnot     .text "Not reloaded (restart for these):", 13, "screens, overlays, menus, program", 13, 0
+s_rlbad     .text "A PFile did not load: restart!", 13, 0
+        .enc "none"
 
 ; rl_free: carry set when no caller is online
 rl_free:

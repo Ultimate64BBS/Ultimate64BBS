@@ -696,6 +696,18 @@ _go     lda n_ea,x
 g_setpw
         ldx cur
         lda llen,x
+        cmp #1
+        bne _n1
+        jsr lb_base             ; a single minus: a blank password (the account then logs on with Enter alone)
+        tax
+        lda lbuf,x
+        cmp #'-'
+        bne _n1
+        lda #0
+        sta ur_pw
+        beq _set
+_n1     ldx cur
+        lda llen,x
         cmp #4
         bcs _ok
         lda #<s_pwshort
@@ -703,7 +715,7 @@ g_setpw
         jsr ea_msg
         jmp g_after
 _ok     jsr pw_from_lbuf
-        ldx cur
+_set    ldx cur
         lda n_ea,x
         sta ur_idx
         jsr ur_setpw

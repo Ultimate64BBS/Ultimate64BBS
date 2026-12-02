@@ -119,6 +119,20 @@ Newest first inside each section. Dates are the day the decision was made.
 - Check the memory map and the core's free bytes before adding a core hook; a feature that does not fit the core
   is rebuilt as an overlay, not squeezed in.
 
+### PFile parts, F5 and blank passwords (2026-12-02)
+- `api_part` (service 14) is built: NAME1.PF..NAME3.PF beside NAME.PF are read by INIT into REU slots from the top; the
+  caller's image is saved on the stack side and fetched back from the REU after the part returns. Tested in the
+  simulator (`parts_scenario`) and on the real board (nested call, results 77 and 42, a missing part gives C=1).
+  Bug fixed on the way: `pf_cur` already holds the +16 slot, so the restore must not add 16 again.
+- F5 with nobody online reloads everything (as before). With callers online it no longer waits: INIT op 4 reads only the
+  PFiles again and **never** the `.BIN` stores (that would overwrite the live REU stores). A caller inside a PFile gets
+  the new image on the next key. The status screen shows what was and was not reloaded, and "A PFile did not load:
+  restart!" when a PFile named in a list failed (`pf_bad`, counted by INIT). F5 can be pressed from the PC by writing
+  `$87` to the keyboard buffer (`$0277`, count at `$C6`) through the REST API.
+- EA's Password item: a single `-` sets a blank password (logon takes Enter alone). Enter keeps, 1 to 3 characters are
+  still "too short", New and PW still need 4. Meant for test accounts.
+- Deploy without MCP: FTP to the C64U (anonymous) works for the PRG, the overlays and PFile files.
+
 ## Open items
 - Ctrl-key line editing in the editor (Ctrl-B/N/D/K/T/U/W/R/V/X from the CNet/5 editor help: needs a cursor inside
   the line; `HELP.TXT` page to match).
@@ -127,4 +141,4 @@ Newest first inside each section. Dates are the day the decision was made.
 - README pages for TALK, ED, MAIL, CC and ED4.
 - Hand-test `.C .$ .J .K .M .> .O .Q` and the conference on the real board.
 - Relay link detection, the WHO redesign, the Etch-A-Sketch case issue.
-- Wheel of Fortune: `api_part`, then the game (see the Golden Temple repo).
+- Wheel of Fortune: the faithful rebuild (see the Golden Temple repo, `src/WOF/PLAN.md`).

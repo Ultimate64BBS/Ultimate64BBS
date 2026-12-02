@@ -124,6 +124,32 @@ def scenario(prg, fs):
     ok &= check("no sysop yet: New is refused", b"The sysop has not set up the board yet" in d and b"Choose a handle" not in d, d[-160:])
 
 
+    print("scenario I2: EA sets a blank password with a minus, and the account then logs on with Enter alone")
+    fs4 = dict(fs)
+    fs4[b"LOCAL/DATA/USERS"] = b"U64U" + bytes([1, 64, 2, 0]) + rec(b"Sysop", b"letmein", sysop_salt, 3, 3) + rec(b"Amy", b"secret1", bytes(range(11, 19)), 1, 1)
+    seen_n.clear()
+    script = connect(1) + [
+        after(b"Handle", b"sysop\r\n"), after(b"Password", b"letmein\r\n"),
+        after(b"Welcome, Sysop", b""), after(b"Main: ", b"ea 2\r\n"), tbl(b"7\r\n"), (lambda r: True, lambda r, mc: r.send(0, 1, b"ab\r\n")),
+        after(b"At least 4 characters", b""),
+        tbl(b"7\r\n"), (lambda r: True, lambda r, mc: r.send(0, 1, b"-\r\n")), tbl(b"\r\n"),
+        after(b"Main: ", b"o!\r"),
+        (lambda r: r.count(2, 1) == 1 and r.count(3, 1) == 2, lambda r, mc: None),
+    ] + connect(2) + [
+        after(b"Handle", b"amy\r\n"), after(b"Password", b"\r\n"),
+        after(b"Welcome, Amy", b""), after(b"Main: ", b"o!\r"),
+        (lambda r: r.count(2, 1) == 2 and r.count(3, 1) == 3, lambda r, mc: None),
+    ] + connect(3) + [
+        after(b"Handle", b"amy\r\n"), after(b"Password", b"secret1\r\n"),
+        after(b"Invalid ", b""),
+        (lambda r: True, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=fs4, steps=int(os.environ.get("STEPS", 400_000_000)))
+    plain = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+    ok &= check("EA: a short password is refused, a minus makes the password blank", done and b"At least 4 characters" in plain, plain[-300:])
+    ok &= check("Amy logs on with an empty password, and her old password no longer works", b"Welcome, Amy" in plain and b"Invalid " in plain, plain[-300:])
+
+
     return ok
 
 

@@ -520,6 +520,43 @@ def files_scenario(prg, fs):
     ok &= check("a path with a dot is refused", b"REFUSED" in c, c[-100:])
     return ok
 
+def parts_scenario(prg, fs):
+    """api_part: PART.PF calls part 1 (PART1.PF, function 7, byte 3), which calls part 2; the results come back (42 and 77)
+    and the caller's image is restored each time; part 3 does not exist (C=1)"""
+    pfs = []
+    for n in ("partpf", "partpf1", "partpf2"):
+        out = os.path.join(ROOT, "build", n + ".pf")
+        subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", out,
+                               os.path.join(ROOT, "tests", n + ".asm")], stdout=subprocess.DEVNULL)
+        pfs.append(open(out, "rb").read())
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
+    print("scenario api_part: parts of a PFile, nested")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"PT 1 pfile PART\r\nUL 1 entry UL\r\n"
+    d0 = b"LOCAL/MODULES/PFILES/PART/"
+    vfs[d0 + b"PART.PF"] = pfs[0]
+    vfs[d0 + b"PART1.PF"] = pfs[1]
+    vfs[d0 + b"PART2.PF"] = pfs[2]
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"pt\r")),
+        (lambda r: b"no part 3: ok" in strip(r), lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: prompts(r) >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-400:])
+    ok &= check("main, part 1 with its function and byte", b"main start" in d and b"part1 fn=7 y=3" in d, d[-400:])
+    ok &= check("part 2 from inside part 1, and its result (77) comes back", b" part2 fn=9" in d and b"77 <- part2 returned" in d, d[-400:])
+    ok &= check("part 1 result (42) comes back into main", b"42 <- part 1 returned, back in main" in d, d[-400:])
+    ok &= check("no part 3: C=1, no crash", b"no part 3: ok" in d and b"BAD" not in d, d[-300:])
+    return ok
+
+
 def randimg_scenario(prg, fs):
     """examples/randimg.asm: reads PICS.LST from the PFile's own folder (api_read_own), shows each picture once before any
     repeats (api_show), Y shows another, N leaves; a PETSCII caller is not shown anything"""
@@ -1619,6 +1656,7 @@ def main():
     ok &= keywait_scenario(prg, fs)
     ok &= runpf_scenario(prg, fs)
     ok &= randimg_scenario(prg, fs)
+    ok &= parts_scenario(prg, fs)
     ok &= files_scenario(prg, fs)
     ok &= welcome_art_scenario(prg, fs)
     ok &= star_scenario(prg, fs)

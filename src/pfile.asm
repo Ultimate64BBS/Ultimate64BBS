@@ -25,6 +25,7 @@ pf_nslot    .fill 6             ; the PFile each node is in
 pf_names    .fill PF_MAX * PF_NAMELEN
 pf_sok      .fill PF_MAX        ; 1: the store of that PFile exists (in the REU)
 pf_count    .byte ?
+pf_bad      .byte ?             ; PFiles that the lists name but that did not load (INIT counts them; the F5 report shows it)
 pf_slot     .byte ?
 pf_ent      .byte ?
 pf_kb       .byte ?             ; the key of a key event
@@ -36,6 +37,14 @@ pf_path     .fill 32
 pf_tmpnm    .fill PF_NAMELEN    ; the name of the PFile while the tables are rebuilt
 pf_rl       .byte ?             ; 1: the area lists were changed, rebuild them after this event
 pf_argp     .word ?             ; where pf_enter finds its argument
+pf_pfirst   .fill PF_MAX        ; per PFile: the slot index of its part 1 (parts 2 and 3 follow downwards), 0 none
+pf_pn       .byte ?             ; the next free slot index for a part (counts down from 15; the INIT overlay sets it)
+pf_cur      .byte ?             ; the slot index in the window while a PFile (or a part) runs
+pp_a        .byte ?             ; api_part: what the part returned
+pp_c        .byte ?
+pp_f        .byte ?             ; the function
+pp_y        .byte ?
+pp_i        .byte ?             ; the slot index of the part
         .endv
 
 ; pf_find: AY = a name (zero ended) -> C=0, A = the slot of the PFile of that name; C=1 none
@@ -192,16 +201,8 @@ pf_run:
         clc
         adc #16
         sta ovl_want
-        jsr ovl_reuset
-        ldx ovl_want
-        lda ovl_llo,x
-        sta reu_len
-        lda ovl_lhi,x
-        sta reu_len+1
-        lda #RC_FETCH
-        jsr reu_do
-        lda #$FF
-        sta ovl_cur             ; the window holds a PFile now, not an overlay
+        sta pf_cur
+        jsr pf_fetch
         lda pf_ent
         sta pf_vec
         lda #>OVL_BASE
@@ -257,6 +258,73 @@ _lv0    lda n_area,x
 _lv     jmp main_top            ; back at the main menu: the MAIN screen, then the prompt
 _jmp    jmp (pf_vec)
 
+; pf_fetch: the image of slot ovl_want from the REU into the window (the window holds a PFile now, not an overlay)
+pf_fetch:
+        jsr ovl_reuset
+        ldx ovl_want
+        lda ovl_llo,x
+        sta reu_len
+        lda ovl_lhi,x
+        sta reu_len+1
+        lda #RC_FETCH
+        jsr reu_do
+        lda #$FF
+        sta ovl_cur
+        rts
+
+; pa_part: A = part 1..3 of this PFile (WOF1.PF ...), X = the function, Y = a byte for the part. The window gets the part,
+; its pf_enter is called with A = X, Y = Y; then the caller's image comes back from the REU and A / carry are what the part
+; returned. C=1 with A=0 when there is no such part. Parts nest (3 deep: the 6502 stack is shared by all nodes).
+pa_part:
+        sta pp_i
+        stx pp_f
+        sty pp_y
+        cmp #4
+        bcs _pnone
+        cmp #1
+        bcc _pnone
+        ldx cur
+        lda pf_nslot,x
+        tax
+        lda pf_pfirst,x
+        beq _pnone
+        sec
+        sbc pp_i                ; first - (part - 1)
+        clc
+        adc #1
+        sta pp_i
+        clc
+        adc #16
+        tax
+        lda ovl_llo,x
+        ora ovl_lhi,x
+        beq _pnone              ; (that part is not there)
+        lda pf_cur              ; the caller's image: back after the call
+        pha
+        stx ovl_want
+        stx pf_cur
+        jsr pf_fetch
+        lda pp_f
+        ldy pp_y
+        jsr pp_call
+        sta pp_a
+        php
+        pla
+        sta pp_c
+        pla
+        sta pf_cur
+        sta ovl_want
+        jsr pf_fetch
+        lda pp_c
+        pha
+        lda pp_a
+        plp
+        rts
+_pnone  lda #0
+        sec
+        rts
+pp_call jmp OVL_BASE+PF_ENTER
+
 ; --- the service table (copied to PF_API by the INIT overlay; entries are only ever added at the end) ---
 pf_api_img:
         jmp pa_putc             ; 0 api_putc    A = character
@@ -273,7 +341,7 @@ pf_api_img:
         jmp pa_none             ; 11 api_msg
         jmp pa_mode             ; 12 api_mode   A = 0 lines, 1 single keys
         jmp pa_none             ; 13 api_cls
-        jmp pa_none             ; 14 api_part
+        jmp pa_part             ; 14 api_part   A = part 1..3, X = function, Y = a byte -> A / carry from the part; C=1 no such part
         jmp pa_term             ; 15 api_term   A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns
         jmp pa_flush            ; 16 api_flush  drop the keys that are waiting
         jmp pa_area             ; 17 api_area   out: A = the caller's area, X/Y = its name

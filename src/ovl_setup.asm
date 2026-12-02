@@ -4,7 +4,8 @@
 ; variables and routines by name (build/core.inc, made from the core build by scripts/ovl.py),
 ; so it is only good for the build it was made with: the header carries that build number.
 ;
-; Entry: cfg_menu.  C=0: settings saved, C=1: left without saving.
+; Entry: setup_entry (ovl_op 0 = cfg_menu: C=0 settings saved, C=1 left without saving; 1 = draw_box, 2 = show, 3 = show_file,
+; 4-6 = the F2 View, viewui.asm).
 
         .enc "none"
 OVL_BASE = $E000
@@ -12,7 +13,88 @@ CF_FIELDS = 4           ; as in config.asm
         * = OVL_BASE
         .text "OV"
         .word BUILD             ; the core build this was made for
-        jmp cfg_menu            ; OVL_BASE+4: the entry point
+        jmp setup_entry         ; OVL_BASE+4: the entry point
+
+print   .macro
+        lda #<\1
+        ldy #>\1
+        jsr print_str
+.endm
+
+; ovl_op 0: the setup menu (C=0 saved, C=1 left without saving). 1 and 2: the console status screen's frame and the
+; built-in status screen (the core draws them through here: it saves resident memory)
+setup_entry:
+        lda ovl_op
+        beq cfg_menu
+        cmp #1
+        beq draw_box
+        cmp #3
+        beq show_file
+        cmp #4
+        bcs view_op             ; 4, 5, 6: F2 View (viewui.asm)
+        jmp show
+
+; ovl_op 3: {*n f}: FPATH = a path below the board's folder, mc_shfl = the flags to OR in. Read the file (the folder
+; of the path, the name after the last /) and show it as a screen of its own: a screen of the module that is put aside
+; by the core (sw_runfile). A file that is not there shows nothing.
+show_file:
+        lda #0
+        sta ovl_op
+        ldy #0
+        ldx #$FF
+_s      lda FPATH,y
+        beq _e
+        cmp #'/'
+        bne _n
+        tya
+        tax
+_n      iny
+        bne _s
+_e      inx                     ; X = the first character of the name (0 when there is no folder)
+        stx tmp_b
+        ldy #0
+_c      lda FPATH,x
+        beq _cd
+        cpy #SC_NAMEMAX
+        bcs _x
+        sta sc_name,y
+        iny
+        inx
+        bne _c
+_cd     sty sc_nlen
+        lda tmp_b               ; the folder ends before the name: FPATH-1+X (an empty folder when there is none)
+        beq _nf
+        tax
+        dex
+        lda #0
+        sta FPATH,x
+        beq _sn
+_nf     sta FPATH
+_sn
+        lda #9                  ; the place: the folder in FPATH, below the board's
+        sta sc_mods
+        lda #0
+        sta sc_cwdok
+        jsr scr_dyn
+        php
+        lda #0
+        sta sc_mods
+        sta sc_cwdok
+        plp
+        bcs _x
+        ldx cur
+        lda bstate,x
+        sta want
+        lda #0
+        sta raw
+        sta sw_ok               ; (the file does not wait for a key: it ends where it would)
+        jsr begin_screen
+        lda #0
+        sta mc_shfl             ; (begin_screen has ORed it in)
+        jmp run_sync
+_x      lda #0
+        sta mc_shfl
+        rts
 
 ; ---- save: /FLASH/CONFIG/U64BBSCFG.SEQ; C=0 saved and read back ----
 cf_put                          ; A onto the text being built
@@ -294,3 +376,161 @@ cf_scolon     .text $9F, " : ", 0
 cf_skeys      .text 13, 13, $9C, "1-4", $9F, " change a setting", 13, $9C, "S", $9F, " save and go on", 13, $9C, "Q", $9F, " leave without saving", 13, 0
 cf_snew       .text $9F, "New value (Enter keeps it): ", $05, 0
 cf_sfail      .text 13, 13, $1C, "Could not write U64BBSCFG. Press a key.", 13, 0
+
+; ---- the console status screen (moved here from board.asm) ----
+show:
+        lda #$13                ; HOME
+        jsr CHROUT
+        lda #13
+        jsr CHROUT
+        jsr clock_show          ; second line: the date and time
+        lda #13
+        jsr CHROUT
+        ldx #1
+_s      stx cur
+        lda #$CE                ; N (a capital in the mixed case set)
+        jsr CHROUT
+        lda cur
+        clc
+        adc #'0'
+        jsr CHROUT
+        lda #':'
+        jsr CHROUT
+        lda #' '
+        jsr CHROUT
+        ldx cur
+        lda node_state,x
+        asl a
+        asl a
+        asl a
+        sta ti
+        lda #8
+        sta tn
+_t      ldx ti
+        lda st_text,x
+        jsr CHROUT
+        inc ti
+        dec tn
+        bne _t
+        lda #13
+        jsr CHROUT
+        ldx cur
+        inx
+        cpx mux_nodes
+        beq _s
+        bcc _s
+        #print s_calls
+        lda #0
+        ldx mux_calls
+        jsr LINPRT
+        #print s_drops
+        lda #0
+        ldx drop_cnt
+        jsr LINPRT
+        lda drop_cnt
+        beq _nodrop
+        lda #' '
+        jsr CHROUT
+        lda #'$'
+        jsr CHROUT
+        lda drop_err
+        jsr print_hex
+        lda #'/'
+        jsr CHROUT
+        lda drop_why
+        jsr print_hex
+_nodrop
+        #print s_disk
+        lda #0
+        ldx last_load
+        jsr LINPRT
+        #print s_max
+        lda #0
+        ldx max_load
+        jsr LINPRT
+        lda busy_flag
+        beq _nb
+        cmp #2
+        beq _w
+        #print s_busy
+        rts
+_w      #print s_wait
+        rts
+_nb     #print s_cmenu
+        rts
+
+
+; draw_box: a line-drawing frame around rows 0-6, all 40 columns, in cyan
+draw_box:
+        lda #$70
+        sta $0400
+        lda #$6E
+        sta $0400+39
+        lda #$6D
+        sta $0400+6*40
+        lda #$7D
+        sta $0400+6*40+39
+        ldx #38
+_h      lda #$40
+        sta $0400,x
+        sta $0400+6*40,x
+        lda #3
+        sta $D800,x
+        sta $D800+6*40,x
+        dex
+        bne _h
+        lda #3
+        sta $D800
+        sta $D800+39
+        sta $D800+6*40
+        sta $D800+6*40+39
+        ldx #TTL_N-1            ; the title, centered in the top line
+_t      lda ttl_chr,x
+        sta $0400+TTL_COL,x
+        lda ttl_col,x
+        sta $D800+TTL_COL,x
+        dex
+        bpl _t
+        .for r = 1, r < 6, r += 1
+        lda #$5D
+        sta $0400+r*40
+        sta $0400+r*40+39
+        lda #3
+        sta $D800+r*40
+        sta $D800+r*40+39
+        .next
+        lda #11                 ; reserved key, dark gray: F4 Resv (row 4)
+        .for c = 28, c < 35, c += 1
+        sta $D800+4*40+c
+        .next
+        jsr rl_free             ; a caller is online: setup and reload are refused, show them dark gray
+        bcs _no
+        lda #15                 ; ... and F2 View (look at a caller) works: normal
+        .for c = 11, c < 18, c += 1
+        sta $D800+4*40+c
+        .next
+        lda #11
+        .for c = 19, c < 27, c += 1
+        sta $D800+4*40+c        ; F3 Setup
+        .next
+        .for c = 1, c < 10, c += 1
+        sta $D800+5*40+c        ; F5 Reload
+        .next
+        jmp loc_gray
+_no     lda #11                 ; nobody to look at: F2 View is dark gray
+        .for c = 11, c < 18, c += 1
+        sta $D800+4*40+c
+        .next
+loc_gray:
+        lda local_on            ; the sysop is on the console: the keys belong to his session, so F2 View, F7 and F8 are dark gray
+        beq _lg
+        lda #11
+        .for c = 11, c < 18, c += 1
+        sta $D800+4*40+c
+        .next
+        .for c = 19, c < 36, c += 1
+        sta $D800+5*40+c
+        .next
+_lg     jmp draw_up
+
+        .include "viewui.asm"

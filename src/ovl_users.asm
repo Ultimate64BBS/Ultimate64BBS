@@ -333,15 +333,7 @@ _dd     lda ul_u
         cmp ur_n
         beq _ok
         bcs _no
-_ok     cmp n_uidx
-        bne _o2
-_self   lda #<ea_ms
-        ldy #>ea_ms
-        jmp ea_msg
-_o2     ldx cur
-        cmp n_uidx,x
-        beq _self
-        sta ea_num
+_ok     sta ea_num              ; (his own account too: the handle and the password may change; not the level, nor delete)
         jmp ea_fill
 _no     lda #<ea_mn
         ldy #>ea_mn
@@ -420,7 +412,14 @@ ea_apply2
         ldy #>ea_ml
         jmp ea_msg
 _lv     sta ul_t
-        lda ea_num
+        ldx cur
+        lda n_uidx,x
+        cmp ea_num
+        bne _ol
+        lda #<ea_ms             ; his own level stays: a sysop could lock himself out
+        ldy #>ea_ms
+        jmp ea_msg
+_ol     lda ea_num
         jsr ur_get
         lda ul_t                ; the whole byte is the level (this also clears an old value above 3)
         sta ur_rec+UR_LEVEL
@@ -476,7 +475,12 @@ _p      iny                     ; the rest of the 16 bytes zero
         sta ur_rec+UR_NAME,y
         beq _p
 _done   jsr ea_store
-        lda #<ea_mrn
+        ldx cur
+        lda n_uidx,x
+        cmp ea_num
+        bne _oth
+        jsr copy_handle         ; his own handle: shown with the new name at once (ur_name is it)
+_oth    lda #<ea_mrn
         ldy #>ea_mrn
         jmp ea_msg
 _bad    lda #<ea_mbad
@@ -536,7 +540,7 @@ ea_delete
         jmp ea_msg
 
 ea_mn    .null "No such account."
-ea_ms    .null "Not your own account."
+ea_ms    .null "Not your own level."
 ea_ml    .null "The level must be 0 to 3."
 ea_md    .null "That account is deleted."
 ea_dl    .null "Level changed."
@@ -576,7 +580,8 @@ _c2     lda ea_note,x
         bpl _c2
         jmp ea_table
 
-; g_choose: the field typed at "Field:": 1 handle, 2 level, 3 password, D delete; empty leaves
+; g_choose: the item typed at the table: 1 handle, 2 real name, 3 from, 4 email, 5 banner (the caller's own table, EU, has
+; these), 6 level, 7 password, D delete (EA only); empty leaves
 g_choose
         ldx cur
         lda llen,x
@@ -588,16 +593,35 @@ _t      jsr lb_base
         cmp #'1'
         beq _f1
         cmp #'2'
+        bcc _bad
+        cmp #'6'
+        bcs _lp
+        sec                     ; 2-5: the profile fields 3, 1, 4, 2
+        sbc #'2'
+        tay
+        lda gf_map,y
+        jmp ea_profile
+_lp     ldx cur
+        ldy n_eum,x
+        bne _bad                ; (not in the caller's own table)
+        cmp #'6'
         beq _f2
-        cmp #'3'
+        cmp #'7'
         beq _f3
         and #$5F
         cmp #'D'
         beq _fd
-        lda #<gs_choose         ; anything else: say so and show the table again
+_bad    ldx cur
+        lda n_eum,x
+        beq _ba
+        lda #<gs_choose5        ; anything else: say so and show the table again
+        ldy #>gs_choose5
+        bne _bm
+_ba     lda #<gs_choose
         ldy #>gs_choose
-        jsr ea_msg
+_bm     jsr ea_msg
         jmp g_after
+gf_map  .byte 3, 1, 4, 2
 _f1     ldx cur
         lda #B_EAN
         sta n_ean,x
@@ -629,7 +653,8 @@ _fd     ldx cur
         ldx #B_SURES
         jmp start_screen
 _no     jmp g_after
-gs_choose .null "Choose 1, 2, 3 or D."
+gs_choose .null "Choose 1-7 or D."
+gs_choose5 .null "Choose 1-5."
 
 ; g_delyes: "Delete <handle>?" was answered Y: the account is flagged
 g_delyes

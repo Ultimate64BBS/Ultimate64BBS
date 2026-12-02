@@ -15,7 +15,7 @@ def build(nodes=2):
     return os.path.join(ROOT, "build", f"U64BBS-sim{nodes}.prg")
 
 
-MODULES = {"CACHED.ASC": None}
+MODULES = {"MODULE.TXT": None}
 
 
 def P(name, module=None):
@@ -29,7 +29,7 @@ def user_rec(name, pw, flags=1, level=1, calls=0):
     """one 64 byte record of the USERS file (see src/users.asm): salted SHA-256 of salt + password"""
     import hashlib
     salt = bytes((7 * i + len(name)) & 255 for i in range(1, 9))
-    return bytes([flags, level]) + name.ljust(16, b"\0") + salt + hashlib.sha256(salt + pw).digest() + bytes([calls & 255, calls >> 8]) + b"\0" * 4
+    return bytes([flags, level]) + name.ljust(16, b"\0") + salt + hashlib.sha256(salt + pw.upper()).digest() + bytes([calls & 255, calls >> 8]) + b"\0" * 4
 
 
 def users_file(*recs):
@@ -58,6 +58,10 @@ def systext():
             for f in os.listdir(os.path.join(d, mod)):
                 if os.path.isfile(os.path.join(d, mod, f)):       # (the shipped PFiles, SYSTEM/MODULES/PFILES/<NAME>/, are not screens)
                     fs[P(f, mod.upper())] = open(os.path.join(d, mod, f), "rb").read()
+    fs[P("MODULE.TXT", "TERMTYPE")] = (                  # (a fixed copy: the tests do not depend on how the sysop words these notices)
+        b"[ANSI]\r\n\x19n2\x19c6ANSI terminal detected.\x19n1\x19c7Colors and cursor control are on.\x19n2\x19q1\r\n\r\n"
+        b"[ASCII]\r\n\x19n2ASCII terminal detected.\x19n1Plain text only, no colors.\x19n1\x19q1\r\n\r\n"
+        b"[CGFX]\r\n\x19n2\x19c6Commodore graphics terminal detected.\x19n1\x19c7PETSCII colors are on.\x19n1\x19q1\r\n")
     fs[b"BBS.CFG"] = CFG
     fs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Bob", b"secret"), user_rec(b"Amy", b"secret"))     # the callers of the scenarios
     return fs
@@ -70,15 +74,20 @@ def pet(b):
     return bytes((c + 0x80 if 0x41 <= c <= 0x5A else c - 0x20 if 0x61 <= c <= 0x7A else c) for c in b)
 
 
+IDN = [0, 0, 0, 0]             # (extra Main: prompts login() adds: none now)
+
+
 def login(n, name=b"bob", ask=lambda b: b):
     """steps: the user name prompt, then the password prompt (any password is accepted)"""
-    return [
+    IDN[n] = 0
+    steps = [
         (lambda r: ask(b"Handle") in r.data_for(n), lambda r, mc: r.send(0, n, name + b"\r\n")),
         (lambda r: ask(b"Password") in r.data_for(n), lambda r, mc: r.send(0, n, b"secret\r\n")),
     ]
+    return steps
 
 
-BUNDLES = [P("CACHED.ASC", m) for m in ("TERMTYPE", "MAIN", "LOGOFF", "CONSOLE")]
+BUNDLES = [P("MODULE.TXT", m) for m in ("TERMTYPE", "MAIN", "LOGOFF", "CONSOLE")]
 ALL_SCREENS = BUNDLES
 
 
@@ -105,7 +114,7 @@ def access_scenario(prg, fs):
     """commands in MAIN.MEN with an access level: a caller below it gets Unknown command, one at or above runs it"""
     men = b"LOW 1 screen WHO\r\nHIGH 2 screen WHO\r\n"
     users = users_file(user_rec(b"Bob", b"secret"), user_rec(b"Boss", b"secret", 1, 3))
-    prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ")
+    prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ") - IDN[1]
     ok = True
     for who, level in ((b"Bob", 1), (b"Boss", 3)):
         print(f"scenario access: {who.decode()} (level {level}): LOW needs 1, HIGH needs 2")
@@ -141,7 +150,7 @@ def ul_scenario(prg, fs):
         vfs = dict(fs)
         vfs[P("MAIN.MEN", "MAIN")] = men
         vfs[b"LOCAL/DATA/USERS"] = users_file(*recs)
-        prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ")
+        prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ") - IDN[1]
         script = [
             (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
             (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -161,6 +170,251 @@ def ul_scenario(prg, fs):
     return ok
 
 
+def mailread_scenario(prg, fs):
+    """R: the first new message is shown, N moves on, R answers it (Re: subject), D deletes it; the pointer file keeps what was read"""
+    print("scenario MAILREAD: read, reply, delete")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"W 1 entry WRITEMAIL\r\nR 1 entry READMAIL\r\n"
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ")
+    send = lambda t: (lambda r, mc: r.send(0, 1, t))
+    seen = lambda t, n=1: (lambda r: strip(r).count(t) >= n)
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"bob") + [
+        (lambda r: prompts(r) >= 1, send(b"r\r")),
+        (seen(b"You have no mail."), None),
+        (lambda r: prompts(r) >= 2, send(b"w\r")),
+        (seen(b"To (account"), send(b"1\r")),
+        (seen(b"Subject:"), send(b"Note\r")),
+        (seen(b"Line Editor"), send(b"remember the milk\r.s\r")),
+        (seen(b"Mail sent."), None),
+        (lambda r: prompts(r) >= 3, send(b"zz\r")),
+        (seen(b"You have new mail."), None),
+        (lambda r: prompts(r) >= 4, send(b"r\r")),
+        (seen(b"[N]ext", 1), send(b"r")),
+        (seen(b"Line Editor", 2), send(b".q")),
+        (seen(b"Quoted."), send(b"ok\r.s\r")),
+        (seen(b"Mail sent.", 2), None),
+        (lambda r: prompts(r) >= 5, send(b"r\r")),
+        (seen(b"Message 2 of 2"), send(b"d")),
+        (seen(b"Deleted."), None),
+        (lambda r: prompts(r) >= 6, send(b"r\r")),
+        (seen(b"Message 1 of 1", 2), send(b"q")),
+        (seen(b"Quit"), None),
+        (lambda r: prompts(r) >= 7, stop),
+    ]
+    script = [(a, b if b else (lambda r, mc: None)) for a, b in script]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-600:])
+    ok &= check("message 1 shown with header and text", b"Message 1 of 1" in d and b"From: Bob" in d and b"Subj: Note" in d and b"remember the milk" in d, d[-900:])
+    ok &= check(".Q quoted the message read into the reply", b"Bob wrote:" in d and b"> remember the milk" in d, d[-900:])
+    ok &= check("the reply is titled Re: Note and comes first as new (message 2 of 2)", b"Subj: Re: Note" in d and b"Message 2 of 2" in d, d[-900:])
+    files = getattr(uci, "files", {})
+    base = "/FLASH/U64BBS/LOCAL/DATA/STORE/MAIL/"
+    ok &= check("D removed the second file, the first stays", base + "M0100001.TXT" in files and base + "M0100002.TXT" not in files, sorted(files))
+    ok &= check("the pointer file says 00002", bytes(files.get(base + "P01.PTR", b"")) == b"00002\r", str(files.get(base + "P01.PTR")))
+    return ok
+
+
+def mail_scenario(prg, fs):
+    """W and F: the account and the subject are asked, the editor collects the text, .S delivers one file per message"""
+    print("scenario MAIL: write mail and feedback")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"W 1 entry WRITEMAIL\r\nF 1 entry FEEDBACK\r\n"
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ")
+    send = lambda t: (lambda r, mc: r.send(0, 1, t))
+    seen = lambda t, n=1: (lambda r: strip(r).count(t) >= n)
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"bob") + [
+        (lambda r: prompts(r) >= 1, send(b"w\r")),
+        (seen(b"To (account"), send(b"nobody\r")),
+        (lambda r: prompts(r) >= 2, send(b"w\r")),
+        (seen(b"To (account", 2), send(b"amy\r")),
+        (seen(b"Subject:"), send(b"Hello Amy\r")),
+        (seen(b"Line Editor"), send(b"hi amy\rsecond\r.s\r")),
+        (seen(b"Mail sent."), None),
+        (lambda r: prompts(r) >= 3, send(b"f\r")),
+        (seen(b"[N/y]?"), send(b"y")),
+        (seen(b"Line Editor", 2), send(b"it works\r.s\r")),
+        (seen(b"Mail sent.", 2), None),
+        (lambda r: prompts(r) >= 4, stop),
+    ]
+    script = [(a, b if b else (lambda r, mc: None)) for a, b in script]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-400:])
+    ok &= check("an unknown handle is refused", b"No such user." in d, d[-500:])
+    files = getattr(uci, "files", {})
+    f1 = bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/STORE/MAIL/M0200001.TXT", b""))
+    ok &= check("W: a file for account 2, header and text", f1.startswith(b"From: Bob\rDate: ") and b"\rSubj: Hello Amy\r\rhi amy\rsecond\r" in f1, str(f1))
+    f2 = bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/STORE/MAIL/M0100002.TXT", b""))
+    ok &= check("F: a file for account 1 titled Feedback", b"Subj: Feedback\r\rit works\r" in f2, str(f2))
+    nx = bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/STORE/MAIL/NEXT", b""))
+    ok &= check("NEXT counts on", nx == b"00003\r", str(nx))
+    return ok
+
+
+def editor_scenario(prg, fs):
+    """XED (the line editor): typed lines, word wrap, .L .R .D .E .I .N, .S writes the file"""
+    print("scenario ED: the line editor")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"XED 1 entry XED\r\n"
+    vfs[P("HELP.TXT", "EDITOR")] = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "system", "modules", "editor", "HELP.TXT"), "rb").read().replace(b"\n", b"\r\n")
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ")
+    long = b"alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon"
+    def send(text):
+        return lambda r, mc: r.send(0, 1, text)
+    def seen(txt):
+        return lambda r: txt in strip(r)
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"bob") + [
+        (lambda r: prompts(r) >= 1, send(b"xed\r")),
+        (seen(b"Line Editor"), send(b"hello world\rsecond line\r" + long + b"\r")),
+        (seen(b"upsilon"), send(b".l\r")),
+        (lambda r: strip(r).count(b"1: hello world") >= 1, send(b".d2\r.r\r")),
+        (lambda r: strip(r).count(b"Deleted.") >= 1, send(b".e1\rHELLO\r.i1\rfirst\r\r.l\r")),
+        (lambda r: strip(r).count(b"1: first") >= 1 and strip(r).count(b"2: HELLO") >= 1, send(b".h")),
+        (seen(b"Read range (*) selection info [No]?"), send(b"y")),
+        (seen(b"ALL lines"), send(b"y")),
+        (seen(b"Unindent remove"), send(b"y")),
+        (seen(b"Backspace deletes"), send(b".?")),
+        (lambda r: strip(r).count(b"Read range (*) selection info [No]?") >= 2, send(b"n.x.s")),
+        (seen(b"Saved."), None),
+        (lambda r: prompts(r) >= 2, stop),
+    ]
+    script = [(a, b if b else (lambda r, mc: None)) for a, b in script]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-300:])
+    ok &= check("the lines are listed with numbers", b"1: hello world" in d and b"2: second line" in d, d[-600:])
+    ok &= check("a long line wraps at the margin", b"3: alpha beta" in d or b"4: " in d, d[-600:])
+    ok &= check("D, E, I, an unknown dot command", b"Deleted." in d and b"2: HELLO" in d and b"1: first" in d and b"Delete 2" in d and b"List" in d and b"Save" in d, d[-700:])
+    ok &= check("H and ? show the help file page by page, N ends it", d.count(b"Command: Help") == 2 and b"Read editing tips [No]?" in d and b"LAST line" in d and b"Backspace deletes" in d and d.count(b"Command: No") == 0, d[-900:])
+    ok &= check("a period in the first column answers Command: (the period is not echoed)", d.count(b"Command: ") >= 5 and b"Command: ." not in d, d[-500:])
+    f = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/EDITOR.TXT")
+    f = bytes(f) if f is not None else None
+    ok &= check("S wrote the text, a CR after each line", f is not None and f.startswith(b"first\rHELLO\r") and f.count(b"\r") >= 4, str(f))
+    return ok
+
+
+def editor2_scenario(prg, fs):
+    """XED: .F .M .C .$ .J .> .K (ED2.OVL)"""
+    print("scenario ED2: find, read, copy, search/replace, justify, margin, replace")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"XED 1 entry XED\r\n"
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ")
+    def send(text):
+        return lambda r, mc: r.send(0, 1, text)
+    def seen(txt, n=1):
+        return lambda r: strip(r).count(txt) >= n
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"bob") + [
+        (lambda r: prompts(r) >= 1, send(b"xed\r")),
+        (seen(b"Line Editor"), send(b"the cat sat\ron the mat\rdog\r.f\r")),
+        (seen(b"Find: "), send(b"THE\r")),
+        (seen(b"2: on the mat"), send(b".f\rzzz\r")),
+        (seen(b"Not found."), send(b".m2\r")),
+        (seen(b"Read 2"), send(b".c1\r")),
+        (seen(b"Insert before line"), send(b"3\r")),
+        (seen(b"Copied."), send(b".$\r")),
+        (seen(b"Search for: "), send(b"cat\r")),
+        (seen(b"Replace with: "), send(b"bird\r")),
+        (seen(b"2 replaced."), send(b".l\r")),
+        (seen(b"3: the bird sat"), send(b".>")),
+        (seen(b"Right margin"), send(b"20\r")),
+        (seen(b"Margin 20"), send(b".j\r")),
+        (seen(b"nindent: "), send(b"r")),
+        (seen(b"R\r"), send(b".j2\r")),
+        (seen(b"nindent: ", 2), send(b"e")),
+        (seen(b"E\r"), send(b".j1\r")),
+        (seen(b"nindent: ", 3), send(b"p")),
+        (seen(b"P\r"), send(b".l\r")),
+        (seen(b"4:                  dog"), send(b".o")),
+        (seen(b"Line numbers on."), send(b".r\r")),
+        (seen(b"4:                  dog", 2), send(b".k\r")),
+        (seen(b"Replace"), send(b"last\r.l\r")),
+        (seen(b"4: last"), send(b".a")),
+        (seen(b"Are you sure [No]? "), send(b"n")),
+        (seen(b"No\r"), send(b".a")),
+        (seen(b"Are you sure [No]? ", 2), send(b"y")),
+        (lambda r: prompts(r) >= 2, stop),
+    ]
+    script = [(a, b if b else (lambda r, mc: None)) for a, b in script]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs, steps=int(os.environ.get("STEPS", 500_000_000)))
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-300:])
+    ok &= check("find, read, copy and search/replace", b"1: the cat sat\r\n2: on the mat" in d and b"Not found." in d and b"Read 2" in d and b"Copied." in d and b"2 replaced." in d and b"3: the bird sat" in d, d[-900:])
+    ok &= check("margin and justify echo the choice", b"Margin 20" in d and d.count(b"R\r") >= 1 and b"E\r" in d and b"P\r" in d and bool(re.search(rb"2: on {2,}the {2,}mat", d)), d[-900:])
+    ok &= check("K replaced the last line", b"4: last" in d, d[-500:])
+    ok &= check(".A asks, N stays, Y leaves", d.count(b"Are you sure [No]? ") == 2 and b"Yes\r" in d, d[-400:])
+    return ok
+
+
+def page_scenario(prg, fs):
+    """C (entry TALK): the reason is asked and typed, "Now paging the Sysop!", the node pages (pg_on, pg_any); while the sysop is away it is refused"""
+    men = b"C 1 entry TALK\r\n"
+    labels = sim.read_labels(prg)
+    ok = True
+    for away in (0, 1):
+        print("scenario PAGE: sysop %s" % ("away" if away else "available"))
+        vfs = dict(fs)
+        vfs[P("MAIN.MEN", "MAIN")] = men
+        prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ") - IDN[1]
+        got = {}
+
+        def setaway(r, mc):
+            mc.mem[labels["sysop_away"]] = away
+            r.send(0, 1, b"c\r")
+
+        def snap(r, mc):
+            got["on"] = mc.mem[labels["pg_on"] + 1]
+            got["any"] = mc.mem[labels["pg_any"]]
+            got["reason"] = bytes(mc.mem[labels["omsg"] + 48:labels["omsg"] + 60])
+
+        script = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        ] + login(1, b"bob") + [
+            (lambda r: prompts(r) >= 1, setaway),
+        ]
+        if away:
+            script += [
+                (lambda r: b"Leave a message" in r.data_for(1), lambda r, mc: r.send(0, 1, b"call me\r")),
+                (lambda r: b"Mail sent." in r.data_for(1), None),
+                (lambda r: prompts(r) >= 2, stop),
+            ]
+            script = [(a, b if b else (lambda r, mc: None)) for a, b in script]
+        else:
+            script += [
+                (lambda r: b"wanting to chat." in r.data_for(1), lambda r, mc: r.send(0, 1, b"need help\r")),
+                (lambda r: prompts(r) >= 2, lambda r, mc: (snap(r, mc), r.send(0, 1, b"x\r"))),
+                (lambda r: prompts(r) >= 3, stop),
+            ]
+        mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+        d = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+        ok &= check("finished", done and finished, d[-200:])
+        if away:
+            ok &= check("away: not available, no page, the reason is left as mail", b"not available for chat" in d and b"wanting to chat" not in d and b"Mail sent." in d, d[-300:])
+            f = [v for k, v in getattr(uci, "files", {}).items() if "/STORE/MAIL/M01" in k]
+            ok &= check("the mail to account 1 holds the reason, subject Sysop page", len(f) == 1 and b"Subj: Sysop page" in bytes(f[0]) and b"call me" in bytes(f[0]), str(f))
+        else:
+            ok &= check("asks the reason, then Now paging the Sysop!", b"Enter a reason for wanting to chat." in d and b"Now paging the Sysop!" in d, d[-300:])
+            ok &= check("node 1 pages: pg_on, pg_any, the reason is kept", got.get("on") == 1 and got.get("any") == 1 and got.get("reason", b"").startswith(b"need help\0"), str(got))
+    return ok
+
+
 def initmiss_scenario(prg, fs):
     """INIT.OVL unusable (wrong build): the board says so and stops, instead of running without screens"""
     print("scenario INIT: INIT.OVL cannot be loaded")
@@ -176,7 +430,7 @@ def initmiss_scenario(prg, fs):
 def ovlmiss_scenario(prg, fs):
     """USERS.OVL unusable (wrong build): UL and EA tell the caller and the prompt returns; no file is read in the command"""
     men = b"UL 1 entry UL\r\nEA 3 entry EA\r\n"
-    prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ")
+    prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ") - IDN[1]
     print("scenario OVL: USERS.OVL cannot be loaded")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = men
@@ -206,7 +460,7 @@ def pfile_scenario(prg, fs):
     pf = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
     men = b"HI 1 pfile HELLO\r\nUL 1 entry UL\r\n"
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
-    prompts = lambda r: strip(r).count(b"Main: ")
+    prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
     print("scenario PFile: hello")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = men
@@ -234,11 +488,234 @@ def pfile_scenario(prg, fs):
     ok &= check("the store was written to disk (2048 bytes, record 0 = 1, count 2)", store is not None and len(store) == 2048 and store[0] == 1 and store[1] == 2, repr(store[:8]) if store else "no file")
     return ok
 
+def files_scenario(prg, fs):
+    """api_files: folders only, then everything of a folder, and a path with a dot is refused; api_read_own is covered by RANDIMG"""
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "LISTPF.PF"),
+                           os.path.join(ROOT, "tests", "listpf.asm")], stdout=subprocess.DEVNULL)
+    pf = open(os.path.join(ROOT, "build", "LISTPF.PF"), "rb").read()
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
+    print("scenario api_files: a folder listing for a PFile")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"LS 1 pfile LISTPF\r\nUL 1 entry UL\r\n"
+    b0 = b"LOCAL/MODULES/PFILES/"
+    vfs[b0 + b"LISTPF/LISTPF.PF"] = pf
+    vfs[b0 + b"LISTPF/PICS.LST"] = b"x"
+    vfs[b0 + b"LISTPF/ONE.ANS"] = b"x"
+    vfs[b0 + b"OTHER/OTHER.PF"] = b"x"
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"ls\r")),
+        (lambda r: prompts(r) >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-400:])
+    a, _, c = d.partition(b"|")
+    ok &= check("folders only: LISTPF and OTHER", b"LISTPF/" in a and b"OTHER/" in a and b"PICS" not in a, d[-300:])
+    ok &= check("a whole folder: its files", b"PICS.LST/" in c and b"ONE.ANS/" in c, c[:200])
+    ok &= check("a path with a dot is refused", b"REFUSED" in c, c[-100:])
+    return ok
+
+def randimg_scenario(prg, fs):
+    """examples/randimg.asm: reads PICS.LST from the PFile's own folder (api_read_own), shows each picture once before any
+    repeats (api_show), Y shows another, N leaves; a PETSCII caller is not shown anything"""
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "RANDIMG.PF"),
+                           os.path.join(ROOT, "tests", "randimg.asm")], stdout=subprocess.DEVNULL)
+    pf = open(os.path.join(ROOT, "build", "RANDIMG.PF"), "rb").read()
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
+    print("scenario RANDIMG: a random picture, no repeats")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile RANDIMG\r\nUL 1 entry UL\r\n"
+    d0 = b"LOCAL/MODULES/PFILES/RANDIMG/"
+    vfs[d0 + b"RANDIMG.PF"] = pf
+    names = [b"ALPHA", b"BRAVO2", b"CHARLIE"]
+    vfs[d0 + b"PICS.LST"] = b"\r\n".join(names) + b"\r\n"
+    for n in names:
+        vfs[d0 + b"IMAGES/" + n + b".ANS"] = b"<<" + n + b">>" + (b"\x1b[1;32m" + b"#" * 70 + b"\r\n") * int(os.environ.get("BIGROWS", 0))
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    asks = lambda r: strip(r).count(b"see another")
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"ri\r")),
+        (lambda r: asks(r) >= 1, lambda r, mc: r.send(0, 1, b"y")),
+        (lambda r: asks(r) >= 2, lambda r, mc: r.send(0, 1, b"\r")),
+        (lambda r: asks(r) >= 3, lambda r, mc: r.send(0, 1, b"x")),
+        (lambda r: asks(r) >= 3, lambda r, mc: r.send(0, 1, b"n")),
+        (lambda r: prompts(r) >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    shown = re.findall(rb"<<(\w+)>>", d)
+    ok = check("finished", done and finished, d[-400:])
+    ok &= check("three pictures, each once, all of them", sorted(shown) == sorted(names), shown)
+    ok &= check("the screen was cleared before each picture", relay.data_for(1).count(b"\x1b[2J\x1b[H") >= 3)
+    ok &= check("N leaves: the main prompt again", prompts(relay) >= 2, d[-200:])
+    return ok
+
+WELCOME_ART = b'\x19f1\x19c7Welcome, \x11v1}!\x19n2\x19c6Check out some \x19ceArt\x19c6 (\x19cay\x19c6/\x19cbN\x19c6)? \x19cf\x19g0\x19n1\x11t70 #Y}\x11je 1}\r\n\x11ja 2}\x111}\x11#0 RANDIMG}\x112}\x19n1'
+
+def welcome_art_scenario(prg, fs):
+    """a C-Net style WELCOME.ASC: "Welcome, name!" and "Check out some Art (y/N)?": Y runs RANDIMG, then the screen ends at the main prompt"""
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "RANDIMG.PF"),
+                           os.path.join(ROOT, "tests", "randimg.asm")], stdout=subprocess.DEVNULL)
+    pf = open(os.path.join(ROOT, "build", "RANDIMG.PF"), "rb").read()
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
+    print("scenario WELCOME.ASC: the ANSI art question")
+    ok = True
+    for ans in (b"y", b"n"):
+        vfs = dict(fs)
+        d0 = b"LOCAL/MODULES/PFILES/RANDIMG/"
+        vfs[d0 + b"RANDIMG.PF"] = pf
+        vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile RANDIMG\r\nUL 1 entry UL\r\n"     # (a PFile is known to the board by a menu line)
+        vfs[d0 + b"PICS.LST"] = b"ONE\r\n"
+        vfs[d0 + b"IMAGES/ONE.ANS"] = b"<<ONE>>"
+        vfs[P("WELCOME.ASC", "LOGON")] = WELCOME_ART
+        steps = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        ] + login(1) + [(lambda r: b"Art (y/N)?" in strip(r), lambda r, mc: r.send(0, 1, ans))]
+        if ans == b"y":
+            steps += [(lambda r: b"see another" in strip(r), lambda r, mc: r.send(0, 1, b"n"))]
+        steps += [(lambda r: prompts(r) >= 1, stop)]
+        mc, done, relay, uci, finished = run(prg, steps, vfs=vfs, steps=int(os.environ.get("KSTEPS", 300_000_000)))
+        d = strip(relay)
+        good = done and finished and (b"<<ONE>>" in d) == (ans == b"y") and d.count(b"Welcome, ") == 1 and d.find(b"Welcome, ") < d.find(b"Art (y/N)?")
+        ok &= check("answer %s: %s" % (ans.decode(), "the picture, then the main prompt" if ans == b"y" else "no picture, the main prompt"), good, d[-300:])
+    return ok
+
+def star_scenario(prg, fs):
+    """{*n f}: shows the file f (a path below the board's folder) and the screen goes on; a missing file shows nothing; the
+    screen may have waited for a key before it"""
+    print("scenario {*n f}: show a file")
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
+    ok = True
+    for label, line, want_pic in (("a file in a folder", b"\x11*0 LOCAL/DATA/PIC/ONE.ANS}", True),
+                                  ("a file in the board's folder", b"\x11*0 TOP.TXT}", True),
+                                  ("a missing file", b"\x11*0 LOCAL/NOPE/X.ANS}", False),
+                                  ("flags ORed in (64: as it is)", b"\x11*64 LOCAL/DATA/PIC/RAW.ANS}", True)):
+        vfs = dict(fs)
+        vfs[b"LOCAL/DATA/PIC/ONE.ANS"] = b"<<ONE>>\r\n"
+        vfs[b"TOP.TXT"] = b"<<TOP>>\r\n"
+        vfs[b"LOCAL/DATA/PIC/RAW.ANS"] = b"<<RAW>>\x11 \r\n"
+        vfs[P("WELCOME.ASC", "LOGON")] = b"BEFORE\r\n\x19g0" + line + b"AFTER\r\n"
+        steps = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        ] + login(1) + [(lambda r: b"BEFORE" in strip(r), lambda r, mc: r.send(0, 1, b"x")),
+                        (lambda r: prompts(r) >= 1, stop)]
+        mc, done, relay, uci, finished = run(prg, steps, vfs=vfs, steps=int(os.environ.get("KSTEPS", 300_000_000)))
+        d = strip(relay)
+        i = d.find(b"BEFORE")
+        t = d[i:]
+        pic = [m for m in (b"<<ONE>>", b"<<TOP>>", b"<<RAW>>") if m in t]
+        good = done and finished and t.find(b"AFTER") > 0 and bool(pic) == want_pic and (not pic or t.find(pic[0]) < t.find(b"AFTER"))
+        ok &= check("%s: %s" % (label, "shown, then the rest of the screen" if want_pic else "nothing shown, the screen goes on"), good, t[:200])
+    return ok
+
+def bsmark_scenario(prg, fs):
+    """a screen file that starts with \\+ reads \\ and { } as commands (doubled: themselves), also an .ANS override; others do not"""
+    print("scenario \\+ marker")
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    ok = True
+    for label, name, body, want in (("marker in WELCOME.ASC", "WELCOME.ASC", b"\\+ A\\\\B{{C\r\nEND\r\n", b"A\\B{C"),
+                                    ("marker in WELCOME.ANS (raw)", "WELCOME.ANS", b"\\+ A\\\\B{{C\r\nEND\r\n", b"A\\B{C"),
+                                    ("no marker: as it is", "WELCOME.ASC", b"A\\\\B{{C\r\nEND\r\n", b"A\\\\B{{C")):
+        vfs = dict(fs)
+        vfs[P(name, "LOGON")] = body
+        steps = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        ] + login(1) + [(lambda r: b"END" in strip(r), stop)]
+        mc, done, relay, uci, finished = run(prg, steps, vfs=vfs, steps=int(os.environ.get("KSTEPS", 300_000_000)))
+        d = strip(relay)
+        ok &= check(label, done and want in d, d[-120:])
+    return ok
+
+def petwelcome_scenario(prg, fs):
+    """a PETSCII caller gets the whole WELCOME.ASC: the art question too, and Y runs RANDIMG (PETS.LST, PETSCII/)"""
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "RANDIMG.PF"),
+                           os.path.join(ROOT, "tests", "randimg.asm")], stdout=subprocess.DEVNULL)
+    pf = open(os.path.join(ROOT, "build", "RANDIMG.PF"), "rb").read()
+    print("scenario WELCOME.ASC on a PETSCII caller")
+    vfs = dict(fs)
+    d0 = b"LOCAL/MODULES/PFILES/RANDIMG/"
+    vfs[d0 + b"RANDIMG.PF"] = pf
+    vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile RANDIMG\r\nUL 1 entry UL\r\n"
+    vfs[P("WELCOME.ASC", "LOGON")] = WELCOME_ART
+    script = [
+        (lambda r: r.count(3, 2) == 1, lambda r, mc: r.send(1, 2, b"\x00" + b"10.0.0.8")),
+        (lambda r: b"PRESS BACKSPACE" in r.data_for(2), lambda r, mc: r.send(0, 2, b"\x14")),
+        (lambda r: b"40 OR 80" in r.data_for(2), lambda r, mc: r.send(0, 2, b"4")),
+    ] + login(2, b"bob", pet) + [(lambda r: pet(b"Main") in r.data_for(2) , stop)]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = relay.data_for(2)
+    i = d.find(pet(b"Good to see"))
+    print("   ", d[i:i + 400])
+    return check("the art question is shown to a PETSCII caller", pet(b"Art") in d[i:], d[i:i+300])
+
+def sketch_scenario(prg, fs):
+    """SKETCH.PF (CNet-A-Sketch): arrows draw lines that merge into corners (the path is replayed), E redraws the frame, Q leaves"""
+    pfsrc = os.environ.get("SKETCH_DIR", "/tmp/sk")
+    if not os.path.exists(os.path.join(pfsrc, "SKETCH.PF")):
+        print("scenario SKETCH: SKETCH.PF not built here, skipped")
+        return True
+    pf = open(os.path.join(pfsrc, "SKETCH.PF"), "rb").read()
+    print("scenario SKETCH: draw, corners, erase, quit")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"SK 1 pfile SKETCH\r\nUL 1 entry UL\r\n"
+    d0 = b"LOCAL/MODULES/PFILES/SKETCH/"
+    vfs[d0 + b"SKETCH.PF"] = pf
+    vfs[d0 + b"ART/FRAME.ANS"] = b"\x1b[2J\x1b[H<<FRAME>>"
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
+    frames = lambda r: r.data_for(1).count(b"<<FRAME>>")
+    n = lambda r: len(r.data_for(1))
+    mark = [0]
+    def after(f):
+        def g(r, mc):
+            mark[0] = n(r)
+            f(r, mc)
+        return g
+    new_out = lambda r: r.data_for(1)[mark[0]:]
+    RIGHT, DOWN = b"\x1b[C", b"\x1b[B"
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"sk\r")),
+        (lambda r: frames(r) >= 1, after(lambda r, mc: r.send(0, 1, RIGHT))),
+        (lambda r: b"\x1b[10;40H" in new_out(r), after(lambda r, mc: r.send(0, 1, RIGHT))),
+        (lambda r: b"\x1b[10;41H" in new_out(r), after(lambda r, mc: r.send(0, 1, DOWN))),
+        (lambda r: b"\x1b[11;41H" in new_out(r), after(lambda r, mc: r.send(0, 1, b"e"))),
+        (lambda r: frames(r) >= 2, after(lambda r, mc: r.send(0, 1, b"q"))),
+        (lambda r: prompts(r) >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = relay.data_for(1)
+    if os.environ.get("SKDEBUG"): print(d[d.find(b"<<FRAME"):])
+    ok = check("finished", done and finished, strip(relay)[-300:])
+    ok &= check("the first move draws the pen next to the start (line 10, column 39) and a line behind it", b"\x1b[10;39H" in d and b"\xc4" in d)
+    ok &= check("the turn down makes a corner (a mask of W and S) at the cell above", b"\xbf" in d)
+    ok &= check("the pen is a vertical line segment at the new cell", b"\xb3" in d)
+    ok &= check("E showed the frame again", frames(relay) >= 2)
+    ok &= check("Q left: the main prompt again", prompts(relay) >= 2, strip(relay)[-200:])
+    return ok
+
 def mainmenu_scenario(prg, fs):
     """? at the main menu: the main commands, then "global commands?"; Y shows them, N returns; O still asks "Are you sure?" """
     men = b"?, H, HELP 0 entry MENU\r\nUL 1 entry UL\r\nEA 3 entry EA\r\n"
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
-    prompts = lambda r: strip(r).count(b"Main: ")
+    prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
     asks = lambda r: strip(r).count(b"global commands? (y/N)")
     print("scenario ?: the main menu question")
     vfs = dict(fs)
@@ -287,7 +764,7 @@ def numlogin_scenario(prg, fs):
                 (lambda r: r.data_for(1).count(b"Handle") >= 2, stop),
             ]
         else:
-            script += login(1, typed) + [(lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ") >= 1, stop)]
+            script += login(1, typed) + [(lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ") - IDN[1] >= 1, stop)]
         mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
         d = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
         if expect:
@@ -301,7 +778,7 @@ def ea_scenario(prg, fs):
     """EA n (MAIN.MEN, level 3): show an account, take its new level, save it; own account and unknown numbers are refused"""
     men = b"UL 1 entry UL\r\nEA 3 entry EA\r\n"
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
-    prompts = lambda r: strip(r).count(b"Main: ")
+    prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
     ok = True
     for who, level in ((b"Boss", 3), (b"Bob", 1)):
         print(f"scenario EA: {who.decode()} (level {level})")
@@ -318,26 +795,29 @@ def ea_scenario(prg, fs):
                 (lambda r: prompts(r) >= 2, stop),
             ]
         else:
-          fields = lambda n: (lambda r: strip(r).count(b"Field: ") >= n)
+          fields = lambda n: (lambda r: strip(r).count(b"to continue.") >= n)
           script = head + [
             (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"ea 2\r")),
-            (fields(1), lambda r, mc: r.send(0, 1, b"2\r")),
+            (fields(1), lambda r, mc: r.send(0, 1, b"6\r")),
             (lambda r: strip(r).count(b"New level (0-3): ") >= 1, lambda r, mc: r.send(0, 1, b"x\r")),
-            (fields(2), lambda r, mc: r.send(0, 1, b"2\r")),
+            (fields(2), lambda r, mc: r.send(0, 1, b"6\r")),
             (lambda r: strip(r).count(b"New level (0-3): ") >= 2, lambda r, mc: r.send(0, 1, b"0\r")),
             (fields(3), lambda r, mc: r.send(0, 1, b"\r")),
             (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"ea 1\r")),
+            (fields(4), lambda r, mc: r.send(0, 1, b"6\r")),                      # his own account opens, but his own level is not changed
+            (lambda r: strip(r).count(b"New level (0-3): ") >= 3, lambda r, mc: r.send(0, 1, b"0\r")),
+            (fields(5), lambda r, mc: r.send(0, 1, b"\r")),
             (lambda r: prompts(r) >= 3, lambda r, mc: r.send(0, 1, b"ea 9\r")),
             (lambda r: prompts(r) >= 4, lambda r, mc: r.send(0, 1, b"ul\r")),
             (lambda r: prompts(r) >= 5, lambda r, mc: r.send(0, 1, b"ea 2\r")),
-            (fields(4), lambda r, mc: r.send(0, 1, b"1\r")),
-            (lambda r: strip(r).count(b"New handle: ") >= 1, lambda r, mc: r.send(0, 1, b"Boss\r")),
-            (fields(5), lambda r, mc: r.send(0, 1, b"1\r")),
-            (lambda r: strip(r).count(b"New handle: ") >= 2, lambda r, mc: r.send(0, 1, b"777\r")),
             (fields(6), lambda r, mc: r.send(0, 1, b"1\r")),
+            (lambda r: strip(r).count(b"New handle: ") >= 1, lambda r, mc: r.send(0, 1, b"Boss\r")),
+            (fields(7), lambda r, mc: r.send(0, 1, b"1\r")),
+            (lambda r: strip(r).count(b"New handle: ") >= 2, lambda r, mc: r.send(0, 1, b"777\r")),
+            (fields(8), lambda r, mc: r.send(0, 1, b"1\r")),
             (lambda r: strip(r).count(b"New handle: ") >= 3, lambda r, mc: r.send(0, 1, b"robert\r")),
-            (fields(7), lambda r, mc: r.send(0, 1, b"x\r")),
-            (fields(8), lambda r, mc: r.send(0, 1, b"d\r")),
+            (fields(9), lambda r, mc: r.send(0, 1, b"x\r")),
+            (fields(10), lambda r, mc: r.send(0, 1, b"d\r")),
             (lambda r: strip(r).count(b"Delete Robert? (y/N)") >= 1, lambda r, mc: r.send(0, 1, b"y")),
             (lambda r: prompts(r) >= 6, lambda r, mc: r.send(0, 1, b"ul\r")),
             (lambda r: prompts(r) >= 7, stop),
@@ -346,13 +826,13 @@ def ea_scenario(prg, fs):
         d = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
         ok &= check(f"{who.decode()}: finished", done and finished, d[-300:])
         if level == 3:
-            ok &= check("EA 2: the table shows Bob (an old level byte 8) as level ? with the fields 1, 2 and D", b"Edit account 2" in d and re.search(rb"1 +Handle +Bob", d) is not None and re.search(rb"2 +Level \(0-3\) +\?", d) is not None and re.search(rb"D +Delete", d) is not None, d[:900])
-            ok &= check("a bad level is refused with the table again; 0 is taken", b"The level must be 0 to 3." in d and b"Level changed." in d and re.search(rb"2 +Level \(0-3\) +0", d) is not None, d[-900:])
-            ok &= check("own account and no such account are refused", b"Not your own account." in d and b"No such account." in d, d[-300:])
+            ok &= check("EA 2: the table shows Bob (an old level byte 8) as level ? with the fields 1, 2 and D", b"Edit account 2" in d and re.search(rb"1\) Handle +: +Bob", d) is not None and re.search(rb"6\) Level +: +\?", d) is not None and re.search(rb"D\) Delete", d) is not None, d[:900])
+            ok &= check("a bad level is refused with the table again; 0 is taken", b"The level must be 0 to 3." in d and b"Level changed." in d and re.search(rb"6\) Level +: +0", d) is not None, d[-900:])
+            ok &= check("his own level is refused (the rest of his own account opens), an unknown account is refused", b"Not your own level." in d and b"No such account." in d, d[-300:])
             ok &= check("UL shows Bob at level 0 now", re.search(rb"  2 Bob +0 +", d) is not None, d[-300:])
             ok &= check("a taken handle and an all-digit handle are refused", b"That handle is taken." in d and b"That handle is not allowed." in d, d[-900:])
-            ok &= check("the handle is changed (first letter a capital) and shown", b"Handle changed." in d and re.search(rb"1 +Handle +Robert", d) is not None, d[-900:])
-            ok &= check("a field that does not exist is refused", b"Choose 1, 2, 3 or D." in d, d[-500:])
+            ok &= check("the handle is changed (first letter a capital) and shown", b"Handle changed." in d and re.search(rb"1\) Handle +: +Robert", d) is not None, d[-900:])
+            ok &= check("a field that does not exist is refused", b"Choose 1-7 or D." in d, d[-500:])
             ok &= check("delete asks first, then flags the account", b"Delete Robert? (y/N)" in d and b"Account deleted." in d, d[-500:])
             ok &= check("UL lists the deleted account", re.search(rb"  2 \(deleted\) +0 +", d) is not None, d[-300:])
         else:
@@ -369,7 +849,7 @@ def pw_scenario(prg, fs):
     vfs[P("MAIN.MEN", "MAIN")] = men
     vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret", 1, 1))
     st = lambda r, n: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(n))
-    pr = lambda n, k: (lambda r: st(r, n).count(b"Main: ") >= k)
+    pr = lambda n, k: (lambda r: st(r, n).count(b"Main: ") - IDN[n] >= k)
     seen = lambda n, t, k=1: (lambda r: st(r, n).count(t) >= k)
     snd = lambda n, t: (lambda r, mc: r.send(0, n, t))
     script = [
@@ -397,10 +877,10 @@ def pw_scenario(prg, fs):
         (seen(2, b"Current password: ", 5), snd(2, b"newpw1\r")),
         (seen(2, b"New password: ", 4), snd(2, b"\r")),
         (pr(2, 6), snd(1, b"ea 2\r")),
-        (seen(1, b"Field: "), snd(1, b"3\r")),
+        (seen(1, b"to continue."), snd(1, b"7\r")),
         (seen(1, b"New password: "), snd(1, b"zork99\r")),
         (seen(1, b"Password changed."), snd(1, b"\r")),
-        (seen(1, b"Field: ", 2), snd(1, b"\r")),
+        (seen(1, b"to continue.", 2), snd(1, b"\r")),
         (pr(1, 2), snd(2, b"o!\r")),
         (lambda r: r.count(2, 2) == 1, lambda r, mc: r.send(1, 2, b"\x01" + b"10.0.0.3")),
         (lambda r: r.count(3, 2) == 2, lambda r, mc: None),
@@ -424,12 +904,117 @@ def pw_scenario(prg, fs):
     return ok
 
 
+def wait_scenario(prg, fs):
+    """W in a screen that runs at once (a section of a bundle): the board waits the seconds out, then the screen goes on"""
+    print("scenario W: the wait command in a screen read on demand")
+    labels = sim.read_labels(prg)
+    vfs = dict(fs)
+    vfs[P("MODULE.TXT", "TERMTYPE")] = b"[ANSI]\r\n\x19f1ZZ\x19w2QQ\r\n\r\n[ASCII]\r\nx\r\n"
+    T = {}
+    jif = lambda mc: mc.mem[0xA0] * 65536 + mc.mem[0xA1] * 256 + mc.mem[0xA2]
+
+    def cp(r, mc):                      # (the sim does not run kf_boot: the clock routine goes to $A000 as it does on the C64)
+        a = labels["kf_store"]
+        mc.mem[0xA000:0xA000 + 0x4A6] = bytes(mc.mem[a:a + 0x4A6])
+    script = [
+        (lambda r: True, cp),
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        (lambda r: b"ZZ" in r.data_for(1), lambda r, mc: T.__setitem__("zz", jif(mc))),
+        (lambda r: b"QQ" in r.data_for(1), lambda r, mc: (T.__setitem__("qq", jif(mc)), stop(r, mc))),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, steps=200_000_000, vfs=vfs)
+    ok = check("W 2: QQ comes after the wait, not at once", finished and T.get("qq", 0) - T.get("zz", 0) >= 100, T)
+    return ok
+
+
+def keywait_scenario(prg, fs):
+    """G in a screen of a module (WELCOME.ASC): the board waits for the key, the screen goes on from there, the answer
+    decides the path; the other node is served while the first waits"""
+    print("scenario K: a screen that waits for a key")
+    vfs = dict(fs)
+    vfs[P("WELCOME.ASC", "LOGON")] = b"Art? \x19g0\x11t70 #Y}\x11je 1}NOPE\r\n\x11ja 2}\x111}YESPATH\r\n\x112}AFTER\r\n"
+    ok = True
+    for key, want, other in ((b"y", b"YESPATH", b"NOPE"), (b"n", b"NOPE", b"YESPATH")):
+        script = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        ] + login(1) + [
+            (lambda r: b"Art? " in r.data_for(1), lambda r, mc: r.send(1, 2, b"\x01" + b"10.0.0.8")),
+            (lambda r: b"Art? " in r.data_for(1) and r.count(3, 2) == 1, lambda r, mc: None),
+            (lambda r: probed(2)(r), lambda r, mc: r.send(0, 2, ANSI_REPLY)),
+            (lambda r: b"Handle" in r.data_for(2), lambda r, mc: r.send(0, 1, key)),
+            (lambda r: b"Main: " in re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).split(b"AFTER")[-1], stop),
+        ]
+        mc, done, relay, uci, finished = run(prg, script, vfs=vfs, steps=int(os.environ.get("KSTEPS", 300_000_000)))
+        d = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+        i = d.find(b"Art? ")
+        ok &= check("G waits (%s): the screen went on after the key, the right path ran, the main menu followed" % key.decode(),
+                    done and finished and i >= 0 and want in d[i:] and other not in d[i:] and d.find(b"AFTER") < d.find(b"Main: ", i), d[i:i + 200])
+        ok &= check("the other node was served while the first waited (%s)" % key.decode(), b"Handle" in relay.data_for(2))
+    return ok
+
+
+def runpf_scenario(prg, fs):
+    """{#0 NAME} in WELCOME.ASC: after G and a Y the PFile runs, and the screen goes on when it leaves (or at once when
+    there is no such PFile)"""
+    print("scenario #: a screen runs a PFile")
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-o", os.path.join(ROOT, "build", "HELLO.PF"),
+                           os.path.join(ROOT, "examples", "hello.asm")], stdout=subprocess.DEVNULL)
+    pf = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    ok = True
+    for target, present in ((b"PFILES:HELLO/Hello.rexx", True), (b"NOSUCH", False)):
+        vfs = dict(fs)
+        vfs[P("MAIN.MEN", "MAIN")] = b"HI 1 pfile HELLO\r\nUL 1 entry UL\r\n"
+        vfs[b"LOCAL/MODULES/PFILES/HELLO/HELLO.PF"] = pf
+        vfs[P("WELCOME.ASC", "LOGON")] = b"Go? \x19g0\x11t70 #Y}\x11je 1}NOGO\r\n\x11ja 2}\x111}\x11#0 " + target + b"}BACK\r\n\x112}END\r\n"
+        steps = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        ] + login(1) + [(lambda r: b"Go? " in strip(r), lambda r, mc: r.send(0, 1, b"y"))]
+        if present:
+            steps += [
+                (lambda r: b"Visit number" in strip(r) and b"> " in strip(r).split(b"Visit number")[-1], lambda r, mc: r.send(0, 1, b"q\r")),
+            ]
+        steps += [(lambda r: b"Main: " in strip(r).split(b"END")[-1], stop)]
+        mc, done, relay, uci, finished = run(prg, steps, vfs=vfs, steps=int(os.environ.get("KSTEPS", 300_000_000)))
+        d = strip(relay)
+        i = d.find(b"Go? ")
+        tail = d[i:]
+        good = done and finished and tail.find(b"BACK") < tail.find(b"END") < tail.find(b"Main: ") and b"NOGO" not in tail
+        if present:
+            good = good and b"Hello from a PFile" in tail and tail.find(b"Bye!") < tail.find(b"BACK")
+        else:
+            good = good and b"Hello from a PFile" not in tail
+        ok &= check("{#0 %s}: %s" % (target.decode(), "the PFile ran, then the screen went on" if present else "no such PFile: the screen went on at once"), good, tail[:300])
+    return ok
+
+
+def textform_scenario(prg, fs):
+    """\\ and { } as commands (doubled: the characters) in the sections of a MODULE.TXT, and only there"""
+    print("scenario text form: MODULE.TXT sections only")
+    vfs = dict(fs)
+    vfs[P("MODULE.TXT", "TERMTYPE")] = b"[ANSI]\r\n\\n1\\c6Hi \\\\ {{ {c1}x\r\n\r\n[ASCII]\r\nx\r\n"
+    vfs[P("LOGON.ASC", "LOGON")] = b"B\\c6{{E\r\n"
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        (lambda r: b"Handle" in r.data_for(1), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = relay.data_for(1)
+    ok = check("a MODULE.TXT section: \\n1 \\c6 {c1} are commands, \\\\ and {{ are characters", b"\r\n\x1b[22;36mHi \\ { \x1b[22;31mx" in d, d[:200])
+    ok &= check("another file (the logon banner) is printed as it is", b"B\\c6{{E" in d, d[-300:])
+    return ok
+
+
 def isolation_scenario(prg, fs):
     """nothing of one call reaches the next: every per-node variable of node 1 is filled with junk, a call starts
     on node 1, and all of it is zero by the time the board probes the terminal (node 2 keeps its junk)"""
     print("scenario isolation: a new call starts with a clean node")
     labels = sim.read_labels(prg)
-    one = ["n_ean", "n_ea", "n_ask", "n_area", "n_level", "n_uidx", "olm_from", "olm_to", "tries", "warned", "llen",
+    one = ["n_ean", "n_ea", "n_ask", "n_area", "n_level", "n_wel", "n_uidx", "olm_from", "olm_to", "tries", "warned", "llen",
            "dstate", "node_where", "pf_nslot", "bi_area_hi", "bi_item_lo", "bi_item_hi", "bi_acct_lo", "bi_acct_hi"]
     sl = [("lbuf", 17), ("rg_name", 17), ("rg_pw", 17), ("omsg", 48), ("inbox", 48), ("olm_time", 6)]
     spans = {}
@@ -502,6 +1087,289 @@ def hup_scenario(prg, fs):
     return ok
 
 
+def scroll_scenario(prg, fs):
+    """the console's scroll (kfree.asm, run for real): all 25 rows move up by one with kv_last 24 and 22 rows with kv_last 22,
+    the last row it owns is cleared, the rows under it are left alone"""
+    from py65.devices.mpu6502 import MPU
+    print("scenario console scroll: kv_last 24 and 22 (the F2 View keeps two rows)")
+    lab = sim.read_labels(prg)
+    data = open(prg, "rb").read()
+    base = data[0] | (data[1] << 8)
+    ok = True
+    for last, chunk in ((24, 240), (22, 220)):
+        m = MPU()
+        m.memory[base:base + len(data) - 2] = list(data[2:])
+        for i in range(1280):                                       # what kf_boot copies to $A000
+            m.memory[0xA000 + i] = m.memory[lab["kf_store"] + i]
+        for r in range(25):
+            for c in range(40):
+                m.memory[0x0400 + r * 40 + c] = (r * 7 + c) & 0xFF   # every row different
+                m.memory[0xD800 + r * 40 + c] = r & 15
+        m.memory[0x0355], m.memory[0x0356] = last, chunk
+        m.memory[0x0286] = 5                                         # the ink of the cleared row
+        m.memory[0x1F0], m.memory[0x1F1] = 0xFE, 0xFF
+        m.sp = 0xEF
+        m.pc = lab["scroll"]
+        n = 0
+        while m.pc != 0xFFFF and n < 200000:
+            m.step()
+            n += 1
+        good = m.pc == 0xFFFF
+        for r in range(25):
+            want = [((r + 1) * 7 + c) & 0xFF for c in range(40)] if r < last else [0x20] * 40 if r == last else [(r * 7 + c) & 0xFF for c in range(40)]
+            got = [m.memory[0x0400 + r * 40 + c] for c in range(40)]
+            wcol = ((r + 1) & 15) if r < last else 5 if r == last else r & 15
+            gcol = [m.memory[0xD800 + r * 40 + c] for c in range(40)]
+            if got != want or gcol != [wcol] * 40:
+                good = False
+                print("   row", r, got[:6], want[:6], gcol[:3], wcol)
+                break
+        ok &= check("scroll with the last row %d" % last, good)
+    return ok
+
+
+def view_scenario(prg, fs):
+    """F2 View: F2 shows the caller on the console (as it goes out), the sysop's keys go to him, F3 locks his keyboard, F5 chat,
+    F7 + Y logs him off; a PFile is not shown"""
+    print("scenario F2 View")
+    L = sim.read_labels(prg)
+    M = []
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    mem = lambda name: M[0].mem[L[name]]
+    mark = []
+    cnt = [0]
+
+    def wait(n):
+        c = [0]
+
+        def f(r):
+            c[0] += 1
+            return c[0] >= n
+        return f
+
+    def after(mc):
+        return console_text(mc)[mark[0]:]
+
+    def press(keys):
+        return lambda r, mc: mc.keys.extend(keys)
+
+    F1, F2, F3, F5, F7 = b"\x85", b"\x89", b"\x86", b"\x87", b"\x88"
+    steps = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: (M.append(mc), r.send(1, 1, b"\x01" + b"10.0.0.7"))),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1) + [
+        (lambda r: b"Main: " in strip(r), lambda r, mc: (mark.append(len(console_text(mc))), mc.keys.extend(F2))),
+        (lambda r: mem("view_node") == 1, lambda r, mc: r.send(0, 1, b"\r\n")),
+        (lambda r: strip(r).count(b"Main: ") >= 2 and "Main: " in after(M[0]), lambda r, mc: mc.keys.extend(b"X\r")),
+        (lambda r: b"Unknown command" in strip(r), lambda r, mc: mc.keys.extend(F3)),
+        (lambda r: mem("view_lock") == 1, lambda r, mc: r.send(0, 1, b"?\r")),
+        (wait(4000), lambda r, mc: None),
+        (lambda r: True, lambda r, mc: cnt.append(strip(r).count(b"global commands"))),
+        (lambda r: True, lambda r, mc: mc.keys.extend(F3)),
+        (lambda r: mem("view_lock") == 0, lambda r, mc: r.send(0, 1, b"?\r")),
+        (lambda r: b"global commands? (y/N)" in strip(r), lambda r, mc: r.send(0, 1, b"n")),
+        (lambda r: strip(r).count(b"Main: ") >= 3, lambda r, mc: mc.keys.extend(F5)),
+        (lambda r: b"*** SYSOP CHAT ***" in strip(r), lambda r, mc: r.send(0, 1, b"hi\r")),
+        (lambda r: strip(r).count(b"hi") >= 1 and strip(r).split(b"*** SYSOP CHAT ***")[-1].count(b"hi") >= 1, lambda r, mc: mc.keys.extend(b"YO\r")),
+        (lambda r: strip(r).split(b"*** SYSOP CHAT ***")[-1].count(b"yo") >= 1, lambda r, mc: mc.keys.extend(F5)),
+        (lambda r: b"*** CHAT ENDED ***" in strip(r), lambda r, mc: mc.keys.extend(F7)),
+        (lambda r: mem("view_conf") == 1, lambda r, mc: mc.keys.extend(b"Y")),
+        (lambda r: b"Goodbye, Bob" in strip(r) and r.count(2, 1) == 1, lambda r, mc: None),
+        (lambda r: mem("view_node") == 0, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, steps, vfs=dict(fs), steps=int(os.environ.get("KSTEPS", 300_000_000)))
+    d = strip(relay)
+    txt = console_text(mc)[mark[0]:] if mark else ""
+    rows = screen_ram(mc).split("\n")
+    ok = check("finished", done and finished, d[-300:])
+    ok &= check("the caller's output is on the console (ANSI stripped, letters right)", "Main: " in txt and "\x1b" not in txt, txt[:200])
+    ok &= check("a key of the sysop reaches him as if he typed it", b"Unknown command" in d)
+    ok &= check("locked: what he types is dropped, unlocked: it works again", cnt[-1] == 0 and d.count(b"global commands") >= 1, cnt)
+    ok &= check("chat: his keys are echoed to him and not taken by the node (still one Unknown command)", d.count(b"Unknown command") == 1 and d.split(b"*** SYSOP CHAT ***")[-1].count(b"hi") >= 1)
+    ok &= check("chat: the sysop's keys show on his screen, the chat notices are sent", d.split(b"*** SYSOP CHAT ***")[-1].count(b"yo") >= 1 and b"*** CHAT ENDED ***" in d)
+    ok &= check("chat typing is shown on the console too", "yo" in re.sub("[\x9e\x9f\x9b]", "", txt) and "hi" in re.sub("[\x9e\x9f\x9b]", "", txt), txt[-200:])
+    raw = bytes(mc.out)[mark[0]:]
+    ok &= check("chat colours on the console: his keys cyan, the sysop's yellow, then the normal colour again", b"\x9f\x48\x9b" in raw and b"\x9e\x59\x9b" in raw, raw[:300])
+    ok &= check("F7 Y: goodbye and hang up", b"Goodbye, Bob" in d and relay.count(2, 1) == 1)
+    ok &= check("the view ended itself and the console is back to 25 rows", mem("view_node") == 0 and mc.mem[0x0355] == 24 and mc.mem[0x0356] == 240, (mem("view_node"), mc.mem[0x0355]))
+
+    # a PFile is not shown, and the sysop's keys do not reach it
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-o", os.path.join(ROOT, "build", "HELLO.PF"),
+                           os.path.join(ROOT, "examples", "hello.asm")], stdout=subprocess.DEVNULL)
+    pf = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"HI 1 pfile HELLO\r\nUL 1 entry UL\r\n"
+    vfs[b"LOCAL/MODULES/PFILES/HELLO/HELLO.PF"] = pf
+    M.clear()
+    mark.clear()
+    steps = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: (M.append(mc), r.send(1, 1, b"\x01" + b"10.0.0.7"))),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1) + [
+        (lambda r: b"Main: " in strip(r), lambda r, mc: r.send(0, 1, b"hi\r")),
+        (lambda r: b"Visit number" in strip(r) and b"> " in strip(r).split(b"Visit number")[-1], lambda r, mc: (mark.append(len(console_text(mc))), mc.keys.extend(F2))),
+        (lambda r: mem("view_node") == 1 and mem("vw_pf") == 1, lambda r, mc: mc.keys.extend(b"ABC\r" + F3 + F5)),
+        (wait(4000), lambda r, mc: None),
+        (lambda r: True, lambda r, mc: (cnt.append((mem("view_lock"), mem("view_chat"))), r.send(0, 1, b"q\r"))),
+        (lambda r: b"Bye!" in strip(r) and strip(r).count(b"Main: ") >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, steps, vfs=vfs, steps=int(os.environ.get("KSTEPS", 300_000_000)))
+    d = strip(relay)
+    txt = console_text(mc)[mark[0]:] if mark else ""
+    rows = screen_ram(mc).split("\n")
+    ok &= check("PFile: finished", done and finished, (done, finished, d[-300:]))
+    ok &= check("in a PFile: its output is not on the console, the sysop's keys do not reach it, lock and chat are ignored", "Bye!" not in txt and b"You said" not in d and cnt[-1] == (0, 0), (txt[:100], cnt[-1]))
+    ok &= check("in a PFile: the line says so", any("IN A GAME" in r for r in rows[22:]), rows[22:])
+    ok &= check("the PFile ended: what comes after it is shown again", "Main: " in txt, txt[-80:])
+    return ok
+
+
+def viewcycle_scenario(prg, fs):
+    """F2 cycles through the callers like Alt+Tab: node 1, node 2, then back to the status screen; with nobody on, F2 does nothing;
+    a caller hanging up ends the view"""
+    print("scenario F2 View: cycling")
+    L = sim.read_labels(prg)
+    M = []
+    mem = lambda name: M[0].mem[L[name]]
+    F2 = b"\x89"
+    seen = []
+    steps = [
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (M.append(mc), mc.keys.extend(F2))),
+        (lambda r: True, lambda r, mc: seen.append(("nobody", mem("view_node")))),
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (lambda r: r.count(3, 2) == 1, lambda r, mc: r.send(1, 2, b"\x01" + b"10.0.0.8")),
+        (lambda r: b"\x1b[6n" in r.data_for(2), lambda r, mc: mc.keys.extend(F2)),
+        (lambda r: mem("view_node") == 1, lambda r, mc: (seen.append(("first", mem("view_node"))), mc.keys.extend(F2))),
+        (lambda r: mem("view_node") == 2, lambda r, mc: (seen.append(("next", mem("view_node"))), mc.keys.extend(F2))),
+        (lambda r: mem("view_node") == 0, lambda r, mc: (seen.append(("end", mc.mem[L["kv_last"]] if "kv_last" in L else 24)), mc.keys.extend(F2))),
+        (lambda r: mem("view_node") == 1, lambda r, mc: r.send(2, 1)),
+        (lambda r: mem("view_node") == 0, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, steps, vfs=dict(fs), steps=int(os.environ.get("KSTEPS", 300_000_000)))
+    ok = check("finished", done and finished, (done, finished, seen))
+    ok &= check("with nobody on, F2 shows nothing", seen[:1] == [("nobody", 0)], seen)
+    ok &= check("F2 goes node 1, node 2, and back to the status screen; the next F2 starts again at node 1", [x[:2] for x in seen[1:4]] == [("first", 1), ("next", 2), ("end", 24)] or [x[0] for x in seen[1:4]] == ["first", "next", "end"], seen)
+    ok &= check("the caller hung up: the view ended itself", mem("view_node") == 0 and mc.mem[0x0355] == 24)
+    return ok
+
+
+def statusname_scenario(prg, fs):
+    """the console's status screen (and WHO) show a handle only after the password was right"""
+    print("scenario status: no handle before the password")
+    M = []
+    seen = []
+    c = [0]
+
+    def wait(n):
+        k = [0]
+
+        def f(r):
+            k[0] += 1
+            return k[0] >= n
+        return f
+    steps = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: (M.append(mc), r.send(1, 1, b"\x01" + b"10.0.0.7"))),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        (lambda r: b"Handle" in r.data_for(1), lambda r, mc: r.send(0, 1, b"bob\r\n")),
+        (lambda r: b"Password" in r.data_for(1), lambda r, mc: None),
+        (wait(3000), lambda r, mc: seen.append(console_text(mc)[-600:])),
+        (lambda r: True, lambda r, mc: r.send(0, 1, b"secret\r\n")),
+        (lambda r: b"Welcome, Bob" in r.data_for(1), lambda r, mc: None),
+        (wait(3000), lambda r, mc: seen.append(console_text(mc)[-600:])),
+        (lambda r: True, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, steps, vfs=dict(fs), steps=int(os.environ.get("KSTEPS", 300_000_000)))
+    ok = check("finished", done and finished, (done, finished))
+    ok &= check("password prompt: the status screen shows no name yet", len(seen) == 2 and "Bob" not in seen[0] and "Logn" in seen[0], seen[:1])
+    ok &= check("logged on: it shows Bob", len(seen) == 2 and "Bob" in seen[1], seen[1:])
+    return ok
+
+
+def localmodule_scenario(prg, fs):
+    """LOCAL/MODULES/<module>/MODULE.TXT: its sections replace the same sections of the shipped MODULE.TXT, the others stay"""
+    print("scenario LOCAL MODULE.TXT: your own sections in front of the shipped ones")
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    vfs = dict(fs)
+    vfs[b"LOCAL/MODULES/MAIN/MODULE.TXT"] = b"[PROMPT]\n\x19n1Mine> \x19c7\n"
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1) + [(lambda r: b"Mine> " in strip(r), stop)]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs, steps=int(os.environ.get("KSTEPS", 300_000_000)))
+    d = strip(relay)
+    ok = check("finished", done and finished, (done, finished))
+    ok &= check("the prompt is the one of the LOCAL MODULE.TXT", b"Mine> " in d and b"Main: " not in d.split(b"Mine> ")[0][-200:], d[-200:])
+    ok &= check("the other sections still come from the shipped one (the logon question)", b"Your Handle: " in d or b"your Handle: " in d, d[-300:])
+    return ok
+
+
+def randimg_pet_scenario(prg, fs):
+    """RANDIMG for a PETSCII caller: his own clear screen ($93, no ANSI), the prompt is all lower case (readable in either
+    character set) and the character set is left alone until he answers no: only then lower case ($0E)"""
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "RANDIMG.PF"),
+                           os.path.join(ROOT, "tests", "randimg.asm")], stdout=subprocess.DEVNULL)
+    pf = open(os.path.join(ROOT, "build", "RANDIMG.PF"), "rb").read()
+    print("scenario RANDIMG, PETSCII caller")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile RANDIMG\r\nUL 1 entry UL\r\n"
+    d0 = b"LOCAL/MODULES/PFILES/RANDIMG/"
+    vfs[d0 + b"RANDIMG.PF"] = pf
+    vfs[d0 + b"PETS.LST"] = b"ONE\r\n"
+    vfs[d0 + b"PETSCII/ONE.P40"] = b"<<ONE>>"
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    ask = pet(b"would you like to see another")
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x00" + b"10.0.0.7")),
+        (lambda r: b"PRESS BACKSPACE" in r.data_for(1), lambda r, mc: r.send(0, 1, b"\x14")),
+        (lambda r: b"40 OR 80" in r.data_for(1), lambda r, mc: r.send(0, 1, b"4")),
+    ] + login(1, b"Boss", pet) + [
+        (lambda r: r.data_for(1).count(pet(b"Main")) >= 1, lambda r, mc: r.send(0, 1, b"ri\r")),
+        (lambda r: ask in r.data_for(1), lambda r, mc: r.send(0, 1, b"n")),
+        (lambda r: r.data_for(1).count(pet(b"Main")) >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = relay.data_for(1)
+    ok = check("finished", done and finished, d[-300:])
+    i = d.find(b"<<ONE>>"); j = d.find(ask, i)
+    ok &= check("the picture, then the prompt", 0 < i < j, (i, j))
+    ok &= check("PETSCII clear screen before the picture, no ANSI escape", b"\x93" in d[:i] and b"\x1b[2J" not in d[d.find(b"RI") if b"RI" in d else 0:], d[max(0, i - 40):i])
+    ok &= check("the prompt is all lower case", pet(b"Would you like") not in d and j > 0)
+    ok &= check("the character set is not switched between the picture and the prompt", b"\x0e" not in d[i:j], d[i:j])
+    ok &= check("answering no switches to lower case ($0E)", b"\x0e" in d[j:], d[j:][:60])
+    return ok
+
+
+def maintop_scenario(prg, fs):
+    """MAIN: a screen shown when the caller arrives at the main menu (after the logon) and when he comes back to it
+    from a PFile, before the prompt; not after an empty line or an ordinary command such as WHO"""
+    print("scenario MAIN: shown on arriving at the main menu and on coming back from a PFile")
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-o", os.path.join(ROOT, "build", "HELLO.PF"),
+                           os.path.join(ROOT, "examples", "hello.asm")], stdout=subprocess.DEVNULL)
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"HI 1 pfile HELLO\r\nUL 1 entry UL\r\n"
+    vfs[b"LOCAL/MODULES/PFILES/HELLO/HELLO.PF"] = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
+    vfs[b"LOCAL/MODULES/MAIN/MAIN.ASC"] = b"<<TOP>>\r\n"
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    tops = lambda r: strip(r).count(b"<<TOP>>")
+    prompts = lambda r: strip(r).count(b"Main: ")
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1) + [
+        (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"\r")),
+        (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"who\r")),
+        (lambda r: prompts(r) >= 3, lambda r, mc: r.send(0, 1, b"hi\r")),
+        (lambda r: b"Visit number" in strip(r) and b"> " in strip(r).split(b"Visit number")[-1], lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: b"Bye!" in strip(r) and prompts(r) >= 4, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs, steps=int(os.environ.get("KSTEPS", 300_000_000)))
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-300:])
+    ok &= check("shown after the logon, before the first prompt", d.find(b"<<TOP>>") != -1 and d.find(b"<<TOP>>") < d.find(b"Main: "), d[-200:])
+    ok &= check("not shown after an empty line or WHO; shown again when the PFile ended (2 in all)", d.count(b"<<TOP>>") == 2 and d.rfind(b"<<TOP>>") > d.find(b"Bye!"), d.count(b"<<TOP>>"))
+    return ok
+
+
 def main():
     ok = True
     prg = build(2)
@@ -551,10 +1419,10 @@ def main():
     ok &= check("O asks Are you sure?: n returns to the prompt, y logs off", plain.count(b"Are you sure") == 2 and b"(y/N)" in plain and plain.count(b"No") >= 1 and plain.count(b"Yes") == 2)
     ok &= check("Q: goodbye, hang up, ready again", b"Goodbye, Bob" in plain and relay.count(2, 1) == 1 and relay.count(3, 1) == 2)
     opens = [o for o in mc.file_opens if o.startswith(b"SYSTEM/") and not o.endswith((b".OVL", b".LST"))]      # the screens (the settings and the user table are read too)
-    ok &= check("cached bundles read once, the terminal notices come from the cache, the logon banner is read from LOGON.ASC (or an override)", all(opens.count(b) == 1 for b in BUNDLES) and all(o in BUNDLES or o.endswith((b".ANS", b".P40", b".P80", b"LOGON.ASC", b".MEN")) for o in opens), str(opens))
+    ok &= check("cached bundles read once, the terminal notices come from the cache, the logon banner is read from LOGON.ASC (or an override)", all(opens.count(b) == 1 for b in BUNDLES) and all(o in BUNDLES or o.endswith((b".ANS", b".P40", b".P80", b"LOGON.ASC", b"WELCOME.ASC", b".MEN")) for o in opens), str(opens))
     ok &= check("a missing override is probed every time (no memory of missing files)", tries(uci, b"MAIN.ANS") >= 1 and tries(uci, b"PROMPT.ANS") >= 2, str(opens))
 
-    ok &= check("the module bundles were read before the first caller (preload)", [o for o in mc.file_opens if o.startswith(b"SYSTEM/") and not o.endswith(b".OVL")][:3] == [P("CACHED.ASC", m) for m in ("TERMTYPE", "MAIN", "LOGOFF")], str(mc.file_opens))
+    ok &= check("the module bundles were read before the first caller (preload)", [o for o in mc.file_opens if o.startswith(b"SYSTEM/") and not o.endswith(b".OVL")][:3] == [P("MODULE.TXT", m) for m in ("TERMTYPE", "MAIN", "LOGOFF")], str(mc.file_opens))
 
 
     print("scenario B: raw caller on node 2 gets PETSCII")
@@ -635,6 +1503,25 @@ def main():
     ok &= check("OLM: the reply reached Bob, Enter went on to the prompt", re.search(rb"Message from Amy at (\d\d:\d\d|--:--)", d1) is not None and b"yo bob" in d1, d1[-300:])
     ok &= check("OLM: a port that is not a caller is refused", b"That port is not available." in d1)
 
+    print("scenario CC: Bob and Amy join the conference and chat; Bob leaves")
+    script = [
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (r.send(1, 1, b"\x01" + b"10.0.0.1"), r.send(1, 2, b"\x01" + b"10.0.0.2"))),
+        (lambda r: probed(1)(r) and probed(2)(r), lambda r, mc: (r.send(0, 1, ANSI_REPLY), r.send(0, 2, ANSI_REPLY))),
+    ] + login(1, b"bob") + login(2, b"amy") + [
+        (lambda r: seen(1, b"Main: ")(r) and seen(2, b"Main: ")(r), lambda r, mc: r.send(0, 1, b"cc\r")),
+        (seen(1, b"/Q leaves"), lambda r, mc: r.send(0, 2, b"conf\r")),
+        (lambda r: seen(2, b"/Q leaves")(r) and seen(1, b"Amy joined")(r), lambda r, mc: r.send(0, 1, b"hello amy\r")),
+        (seen(2, b"Bob: hello amy"), lambda r, mc: r.send(0, 2, b"hi bob\r")),
+        (seen(1, b"Amy: hi bob"), lambda r, mc: r.send(0, 1, b"/q\r")),
+        (lambda r: seen(2, b"Bob left")(r) and seen(1, b"Main: ", 2)(r), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, steps=150_000_000, vfs=fs)
+    d1 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+    d2 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(2))
+    ok &= check("CC finished", done and finished, f"done={done} script={finished} d1={d1[-200:]} d2={d2[-200:]}")
+    ok &= check("CC: the others are told who joins and leaves", b"Amy joined" in d1 and b"Bob left" in d2, (d1[-200:], d2[-200:]))
+    ok &= check("CC: lines arrive as Name: text", b"Bob: hello amy" in d2 and b"Amy: hi bob" in d1)
+
     print("scenario B2: a 40 column PETSCII caller gets LOGON.P40")
     fsq = dict(fs)
     fsq[P("LOGON.P40", "LOGON")] = b"\x1c\x12SEQBANNER\x92\r"
@@ -650,9 +1537,9 @@ def main():
 
     print("scenario E: the sysop changes the ANSI message; a missing ASCII message is skipped")
     fs2 = dict(fs)
-    tb = fs2[P("CACHED.ASC", "TERMTYPE")]
+    tb = fs2[P("MODULE.TXT", "TERMTYPE")]
     i = tb.index(b"[ANSI]"); j = tb.index(b"[ASCII]")
-    fs2[P("CACHED.ASC", "TERMTYPE")] = tb[:i] + b"[ANSI]\nSysop says: hello ANSI caller\n\n" + tb[j:]
+    fs2[P("MODULE.TXT", "TERMTYPE")] = tb[:i] + b"[ANSI]\nSysop says: hello ANSI caller\n\n" + tb[j:]
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.4")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -661,11 +1548,11 @@ def main():
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=fs2)
     d = relay.data_for(1)
-    ok &= check("the edited [ANSI] section of TERMTYPE/CACHED.ASC is what the caller sees", done and finished and b"Sysop says: hello ANSI caller" in d and b"ANSI terminal detected" not in d, d[:120])
+    ok &= check("the edited [ANSI] section of TERMTYPE/MODULE.TXT is what the caller sees", done and finished and b"Sysop says: hello ANSI caller" in d and b"ANSI terminal detected" not in d, d[:120])
     fs3 = dict(fs)
-    tb = fs3[P("CACHED.ASC", "TERMTYPE")]
+    tb = fs3[P("MODULE.TXT", "TERMTYPE")]
     i = tb.index(b"[ASCII]"); j = tb.index(b"[CGFX]")
-    fs3[P("CACHED.ASC", "TERMTYPE")] = tb[:i] + tb[j:]
+    fs3[P("MODULE.TXT", "TERMTYPE")] = tb[:i] + tb[j:]
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x00" + b"10.0.0.4")),
         (lambda r: b"PRESS BACKSPACE" in r.data_for(1), lambda r, mc: r.send(0, 1, b"\x08")),
@@ -674,9 +1561,9 @@ def main():
     mc, done, relay, uci, finished = run(prg, script, vfs=fs3)
     d = relay.data_for(1)
     ok &= check("missing [ASCII] section: no error text, the columns question still comes", done and finished and b"MISSING" not in d and b"40 OR 80" in d, d[-80:])
-    print("scenario F: ANSI override MAIN.ANS is shown raw; the terminal notices are cached")
+    print("scenario F: ANSI override WELCOME.ANS is shown raw; the terminal notices are cached")
     fs4 = dict(fs)
-    fs4[P("MAIN.ANS", "MAIN")] = b"\x1b[1;31m\xdb\xb2RAW \x19n1end\r\n"
+    fs4[P("WELCOME.ANS", "LOGON")] = b"\x1b[1;31m\xdb\xb2RAW \x19n1end\r\n"
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.4")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -686,7 +1573,7 @@ def main():
     mc, done, relay, uci, finished = run(prg, script, vfs=fs4)
     d = relay.data_for(1)
     ok &= check("override sent untouched, only the ^Y commands are interpreted", done and finished and b"\x1b[1;31m\xdb\xb2RAW \r\nend" in d, d[-100:])
-    ok &= check("the bundled MAIN was not used", b"Welcome, Bob!" not in d)
+    ok &= check("the shipped WELCOME was not used", b"Welcome, Bob!" not in d)
     print("scenario G: a user name is required: three empty tries log the caller off")
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.6")),
@@ -714,6 +1601,11 @@ def main():
 
     ok &= access_scenario(prg, fs)
     ok &= ul_scenario(prg, fs)
+    ok &= page_scenario(prg, fs)
+    ok &= editor_scenario(prg, fs)
+    ok &= editor2_scenario(prg, fs)
+    ok &= mail_scenario(prg, fs)
+    ok &= mailread_scenario(prg, fs)
     ok &= ea_scenario(prg, fs)
     ok &= pw_scenario(prg, fs)
     ok &= pfile_scenario(prg, fs)
@@ -722,7 +1614,24 @@ def main():
     ok &= ovlmiss_scenario(prg, fs)
     ok &= initmiss_scenario(prg, fs)
     ok &= hup_scenario(prg, fs)
+    ok &= wait_scenario(prg, fs)
+    ok &= textform_scenario(prg, fs)
+    ok &= keywait_scenario(prg, fs)
+    ok &= runpf_scenario(prg, fs)
+    ok &= randimg_scenario(prg, fs)
+    ok &= files_scenario(prg, fs)
+    ok &= welcome_art_scenario(prg, fs)
+    ok &= star_scenario(prg, fs)
+    ok &= bsmark_scenario(prg, fs)
+    ok &= sketch_scenario(prg, fs)
     ok &= isolation_scenario(prg, fs)
+    ok &= scroll_scenario(prg, fs)
+    ok &= view_scenario(prg, fs)
+    ok &= viewcycle_scenario(prg, fs)
+    ok &= statusname_scenario(prg, fs)
+    ok &= localmodule_scenario(prg, fs)
+    ok &= randimg_pet_scenario(prg, fs)
+    ok &= maintop_scenario(prg, fs)
     ok &= usersim.scenario(prg, fs)
     print("ALL PASSED" if ok else "FAILURES")
     return 0 if ok else 1

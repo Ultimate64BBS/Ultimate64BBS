@@ -42,7 +42,7 @@ class Box:
             if m.pc == ret:
                 return m.a
             pc = m.pc
-            if 0xFC00 <= pc < 0xFC00 + 63 and (pc - 0xFC00) % 3 == 0:
+            if 0xFC00 <= pc < 0xFC00 + 72 and (pc - 0xFC00) % 3 == 0:
                 self.service((pc - 0xFC00) // 3)
                 lo = m.memory[0x100 + m.sp + 1]; hi = m.memory[0x100 + m.sp + 2]
                 m.sp += 2
@@ -59,6 +59,8 @@ class Box:
             self.out += bytes([m.a])
         elif n in (1, 2):
             self.out += self.cstr(ay)
+        elif n == 15:                       # api_term
+            m.a, m.x = getattr(self, "term", 0), 40
         elif n == 17:
             m.a, m.x, m.y = 1, NAMEP & 255, NAMEP >> 8
         elif n == 18:
@@ -76,6 +78,17 @@ class Box:
             self.written += 1
         elif n == 20:
             carry = 0 if self.cstr(ay).decode() in self.mods else 1
+        elif n == 21:                       # api_files: the folders below the folder named in PF_SCRATCH
+            path = self.cstr(SCR).decode()
+            names = getattr(self, "folders", {}).get(path)
+            if not names:
+                carry = 1
+            else:
+                t = b"".join(x.encode() + b"\0" for x in names) + b"\0"
+                for i, b in enumerate(t):
+                    self.mem[TB + i] = b
+                m.a, m.y, m.x = TB & 255, TB >> 8, len(names)
+                self.asked = (path, m.x)
         m.p = (m.p & ~1) | carry
 
     def enter(self, arg):
@@ -101,6 +114,15 @@ def check(name, cond, detail=""):
 
 L = lambda *items: b"".join(i.encode() + b"\r\n" for i in items)
 base = L("TITLE  9  title (1) ANSI Games", "ITEM  1  item MINES Minesweeper", "ITEM  1  item ZORK Adventure", "ITEM  2  item ALPHA Aardvark Run")
+
+# the folder list at the Add-on folder prompt
+b = Box({"ANSIGAME.LST": base}, {"NEWGAME"}); b.folders = {"LOCAL/MODULES/PFILES": ["NEWGAME", "OTHER"]}
+b.enter("A")
+check("A lists the add-on folders before it asks", "Folders: NEWGAME OTHER " in b.text() and b.text().index("Folders") < b.text().index("Add-on folder"), b.text())
+b = Box({"ANSIGAME.LST": base}, {"NEWGAME"}); b.enter("A")
+check("no folders: no list, the question is the same", "Folders" not in b.text() and "Add-on folder" in b.text(), b.text())
+b = Box({"ANSIGAME.LST": base}, set()); b.folders = {"LOCAL/MODULES/PFILES": ["MAIN", "XYZ"]}; b.enter("AL")
+check("AL lists the PFile folders", "Folders: MAIN XYZ " in b.text() and "Directory name" in b.text(), b.text())
 
 # A: add
 b = Box({"ANSIGAME.LST": base}, {"NEWGAME"})
@@ -139,19 +161,29 @@ check("X alphabetizes by description", t == L("TITLE  9  title (1) ANSI Games", 
 
 # AT
 b = Box({"ANSIGAME.LST": base}, set())
-r = b.enter("AT 1"); check("AT shows the old description", r == 0 and "Minesweeper" in b.text(), b.text())
-b.line("Mine Sweeper"); r = b.line("2"); t = b.files["ANSIGAME.LST"]
+r = b.enter("AT 1"); check("AT shows the table: the entry, its description and level, the numbered items", r == 0 and "Minesweeper" in b.text() and "1) Folder" in b.text() and "MINES" in b.text() and "2) Description" in b.text() and "3) Level" in b.text() and "to continue." in b.text(), b.text())
+b.line("2"); b.line("Mine Sweeper"); b.line("3"); b.line("2"); r = b.line(""); t = b.files["ANSIGAME.LST"]
 check("AT changes description and level", r == 1 and t == L("TITLE  9  title (1) ANSI Games", "ITEM  2  item MINES Mine Sweeper", "ITEM  1  item ZORK Adventure", "ITEM  2  item ALPHA Aardvark Run"), t)
-b = Box({"ANSIGAME.LST": base}, set()); b.enter("AT 2"); b.line(""); b.line("")
-check("AT with Enter twice changes nothing", b.files["ANSIGAME.LST"] == base, b.files["ANSIGAME.LST"])
+b = Box({"ANSIGAME.LST": base}, set()); b.enter("AT 2"); b.line("")
+check("AT with Enter changes nothing", b.files["ANSIGAME.LST"] == base, b.files["ANSIGAME.LST"])
+
+b = Box({"ANSIGAME.LST": base}, {"CGFX"}); b.enter("AT 1"); b.line("1"); b.line("nothere"); b.line("1"); b.line("cgfx"); r = b.line(""); t = b.files["ANSIGAME.LST"]
+check("AT changes the folder to an add-on that exists, and refuses one that does not", r == 1 and b"ITEM  1  item CGFX Minesweeper" in t and "no such add-on" in b.text(), t)
+
+b = Box({"ANSIGAME.LST": base}, {"CGFX"}); b.term = 2; b.enter("AT 1"); t = b.out
+check("AT shows the folder and description in the PETSCII letters", b"\xcd\xc9\xce\xc5\xd3" in t and b"\xcdINESWEEPER" in t, t)
+b = Box({"ANSIGAME.LST": base}, set()); b.term = 2; b.folders = {"LOCAL/MODULES/PFILES": ["LOGON", "MAIN", "PF"]}; b.enter("AL"); t = b.out
+check("AL lists the folders once, in the PETSCII letters", t.count(b"\xcc\xcf\xc7\xcf\xce") == 1 and b"\xcd\xc1\xc9\xce" in t and b"\xd0\xc6" in t, t)
 
 # AL
 b = Box({"ANSIGAME.LST": base}, set())
 b.enter("AL"); b.line("cgfx"); r = b.line("CGFX Games")
 check("AL writes the new list", b.files.get("CGFX.LST") == L("TITLE  9  title (4) CGFX Games"), b.files.get("CGFX.LST"))
 check("AL adds the entry to the parent", b.files["ANSIGAME.LST"].endswith(b"ITEM  1  item CGFX CGFX Games\r\n") and r == 1, b.files["ANSIGAME.LST"])
-b = Box({"ANSIGAME.LST": base, "CGFX.LST": b"x"}, set()); b.enter("AL"); r = b.line("cgfx")
-check("AL refuses a name that is in use", r == 1 and "in use" in b.text(), b.text())
+b = Box({"ANSIGAME.LST": base, "CGFX.LST": b"x"}, set()); b.enter("AL"); b.line("cgfx"); r = b.line("Again")
+check("AL takes a list that is there already into the list, and leaves its file alone", r == 1 and b.files["CGFX.LST"] == b"x" and b.files["ANSIGAME.LST"].endswith(b"ITEM  1  item CGFX Again\r\n"), b.files)
+b = Box({"ANSIGAME.LST": base}, {"MINES"}); b.enter("AL"); r = b.line("mines")
+check("AL refuses the name of a PFile", r == 1 and "in use" in b.text(), b.text())
 b = Box({"ANSIGAME.LST": base}, {"MINES"}); b.enter("AL"); r = b.line("mines")
 check("AL refuses the name of an add-on", r == 1 and "in use" in b.text(), b.text())
 

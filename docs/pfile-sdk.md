@@ -99,11 +99,15 @@ Registers: A, X, Y as listed; all registers are free to be changed unless stated
 | 6 | `api_store_get` | A = record 0..63, X/Y = 32 byte buffer | C=1 empty | read a record of the PFile's store (a used record starts with a byte <> 0) |
 | 7 | `api_store_put` | A = record 0..63, X/Y = 32 byte buffer | | write a record (kept in the REU, saved to disk) |
 | 8 | `api_rand` | | A = 0..255 | a random byte |
-| 9-11 | `api_clock`, `api_nodes`, `api_msg` | | | not built yet |
+| 9 | `api_clock` | | AY = `YYYY/MM/DD HH:MM:SS` (19 characters, not zero ended); C=1 no clock | the Ultimate's clock; copy what you keep |
+| 10-11 | `api_nodes`, `api_msg` | | | not built yet |
 | 12 | `api_mode` | A = 0 line, 1 single keys | | line editing or every byte at once |
 | 13-14 | `api_cls`, `api_part` | | | not built yet |
 | 15 | `api_term` | | A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns | the caller's terminal |
 | 16 | `api_flush` | | | drop the keys that arrived and wait (a held arrow key: only the last move counts) |
+| 21 | `api_files` | PF_SCRATCH = a folder below the board's (capitals, digits, `/ _ -`, 40 characters at most, no dots), X = 1 folders only | AY = the names (zero ended each, an extra zero at the end), X = count (99 at most); C=1 not there or refused | list a folder. The text is in the transient buffer (copy what you keep; the next file read overwrites it) |
+| 22 | `api_read_own` | PF_SCRATCH = a file name | AY = its text (zero ended); C=1 not there | read a file from the PFile's own folder (`LOCAL/MODULES/PFILES/NAME`, then `SYSTEM/MODULES/PFILES/NAME`): a picture list, a data file that ships with it |
+| 23 | `api_show` | AY = a name (12 characters at most), or SUB/NAME | C=1 none for this caller | show `NAME.ANS` (ANSI callers) or `NAME.P80` then `NAME.P40` (PETSCII, 80 columns) or `NAME.P40` from the PFile's own folder, or from a folder of it when the name is `SUB/NAME` (SUB at most 7 characters: `IMAGES/ALPHA`), as it is; returns when it is shown (ASCII callers get C=1) |
 
 The table is at `PF_API`; entry n is the `jmp` at `PF_API + 3n` (`sdk/u64bbs.inc` has the names).
 
@@ -138,6 +142,6 @@ code area is restored from the REU every time.
 
 ## Not built yet
 
-`api_setvar`, `api_clock`, `api_nodes`, `api_msg`, `api_cls`, `api_part` (parts: a PFile of more than 4 KB), the
-per-PFile `CACHED.ASC` screens, a simulator for PFiles. Entries are only ever added at the end of the table, so a
+`api_setvar`, `api_nodes`, `api_msg`, `api_cls`, `api_part` (parts: a PFile of more than 4 KB), the
+per-PFile `MODULE.TXT` screens, a simulator for PFiles. Entries are only ever added at the end of the table, so a
 PFile written for ABI 1 runs on every later board.

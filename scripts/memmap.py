@@ -18,14 +18,20 @@ NODES = 4                       # BOARD_NODES of the build (build.sh DEMO_NODES 
 FIXED = [
     ("transient screen buffer", 0x7600, 0x99FF),
     ("node output buffers", 0x9A00, 0x9A00 + 0x100 * NODES - 1),
-    ("console, keyboard, IRQ code", 0xA000, 0xA7FF),
+    ("console, keyboard, IRQ code (in the program file, kfcode.asm)", 0xA000, 0xA4FF),
+    ("MCI string variables v100-v126 (mci.asm bi_gstr; cleared at start)", 0xA500, 0xA85F),
+    ("MCI numeric variables v90-v95 (mci.asm bi_gnum; cleared at start)", 0xCF80, 0xCF8B),
+    ("F2 View buffers: caller keys in chat, the two rows (view.asm)", 0xCF8C, 0xCFFB),
     ("node input rings", 0xC700, 0xC700 + 0x100 * NODES - 1),
     ("command parser variables", 0x9E00, 0x9FFF),
     ("command tables (menu, then global)", 0xB600, 0xBFFF),
     ("PFile tables (pfile.asm)", 0xB400, 0xB4FF),
     ("PFile scratch (pfile.asm)", 0xB500, 0xB5FF),
     ("PFile state block (pfile.asm)", 0xCB00, 0xCBFF),
-    ("menu text (MENU_BUF)", 0xA800, 0xAFFF),
+    ("MCI registers (64 bytes per node, mci.asm RG_HI)", 0xCE00, 0xCF7F),
+    ("SHA-256 workspace (sha256vars.asm)", 0xFA00, 0xFBBF),
+    ("screen cache names (screen.asm sc_dname, sc_ddir)", 0xFC48, 0xFE47),
+    ("menu text (MENU_BUF)", 0xA860, 0xAFFF),
     ("per-node text buffers (omsg, inbox, lbuf, rg_name, rg_pw; cleared at start)", 0xB000, 0xB3FF),
     ("overlay window (overlays are assembled for $E000)", 0xE000, 0xEFFF),
 ]
@@ -34,7 +40,7 @@ ALLOWED = {
     "uci": (0xC000, 0xC3FF),
     "mux": (0xC400, 0xC6FF),
     "mci": (0xCC00, 0xCDFF),
-    "sha256": (0xCE00, 0xCFFF),
+    "sha256": (0xFA00, 0xFBBF),
 }
 
 
@@ -136,11 +142,11 @@ def main():
     out.append(f"- Load address `$0801`, ends at `${prog_end:04X}` ({prog_end - 0x0801} bytes, "
                f"including the {kf_end - 0xA000} byte console code that is copied to `$A000` at start).")
     out.append(f"- Screen buffers begin at `${tr:04X}`: **{tr - prog_end} bytes of headroom** before the build fails.")
-    out.append(f"- The console code at `$A000` ends at `${kf_end:04X}`: **{0xA800 - kf_end} bytes of room** before the free area.\n")
+    out.append(f"- The console code at `$A000` ends at `${kf_end:04X}`: **{0xA500 - kf_end} bytes of room** before the MCI string variables.\n")
     if prog_end > tr:
         bad.append("the program has grown into the screen buffers")
-    if kf_end > 0xA800:
-        bad.append("the console code has grown past $A7FF")
+    if kf_end > 0xA500:
+        bad.append("the console code has grown past $A4FF")
 
     out.append("## Code and data emitted per source file\n")
     out.append("| File | Bytes |")
@@ -149,7 +155,7 @@ def main():
         out.append(f"| `{name}` | {n} |")
     out.append(f"| **total** | **{sum(files.values())}** |\n")
     out.append("Sizes are measured from addresses, so they include data tables and the padding between them. "
-               "`src/kfree.asm` is the console code that runs at `$A000`.\n")
+               "`src/kfcode.asm` is the console code that runs at `$A000` (it is in the program file; kfree.asm only boots it).\n")
 
     out.append("## RAM blocks (fixed addresses, not part of the program file)\n")
     out.append("| Range | Use | Declared in |")

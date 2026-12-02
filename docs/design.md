@@ -191,7 +191,7 @@ cannot express:
 `NAME.P40` is the plain PETSCII screen (written for 40 columns, so it also fits
 an 80-column caller when there is no `NAME.P80`). `NAME.P80` is only for 80-column
 callers; it is never used for a 40-column caller (it would wrap). Order of lookup:
-the override file, then `[NAME]` in the module's `CACHED.ASC`, then `NAME.ASC`;
+the override file, then `[NAME]` in the module's `MODULE.TXT`, then `NAME.ASC`;
 if none exists the caller sees "(SCREEN FILE MISSING)".
 
 Why ASCII is the source and PETSCII is not: ASCII to PETSCII is lossless for
@@ -203,12 +203,34 @@ The screen cache holds 16 entries (about 20 KB); the preload should read
 only variants that exist, and the entry limit may have to grow.
 
 
-### Your own screens and help: LOCAL.ASC
+### Screens that wait and run PFiles (built)
 
-Each module folder may hold a `LOCAL.ASC` next to the shipped `CACHED.ASC`. It is read first, so a `[NAME]`
-section in it replaces the section of the same name in `CACHED.ASC`, and a section that exists only there is
-added. Keep every change of yours in `LOCAL.ASC` and an upgrade can overwrite `CACHED.ASC` (and the rest of the
-shipped files) without losing them. End the file with a line break. It is read at start-up and by F5.
+Screens follow the C-Net script a screen may carry, so a sysop can paste a C-Net `sys.welcome` nearly as it is:
+`^Q g0}` (G) waits for a key and puts it in register 0; `T70 #Y}`, `J<label> n}` and `?` ask and branch. A screen
+that waits does not hold the node: the board keeps only the place it reached, goes back to the node's main loop and
+loads the same screen again when the key (or the caller's answer) arrives. `^Q #0 NAME}` (C-Net's
+`#0 PFILES:Name/Name.rexx`: the part after the last `/` and the extension are dropped) runs the PFile NAME and the
+screen goes on where it was when the PFile leaves; with no such PFile the command does nothing. `^Q *n f}` (C-Net's "display file f, n ORed with the MCI environment")
+shows the file f, a path below the board's folder (for example `*64 LOCAL/MODULES/PFILES/RANDIMG/IMAGES/ALPHA.ANS}`;
+upper-cased, up to 47 characters, name up to 16), with n ORed into the flags (64 shows it as it is), then the screen
+goes on; a missing file shows nothing. The loading is done by SETUP.OVL (op 3) with the screen put aside as for
+`{#0}`, so it works in the screens that may wait (WELCOME and the module screens) and is ignored in a screen a PFile
+started. The built-in
+`WELCOME` screen (`LOGON/WELCOME.ASC`, shown after a logon, F8 and a registration) is the usual place for this:
+the sample in `system/modules/logon/WELCOME.ASC` greets the caller, and a sysop's own copy replaces it.
+
+PFiles that read their own folder or list a folder (`api_read_own`, `api_files`, `api_show`, see `pfile-sdk.md`) can
+show a random picture, list add-on folders (PFADM does) and so on. The board itself ships no pictures: the RANDIMG
+add-on (a random ANSI picture, never one twice until all were shown) is part of the Golden Temple BBS repo.
+
+
+### Your own screens and help: LOCAL/MODULES/<module>/MODULE.TXT
+
+Your own `MODULE.TXT` goes in the same module folder of `LOCAL` (`LOCAL/MODULES/MAIN/MODULE.TXT` next to the shipped
+`SYSTEM/MODULES/MAIN/MODULE.TXT`). Put only the sections you change in it: a `[NAME]` section there replaces the
+section of the same name in the shipped file, a section that exists only in yours is added, and everything else
+still comes from the shipped one, so an upgrade can overwrite `SYSTEM` without losing anything. End the file with a
+line break. Both files are read at start-up and by F5.
 
 ## Memory without the ROMs
 
@@ -226,15 +248,17 @@ Fixed RAM areas above the program (each library declares its own with `.virtual`
 | --- | --- |
 | `$7600-$99FF` | transient screen buffer (screens read on demand) |
 | `$9A00-$9EFF` | node output buffers (`OBUF_HI`, one page per node) |
-| `$A000-$A7FF` | the console, keyboard and interrupt code (kfree.asm) |
-| `$A800-$B5FF` | free (the screens live in REU bank 2; a CACHED.ASC bundle is fetched into the transient buffer when a screen starts) |
+| `$A000-$A4FF` | the console, keyboard and interrupt code (kfree.asm; kf_boot copies 5 pages) |
+| `$A500-$A85F` | MCI string variables v100-v126 (`bi_gstr`, cleared at start) |
+| `$A860-$B5FF` | menu text (`MENU_BUF`) and the other buffers (the screens live in REU bank 2; a MODULE.TXT bundle is fetched into the transient buffer when a screen starts); `bi_gnum` (v90-v95) is at `$CF80` |
 | `$C000-$C3FF` | UCI variables and the response buffer |
 | `$C400-$C6FF` | relay link variables, frame buffer, transmit buffer |
 | `$C700-$CBFF` | the node input rings (`RING_HI`, one page per node, node 0 first) |
 | `$CC00-$CDFF` | screen interpreter variables |
-| `$CE00-$CFFF` | SHA-256 workspace |
+| `$CE00-$CF7F` | the MCI registers, 64 bytes per node (node n at `$CE00 + (n/4)*256 + (n and 3)*64`) |
+| `$FA00-$FBBF` | SHA-256 workspace (below the PFile service table at `$FC00`, above SHA.OVL at `$F000`) |
 
-The SHA-256 workspace used to sit at `$C800`, on top of the rings of nodes 1 and 2: two callers logging on at once could corrupt each other's typing. It is at `$CE00` now.
+The SHA-256 workspace used to sit at `$C800`, on top of the rings of nodes 1 and 2: two callers logging on at once could corrupt each other's typing. It sat at `$CE00` for a while, which is where the MCI registers of the nodes live (a hash on one node cleared another node's registers); it is at `$FA00` now.
 
 ### Your own commands: NAME.LOC
 
@@ -243,4 +267,20 @@ your own lines in the same format. They are compiled ahead of the shipped ones, 
 one of the same name and a new one is added; `?` lists a name once. An area that uses the commands of another
 (no `.MEN`, only a `.LST`) uses that one's `.LOC`. Keep a `TITLE` of yours in the area's `.LST`: the one that
 comes last wins. Read at start-up and by F5, like the other menu files.
+
+## F2 View (built)
+
+The sysop watches a caller on the console (F2 cycles through the callers, see the README). The pieces:
+
+- **The tap** (`view_mirror` in `src/view.asm`, called from `mux_frame`): the data going to the shown node is also written to the console
+  with CHROUT. A PETSCII caller as it is, an ASCII or ANSI one with escape sequences removed (`view_char`). A node in a PFile (`B_PF`) is not shown.
+- **The caller's keys** (`view_rx`, called from `rx_byte`): dropped while the keyboard is locked, kept in `vc_buf` in chat mode (nothing is
+  sent from inside a relay read: the loop echoes them).
+- **The loop's side** (`view_key`, resident): every pass while a node is shown it checks that the caller is still there and whether a PFile started or
+  ended, and calls the overlay only for a key, a change on the two rows or a caller's key in chat. The goodbye screen of F7 + Y is started from
+  here after the overlay returns, because a screen may load overlays.
+- **The overlay side** (`src/viewui.asm`, part of SETUP.OVL, `ovl_op` 4 keys, 5 F2, 6 leave): keys, the two rows, chat. It runs from the loop, never
+  inside a PFile's event, so it may use the window.
+- **The console** (`kfree.asm`): `kv_last` (24, or 22 in the view) is the last row the cursor reaches and `kv_chunk` (240 or 220) the size of a quarter
+  of a scroll; the two rows below are the view's own.
 

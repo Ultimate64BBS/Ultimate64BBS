@@ -1,0 +1,130 @@
+# Decisions and lessons learned
+
+A log of what was decided, and why, and what went wrong on the way, so the next session does not repeat it.
+Newest first inside each section. Dates are the day the decision was made.
+
+## Decisions
+
+### Nightly maintenance (2026-12-02)
+- The board cleans up by itself once a day, like C-Net's auto-maintenance. **Version 1 deletes only old log files**
+  (`LOCAL/DATA/LOG/YYYYMMDD.TXT`). Sysop's rule: "logs can be pruned but nothing else": no mail, user or message is
+  ever deleted by maintenance. BBSs do not see the activity they once did.
+- 04:00 by default, 30 days by default (`LOCAL/DATA/MAINT.CFG`: `HOUR=`, `LOGDAYS=`, at least 7 days).
+- **Nobody is kicked off and sign-ins stay open.** Deleting a few files takes a moment; the first design (send
+  callers away, block sign-ins) was dropped once the job was only log pruning.
+- Ten files per minute (`MT_MAX`), `mt_more` carries a backlog over to the next minute. Only the first page of the
+  folder listing is read per slice (names sort oldest first).
+- Sysop command `MAINT` (also `NIGHT`, level 3) runs it now. Details: `docs/maintenance.md`.
+- The core only checks the clock once a minute and calls `MAINT.OVL` (slot 12). Everything else is in the overlay.
+- Unverified on real hardware: the UCI DOS command numbers used (`$09` delete file, `$13`/`$14` open and read a folder
+  listing) come from the Ultimate command interface description and the simulator, not from a run on the C64U.
+  The first real run is at 04:00; look for `MAINT OLD LOGS DELETED` in that day's log.
+
+### New mail while idle (2026-12-02)
+- A caller sitting at the main prompt is told about new mail at the **next idle moment** (nothing being typed),
+  not only after the next command. The flag is `n_newm`, set by `m_flag` in `ovl_mail.asm`; the core's `_kk` (the
+  B_KEY branch of the main loop) shows it through `MAIL.OVL` op 12 and the prompt comes back.
+- `m_flag` now covers node 0 (the sysop console). Before, it started at node 1, so mail to the sysop who was on the
+  console (for example feedback he left himself) never produced a notice.
+
+### Logon: echo Enter first (2026-12-02)
+- Pressing Enter after the password echoes CR/LF at once, before the password is checked (SHA-256 and the account
+  file take about a second). Without it the cursor sat on the password line and the board felt hung. Pasting
+  user name and password is also processed in one go (the `_e` loop in the typed-character echo), not one key per node
+  per pass.
+
+### Console code lives at `$A000` in the program file (2026-12-02)
+- The console, keyboard, clock and IRQ code (`src/kfcode.asm`, 1,250 bytes) used to be stored in the core and copied
+  to `$A000` by `kf_boot`. It is now assembled at `$A000` and loaded there with the program (the RAM under the BASIC
+  ROM is loaded, the ROMs are switched off later). The gap between the core and `$A000` is zeros in the file.
+- Result: the core ends at about `$71A3` instead of `$75FC`, **about 1,150 bytes free** below `TR_BASE` (`$7600`),
+  the program file is 40 KB instead of 34 KB. The filler costs only load time, no RAM.
+- `kf_store` is kept as an alias of `KF_ADDR` so the simulators still work.
+
+### Conference, CC (2026-12-01)
+- `CC.OVL` (slot 11): line by line chat between callers; `/Q` leaves, `/W` shows who; lines of other callers are
+  stored in an inbox in the REU (bank 12, `$C000 + node * $100`, 240 bytes at most) and shown at the next idle moment.
+  State `B_CC`. Names `CC`/`CONF` in `GLOBAL.MEN`.
+- `XED` was removed from the global menu; the editor is reached through mail and messages.
+
+### Memory: the core is full, features go in overlays (standing rule)
+- The core must end below `TR_BASE` (`$7600`). Every feature is an overlay (window `$E000-$EFFF`, code below `$EE00`,
+  3,584 bytes; the **file size** is the measure) and the core keeps only a tiny hook. The sysop said it plainly:
+  "save the memory".
+- Overlay variables do not survive a chain; the next overlay is started with `ov_ns`/`ov_no`. Overlays are read from
+  disk **once at start-up** into the REU; a caller's command never reads a file. The nightly hook calls `ovl_call`
+  directly (not `ov_run`) and waits until `ovl_nodisk` says the start-up reads are over.
+- Deploy the program and **all** overlays from the same build; an overlay carries the build number.
+
+### Ctrl-Y and MCI in the editor (2026-12-01, parked)
+- The sysop wants Ctrl-Y MCI commands usable in the editor and in messages, **shown as a backslash `\` and
+  interpreted when the text is read** (the MCI engine already treats `\` as Ctrl-Y in text form, flag 128).
+  It is not just about colour: it is about MCI commands.
+- SyncTERM in ANSI mode will not let the caller type Ctrl-Y at all, which is why the backslash is the way to enter it.
+- It was tried and **ripped out** because the core had no room. With the core space freed (above) it can be built;
+  the colour marker bytes `$80+n` in mail reading (`m_pc`) are unchanged and unrelated.
+
+### Wheel of Fortune port (2026-12-02): see the Golden Temple repo
+- Plan, converter and decisions are in `GoldenTempleBBS/src/WOF/` (private; nothing is published before Dotoran,
+  the author, has seen the port and approved its quality). Decisions: the shared persistent game as in the original;
+  ANSI and ASCII first, 40 column PETSCII later (his version has none); puzzles are split into small text shards
+  because a PFile cannot seek; `api_clock` was added to the PFile SDK for it (`docs/pfile-sdk.md`).
+
+## Lessons learned
+
+### Build and assembler (64tass)
+- Branches may be long: the build uses `-B` (long branches are turned into a branch plus a jump).
+- `.ifndef` does not exist the way you would expect: use `.if !SYMBOL`. `?=` is a syntax error.
+- A new global label can break the scope of local (`_x`) labels after it: rename the locals.
+- Character constant for a backslash: write `#92`, not `'\\'`.
+- `cpx #3` then `bcs` / `bne` in a row: check which flag is meant (`cpx #0; bne` was needed, a `bne _k2` that
+  always branched cost an hour).
+- The bit-skip trick (`.byte $2C`) saves a few bytes in the core; each one counts when the core is at its limit.
+- There is a build error for the core growing past `TR_BASE` (`program_end > TR_BASE`) and one for `kf_len`.
+  Overlays have **no** build check: look at the file size after every build (limit 3,584).
+
+### Testing
+- Full suite: `python3 tests/boardsim.py` (about 6 minutes) plus `cfgsim mcisim cmdsim pfadmsim usersim muxsim
+  maintsim`. `muxsim` prints a PASS line that contains the word FAIL ("MUX OPEN FAILED"); that is correct.
+- Never start `build.sh` while a suite runs: it overwrites build files (the suite builds `sim2` files, but wait anyway).
+- The simulator's DOS layer knows delete, folder listing and file info; a file that exists in the virtual disk
+  before the run does **not** get appended to by the log (use a new day's file when a test checks log text).
+- The clock in tests: `Uci.time_text`; `muxsim.Uci` can be replaced by a subclass to run a whole login at 09:00.
+- "No one is really using this board yet": shortcuts and risk are fine while building, but **run the whole suite
+  before every deploy**.
+
+### Deploying to the real C64U
+1. `PROG=board bash build.sh`, copy `build/U64BBS.prg` to `dist/U64BBS.prg` and each `build/U64BBS.<n>.ovl` to
+   `dist/SYSTEM/OVERLAYS/<N>.OVL`.
+2. Commit the files to the PC (`device_commit_files`, force). **The PC copy is often stale for 3 to 5 minutes**:
+   compare `md5sum dist/U64BBS.prg dist/SYSTEM/OVERLAYS/*.OVL | sort -k2 | md5sum` on both sides; if it still
+   differs, send once more and wait. Never upload a half-synced set.
+3. `c64_deploy` the overlays folder to `/flash/U64BBS/SYSTEM/OVERLAYS`, the PRG to `/flash`; module text
+   (`MODULE.TXT`, `GLOBAL.MEN`, `MAIN.MEN`) goes to `/flash/U64BBS/SYSTEM/MODULES/MAIN`, `HELP.TXT` to
+   `.../MODULES/EDITOR`. `GLOBAL.MEN` is under `MODULES/MAIN`, not under `SYSTEXT/MENU`.
+4. `c64_system reset`, wait 9 s, `c64_program run_prg /flash/U64BBS.prg`, wait about 40 s, then `read_screen`.
+- Keep file names stable when rebuilding (a build number is printed inside the program instead).
+- The sysop tests with SyncTERM (ANSI/CGFX). A node whose password has not been accepted shows as "Logging on" on
+  the status screen; `n_in` marks a password accepted (the F8 auto logon must set it).
+
+### Terminals and callers
+- Pasting a user name and password types fast: the logon must take every waiting key per pass (the `_e` paste loop).
+- Ctrl-Y cannot be typed in SyncTERM's ANSI mode; use the backslash (see above).
+- Help for global commands (`?`) is built from `[ZH<name>]` sections in `system/modules/main/MODULE.TXT`; keep the
+  columns aligned (name padded to 3, label padded to 10) or the screen looks ragged on the caller's terminal.
+
+### Process
+- Do not start porting or building a big feature before the plan is agreed (Wheel of Fortune: plan first).
+- Commit to git only when asked.
+- Check the memory map and the core's free bytes before adding a core hook; a feature that does not fit the core
+  is rebuilt as an overlay, not squeezed in.
+
+## Open items
+- Ctrl-key line editing in the editor (Ctrl-B/N/D/K/T/U/W/R/V/X from the CNet/5 editor help: needs a cursor inside
+  the line; `HELP.TXT` page to match).
+- `.B .T .V .*` editor commands; Ctrl-Y MCI in the editor (see above).
+- `AL` duplicate-name check and speed; a pause before "Added.".
+- README pages for TALK, ED, MAIL, CC and ED4.
+- Hand-test `.C .$ .J .K .M .> .O .Q` and the conference on the real board.
+- Relay link detection, the WHO redesign, the Etch-A-Sketch case issue.
+- Wheel of Fortune: `api_part`, then the game (see the Golden Temple repo).

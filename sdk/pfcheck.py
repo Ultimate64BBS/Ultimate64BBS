@@ -10,7 +10,7 @@ import sys
 
 ABI_MAX = 1
 API = 0xFC00
-API_ENTRIES = 21          # 0..20, entries are only ever added at the end
+API_ENTRIES = 24          # 0..23, entries are only ever added at the end
 WIN_LO, WIN_HI = 0xE000, 0xEFFF
 
 def oplen(op):

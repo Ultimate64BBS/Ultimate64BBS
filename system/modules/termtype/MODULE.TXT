@@ -1,0 +1,8 @@
+[ANSI]
+n2k1ANSI terminal detected!k0w2f1
+
+[ASCII]
+n2ASCII terminal detected!w2f1
+
+[CGFX]
+n2k1Commodorek0c6 Graphics terminal detected!w2f1

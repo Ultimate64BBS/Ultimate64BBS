@@ -215,7 +215,17 @@ _lc     cpy mux_plen
         bne _lc
 _lret   clc
         rts
-_remote lda mux_plen
+_remote lda view_node           ; F2 View: the data of the node on the console also goes there
+        beq _nv
+        lda txbuf
+        and #$F0
+        bne _nv
+        lda txbuf
+        and #$0F
+        cmp view_node
+        bne _nv
+        jsr view_mirror
+_nv     lda mux_plen
         sta txbuf+1
         beq _send
         ldy #0
@@ -368,8 +378,10 @@ rx_byte:
         and #$0F
         tax
         pla
+        jsr view_rx             ; (F2 View: locked or in chat mode: not for the node)
+        bcs _vr
         jsr ring_putc
-        ldy rx_idx
+_vr     ldy rx_idx
         jmp _cnt
 _buf    sta frame_buf,y
 _cnt    iny

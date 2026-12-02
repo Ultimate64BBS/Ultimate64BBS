@@ -1,24 +1,39 @@
-[MAIN]
-f1c7Welcome, v1}!n1q1
-
 [HELP]
 f1c6z5Global Commandsz0n2
 
 [ZHWHO]
-c7WHOc6 Who is onc5 : :2c7Who is online.:0n1
+c7WHOc6 Who is on c5 : :2c7Who is online.:0n1
 
 [ZHOLM]
-c7OLMc6 Messagec5   : :2c7Send an online message (OLM 2 skips the list).:0n1
+c7OLMc6 Message   c5 : :2c7Send an online message (OLM 2 skips the list).:0n1
 
 [ZHO]
-c7Oc6   Log offc5   : :2c7Say goodbye and hang up (O! skips the question).:0n1
+c7O  c6 Log off   c5 : :2c7Say goodbye and hang up (O! skips the question).:0n1
 
 [ZHPW]
-c7PWc6 Passwordc5 : :2c7Change your password.:0n1
+c7PW c6 Password  c5 : :2c7Change your password.:0n1
+
+[ZHEU]
+c7EU c6 Edit info c5 : :2c7Change where you are from, your banner, name and email.:0n1
+
+[ZHC]
+c7C  c6 Chat      c5 : :2c7Chat with the sysop.:0n1
+
+[ZHCC]
+c7CC c6 Conferencec5 : :2c7Chat with callers (/W who, /Q quit).:0n1
+
+[ZHF]
+c7F  c6 Feedback  c5 : :2c7Leave a note for the sysop.:0n1
+
+[ZHMS]
+c7MS c6 Write mailc5 : :2c7Write a message to a user.:0n1
+
+[ZHMR]
+c7MR c6 Read mail c5 : :2c7Read your messages.:0n1
 
 [HELPQ]
 q1
-[MMENU]
+[MAINMENU]
 f1c6z5v49}z0n2
 
 [ZMUL]
@@ -54,7 +69,7 @@
 [ZMX]
 c7Xc6 Sortc5        : :2c7Alphabetize the entries of this list.:0n1
 
-[MMENUQ]
+[MAINMENUQ]
 n1c6Show the global commandsc5? c7(y/N) 
 
 [WHO]
@@ -103,6 +118,10 @@
 n1c6Password againc5: c7
 [NEWDONE]
 n1c6You are registered.n1
+[NEWFROM]
+n1c6Where are you from? (city, state) Enter skipsc5: c7
+[EUASK]
+n1c6v108}c5 (Enter keeps it, - clears it)c5: c7
 [NEWTAKEN]
 n1c2That handle is taken.n1
 [NEWMISS]
@@ -127,9 +146,15 @@
 [IDLEOUT]
 n1c2You have been logged off for being idle.n1
 [ULIST]
-f1n2c6z5Num Handle           Lv Calls.39}z0n1c7v108}n1c7v109}n1c7v110}n1c7v111}n1c7v112}n1c7v113}n1c7v114}n1c7v115}n1c7v116}n1c7v117}n1c5v118}c6   UL n = page nn1q1
+f1n2c6z5Num Handle           Lv Calls.39}z0n1c7v108}n1c7v109}n1c7v110}n1c7v111}n1c7v112}n1c7v113}v116}n1c7v114}n1c7v115}n1c7v116}n1c7v117}n1c5v118}c6   UL n = page nn1q1
 [EAUSER]
-f1c6Edit account c7v110}n2c6z5Num Field.20}Value.39}z0n1c7  1.5}c6Handle.20}c7v108}n1c7  2.5}c6Level (0-3).20}c7v109}n1c7  3.5}c6Passwordn1c7  D.5}c6Deleten2c1v111}n1c6Fieldc5: c7
+f1c6Edit account c7v110}n2c7 1) c6Handle.14}c5:c7 v108}n1c7 2) c6Name.14}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}n1c7 4) c6Email.14}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Level.14}c5:c7 v109}n1c7 7) c6Password.14}c5:c7 ********n1c7 D) c6Delete this accountn1n1c1v111}n1c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+[EAUSER8]
+f1c6Edit account c7v110}n2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Level.14}c5:c7 v109}.41}c7 7) c6Password.55}c5:c7 ********n1c7 D) c6Delete this accountn1n1c1v111}n1c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+[EUTAB]
+f1c6User Infon2c7 1) c6Handle.14}c5:c7 v108}n1c7 2) c6Name.14}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}n1c7 4) c6Email.14}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1n1c1v111}n1c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+[EUTAB8]
+f1c6User Infon2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1n1c1v111}n1c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
 
 [EANAME]
 n1c6New handlec5: c7

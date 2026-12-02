@@ -244,24 +244,31 @@ _nr     pla
         sta llen,x
         rts
 _leave  ldx cur
-        lda n_area,x
+        lda sw_go,x
+        beq _lv0
+        lda #2                  ; a screen started it ({#0 NAME}): the screen goes on
+        sta sw_go,x
+        lda #B_SWAIT
+        sta bstate,x
+        rts
+_lv0    lda n_area,x
         beq _lv
         jmp area_show           ; back to the area it was started from
-_lv     jmp olm_cancel          ; back to the main prompt
+_lv     jmp main_top            ; back at the main menu: the MAIN screen, then the prompt
 _jmp    jmp (pf_vec)
 
 ; --- the service table (copied to PF_API by the INIT overlay; entries are only ever added at the end) ---
 pf_api_img:
         jmp pa_putc             ; 0 api_putc    A = character
         jmp pa_print            ; 1 api_print   AY = string (sent as is)
-        jmp pa_mci              ; 2 api_mci     AY = string, run as a screen (C-Net codes, as in CACHED.ASC)
+        jmp pa_mci              ; 2 api_mci     AY = string, run as a screen (C-Net codes, as in MODULE.TXT)
         jmp pa_none             ; 3 api_setvar
         jmp pa_num              ; 4 api_num     AY = number
         jmp pa_user             ; 5 api_user    AY = handle, X = level
         jmp pa_sget             ; 6 api_store_get  A = key, X/Y = buffer; C=1 empty
         jmp pa_sput             ; 7 api_store_put  A = key, X/Y = buffer
         jmp pa_rand             ; 8 api_rand    A = 0..255
-        jmp pa_none             ; 9 api_clock
+        jmp pa_clock            ; 9 api_clock   out: AY = "2026/12/02 00:30:12" (19 characters, not zero ended), C=1 no clock
         jmp pa_none             ; 10 api_nodes
         jmp pa_none             ; 11 api_msg
         jmp pa_mode             ; 12 api_mode   A = 0 lines, 1 single keys
@@ -273,9 +280,20 @@ pf_api_img:
         jmp pa_mrd              ; 18 api_menu_read   PF_SCRATCH = NAME.LST/.MEN -> AY = its text (at the transient buffer); C=1 not there
         jmp pa_mwr              ; 19 api_menu_write  PF_SCRATCH = NAME.LST/.MEN, AY = the text; C=1 failed or a .MEN that is there already
         jmp pa_modok            ; 20 api_module_ok   AY = a name: C=0 when LOCAL/MODULES/PFILES/NAME/NAME.PF is there
+        jmp pa_files            ; 21 api_files       PF_SCRATCH = a folder below the board's (LOCAL/MODULES), X = 1 folders only -> AY = names (zero ended each, an extra zero at the end), X = count; C=1 not there
+        jmp pa_oread            ; 22 api_read_own    PF_SCRATCH = a file name in the PFile's own folder -> AY = its text (zero ended); C=1 not there
+        jmp pa_show             ; 23 api_show        AY = a name: NAME.ANS (ANSI), NAME.P80/.P40 (PETSCII) from the PFile's own folder, shown as it is; C=1 not there
 pf_api_end:
 PF_API_LEN = pf_api_end - pf_api_img
 
+pa_clock lda clk_ok
+        beq _no
+        lda #<(clk_buf+4)
+        ldy #>(clk_buf+4)
+        clc
+        rts
+_no     sec
+        rts
 pa_term ldx cur
         ldy ncols,x
         lda nterm,x
@@ -303,11 +321,12 @@ _s      sta bstate,x
         sta llen,x
         clc
         rts
-pa_putc ldx cur
+pa_putc        ldx cur
         jmp node_putc
 pa_print:
         ldx cur
         jmp node_puts
+
 
 ; pa_mci: AY = a zero ended text, run through the screen interpreter for this node
 pa_mci  sta ms_lo
@@ -702,7 +721,7 @@ pm_len  .word 0
 pm_tp   .word 0
 
 pa_mrd  jsr pm_chk
-        bcs _no
+        bcs pm_no
         sty sc_nlen
         lda #1
         jsr set_bundle
@@ -717,8 +736,8 @@ _n      lda PF_SCRATCH,y
         cpy sc_nlen
         bcc _n
         jsr scr_dyn
-        bcs _no
-        lda ms_lo
+        bcs pm_no
+pm_end  lda ms_lo
         clc
         adc ms_len_lo
         sta ZP_STR
@@ -732,23 +751,323 @@ _n      lda PF_SCRATCH,y
         ldy ms_hi
         clc
         rts
-_no     lda #0                  ; nothing there: an empty text
+pm_no   lda #0                  ; nothing there: an empty text
         sta TR_BASE
         lda #<TR_BASE
         ldy #>TR_BASE
         sec
         rts
 
+; ---- the services that look at the disk for a PFile ----
+pf_fonly .byte 0
+pf_fcnt .byte 0
+pf_sp   .word 0                ; api_files: where the entry being read starts
+pf_yy   .byte 0
+pf_rx   .byte 0                ; api_files: the next byte of the block read
+pf_at   .byte 0                ; the entry's attribute
+pf_len  .byte 0                ; the bytes of the block
+pf_ei   .byte 0
+pf_ee   .byte 0
+pf_sl   .byte 0
+pf_ext  .text ".ANS", ".P80", ".P40"
+
+; pa_files: PF_SCRATCH = a folder below the board's folder (capitals, digits, / _ -, at most 40), X = 1: folders only
+pa_files stx pf_fonly
+        ldy #0
+_v      lda PF_SCRATCH,y
+        beq _vd
+        cmp #'/'
+        beq _vn
+        cmp #'_'
+        beq _vn
+        cmp #'-'
+        beq _vn
+        cmp #'0'
+        bcc _fail
+        cmp #'9'+1
+        bcc _vn
+        cmp #'A'
+        bcc _fail
+        cmp #'Z'+1
+        bcs _fail
+_vn     iny
+        cpy #40
+        bcc _v
+        bcs _fail
+_vd     lda #<PF_SCRATCH
+        ldy #>PF_SCRATCH
+        jsr dos_dir
+        bcs _fail
+        lda #$13                ; open the folder, then one entry at a time
+        jsr _cmd
+        bcs _fail
+        lda #<TR_BASE
+        sta ZP_STR
+        lda #>TR_BASE
+        sta ZP_STR+1
+        lda #0
+        sta pf_fcnt
+_nx     lda #$14                ; one read can bring several entries: each is an attribute byte and its name, one after the other
+        jsr _cmd
+        bcs _end
+        lda uci_resp_len
+        beq _end
+        ldx uci_resp_len        ; (a page at most)
+        lda uci_resp_len+1
+        beq _pl
+        ldx #255
+_pl     stx pf_len
+        lda #0
+        sta pf_rx
+_en     lda ZP_STR
+        sta pf_sp
+        lda ZP_STR+1
+        sta pf_sp+1
+        ldx pf_rx
+        cpx pf_len
+        bcs _nx                 ; this block is used up: read again
+        lda uci_resp,x
+        sta pf_at
+        inx
+        ldy #0
+_cp     cpx pf_len
+        bcs _z
+        lda uci_resp,x
+        cmp #$21                ; the next attribute byte (or a separator) ends the name
+        bcc _z
+        cpy #13
+        bcs _cs
+        sta (ZP_STR),y
+        iny
+_cs     inx
+        jmp _cp
+_z      stx pf_rx
+        lda #0
+        sta (ZP_STR),y
+        sty pf_yy
+        tya
+        beq _en                 ; no name
+        ldy #0
+        lda (ZP_STR),y
+        cmp #'.'
+        beq _en
+        lda pf_fonly
+        beq _tk
+        lda pf_at
+        and #$10
+        beq _en                 ; folders only
+_tk     lda pf_fcnt             ; the listing wraps round to its first entry instead of ending: that entry is not added again
+        beq _nd
+        lda #<TR_BASE
+        sta $FB
+        lda #>TR_BASE
+        sta $FC
+        lda pf_sp
+        sta $FD
+        lda pf_sp+1
+        sta $FE
+        ldy #0
+_dc     lda ($FB),y
+        cmp ($FD),y
+        bne _nd
+        ora #0
+        beq _wrap
+        iny
+        bne _dc
+        beq _nd
+_wrap   lda pf_sp
+        sta ZP_STR
+        lda pf_sp+1
+        sta ZP_STR+1
+        jmp _end
+_nd     ldy pf_yy
+        iny
+        tya
+        clc
+        adc ZP_STR
+        sta ZP_STR
+        bcc _c
+        inc ZP_STR+1
+_c      inc pf_fcnt
+        lda pf_fcnt
+        cmp #99
+        bcs _end
+        jmp _en
+_end    ldy #0
+        tya
+        sta (ZP_STR),y
+        ldx pf_fcnt
+        lda #<TR_BASE
+        ldy #>TR_BASE
+        clc
+        rts
+_fail   jmp pm_no
+_cmd    sta dos_hdr+1
+        lda #$01
+        sta dos_hdr
+        lda #2
+        sta dos_hl
+        lda #0
+        sta dos_dn
+        sta dos_dn+1
+        jmp dos_send
+
+; pf_own: sc_dir = the name of the PFile this node is in
+pf_own  ldx cur
+        lda pf_nslot,x
+        asl a
+        asl a
+        asl a
+        clc
+        adc pf_nslot,x
+        tax
+        ldy #0
+_o      lda pf_names,x
+        beq _od
+        sta sc_dir,y
+        inx
+        iny
+        cpy #8
+        bcc _o
+_od     lda pf_sub              ; a prefix (api_show "SUB/NAME"): a folder of the PFile's
+        beq _ox
+        lda #'/'
+        sta sc_dir,y
+        iny
+        ldx #0
+_ix     lda pf_pfx,x
+        sta sc_dir,y
+        iny
+        inx
+        cpx pf_sub
+        bcc _ix
+_ox     sty sc_dlen2
+        rts
+pf_sub  .byte 0                 ; the length of the prefix (0: none)
+pf_pfx  .fill 8
+
+; pf_oget: scr_dyn for sc_name/sc_nlen from the folder of the PFile: LOCAL/MODULES/PFILES/<it>, then SYSTEM/MODULES/PFILES/<it>
+pf_oget lda #2
+        sta sc_mods
+        lda #0
+        sta sc_cwdok
+        jsr scr_dyn
+        bcc _ok
+        lda #4
+        sta sc_mods
+        lda #0
+        sta sc_cwdok
+        jsr scr_dyn
+_ok     php
+        lda #0
+        sta sc_mods
+        sta sc_cwdok
+        plp
+        rts
+
+pa_oread lda #0
+        sta pf_sub
+        jsr pf_own
+        ldy #0
+_n      lda PF_SCRATCH,y
+        beq _e
+        sta sc_name,y
+        iny
+        cpy #SC_NAMEMAX
+        bcc _n
+_e      sty sc_nlen
+        jsr pf_oget
+        bcs pm_no
+        jmp pm_end
+
+; pa_show: AY = a name (up to 12 characters, or SUB/NAME: SUB a folder of the PFile's own, 7 characters at most), the file is NAME.ANS for an ANSI caller, NAME.P80 then NAME.P40 (80 columns) or NAME.P40 for a PETSCII one
+pa_show sta ZP_STR
+        sty ZP_STR+1
+        ldy #0
+        ldx #0
+        sty pf_sub
+_c      lda (ZP_STR),y
+        beq _cd2
+        iny
+        cmp #'/'
+        beq _sl
+        cmp #'.'
+        beq _no
+        sta sc_name,x
+        inx
+        cpx #13
+        bcc _c
+        bcs _no
+_sl     cpx #8                  ; "SUB/NAME": SUB is a folder of the PFile (7 characters at most)
+        bcs _no
+        stx pf_sub
+        ldx #0
+_pl     cpx pf_sub
+        beq _pd
+        lda sc_name,x
+        sta pf_pfx,x
+        inx
+        bne _pl
+_pd     ldx #0
+        beq _c
+_cd2    stx pf_sl
+        jsr pf_own
+        ldx cur
+        lda nterm,x
+        ldy #0                  ; ANSI: .ANS only
+        cmp #TERM_ANSI
+        beq _go
+        cmp #TERM_PET
+        bne _no
+        ldy #2                  ; 40 columns: .P40 only
+        lda ncols,x
+        cmp #60
+        bcc _go
+        ldy #1                  ; 80: .P80, then .P40
+_go     sty pf_ei
+        lda #3
+        cpy #0
+        bne _en
+        lda #1
+_en     sta pf_ee
+_t      lda pf_ei
+        asl a
+        asl a
+        tax
+        ldy pf_sl
+        lda #4
+        sta tmp_b
+_e      lda pf_ext,x
+        sta sc_name,y
+        inx
+        iny
+        dec tmp_b
+        bne _e
+        sty sc_nlen
+        jsr pf_oget
+        bcc _got
+        inc pf_ei
+        lda pf_ei
+        cmp pf_ee
+        bcc _t
+_no     sec
+        rts
+_got    ldx cur
+        lda bstate,x
+        sta want
+        lda #1
+        sta raw
+        jsr begin_screen
+        jsr run_sync
+        lda #0
+        sta raw
+        clc
+        rts
+
 pa_mwr  sta pm_tp
         sty pm_tp+1
         jsr pm_chk
         bcs _fail
-        lda #<n_local           ; LOCAL and LOCAL/MODULES/<module> are made when they are not there yet
-        ldy #>n_local
-        jsr dos_mkdir
-        lda #<n_lomod
-        ldy #>n_lomod
-        jsr dos_mkdir
         ldx cur                 ; LOCAL/MODULES/<the module of the area>: the files of an area are in its module's folder
         lda n_area,x
         bne _am
@@ -775,13 +1094,24 @@ _p3     lda sc_dir,x
         inx
         iny
         bne _p3
-_p4     lda #<pm_dir
+_p4     lda #<pm_dir            ; the folder is there almost always: only when it is not, LOCAL, LOCAL/MODULES and it are made (each is a command to the Ultimate)
+        ldy #>pm_dir
+        jsr pf_cd
+        bcc _cdok
+        lda #<n_local
+        ldy #>n_local
+        jsr dos_mkdir
+        lda #<n_lomod
+        ldy #>n_lomod
+        jsr dos_mkdir
+        lda #<pm_dir
         ldy #>pm_dir
         jsr dos_mkdir
         lda #<pm_dir
         ldy #>pm_dir
         jsr pf_cd
         bcs _fail
+_cdok
         lda pm_men              ; a .MEN is only ever made, never overwritten
         beq _go
         lda #DA_READ

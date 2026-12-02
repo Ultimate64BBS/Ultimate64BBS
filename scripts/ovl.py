@@ -28,7 +28,7 @@ def main():
     scan(text)
     lines = []
     for l in open(lab):
-        m = re.match(r"(\S+)\s*=\s*(\$[0-9a-fA-F]+)\s*$", l)
+        m = re.match(r"(\S+)\s*=\s*(\$[0-9a-fA-F]+|[0-9]+)\s*$", l)     # (64tass lists small constants in decimal)
         if not m:
             continue
         n, v = m.groups()

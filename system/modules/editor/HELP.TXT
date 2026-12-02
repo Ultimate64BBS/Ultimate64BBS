@@ -1,0 +1,66 @@
+Editor: press . then a letter.
+* takes a range of lines.
+
+.A     Abort, return to the prompt
+.C  *  Copy lines before a line
+.D  *  Delete lines
+.E  *  Edit lines
+.F  *  Find text in lines
+.I     Insert before a line
+.J  *  Justify lines
+.K  *  Replace lines (Kill + type)
+.L  *  List lines (with numbers)
+.M  *  Read lines without numbers
+.N     Clear all text, start over
+.O     Toggle line numbers for .R
+.Q     Quote the last message you read
+.R  *  Read what you've entered
+.S     Save text, return to prompt
+.W     Toggle word wrap on/off
+.$  *  Search and replace text
+.>     Set the right margin
+.H .?  This help
+@Read range (*) selection info
+Commands marked with * can work on
+a RANGE of lines. Examples:
+
+     5     Line 5 only
+   5-10    Lines 5 through 10
+    1,7    Lines 1 and 7
+5-10,14    Lines 5 through 10 and 14
+
+With no range, or with line numbers
+out of range, the editor uses:
+
+    LAST line:   Delete, Edit, K
+    ALL lines:   List, Read, Find,
+                 Copy, Search, J
+   FIRST line:   Insert
+@Read justify modes
+.J asks for one key:
+
+ R  Right    flush right
+ L  Left     flush left
+ C  Center   centered
+ E  Expand   fill the whole line
+ P  Packed   one space between words
+ I  Indent   add a leading space
+ U  Unindent remove a leading space
+
+The width is the right margin; set
+it with .> (20 to 76).
+@Read editing tips
+Press . then a letter: the command
+name appears. A letter that is not
+a command takes the Command: back,
+as do Backspace, Escape and Enter.
+
+.L .R .D .E .I .F .C .K .$ .J wait
+for an optional range, then Enter.
+.F .$ and .C then ask for the text
+or the line to copy before.
+
+Only press ENTER at the end of a
+paragraph; word wrap does the rest.
+Backspace deletes, Ctrl-X cancels
+the line you are typing.

@@ -211,6 +211,29 @@ class Uci:
                 return self._reply(status=b"84,PATH DOESN'T EXIST")
             self.dos_cwd = p
             return self._reply()
+        if op == 0x13:                                  # OPEN_DIR: the entries of the current folder, one per READ_DIR
+            base = self.dos_cwd.rstrip("/") + "/"
+            ents = []
+            for d in sorted(self.dirs):
+                if d.startswith(base) and "/" not in d[len(base):] and d != self.dos_cwd:
+                    ents.append((0x10, d[len(base):]))
+            for f in sorted(self.files):
+                if f.startswith(base) and "/" not in f[len(base):]:
+                    ents.append((0x20, f[len(base):]))
+            self.dir_ents = ents
+            return self._reply(status=b"00,OK" if ents else b"01,DIRECTORY EMPTY")
+        if op == 0x14:                                  # READ_DIR
+            if not getattr(self, "dir_ents", None):
+                return self._reply(status=b"01,DIRECTORY EMPTY")
+            # as the real device: one read brings every entry (an attribute byte and its name, nothing between them), and
+            # reading again starts over instead of ending
+            return self._reply(b"".join(bytes([a]) + n.encode() for a, n in self.dir_ents), b"00,OK")
+        if op == 0x09:                                  # DELETE_FILE
+            p = self._dos_path(bytes(c[2:]).split(b"\0")[0].decode("latin1"))
+            if p not in self.files:
+                return self._reply(status=b"83,FILE NOT FOUND")
+            del self.files[p]
+            return self._reply()
         if op == 0x16:                                  # CREATE_DIR
             p = self._dos_path(bytes(c[2:]).split(b"\0")[0].decode("latin1"))
             if p in self.dirs:

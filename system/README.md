@@ -7,7 +7,7 @@ and the change shows. No assembler needed.
 
 Copy the `modules` folder to `SYSTEM/MODULES` in the folder the board is started from. Your own versions of these files go in `LOCAL/MODULES` (see ../docs/layout.md).
 
-Each module folder (`logon`, `menu`, `logoff`, `status`) can hold a `CACHED.ASC`: one file
+Each module folder (`logon`, `menu`, `logoff`, `status`) can hold a `MODULE.TXT`: one file
 with every screen of that module that should stay in memory. A screen starts at a
 line `[NAME]` (capitals/digits, up to 9) and runs to the next marker or the end.
 The bundles are read once at start-up (and by R). Cached screens may wait for
@@ -21,18 +21,20 @@ PETSCII callers `NAME.P80` (80 columns only) then `NAME.P40`.
 
 | screen | where | shown |
 | --- | --- | --- |
-| main/CACHED.ASC [MAIN] | cached | when a call connects and for M |
-| main/CACHED.ASC [PROMPT] | cached | the command prompt |
-| main/CACHED.ASC [UNKNOWN] | cached | any other key |
-| logoff/CACHED.ASC [BYE] | cached | for Q, then the call is hung up |
-| console/CACHED.ASC [STATUS] | cached | the status screen on the C64's own screen (40 columns, PETSCII) |
+| main/MAIN.* or [MAIN] | optional | when the caller arrives at the main menu or comes back to it from a PFile or an area, before the prompt (after the logon; not after an empty line or a command such as WHO or `?`) |
+| main/MODULE.TXT [MAINMENU] | cached | the main menu commands (`?`), then the question about the global commands |
+| main/MODULE.TXT [PROMPT] | cached | the command prompt |
+| main/MODULE.TXT [UNKNOWN] | cached | any other key |
+| logoff/MODULE.TXT [BYE] | cached | for Q, then the call is hung up |
+| console/MODULE.TXT [STATUS] | cached | the status screen on the C64's own screen (40 columns, PETSCII) |
+| logon/WELCOME.ASC | disk | after every logon (the greeting; then the prompt) |
 | logon/ANSI.ASC | disk | the ANSI probe was answered |
 | logon/ASCII.ASC | disk | Backspace shows ASCII (before the 40/80 question) |
 | logon/CGFX.ASC | disk | Backspace shows Commodore graphics |
 
 A missing detection screen is skipped silently.
 
-Variables: v1 handle, v2 real name, v11 account number, v48 subboard number,
+Variables: v1 handle, v2 real name (the first 16 characters of the real name in his profile; his handle until he sets one), v11 account number, v48 subboard number,
 v49 subboard name, v81 item number.
 
 Status screen variables (only meaningful in [STATUS]): v90 calls, v91 link drops,
@@ -44,7 +46,7 @@ and once a second for the clock. Use `^Q.n}` to tab to column n for a right bord
 (the screen is 40 columns: keep lines to 38). Without a `status` folder the board
 shows its built-in status screen.
 
-Console keys: F1 status screen on/off, F3 setup, F5 reload the systext screens,
+Console keys: F1 status screen on/off, F2 watch a caller (see the main README), F3 setup, F5 reload the systext screens,
 F7 local logon (asks for a handle like a telnet caller), F8 local logon as the sysop (no questions), C and R still work for setup and reload, RUN/STOP + RESTORE quits (RUN/STOP alone ends a local call).
 
 Layout on the drive: `SYSTEM/MODULES/<module>/<file>`. The drive does not accept
@@ -54,3 +56,18 @@ root.
 The files here are the sysop's to change: edit them in place. The board has no
 separate default or override layer, so keep your own copy if you want to be
 able to compare with a newer release.
+
+## Writing MODULE.TXT in plain text
+
+A `MODULE.TXT` can be edited in any text editor as plain ASCII. Besides the control codes (`^Y` and `^Q`, which
+are hard to type) its sections accept the same commands in printable form:
+
+- `\` + a command letter + one character is `^Y c a`: `\c6` colour 6, `\n1` a new line, `\k1` kolorific, `\w2` wait 2 seconds.
+- `{` ... `}` is `^Q ... }`: `{c6}`, `{n1}`.
+- `\\` prints a backslash and `{{` prints a brace.
+
+This applies to the sections of `MODULE.TXT` files. Any other screen file (`LOGON.ASC`, area files, the
+`.ANS`/`.P40`/`.P80` overrides such as `WELCOME.ANS`) can opt in by starting with `\+` and one more character
+(a space is usual): `\+ ` is read as the marker and the rest of the file as the text form. A file without the marker is
+read as before, where `\` and `{` are ordinary characters (real art may contain them). Text a PFile hands to `api_mci`
+always is. The control codes still work everywhere.

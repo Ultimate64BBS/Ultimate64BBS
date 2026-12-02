@@ -1,6 +1,6 @@
 ; ---------------------------------------------------------------------------
 ; screen.asm - loads systext screen files through the UCI DOS target (dos.asm) into a
-; transient buffer; the board keeps the CACHED.ASC bundles in the REU (bank 2).
+; transient buffer; the board keeps the MODULE.TXT bundles in the REU (bank 2).
 ;
 ; Files live in folders below the board's folder: SYSTEXT/<module>/<file>. The loader
 ; changes into SYSTEXT/<module> only when the module changes, so load all of a module's
@@ -55,9 +55,9 @@ sc_dlo      .fill SC_ENTRIES
 sc_dhi      .fill SC_ENTRIES
 sc_llo      .fill SC_ENTRIES
 sc_lhi      .fill SC_ENTRIES
-sc_dname    .fill SC_ENTRIES*SC_NAMEMAX
+sc_dname    = $FC48         ; the names of the cached screens: RAM above the PFile service table, not part of the program
 sc_ddlen    .fill SC_ENTRIES
-sc_ddir     .fill SC_ENTRIES*SC_NAMEMAX
+sc_ddir     = sc_dname + SC_ENTRIES*SC_NAMEMAX   ; (an entry counts only while its length in sc_dlen is set, so they need no clearing)
 
 scr_init:
         ldx #SC_ENTRIES-1
@@ -187,7 +187,11 @@ _slot   stx sc_idx
         sta sc_loaded
         lda sc_mods             ; where: see the places below: 0 a screen (LOCAL/MODULES, then SYSTEM/MODULES), 8 an overlay (LOCAL, then SYSTEM),
         beq _loc                ; any other value is that place alone
-        cmp #8
+        cmp #10
+        bne _p8
+        lda #0                  ; 10: LOCAL/MODULES alone (the sysop's own MODULE.TXT)
+        beq _pl
+_p8     cmp #8
         bne _pl
         lda #5
 _pl     sta sc_pre
@@ -407,6 +411,16 @@ _same   clc
 _go     lda #0
         sta sc_cwdok            ; unknown until we are there
         lda sc_pre
+        cmp #9
+        bne _tab
+        lda #<FPATH             ; place 9: the folder is in FPATH, below the board's folder ({*n f}); none: the board's folder
+        ldy #>FPATH
+        ldx FPATH
+        bne _jd
+        lda #0
+        tay
+_jd     jmp dos_dir
+_tab    lda sc_pre
         asl a
         asl a
         asl a
@@ -472,4 +486,4 @@ n_places   .null "LOCAL/MODULES"             ; 0
            .fill 32-16, 0
 sc_pre     .byte 0         ; the place scr_enter goes to (see n_places)
 sc_cwdpre  .byte 0
-sc_mods    .byte 0         ; where scr_loadnow looks: 0 a screen (LOCAL, then SYSTEM), 1 SYSTEM/MODULES, 2 LOCAL/MODULES/PFILES/<dir>, 3 LOCAL/DATA/STORE, 4 SYSTEM/MODULES/PFILES/<dir>, 6 SYSTEM, 8 an overlay (set around a read)
+sc_mods    .byte 0         ; where scr_loadnow looks: 0 a screen (LOCAL, then SYSTEM), 10 LOCAL/MODULES alone, 1 SYSTEM/MODULES, 2 LOCAL/MODULES/PFILES/<dir>, 3 LOCAL/DATA/STORE, 4 SYSTEM/MODULES/PFILES/<dir>, 6 SYSTEM, 8 an overlay (set around a read)

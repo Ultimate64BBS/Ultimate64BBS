@@ -1,6 +1,6 @@
 ; ovl_init.asm - start-up work, an overlay (see docs/overlay.md)
 ;
-; Runs once at start and on reload (F5), before callers arrive: every module's CACHED.ASC into the REU
+; Runs once at start and on reload (F5), before callers arrive: every module's MODULE.TXT into the REU
 ; (preload), then MAIN.MEN and GLOBAL.MEN read and compiled (cmd_load), then the PFiles that MAIN.MEN names
 ; read into the REU and the PFile service table installed (pf_load). The overlay window is free then:
 ; nothing here may call another overlay.
@@ -14,31 +14,36 @@ OVL_BASE = $E000
         jmp init_entry          ; OVL_BASE+4: the entry point
 
 init_entry:
-        lda ovl_op              ; 1: the lists only (the sysop changed an area), the screens stay as they are
-        cmp #1
+        lda ovl_op              ; 2: read the USERS file (start-up). 3: the menu or help list of the caller
+        cmp #2
+        bne _n2
+        jmp ur_load
+_n2     cmp #3
+        bne _n3
+        jmp mb_run
+_n3     cmp #1                  ; 1: the lists only (the sysop changed an area), the screens stay as they are
         beq _lists
         jsr preload
 _lists
         jsr cmd_load
         jmp pf_load
 
-; --- read the CACHED.ASC of every module at start-up (and for R) ---
+; --- read the MODULE.TXT of every module at start-up (and for R) ---
 preload:
         lda #0
         sta mod
 _pl     lda mod
         jsr set_bundle
-        lda #0                  ; LOCAL.ASC first: the sysop's own sections, found before the shipped ones
+        lda #0                  ; the sysop's own MODULE.TXT (LOCAL/MODULES/<module>) first: the sections in it are found before the shipped ones
         sta lo_len
         sta lo_len+1
-        ldx #8
-_ln     lda n_local,x
-        sta sc_name,x
-        dex
-        bpl _ln
-        lda #9
-        sta sc_nlen
+        lda #10
+        sta sc_mods             ; (LOCAL/MODULES alone)
         jsr scr_dyn
+        php
+        lda #0
+        sta sc_mods
+        plp
         bcs _nl
         lda ms_len_lo           ; a line break after it, so the next file starts on a line of its own
         clc
@@ -67,13 +72,17 @@ _nl     lda mod
         jsr set_bundle
         lda JIFFY
         sta t0
+        lda #1
+        sta sc_mods             ; (the shipped one: SYSTEM/MODULES alone)
         jsr scr_dyn             ; the bundle into the transient buffer ...
         php
+        lda #0
+        sta sc_mods
         jsr note_time
         plp
         ldx mod
         bcs _miss
-        lda ms_len_lo           ; ... and from there into the REU, after LOCAL.ASC
+        lda ms_len_lo           ; ... and from there into the REU, after LOCAL.TXT
         sta reu_len
         clc
         adc lo_len
@@ -577,7 +586,6 @@ _d      sty sc_nlen
         clc
 _r      rts
 
-n_local     .text "LOCAL.ASC"
 lo_len      .word 0
 n_menucmd   .null "MAIN.MEN"
 n_globcmd   .null "GLOBAL.MEN"
@@ -599,13 +607,16 @@ STORE_BANK = 13
 ; pf_load: install the service table, then read MODULES/<NAME>/<NAME>.PF (and STORE.BIN) for every
 ; "pfile NAME" command of MAIN.MEN
 pf_load:
+        lda ovl_op              ; 1: the lists only (a sysop edit): the PFiles that are loaded stay as they are, only new ones are read
+        cmp #1
+        beq _keep
         lda #0
         sta pf_count
         ldx #PF_MAX-1
 _k      sta pf_sok,x
         dex
         bpl _k
-        ldx #0
+_keep   ldx #0
 _ai     lda pf_api_img,x        ; the service table
         sta PF_API,x
         inx
@@ -745,9 +756,7 @@ _got    lda ms_lo
         lda (ZP_CT),y
         cmp #PF_ABI+1
         bcs _out
-        lda ms_len_hi           ; at most 4 KB
-        cmp #$11
-        bcs _out
+_sz
         lda pf_count            ; the name, in the table
         asl a
         asl a
@@ -859,3 +868,275 @@ pf_j        .byte 0
         .cdef " ~", $20
         .include "cmd_const.asm"
         .include "cmd_compile.asm"
+
+; ur_load: read SYSDATA/USERS (start-up). The table is empty when there is no good file.
+ur_load:
+        lda #0
+        sta ur_n
+        jsr ur_enter
+        lda #DA_READ
+        ldx #<n_usr
+        ldy #>n_usr
+        jsr dos_open
+        bcs _none
+        lda #8
+        ldx #0
+        jsr dos_read            ; (the length tells if it worked)
+        lda uci_resp_len
+        cmp #8
+        bne _bad
+        ldx #7
+_h      lda uci_resp,x
+        sta ur_hdr,x
+        dex
+        bpl _h
+        ldx #3
+_m      lda ur_hdr,x
+        cmp _fm,x
+        bne _bad
+        dex
+        bpl _m
+        lda ur_hdr+4
+        cmp #UR_VERSION
+        bne _bad
+        lda ur_hdr+5
+        cmp #UR_SIZE
+        bne _bad
+        lda ur_hdr+6
+        sta ur_t                ; the number of users in the file
+        lda #1
+        sta ur_i
+_u      lda ur_t
+        cmp ur_i
+        bcc _all
+        lda #UR_SIZE
+        ldx #0
+        jsr dos_read            ; (the length tells if it worked)
+        lda uci_resp_len
+        cmp #UR_SIZE
+        bne _bad
+        ldx #UR_SIZE - 1
+_r      lda uci_resp,x
+        sta ur_rec,x
+        dex
+        bpl _r
+        lda ur_i
+        jsr ur_put
+        inc ur_i
+        bne _u
+_all    lda ur_t
+        sta ur_n
+        jsr dos_close
+        jsr ur_hput
+        clc
+        rts
+_bad    lda #0
+        sta ur_n
+_none   jsr dos_close
+        jsr ur_hput             ; an empty table in the REU
+        sec
+        rts
+_fm     .text "U64U"
+
+; menu_build: the command list for SCR_MAINMENU (the main menu table, sections ZM<name>) or SCR_HELP
+; (the global table, ZH<name>): the section named like the screen, then the section of every command
+; the caller's level reaches (a command without a section is not listed, so are its aliases), then the
+; section with Q added. The bundle is in the transient buffer (ms_); the text is put together at
+; MENU_BUF and ms_ points to it. C=0.
+mb_run:
+        lda ms_lo
+        sta bm_bl
+        lda ms_hi
+        sta bm_bh
+        lda ms_len_lo
+        sta bm_bnl
+        lda ms_len_hi
+        sta bm_bnh
+        lda #<MENU_BUF
+        sta bm_o
+        lda #>MENU_BUF
+        sta bm_o+1
+        lda which
+        jsr base_name           ; sc_name = MAINMENU or HELP
+        ldx sc_nlen
+        stx bm_hl
+_sv     lda sc_name-1,x
+        sta bm_name-1,x
+        dex
+        bne _sv
+        jsr bm_append
+        lda which
+        cmp #SCR_MAINMENU
+        beq _m
+        lda cmd_glob
+        ldx cmd_glob+1
+        ldy #'H'
+        bne _go
+_m      lda cmd_menu
+        ldx cmd_menu+1
+        ldy #'M'
+_go     sta bm_t
+        stx bm_t+1
+        sta bm_t0
+        stx bm_t0+1
+        sty bm_pfx
+_rec    lda bm_t
+        sta ZP_STR
+        lda bm_t+1
+        sta ZP_STR+1
+        ldy #0
+        lda (ZP_STR),y
+        beq _end
+        sta bm_rl
+        ldy #1
+        lda (ZP_STR),y          ; the access level of this command
+        ldx cur
+        cmp n_level,x
+        beq _show
+        bcs _next
+_show   ldy #2
+        lda (ZP_STR),y
+        cmp #CA_ITEM            ; (the entries of an area and its title are not commands)
+        beq _next
+        cmp #CA_TITLE
+        beq _next
+        ldy #3
+        lda (ZP_STR),y          ; the name length
+        cmp #9                  ; (a section name is 10 characters at most, with Z and M or H)
+        bcs _next
+        sta bm_nl
+        lda #'Z'
+        sta sc_name
+        lda bm_pfx
+        sta sc_name+1
+        ldx #0
+_cn     cpx bm_nl
+        beq _nd
+        txa
+        clc
+        adc #4
+        tay
+        lda (ZP_STR),y
+        sta sc_name+2,x
+        inx
+        bne _cn
+_nd     lda bm_nl
+        clc
+        adc #2
+        sta sc_nlen
+_look   lda bm_t0               ; a name an earlier record has too (the sysop's own .LOC command): listed once
+        sta ZP_CT
+        lda bm_t0+1
+        sta ZP_CT+1
+_dq     lda ZP_CT
+        cmp ZP_STR
+        bne _dk
+        lda ZP_CT+1
+        cmp ZP_STR+1
+        beq _ap
+_dk     ldy #3
+        lda (ZP_CT),y
+        cmp bm_nl
+        bne _dn
+        ldx #0
+_dc     cpx bm_nl
+        beq _next               ; the same name: this record is the shadowed one
+        txa
+        clc
+        adc #4
+        tay
+        lda (ZP_CT),y
+        cmp sc_name+2,x
+        bne _dn
+        inx
+        bne _dc
+_dn     ldy #0
+        lda (ZP_CT),y
+        clc
+        adc ZP_CT
+        sta ZP_CT
+        bcc _dq
+        inc ZP_CT+1
+        jmp _dq
+_ap     jsr bm_append
+_next   lda bm_t
+        clc
+        adc bm_rl
+        sta bm_t
+        bcc _rec
+        inc bm_t+1
+        jmp _rec
+_end    ldx bm_hl               ; the trailer: the screen's name and Q
+_ld     lda bm_name-1,x
+        sta sc_name-1,x
+        dex
+        bne _ld
+        ldx bm_hl
+        lda #'Q'
+        sta sc_name,x
+        inx
+        stx sc_nlen
+        jsr bm_append
+        lda bm_o                ; the sentinel the interpreter stops at
+        sta ZP_RG
+        lda bm_o+1
+        sta ZP_RG+1
+        ldy #0
+        tya
+        sta (ZP_RG),y
+        lda #<MENU_BUF
+        sta ms_lo
+        lda #>MENU_BUF
+        sta ms_hi
+        lda bm_o
+        sec
+        sbc #<MENU_BUF
+        sta ms_len_lo
+        lda bm_o+1
+        sbc #>MENU_BUF
+        sta ms_len_hi
+        clc
+        rts
+
+; bm_append: sc_name/sc_nlen name a section of the bundle: put it at bm_o if it is there
+bm_append:
+        lda bm_bl
+        sta ms_lo
+        lda bm_bh
+        sta ms_hi
+        lda bm_bnl
+        sta ms_len_lo
+        lda bm_bnh
+        sta ms_len_hi
+        jsr sect_find
+        bcs _x
+        lda ms_lo
+        sta ZP_STR
+        lda ms_hi
+        sta ZP_STR+1
+        lda bm_o
+        sta ZP_RG
+        lda bm_o+1
+        sta ZP_RG+1
+        ldy #0
+_cp     lda ms_len_lo
+        ora ms_len_hi
+        beq _dn
+        lda (ZP_STR),y
+        sta (ZP_RG),y
+        inc ZP_STR
+        bne _a
+        inc ZP_STR+1
+_a      inc ZP_RG
+        bne _b
+        inc ZP_RG+1
+_b      lda ms_len_lo
+        bne _c
+        dec ms_len_hi
+_c      dec ms_len_lo
+        jmp _cp
+_dn     lda ZP_RG
+        sta bm_o
+        lda ZP_RG+1
+        sta bm_o+1
+_x      rts

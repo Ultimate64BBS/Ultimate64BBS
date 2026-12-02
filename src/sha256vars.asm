@@ -1,7 +1,7 @@
-; sha256vars.asm - the variables of sha256.asm (RAM at $CE00, not part of the program file).
+; sha256vars.asm - the variables of sha256.asm (RAM at $FA00, not part of the program file).
 ; The core includes this; the code is the overlay SHA.OVL (ovl_sha.asm), which includes sha256.asm.
 
-        .virtual $CE00          ; variables, not part of the program ($C800-$CBFF are the node rings)
+        .virtual $FA00          ; variables, not part of the program (below the PFile service table at $FC00; the SHA code is at $F000-$F919)
 sh_w    .fill 256               ; the message schedule, 64 words
 sh_v    .fill 32                ; a..h, the working variables
 sh_hh   .fill 32                ; the hash state H0..H7

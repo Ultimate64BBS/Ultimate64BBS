@@ -100,7 +100,7 @@ def screens():
 LOCAL_README = """This folder is yours. An upgrade never touches it.
 
 A file here hides the file of the same name in SYSTEM (same place): your own screens,
-menus (NAME.MEN), command additions (NAME.LOC), lists (NAME.LST) and LOCAL.ASC help/screen sections.
+menus (NAME.MEN), command additions (NAME.LOC), lists (NAME.LST) and your own MODULE.TXT sections (LOCAL/MODULES).
 MODULES/ holds those, one folder per module, and MODULES/PFILES/<NAME>/ the PFiles you install
 (a PFile and its PFILE.INF).
 The board writes here: DATA/ (the accounts, the PFiles' stores, the daily log) and the lists you change
@@ -137,7 +137,7 @@ def main():
     build = assemble(tass, "board.asm", os.path.join(WORK, "U64BBS.prg"), ver)
 
     ovls = []                                    # the overlays, made against this core build
-    for name in ("setup", "sha", "users", "init", "reg"):
+    for name in ("setup", "sha", "users", "init", "reg", "talk", "ed", "mail", "ed2", "ed3", "ed4", "cc", "maint"):
         o = os.path.join(WORK, "%s.OVL" % name.upper())
         run(os.path.join("scripts", "ovl.py"), name, os.path.join(WORK, "U64BBS.lab"), o, str(build))
         ovls.append((o, "SYSTEM/OVERLAYS/%s.OVL" % name.upper()))

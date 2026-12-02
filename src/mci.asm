@@ -27,6 +27,8 @@ ST_KEY  = 2                 ; waiting for a key (G)
 ST_YN   = 3                 ; waiting for yes/no (?)
 ST_WAIT = 4                 ; waiting for time to pass (W)
 ST_DONE = 5                 ; the screen has finished
+ST_FILE = 7                 ; {*n f}: the board shows the file named in FPATH with n ORed into the flags (mc_shfl), then the screen goes on
+ST_PF   = 6                 ; {#0 NAME}: the board runs the PFile NAME (the name is in lit), then the screen goes on
 
 TERM_ASCII = 0
 TERM_ANSI  = 1
@@ -43,7 +45,8 @@ RG_HI   = $CE               ; node n's registers: $CE00 + n*$40
         .virtual $CC00
 mc_state    .fill 5
 mc_term     .fill 5
-mc_flags    .fill 5         ; C-Net {@n} flags: 1 print codes, 2 no wrap, 8 no privileged, 64 raw
+mc_flags    .fill 5         ; C-Net {@n} flags: 1 print codes, 2 no wrap, 8 no privileged, 64 raw; 128 text form (set by the board
+                            ; for the sections of a MODULE.TXT only): \ and { } start commands, \\ and {{ are the characters
 mc_col      .fill 5
 mc_indent   .fill 5
 mc_width    .fill 5
@@ -74,6 +77,7 @@ bi_real     .fill 5*17
 bi_acct_lo  .fill 5
 bi_acct_hi  .fill 5
 mc_whi      .fill 5
+mc_kol      .fill 5         ; ^Y K x: kolorific: the color (C64 palette 1-15) of the next character, 0 off
 cn          .byte ?         ; node being run
 olen        .byte ?
 cmd         .byte ?
@@ -94,6 +98,7 @@ numtmp      .word ?
 mulsv       .word ?
 nzero       .byte ?
 jmpd        .byte ?
+lkf         .byte ?         ; mc_look: 0 when the text form is on
         .endv
 
 ; ---------------------------------------------------------------------------
@@ -135,6 +140,7 @@ mci_start:
         sta mc_cmp,x
         sta mc_olen,x
         sta mc_ests,x
+        sta mc_kol,x
         lda #1
         sta mc_pdir,x
         jsr mc_regbase
@@ -144,6 +150,28 @@ _clr    sta (ZP_RG),y
         dey
         bpl _clr
         ldx cn
+        rts
+
+; mci_reattach: X = node, numtmp = an offset. The screen at ms_lo/ms_hi/ms_len is the one this node was running, read
+; again after it waited for a key: set its pointers and go on at the offset. Registers, flags and state stay.
+mci_reattach:
+        stx cn
+        lda ms_lo
+        sta mc_base_lo,x
+        clc
+        adc numtmp
+        sta mc_ptr_lo,x
+        lda ms_hi
+        sta mc_base_hi,x
+        adc numtmp+1
+        sta mc_ptr_hi,x
+        lda ms_lo
+        clc
+        adc ms_len_lo
+        sta mc_end_lo,x
+        lda ms_hi
+        adc ms_len_hi
+        sta mc_end_hi,x
         rts
 
 ; ---------------------------------------------------------------------------
@@ -187,6 +215,13 @@ _loop   ldx cn
         beq _y
         cmp #$11
         beq _q
+        lda mc_flags,x          ; the text form (MODULE.TXT): \ is ^Y and { is ^Q, doubled they are themselves
+        bpl _plain
+        lda tmp
+        cmp #$5C
+        beq _bs
+        cmp #'{'
+        beq _br
 _plain  lda tmp
         cmp #$0A
         beq _nl
@@ -198,15 +233,32 @@ _plain  lda tmp
         bcc _loop
 _esc    jsr mc_char
         jmp _loop
-_raw    lda tmp                 ; {@64}: bytes go out untouched, except ^Y commands
+_raw    lda tmp                 ; {@64}: bytes go out untouched, except ^Y commands (and \ { } in the text form)
         cmp #$19
         beq _y
+        lda mc_flags,x
+        bpl _rw
+        lda tmp
+        cmp #$5C
+        beq _bs
+        cmp #'{'
+        beq _br
+_rw     lda tmp
         jsr mc_emit
         jmp _loop
 _y      jsr mc_ycmd
         jmp _loop
 _q      jsr mc_qcmd
         jmp _loop
+_bs     lda #$5C
+        jsr mc_dbl
+        bcc _y
+        bcs _lit
+_br     lda #'{'
+        jsr mc_dbl
+        bcc _q
+_lit    lda tmp
+        jmp _esc
 _nl     jsr mc_newline
         jmp _loop
 _eof    ldx cn
@@ -266,6 +318,19 @@ _end    sec
 mc_peek:                    ; A = next source byte, not consumed (0 at the end)
         ldy #0
         lda (ZP_MP),y
+        rts
+
+mc_dbl:                     ; A = the marker just read: C=1 (the second one is used up) when the next byte is the same
+        sta tmp2
+        jsr mc_peek
+        cmp tmp2
+        bne _n
+        inc ZP_MP
+        bne _s
+        inc ZP_MP+1
+_s      sec
+        rts
+_n      clc
         rts
 
 mc_hexval:                  ; A = character -> A = its value as a hex digit
@@ -419,6 +484,7 @@ _mc1    ldx cn
         lda mc_pdir,x
         cmp #1
         beq _mc2
+        jsr mc_kput
         lda tmp                 ; printing up, down or left: no word wrap and no column
         jsr mc_xlate
         jsr mc_emit
@@ -452,7 +518,8 @@ _put    ldx cn
         and #2
         bne _emit
         jsr mc_wrapnl           ; still inside a word at the edge: break here
-_emit   lda tmp
+_emit   jsr mc_kput
+        lda tmp
         jsr mc_xlate
         jsr mc_emit
         ldx cn
@@ -467,13 +534,19 @@ _space  lda #0
         and #2
         bne _sp
         jmp mc_wrapnl           ; a space past the edge becomes the line break
-_sp     lda #' '
+_sp     jsr mc_kspace
+        lda #' '
         jsr mc_emit
         ldx cn
         inc mc_col,x
         rts
 
 mc_look:                    ; A = 1 + the word characters that follow (commands are skipped)
+        ldx cn
+        lda mc_flags,x
+        and #$C1
+        eor #$80                ; 0: the text form is on (and not raw, not "print everything")
+        sta lkf
         ldy #0
         sty tmp2                ; printable characters counted
 _l      cpy #100
@@ -490,9 +563,35 @@ _l      cpy #100
         beq _y
         cmp #$11
         beq _q
-        inc tmp2
+        cmp #$5C
+        beq _bs
+        cmp #'{'
+        beq _br
+_c      inc tmp2
         iny
         bne _l
+_bs     lda lkf
+        bne _c
+        iny
+        lda (ZP_MP),y
+        dey
+        cmp #$5C
+        bne _y                  ; \ c a is a command like ^Y c a
+        iny
+        iny
+        inc tmp2                ; \\ is one character
+        jmp _l
+_br     lda lkf
+        bne _c
+        iny
+        lda (ZP_MP),y
+        dey
+        cmp #'{'
+        bne _q                  ; { c ... } is a command like ^Q ... }
+        iny
+        iny
+        inc tmp2                ; {{ is one character
+        jmp _l
 _y      iny                     ; ^Y c a : three bytes, nothing printed
         lda (ZP_MP),y
         cmp #'n'                ; a newline ends the word
@@ -556,7 +655,13 @@ mc_ycmd:
         sta tmp2                ; the raw argument character
         jsr mc_hexval
         sta argv
-        jmp mc_dispatch
+        lda cmd
+        cmp #'K'
+        bne _d
+        lda tmp2                ; K takes 0-9 and j-o, not hex: from the raw character
+        jsr mc_kval
+        sta argv
+_d      jmp mc_dispatch
 _end    rts
 
 mc_upper:                   ; letters to upper case, others unchanged
@@ -597,7 +702,9 @@ _cmd    jsr mc_upper
         jsr mc_skipsp
         jsr mc_parsenum
         jmp _go
-_notj   cmp #'C'
+_notj   cmp #'K'
+        beq _kol
+        cmp #'C'
         beq _hex
         cmp #'Z'
         beq _hex
@@ -605,6 +712,10 @@ _notj   cmp #'C'
         jmp _go
 _hex    jsr mc_getb
         jsr mc_hexval
+        sta argv
+        jmp _go
+_kol    jsr mc_getb             ; K: one character 0-9 or j-o (0 off, else the color the first character gets)
+        jsr mc_kval
         sta argv
 _go     lda #0
         sta jmpd
@@ -683,7 +794,16 @@ mc_dispatch:
         beq _lf
         cmp #'P'
         beq _p
-        rts                     ; the rest (K, A, S, ...) is ignored for now
+        cmp #'K'
+        beq _k
+        cmp #'#'
+        beq _run
+        cmp #'*'
+        beq _star
+        rts                     ; the rest (A, S, ...) is ignored for now
+_k      jmp mc_c_k
+_run    jmp mc_c_run
+_star   jmp mc_c_star
 _p      jmp mc_c_p
 _n      jmp mc_c_n
 _c      jmp mc_color
@@ -863,6 +983,71 @@ _ansi   jsr mc_esc
         jmp mc_emit
 _x      rts
 
+;  K: kolorific. K0 off. K1-K9, Kj-Ko: every character is printed in the next color of the C64 palette
+; (1 white 2 red 3 cyan 4 purple 5 green 6 blue 7 yellow 8 orange 9 brown, j light red k dark gray l medium gray
+; m light green n light blue o light gray), starting with the one given, black is skipped, after o it is 1 again.
+; Each terminal gets its own nearest color: PETSCII the real color, ANSI one of its 16.
+mc_kval:                    ; A = the character after K -> A = 0-15
+        jsr mc_upper
+        cmp #'J'
+        bcc _d
+        cmp #'P'
+        bcs _off
+        sec
+        sbc #$40               ; 'J' ($4A) becomes 10
+        rts
+_d      cmp #'0'
+        bcc _off
+        cmp #':'
+        bcs _off
+        sec
+        sbc #'0'
+        rts
+_off    lda #0
+        rts
+
+mc_c_k:
+        ldx cn
+        lda argv
+        sta mc_kol,x
+        rts
+
+mc_kspace:                  ; a space takes its turn in the colors but needs none
+        ldx cn
+        lda mc_kol,x
+        beq _x
+        jmp mc_kstep
+_x      rts
+
+mc_kput:                    ; before a character: its color when kolorific is on, then on to the next one
+        ldx cn
+        ldy mc_kol,x
+        beq mc_kdone
+        lda mc_term,x
+        cmp #TERM_ANSI
+        beq _ansi
+        cmp #TERM_PET
+        bne mc_kstep
+        lda kol_pet,y
+        jsr mc_emit
+        jmp mc_kstep
+_ansi   lda kol_ansi,y
+        sta argv
+        jsr mc_color
+mc_kstep:
+        ldx cn
+        lda mc_kol,x
+        clc
+        adc #1
+        cmp #16
+        bcc _s
+        lda #1
+_s      sta mc_kol,x
+mc_kdone rts
+
+kol_pet .byte 0,$05,$1C,$9F,$9C,$1E,$1F,$9E,$81,$95,$96,$97,$98,$99,$9A,$9B
+kol_ansi .byte 0,15,1,6,5,2,4,11,3,3,9,8,7,10,12,7
+
 ; P: the direction characters are printed in: 1 right (normal), 2 up, 3 down, 4 left (ANSI terminals)
 mc_c_p:
         ldx cn
@@ -911,6 +1096,8 @@ mc_c_q:
         ldx cn
         lda #1
         sta mc_pdir,x
+        lda #0
+        sta mc_kol,x            ; (Q 1 cancels kolorific too)
         ldx cn
         lda mc_term,x
         cmp #TERM_ANSI
@@ -1099,7 +1286,7 @@ mc_c_env:
         lda argv
         bne _set
         lda mc_flags,x
-        and #8
+        and #8|128              ; ({@0}: back to the defaults, the text form of the file stays)
         sta mc_flags,x
         rts
 _set    ora mc_flags,x
@@ -1187,6 +1374,10 @@ mc_resume:
 _key    ldx cn
         jsr node_getc
         bcs _r
+        cmp #$0A                ; the line feed or NUL that follows a Return from a telnet client is not a key
+        beq _r
+        cmp #0
+        beq _r
         cmp #$C1                ; PETSCII shifted letter: store as the plain letter
         bcc _kp
         cmp #$DB
@@ -1374,6 +1565,86 @@ _str    cmp #75
 _unk    ldx cn
         lda #1
         sta mc_cmp,x
+        rts
+
+; {#0 NAME}: run a program. Here that is the PFile NAME: the text after the last / or : and before a dot, so a path
+; written for C-Net (PFILES:Name/Name.rexx) names the PFile Name. The board starts it (ST_PF); the screen goes on
+; after it. The name goes to lit (upper case, 16 characters at most).
+mc_c_run:
+        jsr mc_skipsp
+        lda #0
+        sta t_lit               ; 1 after a dot: the extension is not part of the name
+        sta tmp2                ; the length so far
+_c      jsr mc_peek
+        cmp #'}'
+        beq _e
+        cmp #0
+        beq _e
+        cmp #'/'
+        beq _rst
+        cmp #':'
+        beq _rst
+        cmp #'.'
+        bne _ch
+        lda #1
+        sta t_lit
+        bne _nx
+_rst    lda #0
+        sta t_lit
+        sta tmp2
+        beq _nx
+_ch     ldy t_lit
+        bne _nx
+        ldy tmp2
+        cpy #16
+        bcs _nx
+        jsr mc_upper
+        sta lit,y
+        inc tmp2
+_nx     inc ZP_MP
+        bne _c
+        inc ZP_MP+1
+        jmp _c
+_e      ldy tmp2
+        lda #0
+        sta lit,y
+        ldx cn
+        lda #ST_PF
+        sta mc_state,x
+        rts
+
+; {*n f}: display the file f (a path below the board's folder: LOCAL/MODULES/PFILES/RANDIMG/IMAGES/A.ANS) with n ORed
+; into the flags of the interpreter ("@": 64 = shown as it is). The path goes to FPATH (upper case, 47 characters).
+; The board does the showing (ST_FILE), the screen goes on after it.
+FPATH   = $B580               ; PF_SCRATCH + 128 (pfile.asm)
+mc_shfl .byte 0
+mc_c_star:
+        lda argv
+        sta mc_shfl
+        jsr mc_skipsp
+        lda #0
+        sta tmp2
+_c      jsr mc_peek
+        cmp #'}'
+        beq _e
+        cmp #0
+        beq _e
+        ldy tmp2
+        cpy #47
+        bcs _nx
+        jsr mc_upper
+        sta FPATH,y
+        inc tmp2
+_nx     inc ZP_MP
+        bne _c
+        inc ZP_MP+1
+        jmp _c
+_e      ldy tmp2
+        lda #0
+        sta FPATH,y
+        ldx cn
+        lda #ST_FILE
+        sta mc_state,x
         rts
 
 mc_cmp_num:                 ; numeric register vs literal number or register
@@ -1772,8 +2043,9 @@ _gl     lda (ZP_RG),y
         bcc _gl
 _gx     rts
 
-bi_gnum .fill 12, 0             ; v90-v95, 16 bits each
-bi_gstr .fill 27 * 32, 0        ; v100-v126, 32 bytes each, zero terminated (v124 runs on into v125)
+; RAM outside the program file (start clears both): the zero blocks no longer sit in the image
+bi_gnum = $CF80                 ; v90-v95, 16 bits each (12 bytes)
+bi_gstr = $A500                 ; v100-v126, 32 bytes each, zero terminated (v124 runs on into v125): $A500-$A85F
 
 pow_lo  .byte <1, <10, <100, <1000, <10000
 pow_hi  .byte >1, >10, >100, >1000, >10000

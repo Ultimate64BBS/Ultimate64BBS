@@ -40,6 +40,7 @@ Details and settings: [docs/install.md](docs/install.md).
 | Key | Action |
 | --- | --- |
 | F1 | status screen on or off |
+| F2 | watch a caller (next caller on each press, then back to the status screen) |
 | F3 | setup |
 | F5 or R | reload the screens from disk |
 | F7 | local logon (node 0), like any caller |
@@ -48,6 +49,20 @@ Details and settings: [docs/install.md](docs/install.md).
 | RUN/STOP + RESTORE | quit the board and return to BASIC |
 
 While a local call is on, F1 peeks at the status screen and back.
+
+### Watching a caller (F2)
+
+F2 shows what a caller sees, as it goes out, on the console; press it again for the next caller, and after the last one you are back at the status screen. Two rows at the bottom show the node, the user and the keys. What you type goes to the caller as if he typed it.
+
+| Key while watching | Action |
+| --- | --- |
+| F2 | the next caller (after the last: the status screen) |
+| F1 | back to the status screen |
+| F3 | lock or unlock his keyboard (what he types is dropped) |
+| F5 | chat mode on or off: his keys are echoed to him instead of going to the board, and what you type is shown on his screen |
+| F7, then Y | log him off (the goodbye screen, then hang up) |
+
+There is no history: the screen starts empty. A PETSCII caller is shown as it is; an ASCII or ANSI caller with its colors and cursor moves left out (clear screen is kept). A caller in a PFile (a game) is not shown and gets none of your keys; the line says so and waits until the PFile ends.
 
 ## Building
 
@@ -79,5 +94,5 @@ the board and zips `U64BBS.PRG` with the `U64BBS/SYSTEM/...` folders; it never t
 | `system/modules/` | The shipped modules: screens, menus and PFiles (the board's `SYSTEM/MODULES` folder). |
 | `addons/` | Where `sdk/pfbuild.py` writes a PFile package by default. The area editor PFADM ships in `system/modules/pfiles/PFADM/`. |
 | `tests/` | 6502 simulator tests (`pip install py65`): `python3 tests/boardsim.py`, `cfgsim.py`, `mcisim.py`, `muxsim.py`, `sim.py`, `sha.py`, `lz4sim.py`, `cmdsim.py`. About 4 minutes in all; CI runs them. |
-| `docs/` | `install.md`, `design.md`, `mux-protocol.md`, `measurements.md`, `memory-map.md`, `overlay.md`, `areas.md`, `layout.md`, `pfile-sdk.md`, `socket-test.md`, `backlog.md`. |
+| `docs/` | `install.md`, `design.md`, `mux-protocol.md`, `measurements.md`, `memory-map.md`, `overlay.md`, `areas.md`, `layout.md`, `pfile-sdk.md`, `socket-test.md`, `backlog.md`, `maintenance.md`, `decisions.md` (decisions and lessons learned). |
 | `release/`, `build/`, `dist/` | Output; ignored by git. |

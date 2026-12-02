@@ -4,7 +4,7 @@
 ; (the sysop is user #1: F8 on the console starts it); then the board asks for a name,
 ; a password and the password again. Passwords are never kept: only a salted SHA-256.
 ; The caller's typing goes through the same line editor as everything else; the
-; prompts are screens (menu/CACHED.ASC: NEWUSER, NEWPASS, NEWAGAIN, ...).
+; prompts are screens (menu/MODULE.TXT: NEWUSER, NEWPASS, NEWAGAIN, ...).
 
 ; (rg_name and rg_pw, per node, are RAM at $B000 declared in board.asm)
 n_uidx      .fill 6, 0          ; the user number the name typed at the logon matched, 0 none
@@ -67,8 +67,15 @@ _c      lda lbuf,x
         sta ur_name,y
 _e      rts
 
-; pw_from_lbuf: the typed line into ur_pw, as ASCII
+; pw_from_lbuf: the typed line into ur_pw, as ASCII in capitals: passwords do not tell capitals from small letters (as on C-Net;
+; a PETSCII caller types small letters where an ANSI caller types capitals)
+; ascii_from_lbuf: the same, letters as typed (EU's text)
 pw_from_lbuf:
+        lda #1
+        .byte $2C
+ascii_from_lbuf:
+        lda #0
+        sta pw_uc
         jsr lb_base
         tax
         lda #0
@@ -76,7 +83,14 @@ pw_from_lbuf:
 _l      lda lbuf,x
         beq _e
         jsr to_ascii            ; (keeps X)
-        ldy ur_t
+        ldy pw_uc
+        beq _kp
+        cmp #'a'
+        bcc _kp
+        cmp #'z'+1
+        bcs _kp
+        and #$DF
+_kp     ldy ur_t
         sta ur_pw,y
         inc ur_t
         inx
@@ -85,6 +99,8 @@ _e      ldy ur_t
         lda #0
         sta ur_pw,y
         rts
+
+pw_uc       .byte 0
 
 ; copy_handle: ur_name as the name of node cur's caller
 copy_handle:

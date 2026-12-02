@@ -11,7 +11,7 @@ import sim
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SENT = 0xFFF0
-ST = dict(IDLE=0, RUN=1, KEY=2, YN=3, WAIT=4, DONE=5)
+ST = dict(IDLE=0, RUN=1, KEY=2, YN=3, WAIT=4, DONE=5, PF=6, FILE=7)
 ANSI, PET, ASCII = 1, 2, 0
 
 
@@ -118,7 +118,7 @@ class Box:
         self.mem[self.L["ms_len_lo"]] = len(data) & 255
         self.mem[self.L["ms_len_hi"]] = len(data) >> 8
 
-    def run_screen(self, data, term, answers=b"", node=1, max_passes=400):
+    def run_screen(self, data, term, answers=b"", node=1, max_passes=400, flags=0):
         """runs a screen to the end (or until it needs an answer that is not left);
         returns (bytes out, final state, passes)"""
         self.load_screen(data)
@@ -126,6 +126,8 @@ class Box:
         self.mem[self.L["ring_tail"] + node] = 0
         self.call("mci_start", x=node)
         self.call("mci_term_set", a=term, x=node)
+        if flags:
+            self.mem[self.L["mc_flags"] + node] |= flags     # (the board sets 128 for the sections of a MODULE.TXT)
         keys = bytearray(answers)
         out = bytearray()
         for p in range(max_passes):
@@ -143,6 +145,8 @@ class Box:
                 self.feed_keys(node, bytes([keys.pop(0)]))
             elif st == ST["WAIT"]:
                 self.clock += 300                   # time passes
+            elif st in (ST["PF"], ST["FILE"]):
+                self.setvar("mc_state", node, ST["RUN"])    # {#0 NAME}: the board runs the PFile; the screen goes on when it leaves
         return bytes(out), self.var("mc_state", node), max_passes
 
 
@@ -177,6 +181,28 @@ def main():
                 out == bytes([0x93, 0x9F]) + bytes([0xC8, 0x45, 0x4C, 0x4C, 0x4F, 0x20, 0xD7, 0x4F, 0x52, 0x4C, 0x44, 0x0D, 0x12, 0x58, 0x92]), out.hex())
     out, st, _ = box.run_screen(b"a\x11c1}b\x11n2}c\x11h2}", ASCII)
     ok &= check("brace form, ASCII drops colors", out == b"ab\r\n\r\nc\x08\x08", out)
+    print("text form (MODULE.TXT): \\ and { } as ^Y and ^Q, doubled they are the character")
+    t = b"a\\\\b{{c}\\n1d\\c6e{c1}f"
+    out, st, _ = box.run_screen(t, ANSI, flags=128)
+    ok &= check("text form: \\\\ and {{ are characters, \\n1 a newline, \\c6 and {c1} colors", out == b"a\\b{c}\r\nd\x1b[22;36me\x1b[22;31mf", out)
+    out, st, _ = box.run_screen(t, ANSI)
+    ok &= check("without the flag (every file but MODULE.TXT) the same text is printed as it is", out == t, out)
+    out, st, _ = box.run_screen(b"a\x19c6b\x11c1}c\\d", ANSI, flags=128)
+    ok &= check("text form: the control codes still work, a lone \\ at the end does nothing harmful", out.startswith(b"a\x1b[22;36mb\x1b[22;31mc"), out)
+    out, st, _ = box.run_screen(b"abcdefg \\c6hijkl {{mn \\\\op", ANSI, flags=128 | 0)
+    ok &= check("text form: word wrap counts the characters, not the commands", b"\r\n" not in out, out)
+    out, st, _ = box.run_screen(b"{@1}a\\b{{c", ANSI, flags=128)
+    ok &= check("text form: {@1} still prints everything as it is", out == b"a\\b{{c", out)
+    out, st, _ = box.run_screen(b"\x19k112\x19k0" + b"3", PET)
+    ok &= check("kolorific on PETSCII: K1 starts at white then red, K0 stops it", out == bytes([0x05, 0x31, 0x1C, 0x32]) + b"3", out.hex())
+    out, st, _ = box.run_screen(b"\x19ko12\x11kj}9", PET)
+    ok &= check("kolorific: Ko starts at light gray and wraps to 1 (black skipped); the brace form takes Kj", out == bytes([0x9B, 0x31, 0x05, 0x32, 0x96, 0x39]), out.hex())
+    out, st, _ = box.run_screen(b"\x19k11 2", PET)
+    ok &= check("kolorific: a space takes its turn in the colors", out == bytes([0x05, 0x31, 0x20, 0x1C, 0x32]) or out == bytes([0x05, 0x31, 0x20, 0x9F, 0x32]), out.hex())
+    out, st, _ = box.run_screen(b"\x19k112\x19k03", ANSI)
+    ok &= check("kolorific on ANSI: its own colors, off again with K0", out == b"\x1b[1;37m1\x1b[22;31m2" + b"3", out)
+    out, st, _ = box.run_screen(b"\x19k112", ASCII)
+    ok &= check("kolorific on ASCII prints no color", out == b"12", out)
     out, st, _ = box.run_screen(b"x\x11.10}y", ASCII)
     ok &= check("tab to column", out == b"x" + b" " * 9 + b"y", out)
 

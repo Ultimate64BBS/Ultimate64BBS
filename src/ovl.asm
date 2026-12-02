@@ -25,6 +25,14 @@ SHA_ENTRY  = SHA_BASE + 4
 
 OVL_SETUP  = 0              ; the setup menu: C=0 saved, C=1 left without saving
 OVL_USERS  = 2              ; the sysop tools: ul_list fills the user list page (cmd_arg = the page)
+OVL_TALK   = 5              ; paging the sysop and chat between callers (ovl_talk.asm)
+OVL_MAIL   = 7              ; mail and feedback (ovl_mail.asm)
+OVL_ED     = 6              ; the line editor (ovl_ed.asm)
+OVL_ED2    = 8              ; the editor's help and further dot commands (ovl_ed2.asm)
+OVL_CC     = 11             ; the conference: user to user chat (ovl_cc.asm)
+OVL_MAINT  = 12             ; the nightly maintenance: old logs are deleted (ovl_maint.asm)
+OVL_ED4    = 10             ; the editor's .Q (ovl_ed4.asm)
+OVL_ED3    = 9              ; the editor's help (ovl_ed3.asm)
 OVL_REG    = 4              ; new users and PW: reg_ovl does ovl_call with ovl_op = OP_*
 OP_REGNAME  = 10
 OP_REGPASS  = 11
@@ -32,6 +40,11 @@ OP_REGAGAIN = 12
 OP_PWOLD    = 13
 OP_PWNEW    = 14
 OP_PWAGAIN  = 15
+OP_REGFROM  = 16
+OP_EUASK    = 17
+OP_EUSAVE   = 18
+OP_EAPROF   = 19
+OP_REAL     = 20
 OP_EACHOOSE = 8             ; USERS ops of the EA glue (2..7 are the account ops themselves)
 OP_EAAPPLY  = 9
 OP_EARENAME = 10
@@ -59,6 +72,22 @@ ovl_preload:
         jsr ovl_try2            ; (also only told when missing)
         lda #OVL_REG
         jsr ovl_try2            ; (the same: registering and PW say they are not available)
+        lda #OVL_TALK
+        jsr ovl_try2            ; (a missing one is only told: paging is not available)
+        lda #OVL_ED
+        jsr ovl_try2            ; (a missing one is only told: no editor)
+        lda #OVL_MAIL
+        jsr ovl_try2
+        lda #OVL_ED2
+        jsr ovl_try2
+        lda #OVL_ED3
+        jsr ovl_try2
+        lda #OVL_ED4
+        jsr ovl_try2
+        lda #OVL_CC
+        jsr ovl_try2
+        lda #OVL_MAINT
+        jsr ovl_try2
         lda #OVL_INIT
         jsr ovl_try2
         bcs _bad                ; (the board cannot run without it)
@@ -445,6 +474,22 @@ ovl_names   .text "SETUP.OVL"
             .fill 16-8, 0
             .text "REG.OVL"
             .fill 16-7, 0
+            .text "TALK.OVL"
+            .fill 16-8, 0
+            .text "ED.OVL"
+            .fill 16-6, 0
+            .text "MAIL.OVL"
+            .fill 16-8, 0
+            .text "ED2.OVL"
+            .fill 16-7, 0
+            .text "ED3.OVL"
+            .fill 16-7, 0
+            .text "ED4.OVL"
+            .fill 16-7, 0
+            .text "CC.OVL"
+            .fill 16-6, 0
+            .text "MAINT.OVL"
+            .fill 16-9, 0
 s_unavail   .text "Not available right now.", 0     ; (must fit a 32 byte string slot)
         .enc "pet"              ; console text: the mixed case character set
 s_ovl0      .text " not found (LOCAL, SYSTEM)", 0

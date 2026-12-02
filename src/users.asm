@@ -20,7 +20,7 @@
 ;   58-59   calls       number of logons
 ;   60-63   spare       (last logon, later)
 ;
-; Names are compared without regard to case; passwords are case sensitive. Text is ASCII
+; Names are compared without regard to case; passwords too (they are kept as capitals, as on C-Net). Text is ASCII
 ; whatever terminal the caller has (a PETSCII caller's letters are converted when typed).
 ;
 ; ur_name / ur_pw: ASCII, zero at the end (ur_name up to 16 characters, ur_pw up to 16).
@@ -29,7 +29,7 @@
 ;   ur_check  ur_rec's password is ur_pw? C=0 yes
 ;   ur_add    new user from ur_name and ur_pw, saved: C=1 when the table is full
 ;   ur_touch  ur_rec's logon count + 1, saved
-;   ur_load   read the USERS file into the REU (C=0 read, C=1 none: the table is empty)
+;   ur_load   (in INIT.OVL, ovl_init.asm: read the USERS file into the REU at start-up; C=0 read, C=1 none: the table is empty)
 
 UR_SIZE    = 64
 UR_MAX     = 255
@@ -372,72 +372,3 @@ _done   jsr dos_close
         rts
 _fail   clc                     ; (nothing more to do: the REU has the table)
         rts
-
-; ur_load: read SYSDATA/USERS (start-up). The table is empty when there is no good file.
-ur_load:
-        lda #0
-        sta ur_n
-        jsr ur_enter
-        lda #DA_READ
-        ldx #<n_usr
-        ldy #>n_usr
-        jsr dos_open
-        bcs _none
-        lda #8
-        ldx #0
-        jsr dos_read            ; (the length tells if it worked)
-        lda uci_resp_len
-        cmp #8
-        bne _bad
-        ldx #7
-_h      lda uci_resp,x
-        sta ur_hdr,x
-        dex
-        bpl _h
-        ldx #3
-_m      lda ur_hdr,x
-        cmp _fm,x
-        bne _bad
-        dex
-        bpl _m
-        lda ur_hdr+4
-        cmp #UR_VERSION
-        bne _bad
-        lda ur_hdr+5
-        cmp #UR_SIZE
-        bne _bad
-        lda ur_hdr+6
-        sta ur_t                ; the number of users in the file
-        lda #1
-        sta ur_i
-_u      lda ur_t
-        cmp ur_i
-        bcc _all
-        lda #UR_SIZE
-        ldx #0
-        jsr dos_read            ; (the length tells if it worked)
-        lda uci_resp_len
-        cmp #UR_SIZE
-        bne _bad
-        ldx #UR_SIZE - 1
-_r      lda uci_resp,x
-        sta ur_rec,x
-        dex
-        bpl _r
-        lda ur_i
-        jsr ur_put
-        inc ur_i
-        bne _u
-_all    lda ur_t
-        sta ur_n
-        jsr dos_close
-        jsr ur_hput
-        clc
-        rts
-_bad    lda #0
-        sta ur_n
-_none   jsr dos_close
-        jsr ur_hput             ; an empty table in the REU
-        sec
-        rts
-_fm     .text "U64U"

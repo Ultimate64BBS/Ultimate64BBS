@@ -1,0 +1,33 @@
+; edvars.asm - the equates of the line editor (ED.OVL and ED2.OVL): the state page in the window and the output buffer
+ED_ST    = $EE00                ; the state page (the overlay code ends below it)
+EOB      = $EF00                ; the output buffer
+ED_BANK  = 12
+ED_MAXTL = $1E00                ; the text is 7680 bytes at most
+ED_MAXNL = 250
+
+e_mode   = ED_ST+0              ; 0 typing, 1 waiting for a key (help: more?)
+e_len    = ED_ST+1              ; characters in the line being typed
+e_cols   = ED_ST+2              ; the right margin
+e_nl     = ED_ST+3              ; lines of text
+e_tl     = ED_ST+4              ; (word) bytes of text
+e_fl     = ED_ST+6              ; bit 1: word wrap
+e_tgt    = ED_ST+7              ; E: the line the next typed line replaces. I: where it goes in
+e_ins    = ED_ST+8              ; 1: insert mode
+e_cnt    = ED_ST+9              ; lines in the range of a command
+e_first  = ED_ST+10             ; the first number of the range
+e_set    = ED_ST+$10            ; 32 bytes: the lines of the range, one bit each
+e_line   = ED_ST+$40            ; the line being typed (ASCII)
+e_pur    = ED_ST+$90            ; 0 the test file, 1 mail: .S asks MAIL.OVL to deliver (kept when the editor begins)
+e_to     = ED_ST+$91            ; mail: the account it goes to
+e_step   = ED_ST+$92            ; mode 2/3: the MAIL step that gets the line / key
+e_cur    = ED_ST+$93            ; the reader: the message shown
+e_hp     = ED_ST+$94            ; ED2.OVL: the help page
+e_ovl    = ED_ST+$95            ; the overlay a key in mode 3 goes to (0: MAIL.OVL)
+e_xc     = ED_ST+$96            ; the command letter ED.OVL does not know: ED2.OVL
+e_nm     = ED_ST+$97            ; the length of the command name just printed (backspace takes it back)
+e_ps     = ED_ST+$98            ; ED2.OVL: what the open question asks
+e_s1     = ED_ST+$D0            ; ED2.OVL: the text searched for (22 characters, zero ended)
+e_s2     = ED_ST+$E8            ; ED2.OVL: the text that replaces it
+e_sub    = ED_ST+$A0            ; mail: the subject (zero ended, 47 characters at most)
+ov_ns    = ov_chain             ; (core) the overlay to run next, 0 none
+ov_no    = ov_chain+1           ; (core) its op

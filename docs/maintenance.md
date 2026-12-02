@@ -1,0 +1,23 @@
+# Nightly maintenance (MAINT.OVL)
+
+Like C-Net's auto-maintenance, the board cleans up by itself once a day. Version 1 does one job: it deletes
+the old daily log files (`LOCAL/DATA/LOG/YYYYMMDD.TXT`). Nobody is sent away and sign-ins are not blocked: deleting
+a few files takes a moment.
+
+- **When:** the board reads the Ultimate's clock about once a second. At the start of each minute `clock_tick`
+  (board.asm) calls MAINT.OVL (slot 12, op 1). At the set hour, on a new day of the month, it starts. A restart
+  during that hour runs it once more, which does no harm.
+- **How:** ten files are deleted per minute (`MT_MAX`); `mt_more` stays set until a minute finds nothing old, so a
+  large backlog is cleared over a few minutes. Only the first page of the folder listing is looked at per slice.
+  Only names of the form `YYYYMMDD.TXT` (20yy) are touched; everything else in the folder stays.
+- **Settings:** `LOCAL/DATA/MAINT.CFG`, read every minute (a missing file means the defaults):
+
+  ```
+  HOUR=4          the hour (0-23) the run starts, default 4
+  LOGDAYS=30      files older than this many days are deleted, default 30, at least 7
+  ```
+- **Sysop command:** `MAINT` (also `NIGHT`), level 3, runs it now. The log gets the line `MAINT OLD LOGS DELETED`
+  when files were deleted.
+- **Not done (on purpose):** mail, users and messages are never deleted. More jobs (and a hook for PFiles) can be
+  added to the overlay later.
+- **Tests:** `python3 tests/maintsim.py`.

@@ -16,6 +16,14 @@ U64BBS/
     MODULES/
       MAIN/ LOGON/ ...  your versions of screens and menus, and the lists the area commands write
       PFILES/MINES/     the PFiles you installed: NAME.PF and PFILE.INF
+
+`LOGON/` holds the two plain screens that are not part of a `MODULE.TXT`: `LOGON.xxx` (before the user name prompt) and
+`WELCOME.xxx` (after a logon, the console's F7/F8 logon and a new user's registration, before the main menu). Each
+comes as `.ASC` (all callers), `.ANS` (ANSI), `.P40` and `.P80` (PETSCII, 40 and 80 columns); the more specific one wins.
+A missing `WELCOME` is skipped.
+`MAIN/` may hold a `MAIN.xxx` (same extensions, or a `[MAIN]` section in `MODULE.TXT`): it is shown when the caller
+arrives at the main menu, before the prompt: after the logon (after `WELCOME`), and when he comes back to it from a PFile
+or from an area. Not after an empty line, and not after a command that stays at the menu (`WHO`, `?`, ...). Missing: skipped.
     DATA/            written by the board: USERS.SEQ (the accounts), STORE/<NAME>.BIN (a PFile's saved
                        records), LOG/YYYYMMDD.TXT (the daily log)
 ```
@@ -31,8 +39,8 @@ is used. PFiles follow the same rule (`LOCAL/MODULES/PFILES/NAME`, then `SYSTEM/
 
 - To change a shipped screen or menu, copy it from `SYSTEM/MODULES/<module>` into the same module of `LOCAL` and
   edit the copy.
-- To add to a shipped one without copying it all: `LOCAL/MODULES/<module>/LOCAL.ASC` holds sections that replace
-  the `[NAME]` sections of `CACHED.ASC` (or add new ones), and `LOCAL/MODULES/MAIN/NAME.LOC` holds command lines
+- To add to a shipped one without copying it all: `LOCAL/MODULES/<module>/MODULE.TXT` (the same name as the shipped
+  file) holds only the `[NAME]` sections you change or add; the rest still comes from the shipped one. And `LOCAL/MODULES/MAIN/NAME.LOC` holds command lines
   that win over those of `NAME.MEN` (see [design.md](design.md)).
 - The lists `NAME.LST` (the entries of an area) belong to you: the area commands (`A`, `AL`, `AT`, `K`, `ML`,
   `X`) write them to `LOCAL/MODULES/MAIN/`. None ship: a new board starts with empty areas, and the first `A`
@@ -48,3 +56,11 @@ log) and the shipped one is used. Replace the overlays together with `U64BBS.PRG
 - **Back up:** copy `LOCAL/` and `/FLASH/CONFIG/U64BBSCFG.SEQ`. That is all the site's own data.
 - **Share a PFile:** zip its `LOCAL/MODULES/PFILES/NAME/` folder. Its saved records are in
   `LOCAL/DATA/STORE/NAME.BIN`, which stays with your board.
+
+## Profiles
+
+`LOCAL/DATA/PROFILE/NNN.TXT` (NNN = the account number, three digits) holds four CRLF lines: where he is from, his banner, his real name, his email. Only the REG overlay reads and writes them, so they cost no RAM while a caller is online. `EU` edits all four for the caller himself; `EA n` shows the four of any account (rows 4-7) and the sysop edits them there. v2 (real name) of a logged-on caller is the first 16 characters of his real name, his handle when there is none (loaded at logon, refreshed when he changes it with `EU`).
+
+## Edit screens
+
+`EU`, `EA n` and `AT n` (the area editor) look alike: a title, the items numbered ` 1) Label : value`, then "Enter the # of the item to change, or press ENTER to continue." and a `:` prompt. A number asks for the new value (Enter keeps it; a minus clears a profile line), then the table comes back; Enter leaves. `EU` and `EA` use two columns for callers of 80 columns and one for 40 (the screens EUTAB, EUTAB8, EAUSER, EAUSER8 of the MAIN module). `EU` shows the caller's own Handle, Name, From, Email and Banner; `EA` adds Level, Password and Delete.

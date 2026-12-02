@@ -16,6 +16,7 @@ S_NUM   = PF_STATE + 2
 S_LVL   = PF_STATE + 4
 S_NAME  = PF_STATE + 16         ; 10
 S_DESC  = PF_STATE + 28         ; 60
+S_ONAME = PF_STATE + 90         ; 10: the folder name before it is edited (AT)
 ZP      = $FB
 ZQ      = $FD
 
@@ -507,11 +508,148 @@ start_add:
         jmp say_leave
 _ok     lda #1
         sta S_STEP
+        lda #<n_pfdir           ; the folders there are, so nobody has to remember them
+        ldy #>n_pfdir
+        jsr list_dirs
         lda #<p_name
         ldy #>p_name
         jsr say
         lda #PF_STAY
         rts
+
+; puts_a: AY = a zero ended ASCII text, sent a character at a time; a PETSCII caller gets the letters converted
+; (A-Z -> $C1-$DA, a-z -> $41-$5A, as the screen interpreter does). Everything it keeps is in the state block.
+puts_a:
+        sta PP
+        sty PP+1
+        jsr api_term
+        sta PT
+_pl     lda PP
+        sta $FB
+        lda PP+1
+        sta $FC
+        ldy #0
+        lda ($FB),y
+        beq _pr
+        inc PP
+        bne _pk
+        inc PP+1
+_pk     ldx PT
+        cpx #2
+        bne _po
+        cmp #'A'
+        bcc _po
+        cmp #'Z'+1
+        bcs _plo
+        clc
+        adc #$80
+        bne _po
+_plo    cmp #'a'
+        bcc _po
+        cmp #'z'+1
+        bcs _po
+        sec
+        sbc #$20
+_po     jsr api_putc
+        jmp _pl
+_pr     rts
+
+; list_dirs: AY = a folder below the board's (zero ended): "Folders: A B C" for the folders in it, nothing when there are none
+LD_P    = PF_STATE + 100        ; where the next name is
+LD_N    = PF_STATE + 102        ; names left
+PP      = PF_STATE + 104        ; puts_a: the next character
+S_ADOPT = PF_STATE + 112        ; AL: 1 when the list file is there already
+LD_C    = PF_STATE + 110        ; names copied
+inbuf   = PF_STATE + 116        ; 72: the line typed (the state block has room; the code area has not: it ends at $EFFF)
+used    = PF_STATE + 188        ; MAXI+2
+LD_S    = PF_STATE + 108        ; list_dirs: the folder asked for
+PT      = PF_STATE + 106        ; puts_a: the caller's terminal
+list_dirs:
+        sta LD_S
+        sty LD_S+1
+        jsr ld_get
+        bcs _none
+        cpx #0
+        beq _none
+        lda #<m_flds            ; (the screen interpreter reuses the board's buffers: the list is fetched again after it)
+        ldy #>m_flds
+        jsr api_mci
+        jsr ld_get
+        bcs _none
+        cpx #0
+        beq _none
+        stx LD_N                ; the board reuses the buffer the names are in as soon as something is printed: they are copied
+        sta $FB                 ; into PF_SCRATCH (as many whole names as fit)
+        sty $FC
+        lda #0
+        sta LD_C
+        tax
+        tay
+_cn     lda LD_C
+        cmp LD_N
+        beq _cd
+        cpx #230
+        bcs _cd
+_cy     lda ($FB),y
+        pha
+        sta PF_SCRATCH,x
+        inx
+        iny
+        bne _cs
+        inc $FC
+_cs     pla
+        bne _cy
+        inc LD_C
+        bne _cn
+_cd     lda #0
+        sta PF_SCRATCH,x
+        lda LD_C
+        beq _none
+        sta LD_N
+        lda #<PF_SCRATCH
+        sta LD_P
+        lda #>PF_SCRATCH
+        sta LD_P+1
+_nm     lda LD_P
+        ldy LD_P+1
+        jsr puts_a
+        lda #' '
+        jsr api_putc
+        lda LD_P                ; over this name
+        sta $FB
+        lda LD_P+1
+        sta $FC
+        ldy #0
+_e      lda ($FB),y
+        beq _ee
+        iny
+        bne _e
+_ee     iny
+        tya
+        clc
+        adc LD_P
+        sta LD_P
+        bcc _n
+        inc LD_P+1
+_n      dec LD_N
+        bne _nm
+_none   rts
+; ld_get: the folders below the folder named at LD_S -> AY = the names, X = how many (C=1: none)
+ld_get:
+        lda LD_S
+        sta $FB
+        lda LD_S+1
+        sta $FC
+        ldy #0
+_c      lda ($FB),y
+        sta PF_SCRATCH,y
+        beq _d
+        iny
+        bne _c
+_d      ldx #1                  ; folders only
+        jmp api_files
+n_pfdir .null "LOCAL/MODULES/PFILES"
+m_flds  .text 25, "n1", 25, "c6", "Folders: ", 25, "c7", 0
 
 ; ================= AL: add a directory
 start_dir:
@@ -524,6 +662,9 @@ start_dir:
         jmp say_leave
 _ok     lda #1
         sta S_STEP
+        lda #<n_pfdir           ; the PFile folders: those names are taken
+        ldy #>n_pfdir
+        jsr list_dirs
         lda #<p_dir
         ldy #>p_dir
         jsr say
@@ -544,20 +685,43 @@ _ok     sta S_NUM
         jsr getdesc             ; S_DESC = the old description (shown), S_LVL the old level
         lda #1
         sta S_STEP
-        lda #<p_desc2
-        ldy #>p_desc2
-        jsr say
-        lda #<S_DESC
-        ldy #>S_DESC
-        jsr api_print
-        lda #<p_desc3
-        ldy #>p_desc3
-        jsr say
+        jsr at_show
         lda #PF_STAY
         rts
 _bad    lda #<m_num
         ldy #>m_num
         jmp say_leave
+
+; at_show: the table of the entry in S_NUM (the look of EU and EA: the items numbered, "Enter the # of the item to change")
+at_show:
+        lda #<t_at1
+        ldy #>t_at1
+        jsr say
+        lda S_NUM
+        ldy #0
+        jsr api_num
+        lda #<t_at2f
+        ldy #>t_at2f
+        jsr say
+        lda #<S_NAME
+        ldy #>S_NAME
+        jsr puts_a
+        lda #<t_at2
+        ldy #>t_at2
+        jsr say
+        lda #<S_DESC
+        ldy #>S_DESC
+        jsr puts_a
+        lda #<t_at3
+        ldy #>t_at3
+        jsr say
+        lda S_LVL
+        clc
+        adc #'0'
+        jsr api_putc
+        lda #<t_at5
+        ldy #>t_at5
+        jmp say
 
 ; getdesc: the parsed item at ZP -> S_NAME, S_DESC, S_LVL
 getdesc:
@@ -620,7 +784,7 @@ _ok     pha
         jsr say
         lda #<S_DESC
         ldy #>S_DESC
-        jsr api_print
+        jsr puts_a
         lda #<m_nl
         ldy #>m_nl
         jmp say_leave
@@ -958,12 +1122,28 @@ _dl     jsr load
         jmp say_leave
 
 ; indesc: inbuf -> S_DESC (the name when empty)
-indesc: ldy #0
+indesc: jsr api_term           ; a PETSCII caller types $41-$5A for small letters and $C1-$DA for capitals: stored as ASCII
+        sta PT
+        ldy #0
 _c      lda inbuf,y
         beq _e
         cpy #56
         bcs _e
-        sta S_DESC,y
+        ldx PT
+        cpx #2
+        bne _st
+        cmp #$C1
+        bcc _lc
+        cmp #$DB
+        bcs _st
+        and #$7F
+        bne _st
+_lc     cmp #$41
+        bcc _st
+        cmp #$5B
+        bcs _st
+        ora #$20
+_st     sta S_DESC,y
         iny
         bne _c
 _e      lda #0
@@ -1000,9 +1180,12 @@ _g      lda n_lst,y
         inx
         iny
         bne _g
-_gd     jsr api_menu_read
-        bcc _ex
-        lda #2
+_gd     lda #0                  ; a list of that name that is there already (K left it behind) is taken into this list again
+        sta S_ADOPT
+        jsr api_menu_read
+        bcs _nl
+        inc S_ADOPT
+_nl     lda #2
         sta S_STEP
         lda #<p_dtitle
         ldy #>p_dtitle
@@ -1016,6 +1199,8 @@ _no     lda #<m_cancel
         ldy #>m_cancel
         jmp say_leave
 _s2     jsr indesc              ; the title
+        lda S_ADOPT
+        bne _ent
         jsr load
         lda cnt                 ; its list: the title with its number in the parent list
         clc
@@ -1049,7 +1234,7 @@ _dd     lda #13
         ldy #>TB
         jsr api_menu_write
         bcs _fail
-        lda #1                  ; the entry in the parent's list
+_ent    lda #1                  ; the entry in the parent's list
         sta S_LVL
         jsr load
         jsr mkline
@@ -1111,9 +1296,46 @@ _nt     pla
 
 in_at:  lda S_STEP
         cmp #1
-        bne _s2
+        bne _s23
+        lda inbuf               ; the item to change; Enter saves and leaves
+        beq at_fin
+        cmp #'1'
+        beq _i1
+        cmp #'2'
+        beq _i2
+        cmp #'3'
+        beq _i3
+        lda #<m_pick
+        ldy #>m_pick
+        jsr say
+        jmp at_again
+_i1     lda #4
+        sta S_STEP
+        lda #<p_atf
+        ldy #>p_atf
+        jsr say
+        lda #PF_STAY
+        rts
+_i2     lda #2
+        sta S_STEP
+        lda #<p_atd
+        ldy #>p_atd
+        jsr say
+        lda #PF_STAY
+        rts
+_i3     lda #3
+        sta S_STEP
+        lda #<p_atl
+        ldy #>p_atl
+        jsr say
+        lda #PF_STAY
+        rts
+_s23    cmp #4
+        beq _fold
+        cmp #2
+        bne _lv
         lda inbuf               ; a new description, or Enter to keep the old one
-        beq _keep
+        beq at_again
         ldy #0
 _c      lda inbuf,y
         beq _e
@@ -1124,28 +1346,44 @@ _c      lda inbuf,y
         bne _c
 _e      lda #0
         sta S_DESC,y
-_keep   lda #2
-        sta S_STEP
-        lda #<p_lvl2
-        ldy #>p_lvl2
-        jsr say
-        lda S_LVL
-        clc
-        adc #'0'
-        jsr api_putc
-        lda #<p_lvl3
-        ldy #>p_lvl3
-        jsr say
-        lda #PF_STAY
-        rts
-_s2     lda inbuf
+        jmp at_again
+_lv     lda inbuf               ; a new level 0-3, or anything else keeps the old one
         sec
         sbc #'0'
         cmp #4
-        bcs _nl
-        sta tlvl
-        jmp _go
-_nl     lda S_LVL
+        bcs at_again
+        sta S_LVL
+        jmp at_again
+_fold   lda inbuf               ; a new folder (an add-on of MODULES), or Enter to keep the old one
+        beq at_again
+        ldy #0
+_fo     lda S_NAME,y
+        sta S_ONAME,y
+        iny
+        cpy #10
+        bcc _fo
+        jsr upname
+        bcs _fbad
+        lda #<S_NAME
+        ldy #>S_NAME
+        jsr api_module_ok
+        bcc at_again
+_fbad   ldy #0                  ; not usable: the old name stays
+_fr     lda S_ONAME,y
+        sta S_NAME,y
+        iny
+        cpy #10
+        bcc _fr
+        lda #<m_nomod
+        ldy #>m_nomod
+        jsr say
+at_again:
+        lda #1
+        sta S_STEP
+        jsr at_show
+        lda #PF_STAY
+        rts
+at_fin: lda S_LVL
         sta tlvl
 _go     lda S_NUM
         pha
@@ -1161,7 +1399,6 @@ _go     lda S_NUM
         lda S_DESC
         sta S_DESC+59           ; (the description waits in S_DESC; the name comes from the line)
         pla
-        jsr getname
         lda tlvl
         sta S_LVL
         jsr mkline
@@ -1247,19 +1484,22 @@ keya    .fill 26
 keyb    .fill 26
 ipl     .fill MAXI+2
 iph     .fill MAXI+2
-used    .fill MAXI+2
-linebuf .fill 100
-inbuf   .fill 72
+linebuf .fill 84
 
 p_name  .text 25, "n1", 25, "c6", "Add-on folder", 25, "c5", ": ", 25, "c7", 0
 p_desc  .text 25, "n1", 25, "c6", "Description", 25, "c5", ": ", 25, "c7", 0
 p_lvl   .text 25, "n1", 25, "c6", "Level (0-3) [1]", 25, "c5", ": ", 25, "c7", 0
 p_dir   .text 25, "n1", 25, "c6", "Directory name", 25, "c5", ": ", 25, "c7", 0
 p_dtitle .text 25, "n1", 25, "c6", "Title", 25, "c5", ": ", 25, "c7", 0
-p_desc2 .text 25, "n1", 25, "c6", "Description (Enter keeps ", 25, "c7", 0
-p_desc3 .text 25, "c6", ")", 25, "c5", ": ", 25, "c7", 0
-p_lvl2  .text 25, "n1", 25, "c6", "Level (0-3) [", 25, "c7", 0
-p_lvl3  .text 25, "c6", "]", 25, "c5", ": ", 25, "c7", 0
+t_at1   .text 25, "f1", 25, "c6", "Edit entry ", 25, "c7", 0
+t_at2f  .text 25, "n2", 25, "c7", " 1) ", 25, "c6", "Folder", 17, ".16}", 25, "c5", ":", 25, "c7", " ", 0
+t_at2   .text 25, "n1", 25, "c7", " 2) ", 25, "c6", "Description", 17, ".16}", 25, "c5", ":", 25, "c7", " ", 0
+t_at3   .text 25, "n1", 25, "c7", " 3) ", 25, "c6", "Level (0-3)", 17, ".16}", 25, "c5", ":", 25, "c7", " ", 0
+t_at5   .text 25, "n2", 25, "c6", "Enter the # of the item to change, or press ENTER to continue.", 25, "n1", 25, "c5", ": ", 25, "c7", 0
+p_atf   .text 25, "n1", 25, "c6", "Folder", 25, "c5", " (Enter keeps it): ", 25, "c7", 0
+p_atd   .text 25, "n1", 25, "c6", "Description", 25, "c5", " (Enter keeps it): ", 25, "c7", 0
+p_atl   .text 25, "n1", 25, "c6", "Level (0-3)", 25, "c5", " (Enter keeps it): ", 25, "c7", 0
+m_pick  .text 25, "n1", 25, "c1", "Choose 1, 2 or 3.", 25, "n1", 0
 m_unk   .text 25, "n1", 25, "c1", "Unknown edit command.", 25, "n1", 0
 m_full  .text 25, "n1", 25, "c1", "This list is full.", 25, "n1", 0
 m_num   .text 25, "n1", 25, "c1", "No such item number.", 25, "n1", 0
@@ -1274,3 +1514,5 @@ m_sorted .text 25, "n1", 25, "c7", "Alphabetized.", 25, "n1", 0
 m_none  .text 25, "n1", 25, "c1", "Nothing in this list.", 25, "n1", 0
 m_gone  .text 25, "n1", 25, "c7", "Removed ", 0
 m_nl    .text 25, "n1", 0
+pf_end
+        .cerror pf_end > $F000, "the PFile is over 4096 bytes: it would overwrite the SHA code at $F000"

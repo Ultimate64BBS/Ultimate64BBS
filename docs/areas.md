@@ -29,7 +29,7 @@ only entries the caller's level reaches are shown and numbered.
 
 ```
 TITLE  9  title (1) ANSI Games         the prompt text: "(1) ANSI Games:" (default: the area's name)
-?, H, HELP  0  entry MENU              help: lists the commands that have a ZM<name> section in CACHED.ASC
+?, H, HELP  0  entry MENU              help: lists the commands that have a ZM<name> section in MODULE.TXT
 Q, BACK  0  back                       Q goes up one level, Q! goes straight to the main prompt
 L, LIST  0  list                       show the area again (art and list)
 #  0  select                           a number runs that entry of the list
@@ -41,7 +41,7 @@ ITEM  1  item MINES Minesweeper        <level> item <NAME> <description>
 - The main menu enters an area with `P, PFILES  1  area PFILES`.
 - Files need **CRLF** line endings.
 - Names are up to 8 letters and digits. A board holds **8 areas** (the main menu counts as one) and **16 PFile parts**.
-- `?` lists the commands that have a `[ZM<name>]` section in `CACHED.ASC`, for example `[ZML]` and `[ZMQ]`. Add a
+- `?` lists the commands that have a `[ZM<name>]` section in `MODULE.TXT`, for example `[ZML]` and `[ZMQ]`. Add a
   section there for every command you want shown.
 
 ## Adding a game

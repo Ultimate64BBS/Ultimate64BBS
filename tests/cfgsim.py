@@ -359,7 +359,7 @@ def main():
     ok &= check("finished", done and st["phase"] == 3, str(st["phase"]))
     first = st.get("first", "")
     ok &= check("the STATUS screen shows the title with the version, the four nodes, the date and the clock", all(x in first for x in ("Ultimate64 BBS v", "1 --", "2 --", "3 Down", "4 Down", "Sat 11/28 08:46:12")), first)
-    ok &= check("it is the screen from CONSOLE/CACHED.ASC: the F-key help is on it", "F1 Status" in first and "F7 Local" in first and "F8 Sysop" in first, first)
+    ok &= check("it is the screen from CONSOLE/MODULE.TXT: the F-key help is on it", "F1 Status" in first and "F7 Local" in first and "F8 Sysop" in first, first)
     raw = st.get("raw", b"")
     ok &= check("coloured: PETSCII colour codes are in the output", b"\x9e" in raw and b"\x9c" in raw and b"\x9f" in raw, "")
     ok &= check("F1 turned the status screen off: the screen is cleared and nothing is drawn after it", st.get("offend") == b"\x93", str(st.get("offend")))

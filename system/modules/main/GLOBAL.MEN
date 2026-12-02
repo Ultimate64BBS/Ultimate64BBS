@@ -5,5 +5,12 @@
 ?, H, HELP   0  screen HELP
 WHO          0  screen WHO
 OLM          1  entry OLM
+C, CHAT      1  entry TALK
+CC, CONF    1  entry CONF
+F, FEEDBACK  1  entry FEEDBACK
+MS           1  entry WRITEMAIL
+MR           1  entry READMAIL
 PW, PASSWORD 0  entry PW
+EU           0  entry INFO
 O, OFF       0  hangup
+MAINT, NIGHT 3  entry NIGHT

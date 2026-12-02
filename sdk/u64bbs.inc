@@ -21,7 +21,7 @@ api_user        = PF_API + 15   ; out: AY = the caller's handle (zero ended), X 
 api_store_get   = PF_API + 18   ; A = record 0-63, X/Y = a 32 byte buffer. C=1: empty (a used record starts with a byte <> 0)
 api_store_put   = PF_API + 21   ; A = record 0-63, X/Y = a 32 byte buffer: kept in the REU and saved to disk
 api_rand        = PF_API + 24   ; out: A = a random byte
-api_clock       = PF_API + 27   ; (not built yet)
+api_clock       = PF_API + 27   ; out: AY = the Ultimate's clock as text "2026/12/02 00:30:12" (19 characters, not zero ended; read it before the next service call), C=1: no clock
 api_nodes       = PF_API + 30   ; (not built yet)
 api_msg         = PF_API + 33   ; (not built yet)
 api_mode        = PF_API + 36   ; A = 0 lines (the board edits the line), 1 single keys (every byte arrives at once)
@@ -32,6 +32,9 @@ api_area        = PF_API + 51   ; (area editor) out: A = the caller's area (0 = 
 api_menu_read   = PF_API + 54   ; (area editor) PF_SCRATCH = a file name NAME.LST/.MEN in SYSTEXT/MENU -> AY = its text (zero ended), C=1 not there (empty text)
 api_menu_write  = PF_API + 57   ; (area editor) PF_SCRATCH = NAME.LST/.MEN, AY = the text: the file is rewritten and the lists are read again after the event; a .MEN is never overwritten
 api_module_ok   = PF_API + 60   ; (area editor) AY = a name: C=0 when MODULES/NAME/NAME.PF is there
+api_files       = PF_API + 63   ; PF_SCRATCH = a folder below the board's (capitals, digits, / _ -, 40 at most), X = 1 folders only -> AY = the names (zero ended each, an extra zero at the end), X = count (99 at most); C=1 not there. The text is in the transient buffer: copy what you keep
+api_read_own    = PF_API + 66   ; PF_SCRATCH = a file name in the PFile's own folder (LOCAL/MODULES/PFILES/NAME, then SYSTEM/MODULES/PFILES/NAME) -> AY = its text (zero ended, in the transient buffer); C=1 not there
+api_show        = PF_API + 69   ; AY = a name (12 characters at most): shows NAME.ANS (ANSI callers) or NAME.P80/.P40 (PETSCII) from the PFile's own folder, or from a folder of it when the name is SUB/NAME (SUB 7 characters at most, e.g. IMAGES/ALPHA), as it is, and returns when it is shown; C=1 none for this caller
 api_term        = PF_API + 45   ; out: A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns (40 or 80)
 
 ; what pf_enter and pf_input return in A (carry set = an error: the caller is sent back too)

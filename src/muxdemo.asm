@@ -303,5 +303,6 @@ m_bye       .text 13, "BYE", 13, 0
 echobuf     .fill 200
 
         .include "mux.asm"
+        .include "viewstub.asm"
 RDTIM = $FFDE               ; KERNAL jiffy clock
         .include "uci.asm"

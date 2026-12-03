@@ -65,7 +65,7 @@ Newest first inside each section. Dates are the day the decision was made.
   the colour marker bytes `$80+n` in mail reading (`m_pc`) are unchanged and unrelated.
 
 ### Wheel of Fortune port (2026-12-02): see the Golden Temple repo
-- Plan, converter and decisions are in `GoldenTempleBBS/src/WOF/` (private; nothing is published before Dotoran,
+- Plan, converter and decisions are in `D:\GitHub\WheelOfFortune` (private; nothing is published before Dotoran,
   the author, has seen the port and approved its quality). Decisions: the shared persistent game as in the original;
   ANSI and ASCII first, 40 column PETSCII later (his version has none); puzzles are split into small text shards
   because a PFile cannot seek; `api_clock` was added to the PFile SDK for it (`docs/pfile-sdk.md`).
@@ -120,7 +120,7 @@ Newest first inside each section. Dates are the day the decision was made.
   is rebuilt as an overlay, not squeezed in.
 
 ### PFile parts, F5 and blank passwords (2026-12-02)
-- `api_part` (service 14) is built: NAME1.PF..NAME3.PF beside NAME.PF are read by INIT into REU slots from the top; the
+- `api_part` (service 14) is built: NAME1.PF..NAME7.PF beside NAME.PF are read by INIT into REU slots from the top; the
   caller's image is saved on the stack side and fetched back from the REU after the part returns. Tested in the
   simulator (`parts_scenario`) and on the real board (nested call, results 77 and 42, a missing part gives C=1).
   Bug fixed on the way: `pf_cur` already holds the +16 slot, so the restore must not add 16 again.

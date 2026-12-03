@@ -22,9 +22,9 @@ slots and limits), `docs/memory-map.md`, `docs/maintenance.md`, `docs/pfile-sdk.
 - Adding an overlay: `src/ovl.asm` (const, name table, preload), `build.sh`, `scripts/release.py`, `dist/`.
 
 ## Where things stand (2026-12-02)
-- Slots 0-12 are used (MAINT is 12); 13-15 are free. Core has about 1,150 bytes free.
+- Slots 0-12 are used (MAINT is 12); 13-15 are free. Core has about 750 bytes free (`python3 scripts/memmap.py`). F5 reloads the PFiles live (no logoff needed) and reports failures; PFiles can have up to 7 parts (`api_part`, `NAME1.PF`..`NAME7.PF`; parts 4-7 added 2026-12-02).
 - **Unverified on real hardware:** the nightly maintenance (first run 04:00; look for "MAINT OLD LOGS DELETED" in
   the log; it uses UCI DOS calls $13/$14/$09 for listing and delete) and the idle new-mail notice for self-feedback.
 - Open items are listed at the end of `docs/decisions.md`.
-- Related repo: GoldenTempleBBS (this board's own content, private). The Wheel of Fortune plan is in its
-  `src/WOF/PLAN.md`; Dotoran must approve the quality before anything is published.
+- Related repo: GoldenTempleBBS (this board's own content, private). The Wheel of Fortune PFile (private) lives in its own repo, D:\GitHub\WheelOfFortune; the plan is in its
+  `PLAN.md`; Dotoran must approve the quality before anything is published.

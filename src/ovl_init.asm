@@ -716,6 +716,10 @@ _ce     lda #0
         lda pf_count
         cmp pf_n0               ; (a PFile that is in raises the count; pf_sl is changed by its parts)
         bne _skip
+        lda #<pf_nm             ; (an item that names an area is no PFile: not a failure)
+        ldy #>pf_nm
+        jsr ar_find
+        bcc _skip
         inc pf_bad
 _skip   rts
 
@@ -872,7 +876,7 @@ _sd     sty sc_nlen
         lda #1
         sta pf_sok,x
 _fin    inc pf_count
-        ldx #'1'                ; the parts of this PFile: NAME1.PF, NAME2.PF, NAME3.PF
+        ldx #'1'                ; the parts of this PFile: NAME1.PF .. NAME7.PF
 _pp     stx pf_dig
         lda pf_pn
         sta pf_sl
@@ -888,7 +892,7 @@ _pp     stx pf_dig
 _hp     dec pf_pn
         ldx pf_dig
         inx
-        cpx #'4'
+        cpx #'8'
         bcc _pp
 _pd     lda #0
         sta pf_dig

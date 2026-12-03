@@ -1121,7 +1121,9 @@ rl_check:
         lda pf_bad
         beq _ok
         #print s_rlbad
-_ok     jmp loop
+        jmp loop
+_ok     #print s_rlblank        ; (a warning of an earlier reload is still on the screen: blank its line)
+        jmp loop
 rl_num: cmp #10
         bcc _o
         pha
@@ -1136,6 +1138,7 @@ s_rlall     .text "Reloaded everything. PFiles: ", 0
 s_rllive    .text "Callers online. PFiles reloaded: ", 0
 s_rlnot     .text "Not reloaded (restart for these):", 13, "screens, overlays, menus, program", 13, 0
 s_rlbad     .text "A PFile did not load: restart!", 13, 0
+s_rlblank   .text "                                ", 13, 0
         .enc "none"
 
 ; rl_free: carry set when no caller is online

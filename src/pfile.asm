@@ -272,14 +272,14 @@ pf_fetch:
         sta ovl_cur
         rts
 
-; pa_part: A = part 1..3 of this PFile (WOF1.PF ...), X = the function, Y = a byte for the part. The window gets the part,
+; pa_part: A = part 1..7 of this PFile (WOF1.PF ...), X = the function, Y = a byte for the part. The window gets the part,
 ; its pf_enter is called with A = X, Y = Y; then the caller's image comes back from the REU and A / carry are what the part
 ; returned. C=1 with A=0 when there is no such part. Parts nest (3 deep: the 6502 stack is shared by all nodes).
 pa_part:
         sta pp_i
         stx pp_f
         sty pp_y
-        cmp #4
+        cmp #8
         bcs _pnone
         cmp #1
         bcc _pnone

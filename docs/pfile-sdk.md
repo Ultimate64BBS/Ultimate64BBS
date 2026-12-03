@@ -12,8 +12,8 @@ and brought into the window when a caller does something in it. It does **not** 
 
 Limits, all of them hard:
 
-- **4080 bytes of code and constants per part** (the window minus the 16 byte header). A PFile can have up to **4 parts**
-  (`NAME.PF`, `NAME1.PF`, `NAME2.PF`, `NAME3.PF`: 16 KB of code); see "Parts".
+- **4080 bytes of code and constants per part** (the window minus the 16 byte header). A PFile can have up to **8 parts**
+  (`NAME.PF`, `NAME1.PF`, `NAME2.PF`, `NAME3.PF` .. `NAME7.PF`: 32 KB of code); see "Parts".
 - **One at a time.** The window is shared by every node and every overlay. Between two events another node may
   have swapped it out, so a PFile keeps nothing in its own code area: everything that has to survive an event
   goes into the node's state block or into the store (below).
@@ -66,10 +66,9 @@ started from, or the main prompt). Carry set = error and leaves too, so end ever
 
 ## Parts
 
-A part is one 4 KB image, in its own REU slot, with the same header. Parts are the files `NAME1.PF`, `NAME2.PF` and
-`NAME3.PF` in the folder of the PFile `NAME` (build each with `pfbuild.py src NAME1`, then move `NAME1.PF` next to `NAME.PF`;
+A part is one 4 KB image, in its own REU slot, with the same header. Parts are the files `NAME1.PF`, `NAME2.PF`, `NAME3.PF` .. `NAME7.PF` in the folder of the PFile `NAME` (build each with `pfbuild.py src NAME1`, then move `NAME1.PF` next to `NAME.PF`;
 the part's `PFILE.INF` is not used). The board reads them at start-up with the PFile. A part's `pf_enter` is the function
-entry: it is called with A = the function number the author chose and Y = a byte (`api_part`: A = part 1..3, X = function,
+entry: it is called with A = the function number the author chose and Y = a byte (`api_part`: A = part 1..7, X = function,
 Y = the byte). `api_part` makes the loader:
 remember the part in the window, bring in the called part, run its entry, bring the first part back from the REU and
 return to it with the carry and A the part left. The cost is two REU transfers, about 8 ms for a 4 KB part. Rules:
@@ -106,7 +105,7 @@ Registers: A, X, Y as listed; all registers are free to be changed unless stated
 | 10-11 | `api_nodes`, `api_msg` | | | not built yet |
 | 12 | `api_mode` | A = 0 line, 1 single keys | | line editing or every byte at once |
 | 13 | `api_cls` | | | not built yet |
-| 14 | `api_part` | A = part 1..3, X = function, Y = a byte | A and carry as the part returned; C=1, A=0: no such part | run a part of this PFile (see "Parts") |
+| 14 | `api_part` | A = part 1..7, X = function, Y = a byte | A and carry as the part returned; C=1, A=0: no such part | run a part of this PFile (see "Parts") |
 | 15 | `api_term` | | A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns | the caller's terminal |
 | 16 | `api_flush` | | | drop the keys that arrived and wait (a held arrow key: only the last move counts) |
 | 21 | `api_files` | PF_SCRATCH = a folder below the board's (capitals, digits, `/ _ -`, 40 characters at most, no dots), X = 1 folders only | AY = the names (zero ended each, an extra zero at the end), X = count (99 at most); C=1 not there or refused | list a folder. The text is in the transient buffer (copy what you keep; the next file read overwrites it) |

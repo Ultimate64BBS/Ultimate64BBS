@@ -78,6 +78,7 @@ bi_acct_lo  .fill 5
 bi_acct_hi  .fill 5
 mc_whi      .fill 5
 mc_kol      .fill 5         ; ^Y K x: kolorific: the color (C64 palette 1-15) of the next character, 0 off
+mc_pfg      .fill 5         ; the last PETSCII text color: a ^Y Z bar (reverse in a color of its own) gives it back
 cn          .byte ?         ; node being run
 olen        .byte ?
 cmd         .byte ?
@@ -936,6 +937,8 @@ mc_color:
         and #15
         tax
         lda pet_colors,x
+        ldx cn
+        sta mc_pfg,x
         jmp mc_emit
 _ansi   jsr mc_esc
         lda argv
@@ -975,9 +978,18 @@ mc_bg:
         bne _x
         lda argv
         beq _off
+        and #7                  ; the bar is the light shade of the ANSI background (the text on it is black)
+        ora #8
+        tax
+        lda pet_colors,x
+        jsr mc_emit
         lda #$12
         jmp mc_emit
 _off    lda #$92
+        jsr mc_emit
+        ldx cn
+        lda mc_pfg,x            ; and the text goes on in the color it had
+        beq _x
         jmp mc_emit
 _ansi   jsr mc_esc
         lda #'4'
@@ -1288,7 +1300,12 @@ _off    sta mc_indent,x
 ; .n  tab to column n of this line
 mc_c_tab:
 _l      ldx cn
-        lda mc_col,x
+        lda argv
+        cmp #99                 ; .99: the whole width of the screen
+        bne _nt
+        lda mc_width,x
+        sta argv
+_nt     lda mc_col,x
         cmp argv
         bcs _x
         lda #' '

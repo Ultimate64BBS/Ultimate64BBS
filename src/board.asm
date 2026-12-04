@@ -3413,7 +3413,24 @@ _have   clc
         lda ms_hi
         adc ms_len_hi
         sta $F8
-        jsr area_list
+        lda raw
+        beq _rl
+        ldy #0                  ; a banner goes out untouched: ^Y@0 turns the MCI back on for the list that follows it
+        lda #$19
+        sta ($F7),y
+        iny
+        lda #'@'
+        sta ($F7),y
+        iny
+        lda #'0'
+        sta ($F7),y
+        clc
+        lda $F7
+        adc #3
+        sta $F7
+        bcc _rl
+        inc $F8
+_rl     jsr area_list
         sec
         lda $F7
         sbc ms_lo
@@ -3434,12 +3451,20 @@ _show   lda #B_MAIN             ; the prompt follows
 
 ; area_list: the entries of the area as a numbered list, appended at ($F7)
 area_list:
+        lda #0
+        sta al_side
+        ldx cur
+        lda ncols,x             ; 80 columns: two entries to a line
+        cmp #60
+        lda #0
+        rol a
+        sta al_two
         jsr ar_ct
         bcs _done
         lda #0
         sta al_n
         sta al_h
-_rec    ldy #0
+_rec   ldy #0
         lda (ZP_CT),y
         beq _done
         sta al_rl
@@ -3465,9 +3490,35 @@ _row    inc al_n
         jsr ob_str
         lda al_n
         jsr ob_dec
-        lda #<AL_2
-        ldy #>AL_2
+        lda al_side
+        beq _l2
+        lda #<s_t45             ; right column: its own tab, then AL_2 without its tab
+        ldy #>s_t45
         jsr ob_str
+        ldy #0
+        lda AL_2
+        cmp #$11
+        bne _l3
+_ft     iny
+        lda AL_2,y
+        beq _l3
+        cmp #'}'
+        bne _ft
+        iny
+        .byte $2C               ; (bit: skip the ldy #0)
+_l3     ldy #0
+        tya
+        clc
+        adc #<AL_2
+        pha
+        lda #>AL_2
+        adc #0
+        tay
+        pla
+        jmp _l4
+_l2     lda #<AL_2
+        ldy #>AL_2
+_l4     jsr ob_str
         ldy #3                  ; the description: after the name and the spaces
         lda (ZP_CT),y
         clc
@@ -3514,17 +3565,36 @@ _dd     tya
         lda #<AL_D
         ldy #>AL_D
         jsr ob_str
-_nodir  lda #<AL_3
+_nodir  lda al_two
+        beq _eol
+        lda al_side
+        eor #1
+        sta al_side
+        beq _eol                ; (the right column ends the line)
+        lda #<s_t40
+        ldy #>s_t40
+        jsr ob_str
+        jmp _next
+_eol    lda #<AL_3
         ldy #>AL_3
         jsr ob_str
-_next   lda ZP_CT
+_next  lda ZP_CT
         clc
         adc al_rl
         sta ZP_CT
         bcc _rec
         inc ZP_CT+1
         jmp _rec
-_done   rts
+_done   lda al_side             ; a left column without a right one: end the line
+        beq _dx
+        lda #<AL_3
+        ldy #>AL_3
+        jmp ob_str
+_dx     rts
+s_t40       .byte $11, '.', '4', '0', '}', 0
+s_t45       .byte $11, '.', '4', '5', '}', 0
+al_two      .byte 0
+al_side     .byte 0
 
 ; dc_nl: a new line to the caller of node cur (CR LF; PETSCII: CR)
 dc_nl:

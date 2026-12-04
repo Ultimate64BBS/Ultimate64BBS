@@ -849,8 +849,13 @@ mc_cursor:
         cmp #TERM_ANSI
         beq _ansi
         cmp #TERM_PET
+        beq _pt
+        lda cmd2                ; ASCII: only "left" works, as backspaces
+        cmp #'D'
         bne _x
-        lda argv
+        lda #8
+        sta tmp2
+_pt     lda argv
         beq _x
         sta tmp
 _p      lda tmp2
@@ -1207,12 +1212,16 @@ _fgo
         cmp #TERM_ANSI
         beq _ansi
         cmp #TERM_PET
-        bne _x
+        bne _asc
         lda argv
         beq _home
         lda #$93
         jmp mc_emit
 _home   lda #$13
+        jmp mc_emit
+_asc    lda argv                ; ASCII: clear = form feed
+        beq _x
+        lda #$0C
         jmp mc_emit
 _ansi   lda argv
         beq _ah

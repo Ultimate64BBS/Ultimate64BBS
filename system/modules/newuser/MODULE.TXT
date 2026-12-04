@@ -26,11 +26,13 @@
 [NEWA]
 n2c6Answern1c5: c7
 [SQASK]
-n2c6Security question (Enter keeps it, - removes it)n1c5: c7
+n1c6Security question (delete it all to remove it)n1c5: c7v117}
+[SQASKU]
+n2c6Security question (delete it all to remove it)n1c5: c7v117}
 [SQDONE]
-n1c2Security question saved.c7n1q1
+n2c2Security question saved.c7n1q1
 [SQGONE]
-n1c2Security question removed.c7n1q1
+n2c2Security question removed.c7n1q1
 [SQNONE]
 n1c6No change.c7n1q1
 [FORGOT]

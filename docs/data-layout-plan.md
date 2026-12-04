@@ -1,6 +1,6 @@
 # Plan: one data folder per user and per module (draft, not built)
 
-Status: stage 1 (profiles, security questions, PFile stores, PAGE.SEQ) and stage 2 (mail) are built, 2026-12-04; stage 3 (an account delete removes its folder) is not. Written 2026-12-04.
+Status: stage 1 (profiles, security questions, PFile stores, PAGE.SEQ) and stage 2 (mail) are built, 2026-12-04; stage 3 (an account delete removes the account's files) is built too, not yet verified on the board. Written 2026-12-04.
 
 ## Why
 
@@ -41,7 +41,7 @@ does not allow, and run to 16 characters; every other file is already keyed by a
 | `ovl_mail.asm` `n_mail`, `n_store`, `ovl_ed4.asm` `q_dir` | `LOCAL/DATA/STORE/MAIL`, names `M<acct 2 hex><5 hex>.TXT` | `LOCAL/DATA/USERS/NNN/MAIL`, names `M<5 hex>.TXT`, per-user NEXT and PTR |
 | `ovl_init.asm` `pf_read` (line 930), `pfile.asm` `n_dstore`, `screen.asm` place 3 | `LOCAL/DATA/STORE/<name>.BIN` | `LOCAL/DATA/MODULES/<name>/<name>.BIN` |
 | `sd_load` in `ovl_init.asm` | `LOCAL/DATA/STORE/PAGE.SEQ` | `LOCAL/DATA/MODULES/PAGE/PAGE.SEQ` |
-| Account delete (hard delete, `UF_DELETED`) | leaves profile, SECQ and mail behind | removes the folder `USERS/NNN` (best effort; the nightly maintenance can sweep folders with no account) |
+| Account delete (`EA`, `ea_delete` in `ovl_users.asm`) | the record is flagged; profile, SECQ and mail stayed | `ud_wipe` deletes the mail files, `NEXT`, `PTR`, `PROFILE.TXT`, `SECQ.SEQ`, then the empty folders `MAIL` and `NNN` (best effort: whatever fails is skipped) |
 | `ovl_maint.asm` | lists and deletes old logs | unchanged; optionally sweeps orphan `USERS/NNN` folders |
 
 Folders are made when first needed (as `pr_dir` does today for PROFILE). The code reads only the new paths: no

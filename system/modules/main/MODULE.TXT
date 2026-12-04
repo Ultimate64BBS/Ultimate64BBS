@@ -201,9 +201,9 @@ V|Vote|Vote on topics.
 [EAUSER8]
 f1c6z5Edit account v110}.39}z0n2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Level.14}c5:c7 v109}.41}c7 7) c6Password.55}c5:c7 ********n1c7 D) c6Delete this accountn1n1c2v119}c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
 [EUTAB]
-f1c6z5User Info.39}z0n2c7 1) c6Handle.14}c5:c7 v108}n1c7 2) c6Name.14}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}n1c7 4) c6Email.14}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Question.14}c5:c7 v117}n1c7 7) c6Answer.14}c5:c7 ********n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+f1c6z5User Info.39}z0n2c7 1) c6Handle.14}c5:c7 v108}n1c7 2) c6Name.14}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}n1c7 4) c6Email.14}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Question.14}c5:c7 v117}n1c7 7) c6Answer.14}c5:c7 v118}n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
 [EUTAB8]
-f1c6z5User Info.39}z0n2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Question.14}c5:c7 v117}n1c7 7) c6Answer.14}c5:c7 ********n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+f1c6z5User Info.39}z0n2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Question.14}c5:c7 v117}n1c7 7) c6Answer.14}c5:c7 v118}n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
 
 [EAWHO]
 n1c6Edit accountc5: c6Enter a user handle or number.n1c5: c7

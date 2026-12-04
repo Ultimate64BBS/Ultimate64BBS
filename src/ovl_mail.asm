@@ -240,7 +240,19 @@ _z      sta ED_ST,x
         bne _z
         lda #1
         sta e_pur
-        lda #2
+        lda cmd_arg             ; MS bob / MS 12: the account is typed with the command, the question is skipped
+        beq _ask
+        ldx #0
+_ca     lda cmd_arg,x
+        sta e_line,x
+        beq _cd
+        inx
+        cpx #16
+        bcc _ca
+_cd     stx e_len
+        jsr m_stout
+        jmp ml_to
+_ask    lda #2
         sta m_mode
         sta m_step
         lda #<m_to

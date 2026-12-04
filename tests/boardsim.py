@@ -873,6 +873,8 @@ def ea_scenario(prg, fs):
         vfs = dict(fs)
         vfs[P("MAIN.MEN", "MAIN")] = men
         vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret", 1, 8 if level == 3 else 1))
+        for name in (b"PROFILE.TXT", b"SECQ.SEQ", b"MAIL/M00001.TXT", b"MAIL/NEXT", b"MAIL/PTR"):          # the files of account 2, deleted with it
+            vfs[b"LOCAL/DATA/USERS/002/" + name] = b"x"
         head = [
             (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
             (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -920,11 +922,13 @@ def ea_scenario(prg, fs):
             ok &= check("a bad level is refused with the table again; 0 is taken", b"The level must be 0 to 3." in d and b"Level changed." in d and re.search(rb"6\) Level +: +0", d) is not None, d[-900:])
             ok &= check("his own level is refused (the rest of his own account opens), an unknown account is refused", b"Not your own level." in d and b"No such account." in d, d[-300:])
             ok &= check("UL shows Bob at level 0 now", re.search(rb"  2 Bob +0 +", d) is not None, d[-300:])
-            ok &= check("a taken handle and an all-digit handle are refused", b"That Handle is taken." in d and b"That handle is not allowed." in d, d[-900:])
+            ok &= check("a taken handle and an all-digit handle are refused", b"That handle is taken." in d and b"That handle is not allowed." in d, d[-900:])
             ok &= check("the handle is changed (first letter a capital) and shown", b"Handle changed." in d and re.search(rb"1\) Handle +: +Robert", d) is not None, d[-900:])
             ok &= check("a field that does not exist is refused", b"Choose 1-7 or D." in d, d[-500:])
             ok &= check("delete asks first, then flags the account", b"Delete Robert? (y/N)" in d and b"Account deleted." in d, d[-500:])
             ok &= check("UL lists the deleted account", re.search(rb"  2 \(deleted\) +0 +", d) is not None, d[-300:])
+            left = [k for k in getattr(uci, "files", {}) if "/USERS/002/" in k]
+            ok &= check("the files of the deleted account are gone (profile, question, mail)", not left, left)
         else:
             ok &= check("level 1: EA says Sorry, you have not been cleared", d.count(b"Sorry, you have not been cleared") == 1 and b"Edit" not in d, d.count(b"Unknown command"))
     return ok
@@ -970,6 +974,7 @@ def pw_scenario(prg, fs):
         (pr(2, 6), snd(1, b"ea 2\r")),
         (cont(1, 1), snd(1, b"7\r")),
         (seen(1, b"New password: "), snd(1, b"zork99\r")),
+        (seen(1, b"Again: "), snd(1, b"zork99\r")),
         (seen(1, b"Password changed."), snd(1, b"\r")),
         (cont(1, 2), snd(1, b"\r")),
         (pr(1, 2), snd(2, b"o!\r")),

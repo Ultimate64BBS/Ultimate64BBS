@@ -58,6 +58,10 @@ log) and the shipped one is used. Replace the overlays together with `U64BBS.PRG
 - **Share a PFile:** zip its `LOCAL/MODULES/PFILES/NAME/` folder. Its saved records are in
   `LOCAL/DATA/PFILES/NAME/NAME.BIN`, which stays with your board.
 
+## Deleting an account
+
+`EA n`, then `D`, flags the account (its record stays so numbers never move) and deletes its files in `LOCAL/DATA/USERS/NNN`: the mail, the profile and the security question, then the folders when they are empty.
+
 ## Profiles
 
 `LOCAL/DATA/USERS/NNN/PROFILE.TXT` (NNN = the account number, three digits) holds four CRLF lines: where he is from, his banner, his real name, his email. Only the REG overlay reads and writes them, so they cost no RAM while a caller is online. `EU` edits all four for the caller himself; `EA n` shows the four of any account (rows 4-7) and the sysop edits them there. v2 (real name) of a logged-on caller is the first 16 characters of his real name, his handle when there is none (loaded at logon, refreshed when he changes it with `EU`).

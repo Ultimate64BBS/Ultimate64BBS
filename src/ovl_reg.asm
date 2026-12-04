@@ -536,6 +536,9 @@ _q      lda sq_rec,x
 ; rg_key (OP_KEY): one key (lc) while a Y/N question is open (ky_set). n_ask 4: the review (Y, N or Q, other keys are
 ; ignored); 5: the offer of the security question at logon (Y asks it, any other key is No)
 rg_key:
+        lda lc                  ; the LF that follows a CR from a telnet client is not an answer
+        cmp #10
+        beq _ign
         ldx cur
         lda n_ask,x
         cmp #4
@@ -808,15 +811,35 @@ _b      lda pr_l + 48 + 31,y
         sta bi_gstr + 16 * 32,y
 _e      ldx cur                 ; v117: the security question (the EU table)
         lda n_ea,x
-        jsr sq_load
+        jmp sq_v117
+
+; sq_v117: A = the account number: its question (with a question mark) is v117
+sq_v117 jsr sq_load
         jsr sq_q
+        jsr om_base
+        clc
+        adc #31
+        tay
         ldx #31
 _sq     lda sq_rec,x
         sta bi_gstr + 17 * 32,x
+        sta omsg,y
+        dey
         dex
         bpl _sq
         lda #0
         sta bi_gstr + 17 * 32 + 31
+        lda sq_rec              ; v118: the answer (stars) is there when the question is (deleting the question deletes the answer)
+        beq _as
+        lda #'*'
+_as     tay
+        ldx #7
+_al     tya
+        sta bi_gstr + 18 * 32,x
+        dex
+        bpl _al
+        lda #0
+        sta bi_gstr + 18 * 32 + 8
         rts
 
 ; ea_real (OP_REAL): v2 (bi_real) of node cur's caller = the first 16 characters of his real name in his profile, his handle without one
@@ -918,11 +941,7 @@ sq_n        .byte 0
 ; sq_load: A = the account number -> sq_rec (zeros when there is no file). C=1: no file
 sq_load:
         pha
-        ldx #63
-        lda #0
-_z      sta sq_rec,x
-        dex
-        bpl _z
+        jsr sq_zero
         pla
         bne _fl
         jsr pg_get              ; 0: no account yet, the question waits in the pending page
@@ -1007,6 +1026,15 @@ _e      txa
         lda #0
         sta sq_rec + 1,x
 _r      rts
+
+; sq_zero: sq_rec is cleared
+sq_zero:
+        ldx #63
+        lda #0
+_z      sta sq_rec,x
+        dex
+        bpl _z
+        rts
 
 ; sq_has: C=0 when sq_rec has a question and an answer
 sq_has:
@@ -1105,8 +1133,9 @@ sq_signup:
 
 ; sq_type: the question is asked: the caller types it (B_RQ)
 sq_type:
-        ldx cur
         lda #B_RQ
+sq_st:
+        ldx cur                 ; A = the typing state (the line starts empty)
         sta bstate,x
         lda #0
         sta llen,x
@@ -1117,10 +1146,21 @@ rg_sqstart:
         ldx cur
         lda #7                  ; (7: SECQ is the command, not the registration)
         sta n_ask,x
+        lda n_uidx,x            ; the question he has now is shown after the colon (v117) and waits in the line to be edited
+        jsr sq_v117
         lda #<n_sqask
         ldy #>n_sqask
         jsr sq_say
-        jmp sq_type
+        ldx #$FF
+_ln     inx
+        lda sq_rec,x
+        bne _ln
+        txa
+        ldx cur
+        sta llen,x
+        lda #B_RQ
+        sta bstate,x
+        rts
 
 ; sq_end: the question and answer are done: after a registration "Where are you from?", after SECQ A/Y = what to say (and the prompt)
 sq_end:
@@ -1157,40 +1197,24 @@ rg_qset:
         sta sq_acc
         lda llen,x
         sta sq_n
-        beq _empty
+        beq _empty              ; nothing left in the line: the question is removed
+        lda sq_acc
+        jsr sq_load             ; (the question he had, with its mark: the line still holds it when he did not change it)
+        jsr sq_q
         jsr om_base
         tax
-        lda sq_n
-        cmp #1
+        ldy #0
+_k      cpy sq_n
+        bcs _ke
+        lda omsg,x
+        cmp sq_rec,y
         bne _txt
-        lda omsg,x              ; "-" alone, in SECQ: the question is removed
-        cmp #'-'
-        bne _txt
-        ldy cur
-        lda n_ask,y
-        cmp #7
-        beq _rm
-        cmp #14                 ; (EU too: no answer is asked for a question that is removed)
-        bne _txt
-_rm     lda sq_acc
-        jsr sq_load
-        lda #0
-        ldx #63
-_z      sta sq_rec,x
-        dex
-        bpl _z
-        lda sq_acc
-        jsr sq_save
-        lda #<n_sqgone
-        ldy #>n_sqgone
-        jmp sq_end
-_txt    lda sq_acc
-        jsr sq_load             ; (zeros when none)
-        ldx #63
-        lda #0
-_z2     sta sq_rec,x
-        dex
-        bpl _z2
+        inx
+        iny
+        bne _k
+_ke     lda sq_rec,y
+        beq _same
+_txt    jsr sq_zero
         jsr om_base
         tax
         ldy #0
@@ -1229,17 +1253,22 @@ _sv     lda sq_acc
 _ask    lda #<n_newa
         ldy #>n_newa
         jsr sq_say
-        ldx cur
         lda #B_RA
-        sta bstate,x
-        lda #0
-        sta llen,x
-        rts
-_empty  ldx cur
+        bne sq_st
+_empty  lda n_ask,x              ; (x is still the node)
+        beq _none               ; SECQ (7) and EU (14): an empty line removes the question (a registration, 0, skips it)
+_rm     jsr sq_zero
+        lda sq_acc
+        jsr sq_save
+        lda #<n_sqgone
+        ldy #>n_sqgone
+        jmp sq_end
+_same   ldx cur
         lda n_ask,x
-        cmp #14                 ; EU: Enter keeps the question, the answer is asked
+        beq _txt                ; (a registration takes what is typed, whatever waits in the pending page)
+        cmp #14                 ; EU: the question stays, the answer is asked
         beq _ask
-        lda #<n_sqnone          ; nothing typed: a registration goes on, SECQ changes nothing
+_none   lda #<n_sqnone          ; nothing typed: a registration goes on, SECQ changes nothing
         ldy #>n_sqnone
         jmp sq_end
 
@@ -1283,11 +1312,7 @@ _diff   lda #<n_adiff
         ldy #>n_adiff
         jsr sq_say
         jmp _again
-_no     ldx #63                 ; no answer: no question either
-        lda #0
-_z      sta sq_rec,x
-        dex
-        bpl _z
+_no     jsr sq_zero             ; no answer: no question either
         lda sq_acc
         jsr sq_save
         lda #<n_sqnone
@@ -1336,12 +1361,8 @@ fy_ask:
         lda #<n_fques
         ldy #>n_fques
         jsr sq_say
-        ldx cur
         lda #B_FQ
-        sta bstate,x
-        lda #0
-        sta llen,x
-        rts
+        bne sq_st
 ; fy_no: no answer (or none wanted): the logon is over, as after the third wrong password (the feedback offer follows)
 fy_no   ldx cur
         lda #0

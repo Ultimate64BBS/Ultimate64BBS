@@ -19,6 +19,7 @@ V108     = bi_gstr + 8 * 32
 V109     = bi_gstr + 9 * 32
 V110     = bi_gstr + 10 * 32
 V111     = bi_gstr + 11 * 32
+V117     = bi_gstr + 17 * 32
 V119     = bi_gstr + 19 * 32
         * = OVL_BASE
         .text "OV"
@@ -735,8 +736,10 @@ _hd     lda #0
         clc
         rts
 
-; ea_delete (op 6): the delete was confirmed: the record stays, flagged, at level 0
+; ea_delete (op 6): the delete was confirmed: the record stays, flagged, at level 0; the files of the account are deleted
 ea_delete
+        lda ea_num
+        jsr ud_wipe
         lda ea_num
         jsr ur_get
         lda ur_rec+UR_FLAGS
@@ -748,6 +751,112 @@ ea_delete
         lda #<ea_mdel
         ldy #>ea_mdel
         jmp ea_msgok
+
+; ud_wipe: A = the account: its mail (the messages, NEXT, PTR), PROFILE.TXT and SECQ.SEQ in LOCAL/DATA/USERS/NNN are deleted, then
+; the folders MAIL and NNN if they are empty now. Whatever is not there is skipped: an error is never a reason to stop.
+ud_wipe ldx #0
+_a      sec
+        sbc #100
+        bcc _b
+        inx
+        bcs _a
+_b      adc #100
+        pha
+        txa
+        clc
+        adc #'0'
+        sta ud_dir+17
+        pla
+        ldx #0
+_c      sec
+        sbc #10
+        bcc _d
+        inx
+        bcs _c
+_d      adc #10
+        pha
+        txa
+        clc
+        adc #'0'
+        sta ud_dir+18
+        pla
+        clc
+        adc #'0'
+        sta ud_dir+19
+        ldx #0                  ; the mail folder: every file in it
+_p      lda ud_dir,x
+        sta PF_SCRATCH,x
+        beq _l
+        inx
+        bne _p
+_l      ldx #0
+        jsr pa_files
+        bcs _top
+        lda #<TR_BASE
+        sta ud_np
+        lda #>TR_BASE
+        sta ud_np+1
+_n      lda ud_np
+        sta ZP_CT
+        lda ud_np+1
+        sta ZP_CT+1
+        ldy #0
+        lda (ZP_CT),y
+        beq _top                ; the end of the list
+_s      iny                     ; to the end of this name
+        lda (ZP_CT),y
+        bne _s
+        iny
+        tya
+        clc
+        adc ud_np
+        sta ud_np
+        bcc _f
+        inc ud_np+1
+_f      lda ZP_CT               ; the name is deleted
+        sta ZP_STR
+        lda ZP_CT+1
+        sta ZP_STR+1
+        jsr ud_del
+        jmp _n
+_top    lda #0                  ; the folder of the account
+        sta ud_dir+20
+        lda #<ud_dir
+        ldy #>ud_dir
+        jsr pf_cd
+        lda #<ud_pf
+        ldy #>ud_pf
+        jsr ud_dn
+        lda #<ud_sf
+        ldy #>ud_sf
+        jsr ud_dn
+        lda #<ud_ml
+        ldy #>ud_ml
+        jsr ud_dn               ; (the empty mail folder)
+        lda #<ud_usr
+        ldy #>ud_usr
+        jsr pf_cd
+        lda #<(ud_dir+17)
+        ldy #>(ud_dir+17)
+        jsr ud_dn               ; (the empty folder of the account)
+        lda #'/'
+        sta ud_dir+20
+        rts
+ud_dn   sta ZP_STR
+        sty ZP_STR+1
+ud_del  lda #1
+        sta dos_hdr
+        lda #9
+        sta dos_hdr+1
+        ldx #2
+        jsr dos_str
+        jmp dos_send
+ud_dir  .null "LOCAL/DATA/USERS/000/MAIL"
+ud_usr  .null "LOCAL/DATA/USERS"
+ud_pf   .null "PROFILE.TXT"
+ud_sf   .null "SECQ.SEQ"
+ud_ml   .null "MAIL"
+ud_np   .word 0
 
 ea_mn    .null "ENNOACC"
 ea_ms    .null "ENOWN"
@@ -797,7 +906,9 @@ _fe     inx
         cpx #26                 ; (a long note: the line end only)
         bcs _nn
         jsr _nl
-_nn     lda V111                ; a note that starts with a 1 is good news: it is shown in green (v119)
+_nn     lda #0                  ; (v119 is also the WHO list's module of port 2: a stale "Main" must not show as the green note)
+        sta V119
+        lda V111                ; a note that starts with a 1 is good news: it is shown in green (v119)
         cmp #1
         bne _gt
         ldx #0
@@ -879,12 +990,22 @@ _lp     ldx cur
         sta msg_which
         lda #<gs_sq
         ldy #>gs_sq
-        jsr msg_say
-        ldx cur
+        jsr msg_say             ; (the question he has is shown after the colon: v117)
+        jsr om_base
+        tax
+        ldy #0
+_qp     lda V117,y              ; and waits in the line to be edited
+        beq _qd
+        sta omsg,x
+        inx
+        iny
+        cpy #32
+        bcc _qp
+_qd     ldx cur
+        tya
+        sta llen,x
         lda #B_RQ
         sta bstate,x
-        lda #0
-        sta llen,x
         rts
 _ea     cmp #'6'
         beq _f2
@@ -939,7 +1060,7 @@ _fd     ldx cur
 _no     jmp g_after
 gs_choose .null "ENCHOOSE"
 gs_choose5 .null "ENCHOOSE5"
-gs_sq      .null "SQASK"
+gs_sq      .null "SQASKU"
 msg_flush  rts
         .include "msg.inc"
 

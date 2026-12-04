@@ -1844,8 +1844,13 @@ mc_findlabel:
 _scan   jsr mc_getb
         bcs _none
         cmp #$11
+        beq _lab
+        ldx cn                  ; the text form: { starts a command too
+        ldy mc_flags,x
+        bpl _scan
+        cmp #'{'
         bne _scan
-        jsr mc_peek
+_lab    jsr mc_peek
         cmp #'0'
         bcc _scan
         cmp #':'

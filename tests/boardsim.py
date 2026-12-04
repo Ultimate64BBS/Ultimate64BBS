@@ -843,7 +843,7 @@ def ea_scenario(prg, fs):
                 (lambda r: prompts(r) >= 2, stop),
             ]
         else:
-          fields = lambda n: (lambda r: strip(r).count(b"to continue.") >= n)
+          fields = lambda n: (lambda r: len(re.findall(rb"to\s+continue\.", strip(r))) >= n)   # (the line wraps after an error message)
           script = head + [
             (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"ea 2\r")),
             (fields(1), lambda r, mc: r.send(0, 1, b"6\r")),
@@ -901,6 +901,7 @@ def pw_scenario(prg, fs):
     st = lambda r, n: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(n))
     pr = lambda n, k: (lambda r: st(r, n).count(b"Main: ") - IDN[n] >= k)
     seen = lambda n, t, k=1: (lambda r: st(r, n).count(t) >= k)
+    cont = lambda n, k: (lambda r: len(re.findall(rb"to\s+continue\.", st(r, n))) >= k)
     snd = lambda n, t: (lambda r, mc: r.send(0, n, t))
     script = [
         (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (r.send(1, 1, b"\x01" + b"10.0.0.1"), r.send(1, 2, b"\x01" + b"10.0.0.2"))),
@@ -927,10 +928,10 @@ def pw_scenario(prg, fs):
         (seen(2, b"Current password: ", 5), snd(2, b"newpw1\r")),
         (seen(2, b"New password: ", 4), snd(2, b"\r")),
         (pr(2, 6), snd(1, b"ea 2\r")),
-        (seen(1, b"to continue."), snd(1, b"7\r")),
+        (cont(1, 1), snd(1, b"7\r")),
         (seen(1, b"New password: "), snd(1, b"zork99\r")),
         (seen(1, b"Password changed."), snd(1, b"\r")),
-        (seen(1, b"to continue.", 2), snd(1, b"\r")),
+        (cont(1, 2), snd(1, b"\r")),
         (pr(1, 2), snd(2, b"o!\r")),
         (lambda r: r.count(2, 2) == 1, lambda r, mc: r.send(1, 2, b"\x01" + b"10.0.0.3")),
         (lambda r: r.count(3, 2) == 2, lambda r, mc: None),

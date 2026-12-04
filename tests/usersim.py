@@ -36,7 +36,7 @@ def scenario(prg, fs):
         return (cond, act)
     def tbl(send):
         """the EU/EA table is waiting for an item number"""
-        return (lambda r: (lambda t: t.endswith(b": ") and b"to continue." in t[-90:])(re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))), lambda r, mc: r.send(0, 1, send))
+        return (lambda r: (lambda t: t.endswith(b": ") and re.search(rb"to\s+continue\.", t[-90:]) is not None)(re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))), lambda r, mc: r.send(0, 1, send))
     def prm(send):
         """an EU item is waiting for its new value"""
         return (lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).endswith(b"clears it): "), lambda r, mc: r.send(0, 1, send))

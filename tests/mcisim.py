@@ -177,8 +177,8 @@ def main():
     out, st, _ = box.run_screen(b"a\x1b[3;3H\x19cfX\x19P3ab\x19q1\x1b[?25lz", ANSI)
     ok &= check("raw ESC sequences pass through; print direction down", out.startswith(b"a\x1b[3;3H") and b"\x1b[B\x1b[D" in out and out.endswith(b"\x1b[?25lz"), out)
     out, st, _ = box.run_screen(b"\x19f1\x19c6Hello World\x19n1\x19z2x\x19z0", PET)
-    ok &= check("PETSCII: clear, color, letters swapped to PETSCII, reverse for background",
-                out == bytes([0x93, 0x9F]) + bytes([0xC8, 0x45, 0x4C, 0x4C, 0x4F, 0x20, 0xD7, 0x4F, 0x52, 0x4C, 0x44, 0x0D, 0x12, 0x58, 0x92]), out.hex())
+    ok &= check("PETSCII: clear, color, letters swapped to PETSCII, light shade bar via reverse for background",
+                out == bytes([0x93, 0x9F]) + bytes([0xC8, 0x45, 0x4C, 0x4C, 0x4F, 0x20, 0xD7, 0x4F, 0x52, 0x4C, 0x44, 0x0D, 0x99, 0x12, 0x58, 0x92, 0x9F]), out.hex())
     out, st, _ = box.run_screen(b"a\x11c1}b\x11n2}c\x11h2}", ASCII)
     ok &= check("brace form, ASCII drops colors", out == b"ab\r\n\r\nc\x08\x08", out)
     print("text form (MODULE.TXT): \\ and { } as ^Y and ^Q, doubled they are the character")

@@ -86,7 +86,7 @@ s_page  .null "PAGE"
 pf_pfx  .text "PFILES/"          ; the folder below LOCAL/DATA, and the extension, of a store (offset 0) and of the paging tune (offset 7)
         .text "SOUNDS/"
 pf_exts .null ".BIN"
-        .fill 3, 0
+        .fill 2, 0
         .null ".SEQ"
 s_bell  .byte 4, 24, 15, 5, $09, 6, 0, 1, $30          ; a bell: volume and sound, then the gate every second
         .byte 1, 4, $11

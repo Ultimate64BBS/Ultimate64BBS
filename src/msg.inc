@@ -1,0 +1,60 @@
+; msg.inc - msg_say, included in every overlay that says a message of the board (so a sysop can change its words and colours).
+; The routine is small, so each overlay has its own copy and the core stays small.
+
+; msg_say: A/Y = the name (0 at its end) of a section of MAIN's MODULE.TXT: say it to node cur now, in the state the node
+; is in. C=1: the board has no such section (the caller says its own text). The words and colours of the board's
+; messages live in MODULE.TXT, so a sysop changes them there.
+msg_say:
+        sta ZP_STR
+        sty ZP_STR+1
+        ldy #0
+_c      lda (ZP_STR),y
+        beq _e
+        sta sc_name,y
+        iny
+        bne _c
+_e      sty sc_nlen
+        lda which               ; (the screen the node is in stays the one it is in)
+        pha
+        lda msg_which           ; (MAIN's bundle unless the overlay says another screen)
+        sta which
+        jsr tb_fetch
+        bcs _y
+        jsr sect_find
+        bcs _y
+        ldx cur
+        lda bstate,x
+        sta want
+        lda #1
+        sta fromb
+        jsr begin_screen
+        jsr run_sync
+        clc
+_y      pla
+        sta which
+        rts
+
+; msg_named: A/Y = a message of the overlay. One made with #named is said as its section (the output the overlay has
+; collected is sent first: msg_flush is the overlay's) and C=0 comes back; any other text comes back as it is with C=1.
+msg_named:
+        sta ZP_STR
+        sty ZP_STR+1
+        ldy #0
+        lda (ZP_STR),y
+        cmp #1
+        beq _nm
+        lda ZP_STR
+        ldy ZP_STR+1
+        sec
+        rts
+_nm     jsr msg_flush
+        lda ZP_STR
+        ldy ZP_STR+1
+        clc
+        adc #1
+        bcc _s
+        iny
+_s      jsr msg_say
+        clc
+        rts
+msg_which   .byte SCR_PROMPT

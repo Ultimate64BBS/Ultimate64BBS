@@ -1,5 +1,5 @@
 ; ovl_ed4.asm - the line editor's .Q: quote the last message this caller read (ED2.OVL chains here, op 1).
-; The pointer file P<acct>.PTR of the mail folder names the message (five hex digits), M<acct><digits>.TXT is read, and its
+; The pointer file PTR of the account's mail folder (LOCAL/DATA/USERS/NNN/MAIL) names the message (five hex digits), M<digits>.TXT is read, and its
 ; lines go to the end of the text as "> line", under a "<name> wrote:" line. Colour markers are dropped.
 
         .enc "none"
@@ -25,21 +25,13 @@ q_main  lda #0
         ldx cur
         lda n_uidx,x
         sta q_acct
+        jsr q_hh                ; the account's three digits in q_dir
         lda #<q_dir
         ldy #>q_dir
         jsr pf_cd
         bcs q_none
-        lda #'P'
-        sta q_fn
-        jsr q_hh
-        ldx #0
-_e      lda q_ptr,x
-        sta q_fn+3,x
-        beq _g
-        inx
-        bne _e
-_g      lda #<q_fn
-        ldx #>q_fn
+        lda #<q_ptr             ; the pointer file PTR
+        ldx #>q_ptr
         jsr q_rd
         bcs q_none
         lda q_rl
@@ -49,12 +41,12 @@ _g      lda #<q_fn
         sta q_fn
         ldx #4                  ; the five digits of the pointer are the ones of the file name
 _d      lda TR_BASE,x
-        sta q_fn+3,x
+        sta q_fn+1,x
         dex
         bpl _d
         ldx #0
 _x      lda q_ext,x
-        sta q_fn+8,x
+        sta q_fn+6,x
         beq _g2
         inx
         bne _x
@@ -73,23 +65,37 @@ q_fin   lda #0
         jsr ed_flush
         jmp ed_state_out
 
-; q_hh: the account as two hex digits at q_fn + 1
+; q_hh: the account as three digits in q_dir
 q_hh    lda q_acct
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        jsr q_hd
-        sta q_fn+1
-        lda q_acct
-        and #15
-        jsr q_hd
-        sta q_fn+2
-        rts
-q_hd    cmp #10
+        ldx #0
+_a      sec
+        sbc #100
+        bcc _b
+        inx
+        bcs _a
+_b      adc #100
+        pha
+        txa
+        clc
+        adc #'0'
+        sta q_dir+17
+        pla
+        ldx #0
+_c      sec
+        sbc #10
         bcc _d
-        adc #6
-_d      adc #'0'
+        inx
+        bcs _c
+_d      adc #10
+        pha
+        txa
+        clc
+        adc #'0'
+        sta q_dir+18
+        pla
+        clc
+        adc #'0'
+        sta q_dir+19
         rts
 
 ; q_rd: A/X = a file name in the current folder: read it to TR_BASE (q_rp = the end, q_rl = its length). C=1: not there
@@ -342,8 +348,8 @@ q_y     .byte 0
 q_t     .byte 0
 q_pb    .byte 0
 q_fn    .fill 14, 0
-q_dir   .null "LOCAL/DATA/STORE/MAIL"
-q_ptr   .null ".PTR"
+q_dir   .null "LOCAL/DATA/USERS/000/MAIL"
+q_ptr   .null "PTR"
 q_ext   .null ".TXT"
 q_wrote .null " wrote:"
 m_none  .text "No message to quote.", 13, 0

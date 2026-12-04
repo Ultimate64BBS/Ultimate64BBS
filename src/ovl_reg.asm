@@ -15,6 +15,21 @@ OP_EUASK    = 17
 OP_EUSAVE   = 18
 OP_EAPROF   = 19
 OP_REAL     = 20
+OP_BADPW    = 21            ; a wrong password at logon: the message, and the security question when the account has one
+OP_SQ       = 22            ; SECQ: the caller sets or removes his security question
+OP_QSET     = 23            ; the question was typed (B_RQ)
+OP_ASET     = 24            ; its answer was typed (B_RA)
+OP_FANS     = 25
+OP_KEY      = 26            ; a key while a Y/N question is open (the editor hands it over: mode 3)
+ED_ST       = $EE00
+ED_BANK     = 12
+e_mode      = ED_ST+0
+e_step      = ED_ST+$92
+e_ovl       = ED_ST+$95
+PG_SQ       = $40           ; the pending sign-up in the state page: the question record (64 bytes),
+PG_NAME     = $A0           ; the handle (17),
+PG_PW       = $B1           ; the password (17),
+PG_FROM     = $C2           ; where he is from (17)            ; the answer to the question at a failed logon (B_FQ)
         .include "states.asm"
 OVL_BASE = $E000
         * = OVL_BASE
@@ -36,12 +51,13 @@ _go     lda ovl_op
         lda reg_tab,x
         pha
         rts                     ; (jumps to the routine: the table holds address - 1)
-reg_tab .word reg_name-1, reg_pass-1, reg_again-1, pw_old-1, pw_new-1, pw_again-1, reg_from-1, eu_ask-1, eu_save-1, ea_prof-1, ea_real-1
+reg_tab .word reg_name-1, reg_pass-1, reg_again-1, pw_old-1, pw_new-1, pw_again-1, reg_from-1, eu_ask-1, eu_save-1, ea_prof-1, ea_real-1, rg_badpw-1, rg_sqstart-1, rg_qset-1, rg_aset-1, rg_fans-1, rg_key-1
 
 ; The name typed after New
 reg_name:
         ldx cur
         lda llen,x
+        beq reg_end             ; Enter alone: he does not want to sign up after all (goodbye)
         cmp #3
         bcc _bad                ; at least three characters
         jsr norm_name
@@ -68,33 +84,37 @@ _bad    lda #SCR_NEWNAME
         jmp reg_nfail
 _taken  lda #SCR_NEWTAKEN
 reg_nfail:
-        pha                     ; a handle that will not do counts as a try; the third ends the call (B_RES)
-        ldx cur
+        pha                     ; a handle that will not do counts as a try: the handle is asked again (the caller stays in New)
+        ldx cur                 ; and the fifth failed try of a call (the logon's too) ends it
         inc tries,x
+        lda tries,x
+        cmp #5
         pla
-        ldx #B_RES
+        bcs reg_end
+        ldx #B_RNS
+        jmp start_screen
+reg_end lda #SCR_BYE
+        ldx #B_BYE
         jmp start_screen
 
 ; reg_retry: A = the message screen (it ends with "Choose a password"): a password that will not do counts as a
-; try, the handle stays; the third ends the call
+; try, the handle stays; the fifth ends the call
 reg_retry:
         pha
         ldx cur
         inc tries,x
         lda tries,x
-        cmp #3
+        cmp #5
         pla
-        bcc _again
-        lda #SCR_BYE
-        ldx #B_BYE
-        jmp start_screen
-_again  ldx #B_RPS
+        bcs reg_end
+        ldx #B_RPS
         jmp start_screen
 
 ; The first password
 reg_pass:
         ldx cur
         lda llen,x
+        beq reg_end             ; Enter alone: goodbye
         cmp #4
         bcc _short
         jsr pw_from_lbuf
@@ -115,7 +135,12 @@ _short  lda #SCR_NEWSHORT
 
 ; The password again: the same, then the user is made
 reg_again:
-        jsr pw_from_lbuf
+        ldx cur
+        lda llen,x
+        bne _go
+        jsr pw_wipe             ; Enter alone: goodbye (the first password is gone from memory)
+        jmp reg_end
+_go     jsr pw_from_lbuf
         jsr lb_base
         tax
         ldy #0
@@ -126,37 +151,25 @@ _c      lda ur_pw,y
         iny
         cpy #17
         bcc _c
-        jsr lb_base             ; the name chosen
+        jsr ky_zero             ; a clean pending page: the name and the password wait there (REU), the account is made
+        jsr lb_base             ; when he has answered "Is this correct?" with Y (rv_commit)
         tax
         ldy #0
 _n      lda rg_name,x
-        sta ur_name,y
+        sta ED_ST + PG_NAME,y
+        lda ur_pw,y
+        sta ED_ST + PG_PW,y
         inx
         iny
         cpy #17
         bcc _n
-        jsr ur_add
-        php                     ; C=1: no room (the log call must not change that)
-        lda #<ev_new
-        ldy #>ev_new
-        jsr log_event
-        plp
-        bcs _full
-        jsr lb_base             ; the password is gone from memory
-        tax
-        ldy #17
-        lda #0
-_w      sta rg_pw,x
-        inx
-        dey
-        bne _w
+        jsr pg_put
+        jsr pw_wipe             ; the password is gone from the core
         ldx cur
-        lda ur_n
-        sta n_uidx,x
-        jsr copy_handle
-        lda #SCR_NEWDONE
-        ldx #B_RDS
-        jmp start_screen
+        lda #0
+        sta n_uidx,x            ; (no account yet)
+        sta n_wel,x             ; (the banner of New is over)
+        jmp sq_signup           ; the security question (it ends with "Where are you from?", then the review)
 _miss   jsr lb_base
         tax
         ldy #17
@@ -167,10 +180,6 @@ _w2     sta rg_pw,x
         bne _w2
         lda #SCR_NEWMISS
         jmp reg_retry
-_full   lda #SCR_NEWFULL
-        ldx #B_RES
-        jmp start_screen
-
 
 pw_old:
         ldx cur
@@ -192,8 +201,7 @@ _t      jsr pw_from_lbuf
         jmp start_screen
 _bad    lda #<s_pwbad
         ldy #>s_pwbad
-        jsr put_v108
-        jmp ea_show_msg
+        jmp rg_say
 
 pw_new:
         ldx cur
@@ -202,8 +210,7 @@ pw_new:
         bcs _ok
         lda #<s_pwshort
         ldy #>s_pwshort
-        jsr put_v108
-        jmp ea_show_msg
+        jmp rg_say
 _ok     jsr pw_from_lbuf
         jsr lb_base
         tax
@@ -238,18 +245,32 @@ _c      lda ur_pw,y
         lda n_uidx,x
         sta ur_idx
         jsr ur_setpw
-        lda #<s_pwdone
+        bcs _gone
+        ldx cur
+        lda n_in,x
+        bne _done
+        ldx #0                  ; (what logon_check does when the password is right: the handle as he chose it, one more call)
+_nm     lda ur_rec+UR_NAME,x
+        sta ur_name,x
+        beq _hn
+        inx
+        cpx #16
+        bcc _nm
+        lda #0
+        sta ur_name,x
+_hn     jsr copy_handle
+        jsr ur_touch
+        jmp logon_accept        ; a password set after the security question at logon: he is logged on now
+_done   lda #<s_pwdone
         ldy #>s_pwdone
-        bcc _m
-        lda #<s_pwnone
+        jmp rg_say
+_gone   lda #<s_pwnone
         ldy #>s_pwnone
-_m      jsr put_v108
-        jmp ea_show_msg
+        jmp rg_say
 _diff   jsr pw_wipe
         lda #<s_pwdiff
         ldy #>s_pwdiff
-        jsr put_v108
-        jmp ea_show_msg
+        jmp rg_say
 
 ; pw_wipe: the first password typed is gone from memory
 pw_wipe:
@@ -264,14 +285,16 @@ _w      sta rg_pw,x
         rts
 
 
-; ---- the profile of a user: LOCAL/DATA/PROFILE/NNN.TXT (NNN = the account number, three digits) ----
+; ---- the profile of a user: LOCAL/DATA/USERS/NNN/PROFILE.TXT (NNN = the account number, three digits) ----
 ; Plain text, four lines in this order: where he is from (city, state: the "From" column of WHO), his banner (one line
 ; shown under his name in WHO), his real name, his email. Written when the user registers (only "from" is asked for) and
 ; when he changes it with EU; read only when something shows it, so none of it stays in RAM. Disk space is not a
 ; concern, RAM is. pr_l holds the four lines while the overlay works (48 bytes each, zero ended); it lives in the overlay
 ; window, which every other overlay shares.
-n_pdir      .text "LOCAL/DATA/PROFILE", 0
-rr_name     .text "000.TXT", 0
+n_usr       .null "LOCAL/DATA/USERS"
+n_udir      .null "LOCAL/DATA/USERS/000"
+n_pfile     .null "PROFILE.TXT"
+n_sfile     .null "SECQ.SEQ"
 pr_off      .byte 0, 48, 96, 144
 pr_ls       .byte 0
 pr_c        .byte 0
@@ -286,7 +309,7 @@ s_lemail    .null "Email"
 lab_lo      .byte <s_lfrom, <s_lbanner, <s_lname, <s_lemail
 lab_hi      .byte >s_lfrom, >s_lbanner, >s_lname, >s_lemail
 
-; pr_fname: A = the account number -> rr_name "NNN.TXT"
+; pr_fname: A = the account number -> its three digits in n_udir
 pr_fname:
         ldx #0
 _d      sec
@@ -299,7 +322,7 @@ _d1     adc #100
         txa
         clc
         adc #'0'
-        sta rr_name
+        sta n_udir+17
         pla
         ldx #0
 _d2     sec
@@ -312,21 +335,27 @@ _d3     adc #10
         txa
         clc
         adc #'0'
-        sta rr_name+1
+        sta n_udir+18
         pla
         clc
         adc #'0'
-        sta rr_name+2
+        sta n_udir+19
         rts
 
-; pr_dir: into LOCAL/DATA/PROFILE (made when it is not there). C=1: no folder
-pr_dir:
+; ud_enter: A = the account number -> into LOCAL/DATA/USERS/NNN, the folder of the account (made when it is not there). C=1: no folder
+ud_enter:
+        pha
         jsr ur_enter            ; LOCAL/DATA is there (made when it was not)
-        lda #<n_pdir
-        ldy #>n_pdir
+        lda #<n_usr
+        ldy #>n_usr
         jsr dos_mkdir           ; (fails when it exists: nothing to do about that)
-        lda #<n_pdir
-        ldy #>n_pdir
+        pla
+        jsr pr_fname
+        lda #<n_udir
+        ldy #>n_udir
+        jsr dos_mkdir
+        lda #<n_udir
+        ldy #>n_udir
         jmp dos_dir
 
 ; pr_load: A = the account number -> pr_l, the four lines (empty when there is no file)
@@ -339,12 +368,11 @@ _z      sta pr_l,x
         cpx #255
         bne _z
         pla
-        jsr pr_fname
-        jsr pr_dir
+        jsr ud_enter
         bcs _r
         lda #DA_READ
-        ldx #<rr_name
-        ldy #>rr_name
+        ldx #<n_pfile
+        ldy #>n_pfile
         jsr dos_open
         bcs _r
         lda #200
@@ -413,12 +441,11 @@ _eol    lda #13
         bcc _line
         sty pr_n
         pla
-        jsr pr_fname
-        jsr pr_dir
+        jsr ud_enter
         bcs _r
         lda #DA_CREATE
-        ldx #<rr_name
-        ldy #>rr_name
+        ldx #<n_pfile
+        ldy #>n_pfile
         jsr dos_open
         bcs _r
         lda #<pr_out
@@ -463,24 +490,222 @@ _c      lda (ZP_STR),y
 _d      lda pr_acc
         jmp pr_save
 
-; reg_from: the line typed (where he is from, may be empty) -> line 1 of the profile file of account n_uidx
+; reg_from: the line typed (where he is from, may be empty) waits in the pending page, then the review
 reg_from:
         ldx cur
-        lda n_uidx,x
-        beq _r                  ; no account number: nothing to attach it to
         jsr norm_name           ; ASCII, first letter a capital
         jsr ur_from_lbuf        ; -> ur_name (16 characters at most)
-        lda ur_name
-        beq _r                  ; an empty line: no file
-        lda #<ur_name
+        jsr pg_get
+        ldx #16
+_c      lda ur_name,x
+        sta ED_ST + PG_FROM,x
+        dex
+        bpl _c
+        jsr pg_put
+        ; (rv_show follows)
+
+; rv_show: the registration review: the screen is cleared and a table shows the handle, where he is from and the
+; security question (v108-v110), then "Is this correct?" (typed in B_RQ, n_ask = 4)
+rv_show:
+        jsr pg_get
+        ldx #16
+_h      lda ED_ST + PG_NAME,x
+        sta bi_gstr + 8 * 32,x
+        lda ED_ST + PG_FROM,x
+        sta bi_gstr + 9 * 32,x
+        dex
+        bpl _h
+        lda #0
+        jsr sq_load             ; (the pending question)
+        jsr sq_q
+        ldx #31
+_q      lda sq_rec,x
+        sta bi_gstr + 10 * 32,x
+        dex
+        bpl _q
+        lda #0
+        sta bi_gstr + 10 * 32 + 31
+        lda #<n_review
+        ldy #>n_review
+        jsr sq_say
+        ldx cur
+        lda #4
+        sta n_ask,x
+        jmp ky_set
+
+; rg_key (OP_KEY): one key (lc) while a Y/N question is open (ky_set). n_ask 4: the review (Y, N or Q, other keys are
+; ignored); 5: the offer of the security question at logon (Y asks it, any other key is No)
+rg_key:
+        ldx cur
+        lda n_ask,x
+        cmp #4
+        beq _rv
+        jsr ky_clr
+        lda lc
+        and #$5f
+        cmp #'Y'
+        bne _fno
+        jsr ky_say_yes
+        ldx cur
+        lda #10
+        sta n_ask,x
+        jmp fy_ask
+_fno    jsr ky_say_no
+        jmp fy_no
+_rv     lda lc
+        and #$5f
+        cmp #'Y'
+        beq rv_commit
+        cmp #'Q'
+        beq _q
+        cmp #'N'
+        bne _ign
+        jsr ky_say_no
+        jsr pg_get              ; N: where he is from is cleared (he types it again)
+        ldx #16
+        lda #0
+_z      sta ED_ST + PG_FROM,x
+        dex
+        bpl _z
+        jsr pg_put
+        ldx cur
+        lda #0
+        sta n_ask,x
+        lda #<n_redo
+        ldy #>n_redo
+        jsr sq_say
+        lda #<n_newq
+        ldy #>n_newq
+        jsr sq_say
+        jmp sq_type
+_ign    rts
+_q      jsr ky_clr              ; Q: he leaves, and nothing was made
+        lda #<n_fyquit
+        ldy #>n_fyquit
+        jsr sq_say
+        ldx cur
+        lda #0
+        sta n_ask,x
+        jmp reg_end
+
+; rv_commit: Y: the account is made now from what waits in the pending page, with its question and where he is from
+rv_commit:
+        jsr ky_say_yes
+        jsr pg_get
+        ldx #16
+_c      lda ED_ST + PG_NAME,x
+        sta ur_name,x
+        lda ED_ST + PG_PW,x
+        sta ur_pw,x
+        dex
+        bpl _c
+        jsr ur_add
+        php                     ; C=1: no room (the log call must not change that)
+        lda #<ev_new
+        ldy #>ev_new
+        jsr log_event
+        plp
+        bcs _full
+        ldx cur
+        lda ur_n
+        sta n_uidx,x
+        jsr copy_handle
+        lda #0
+        jsr sq_load
+        jsr sq_has
+        bcs _nq
+        ldx cur
+        lda n_uidx,x
+        jsr sq_save
+_nq     lda ED_ST + PG_FROM
+        beq _nf
+        lda #<(ED_ST + PG_FROM)
         sta ZP_STR
-        lda #>ur_name
+        lda #>(ED_ST + PG_FROM)
         sta ZP_STR+1
         ldx cur
         lda n_uidx,x
         ldx #0
-        jmp pr_set
-_r      rts
+        jsr pr_set
+_nf     jsr ky_clr
+        ldx cur
+        lda #0
+        sta n_ask,x
+        sta n_wel,x
+        lda #<n_newdone
+        ldy #>n_newdone
+        jsr sq_say              ; "You are registered."
+        jmp from_done
+_full   jsr ky_clr
+        lda #SCR_NEWFULL
+        ldx #B_RES
+        jmp start_screen
+
+; ky_say_yes / ky_say_no: "Yes" or "No" is shown for the key
+ky_say_yes:
+        lda #<n_fyyes
+        ldy #>n_fyyes
+        jmp sq_say
+ky_say_no:
+        lda #<n_fyno
+        ldy #>n_fyno
+        jmp sq_say
+
+; ky_set: the next key goes to OP_KEY: the editor's state page (in the REU, as MAIL.OVL leaves it for a key) says mode 3,
+; this overlay, this op. At the review the page also holds what the new user typed (it is kept); otherwise it is clean.
+ky_set:
+        ldx cur
+        lda n_ask,x
+        cmp #4
+        bne _z
+        jsr pg_get
+        jmp _s
+_z      jsr ky_zero
+_s      lda #3
+        sta e_mode
+        lda #OP_KEY
+        sta e_step
+        lda #OVL_REG
+        sta e_ovl
+        jsr pg_put
+        ldx cur
+        lda #B_ED
+        sta bstate,x
+        rts
+ky_clr  jsr ky_zero
+        jmp pg_put
+; pg_get / pg_put: the state page of node cur (ED_ST) from / to the REU
+pg_get  lda #RC_FETCH
+        bne pg_io
+pg_put  lda #RC_STASH
+pg_io   pha
+        lda cur
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        sta reu_off+1
+        lda #0
+        sta reu_off
+        lda #ED_BANK
+        sta reu_bank
+        lda #<ED_ST
+        sta reu_c64
+        lda #>ED_ST
+        sta reu_c64+1
+        lda #0
+        sta reu_len
+        lda #1
+        sta reu_len+1
+        pla
+        jmp reu_do
+ky_zero ldx #0
+        txa
+_z      sta ED_ST,x
+        inx
+        bne _z
+        rts
 
 ; eu_ask: EU (or EA), field n_ea (1 from, 2 banner, 3 real name, 4 email) of account n_eup: v108 = its name, v109 = what it is now
 eu_ask:
@@ -581,7 +806,18 @@ _b      lda pr_l + 48 + 31,y
         bcc _b
         lda #0
         sta bi_gstr + 16 * 32,y
-_e      rts
+_e      ldx cur                 ; v117: the security question (the EU table)
+        lda n_ea,x
+        jsr sq_load
+        jsr sq_q
+        ldx #31
+_sq     lda sq_rec,x
+        sta bi_gstr + 17 * 32,x
+        dex
+        bpl _sq
+        lda #0
+        sta bi_gstr + 17 * 32 + 31
+        rts
 
 ; ea_real (OP_REAL): v2 (bi_real) of node cur's caller = the first 16 characters of his real name in his profile, his handle without one
 ea_real:
@@ -671,9 +907,508 @@ s_empty     .byte 0
 pr_l        .fill 192, 0
 pr_out      .fill 200, 0
 
-; (these words were in the core)
-s_pwbad     .text "That is not your password.", 0
-s_pwshort   .text "At least 4 characters.", 0
-s_pwdiff    .text "The two do not match.", 0
-s_pwdone    .text "Password changed.", 0
-s_pwnone    .text "That account is deleted.", 0
+; ---- the security question: LOCAL/DATA/USERS/NNN/SECQ.SEQ (NNN = the account number), 64 bytes ----
+; 0-39 the question (zero ended, 31 characters at most), 40-47 its own salt, 48-63 the first 16 bytes of
+; SHA-256(salt + "?" + the answer in capitals). Nothing in the file can be turned back into the answer: the board only
+; checks one that is typed. (The question is shown to whoever fails a password for the account: it is not a secret.)
+sq_rec      .fill 64, 0
+sq_acc      .byte 0
+sq_n        .byte 0
+
+; sq_load: A = the account number -> sq_rec (zeros when there is no file). C=1: no file
+sq_load:
+        pha
+        ldx #63
+        lda #0
+_z      sta sq_rec,x
+        dex
+        bpl _z
+        pla
+        bne _fl
+        jsr pg_get              ; 0: no account yet, the question waits in the pending page
+        ldx #63
+_p      lda ED_ST + PG_SQ,x
+        sta sq_rec,x
+        dex
+        bpl _p
+        clc
+        rts
+_fl     jsr ud_enter
+        bcs _no
+        lda #DA_READ
+        ldx #<n_sfile
+        ldy #>n_sfile
+        jsr dos_open
+        bcs _no
+        lda #64
+        ldx #0
+        jsr dos_read
+        lda uci_resp_len
+        cmp #64
+        bne _bad
+        ldx #63
+_c      lda uci_resp,x
+        sta sq_rec,x
+        dex
+        bpl _c
+        jsr dos_close
+        clc
+        rts
+_bad    jsr dos_close
+_no     sec
+        rts
+
+; sq_save: A = the account number: sq_rec is written as its file
+sq_save:
+        cmp #0
+        bne _fl
+        jsr pg_get              ; 0: no account yet, the question waits in the pending page
+        ldx #63
+_p      lda sq_rec,x
+        sta ED_ST + PG_SQ,x
+        dex
+        bpl _p
+        jmp pg_put
+_fl     jsr ud_enter
+        bcs _r
+        lda #DA_CREATE
+        ldx #<n_sfile
+        ldy #>n_sfile
+        jsr dos_open
+        bcs _r
+        lda #<sq_rec
+        sta dos_dp
+        lda #>sq_rec
+        sta dos_dp+1
+        lda #64
+        sta dos_dn
+        lda #0
+        sta dos_dn+1
+        jsr dos_write
+        jmp dos_close
+_r      rts
+
+; sq_q: the question in sq_rec gets its question mark (up to 31 characters) unless it has one
+sq_q:
+        ldx #0
+_l      lda sq_rec,x
+        beq _e
+        inx
+        cpx #31
+        bcc _l
+        rts
+_e      txa
+        beq _r
+        lda sq_rec - 1,x
+        cmp #'?'
+        beq _r
+        lda #'?'
+        sta sq_rec,x
+        lda #0
+        sta sq_rec + 1,x
+_r      rts
+
+; sq_has: C=0 when sq_rec has a question and an answer
+sq_has:
+        lda sq_rec
+        beq _no
+        ldx #15
+_h      lda sq_rec+48,x
+        bne _yes
+        dex
+        bpl _h
+_no     sec
+        rts
+_yes    clc
+        rts
+
+; sq_hash: the answer typed (lbuf) -> sh_out, with the salt in sq_rec (it is lent to ur_rec: ur_get again afterwards)
+sq_hash:
+        ldx #7
+_s      lda sq_rec+40,x
+        sta ur_rec+UR_SALT,x
+        dex
+        bpl _s
+        jsr pw_from_lbuf        ; ur_pw = the answer in capitals
+        ldy #15
+_sh     lda ur_pw,y             ; "?" in front: an answer equal to the password is not the same hash
+        sta ur_pw+1,y
+        dey
+        bpl _sh
+        lda #'?'
+        sta ur_pw
+        jmp ur_hash
+
+; sq_setans: A = the account number, sq_rec holds its question, lbuf the answer: its salt and hash are kept
+sq_setans:
+        sta sq_acc
+        jsr ur_get
+        jsr ur_newsalt          ; (a fresh salt: the account's own is the start, the clock and timers are mixed in)
+        ldx #7
+_c      lda ur_rec+UR_SALT,x
+        sta sq_rec+40,x
+        dex
+        bpl _c
+        jsr sq_hash
+        ldx #15
+_h      lda sh_out,x
+        sta sq_rec+48,x
+        dex
+        bpl _h
+        lda sq_acc
+        jsr sq_save
+        lda sq_acc
+        jmp ur_get              ; ur_rec is the account's own again
+
+; sq_verify: A = the account number, lbuf = the answer typed. C=0: right
+sq_verify:
+        sta sq_acc
+        jsr sq_load
+        bcs _no
+        jsr sq_has
+        bcs _no
+        lda sq_acc
+        jsr ur_get
+        jsr sq_hash
+        ldx #15
+_c      lda sh_out,x
+        cmp sq_rec+48,x
+        bne _bad
+        dex
+        bpl _c
+        lda sq_acc
+        jsr ur_get
+        clc
+        rts
+_bad    lda sq_acc
+        jsr ur_get
+_no     sec
+        rts
+
+; sq_ask: A/Y = the name of a section of the NEWUSER module: said, then the node types the line that follows
+sq_say:
+        pha
+        lda #SCR_NEWUSER
+        sta msg_which
+        pla
+        jmp msg_say
+
+; sq_signup: the password is confirmed (the account is not made yet): the security question
+sq_signup:
+        ldx cur
+        lda #0
+        sta n_ask,x
+        lda #<n_newq
+        ldy #>n_newq
+        jsr sq_say
+        jmp sq_type
+
+; sq_type: the question is asked: the caller types it (B_RQ)
+sq_type:
+        ldx cur
+        lda #B_RQ
+        sta bstate,x
+        lda #0
+        sta llen,x
+        rts
+
+; OP_SQ (SECQ): the caller sets or removes his security question
+rg_sqstart:
+        ldx cur
+        lda #7                  ; (7: SECQ is the command, not the registration)
+        sta n_ask,x
+        lda #<n_sqask
+        ldy #>n_sqask
+        jsr sq_say
+        jmp sq_type
+
+; sq_end: the question and answer are done: after a registration "Where are you from?", after SECQ A/Y = what to say (and the prompt)
+sq_end:
+        ldx cur
+        pha
+        lda n_ask,x
+        cmp #14
+        beq _eu
+        cmp #7
+        bne _reg
+        lda #0
+        sta n_ask,x
+        lda #B_MAIN             ; (the section ends with the prompt)
+        sta bstate,x
+        pla
+        jmp sq_say
+_eu     pla                     ; EU: the table again (it shows the new question)
+        lda #0
+        sta n_ask,x
+        jmp ea_back
+_reg    pla
+sq_next:
+        ldx cur
+        lda #3
+        sta n_wel,x
+        lda #SCR_NEWFROM
+        ldx #B_RDS
+        jmp start_screen
+
+; OP_QSET: the question typed (omsg, llen characters)
+rg_qset:
+        ldx cur
+        lda n_uidx,x
+        sta sq_acc
+        lda llen,x
+        sta sq_n
+        beq _empty
+        jsr om_base
+        tax
+        lda sq_n
+        cmp #1
+        bne _txt
+        lda omsg,x              ; "-" alone, in SECQ: the question is removed
+        cmp #'-'
+        bne _txt
+        ldy cur
+        lda n_ask,y
+        cmp #7
+        beq _rm
+        cmp #14                 ; (EU too: no answer is asked for a question that is removed)
+        bne _txt
+_rm     lda sq_acc
+        jsr sq_load
+        lda #0
+        ldx #63
+_z      sta sq_rec,x
+        dex
+        bpl _z
+        lda sq_acc
+        jsr sq_save
+        lda #<n_sqgone
+        ldy #>n_sqgone
+        jmp sq_end
+_txt    lda sq_acc
+        jsr sq_load             ; (zeros when none)
+        ldx #63
+        lda #0
+_z2     sta sq_rec,x
+        dex
+        bpl _z2
+        jsr om_base
+        tax
+        ldy #0
+_c      cpy sq_n
+        bcs _d
+        cpy #31
+        bcs _d
+        lda omsg,x
+        sta sq_rec,y
+        inx
+        iny
+        bne _c
+_d      lda sq_rec              ; the first letter is a capital
+        cmp #'a'
+        bcc _cp
+        cmp #'z'+1
+        bcs _cp
+        and #$df
+        sta sq_rec
+_cp     ldx #0                  ; a question mark at its end is not kept (it is shown with one)
+_l      lda sq_rec,x
+        beq _e
+        inx
+        cpx #32
+        bcc _l
+_e      dex
+        bmi _sv
+        lda sq_rec,x
+        cmp #'?'
+        bne _sv
+        lda #0
+        sta sq_rec,x
+        beq _e
+_sv     lda sq_acc
+        jsr sq_save
+_ask    lda #<n_newa
+        ldy #>n_newa
+        jsr sq_say
+        ldx cur
+        lda #B_RA
+        sta bstate,x
+        lda #0
+        sta llen,x
+        rts
+_empty  ldx cur
+        lda n_ask,x
+        cmp #14                 ; EU: Enter keeps the question, the answer is asked
+        beq _ask
+        lda #<n_sqnone          ; nothing typed: a registration goes on, SECQ changes nothing
+        ldy #>n_sqnone
+        jmp sq_end
+
+; OP_ASET: the answer typed (lbuf)
+rg_aset:
+        ldx cur
+        lda n_uidx,x
+        sta sq_acc
+        lda n_ask,x
+        cmp #1                  ; (1 registration, 8 SECQ: the answer is typed again)
+        beq _conf
+        cmp #8
+        beq _conf
+        cmp #15
+        beq _conf
+        lda llen,x
+        beq _no
+        lda sq_acc
+        jsr sq_load
+        lda sq_acc
+        jsr sq_setans
+        ldx cur
+        inc n_ask,x
+        lda #<n_newaa
+        ldy #>n_newaa
+        jsr sq_say
+_again  ldx cur
+        lda #0
+        sta llen,x
+        rts
+_conf   dec n_ask,x
+        lda llen,x
+        beq _diff
+        lda sq_acc
+        jsr sq_verify
+        bcs _diff
+        lda #<n_sqdone
+        ldy #>n_sqdone
+        jmp sq_end
+_diff   lda #<n_adiff
+        ldy #>n_adiff
+        jsr sq_say
+        jmp _again
+_no     ldx #63                 ; no answer: no question either
+        lda #0
+_z      sta sq_rec,x
+        dex
+        bpl _z
+        lda sq_acc
+        jsr sq_save
+        lda #<n_sqnone
+        ldy #>n_sqnone
+        jmp sq_end
+
+; OP_BADPW: a wrong password at logon (tries is counted): "Invalid password." and the logon again. After the third wrong
+; try, when the account has a security question: "Invalid password." and "Answer your security question? (Y/N)" (typed
+; in B_RQ, n_ask = 5). Y: the question, up to three answers (B_FQ, n_ask 10-12); the right one sets a new password
+rg_badpw:
+        ldx cur
+        lda tries,x
+        cmp #3
+        bcc _plain              ; (the first two tries: no word about a security question)
+        lda n_uidx,x
+        jsr sq_load
+        bcs _plain
+        jsr sq_has
+        bcs _plain
+        lda #SCR_PROMPT
+        sta msg_which
+        lda #<n_badlogin
+        ldy #>n_badlogin
+        jsr msg_say
+        lda #<n_forgot
+        ldy #>n_forgot
+        jsr sq_say
+        bcs _plain
+        ldx cur
+        lda #5
+        sta n_ask,x
+        jmp ky_set
+_plain  lda #SCR_BADLOGIN
+        ldx #B_RES
+        jmp start_screen
+
+; fy_ask: the question of the account is asked, the answer is typed (B_FQ)
+fy_ask:
+        ldx cur
+        lda n_uidx,x
+        jsr sq_load
+        jsr sq_q                ; the question, shown as one
+        lda #<sq_rec
+        ldy #>sq_rec
+        jsr put_v108            ; v108 = the question
+        lda #<n_fques
+        ldy #>n_fques
+        jsr sq_say
+        ldx cur
+        lda #B_FQ
+        sta bstate,x
+        lda #0
+        sta llen,x
+        rts
+; fy_no: no answer (or none wanted): the logon is over, as after the third wrong password (the feedback offer follows)
+fy_no   ldx cur
+        lda #0
+        sta n_ask,x
+        inc tries,x
+        lda #SCR_FBHINT
+        ldx #B_RES
+        jmp start_screen
+
+; OP_FANS: the answer typed after a wrong password (lbuf). Enter gives up; a wrong answer asks again, three times
+rg_fans:
+        ldx cur
+        lda llen,x
+        beq fy_no
+        lda n_uidx,x
+        jsr sq_verify
+        bcc _ok
+        jsr lock_fail           ; (a wrong answer counts like a wrong password)
+        lda #<n_badans
+        ldy #>n_badans
+        jsr sq_say              ; "Invalid answer."
+        ldx cur
+        inc n_ask,x
+        lda n_ask,x
+        cmp #13
+        bcc fy_ask
+        jmp fy_no
+_ok     ldx cur                 ; the new password (B_PWN, B_PWA: pw_new and pw_again, which log him on when he is not yet)
+        lda #0
+        sta n_ask,x
+        lda #B_PWN
+        sta n_ean,x
+        lda #SCR_PWNEW
+        ldx #B_EAS
+        jmp start_screen
+
+n_badlogin  .null "BADLOGIN"
+n_fques     .null "FORGOTQ"
+n_badans    .null "BADANS"
+n_fyno      .null "FYNO"
+n_fyyes     .null "FYYES"
+n_fyquit    .null "FYQUIT"
+n_forgot    .null "FORGOT"
+n_newdone   .null "NEWDONE"
+n_newq      .null "NEWQ"
+n_newaa     .null "NEWAA"
+n_adiff     .null "NEWADIFF"
+n_review    .null "NEWREVIEW"
+n_redo      .null "NEWREDO"
+n_newa      .null "NEWA"
+n_sqask     .null "SQASK"
+n_sqdone    .null "SQDONE"
+n_sqgone    .null "SQGONE"
+n_sqnone    .null "SQNONE"
+
+; rg_say: A/Y = a message: its section name (zero ended) in MAIN's MODULE.TXT. The words and colours are the section's.
+rg_say  ldx cur
+        pha
+        lda #B_MAIN             ; (the message ends with the prompt, as EAMSG does)
+        sta bstate,x
+        pla
+        jmp msg_say
+
+s_pwbad     .null "PWBAD"
+s_pwshort   .null "PWSHORT"
+s_pwdiff    .null "PWDIFF"
+s_pwdone    .null "PWDONE"
+s_pwnone    .null "PWNONE"
+msg_flush   rts
+        .include "msg.inc"

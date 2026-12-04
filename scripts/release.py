@@ -100,7 +100,7 @@ def screens():
 LOCAL_README = """This folder is yours. An upgrade never touches it.
 
 A file here hides the file of the same name in SYSTEM (same place): your own screens,
-menus (NAME.MEN), command additions (NAME.LOC), lists (NAME.LST) and your own MODULE.TXT sections (LOCAL/MODULES).
+menus (NAME.MEN), command lines of your own (a LOCAL NAME.MEN), lists (NAME.LST) and your own MODULE.TXT sections (LOCAL/MODULES).
 MODULES/ holds those, one folder per module, and MODULES/PFILES/<NAME>/ the PFiles you install
 (a PFile and its PFILE.INF).
 The board writes here: DATA/ (the accounts, the PFiles' stores, the daily log) and the lists you change

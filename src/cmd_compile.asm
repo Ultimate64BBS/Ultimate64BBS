@@ -89,6 +89,9 @@ act_tab .text "SCREEN"
         .text "LIST"
         .fill 4, 0
         .byte CA_LIST
+        .text "OFF"
+        .fill 5, 0
+        .byte CA_OFF
         .byte 0
 
 cmd_compile:

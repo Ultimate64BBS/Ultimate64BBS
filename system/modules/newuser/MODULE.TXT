@@ -1,0 +1,55 @@
+[NEWHANDLE]
+n2c6Choose a Handle (Enter to cancel)n1c5: c7
+[NEWPASS]
+n2c6Choose a Password (Enter to cancel)n1c5: c7
+[NEWAGAIN]
+n2c6Password again (Enter to cancel)n1c5: c7
+[NEWDONE]
+n1c6You are registered.n1
+[NEWFROM]
+n2c6Where are you from? (city, state) Enter skipsn1c5: c7
+[NEWTAKEN]
+n1c1That Handle is taken.n1n1c6Choose a Handle (Enter to cancel)n1c5: c7
+[NEWMISS]
+n1c1The Passwords differ.n1n1c6Choose a Password (Enter to cancel)n1c5: c7
+[NEWSHORT]
+n1c1A Password needs 4 characters.n1n1c6Choose a Password (Enter to cancel)n1c5: c7
+[NEWNAME]
+n1c1A Handle needs 3 or more characters.n1n1c6Choose a Handle (Enter to cancel)n1c5: c7
+[NEWCLOSE]
+n1c2The sysop has not set up the board yet.n1
+[NEWFULL]
+n1c2The board has no room for more users.n1
+
+[NEWQ]
+n2c6Security question, to reset a forgotten Password (Enter skips)n1c5: c7
+[NEWA]
+n2c6Answern1c5: c7
+[SQASK]
+n2c6Security question (Enter keeps it, - removes it)n1c5: c7
+[SQDONE]
+n1c2Security question saved.c7n1q1
+[SQGONE]
+n1c2Security question removed.c7n1q1
+[SQNONE]
+n1c6No change.c7n1q1
+[FORGOT]
+n1c6Forgot your Password? Would you like to answer your security question to set a new one? (y/N)n1c5: c7
+[FORGOTQ]
+n1c6Answer your security questionn1(Enter gives up)n2c7v108}n1c5: c7
+[NEWAA]
+n2c6Answer againn1c5: c7
+[NEWADIFF]
+n1c1The answers differ.n1n1c6Answern1c5: c7
+[NEWREDO]
+n1c6Let's go through it again.n1
+[NEWREVIEW]
+f1c6z5Your account.39}z0n2c6Handle.12}c5:c7 v108}n1c6From.12}c5:c7 v109}n1c6Question.12}c5:c7 v110}n2c6Is this correct? (Y/N, Q to quit)n1c5: c7
+[BADANS]
+n2c1Invalid answer.c7
+[FYNO]
+c7Non1
+[FYYES]
+c7Yesn1
+[FYQUIT]
+c7Quitn1

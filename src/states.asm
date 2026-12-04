@@ -53,6 +53,10 @@ B_ED     = 48           ; in the line editor (ovl_ed.asm): every key goes to ED.
 B_ULK    = 50           ; in the user list (UL): < previous page, > next page, Q quits (ul_key)
 B_PFK    = 42           ; in a PFile that asked for single keys (api_mode): every byte goes to its pf_input
 
+B_RQ     = 51           ; typing the security question (up to 31 characters, in omsg like an online message)
+B_RA     = 52           ; typing its answer
+B_FQ     = 53           ; typing the answer to it after a wrong password
+
 DET_JIFFIES = 90        ; 1.5 s to wait for the ANSI answer
 
 ; screen names: index * 12 -> length, then the name
@@ -103,7 +107,7 @@ SCR_EADEL  = 43        ; EA: "Delete <handle>? (y/N)"
 SCR_PWOLD   = 44        ; PW: "Current password"
 SCR_PWNEW   = 45        ; "New password" (PW and EA)
 SCR_PWAGAIN = 46        ; "Again"
-SCR_WELCOME = 47        ; folder LOGON: WELCOME.*, shown after a logon and after a registration (no bundle; skipped when missing)
+SCR_WELCOME = 47        ; folder LOGON: WELCOME.*, shown after a logon and after a registration (skipped when missing)
 SCR_NEWFROM = 48       ; registration: "Where are you from?" (folder MENU; then the real name is typed, B_RFROM)
 SCR_EUASK  = 49        ; EU: "<field>: <current value>" and "New value"
 SCR_EAUS80 = 50        ; EA: the same table for 80 columns (two columns)
@@ -114,4 +118,5 @@ SCR_UC     = 53        ; "under construction": the stub areas (Base, Gfiles, Lis
 SCR_ULDET  = 55        ; the details of one user (a number typed at the user list's prompt)
 SCR_FBHINT = 56        ; folder MENU: after three failed logons: "include your contact information" (then the feedback question)
 SCR_EAWHO  = 57        ; EA without a number: "Enter a user handle or number."
-SCR_COUNT  = 58
+SCR_NEWBAN = 58        ; folder NEWUSER: NEWUSER.*, shown when a caller types New, before "Choose a handle" (skipped when missing)
+SCR_COUNT  = 59

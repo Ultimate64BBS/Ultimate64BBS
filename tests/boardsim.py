@@ -87,7 +87,7 @@ def login(n, name=b"bob", ask=lambda b: b):
     return steps
 
 
-BUNDLES = [P("MODULE.TXT", m) for m in ("TERMTYPE", "MAIN", "LOGOFF", "CONSOLE")]
+BUNDLES = [P("MODULE.TXT", m) for m in ("TERMTYPE", "MAIN", "LOGOFF", "CONSOLE", "NEWUSER")]
 ALL_SCREENS = BUNDLES
 
 
@@ -223,9 +223,9 @@ def mailread_scenario(prg, fs):
     ok &= check(".Q quoted the message read into the reply", b"Bob wrote:" in d and b"> remember the milk" in d, d[-900:])
     ok &= check("the reply is titled Re: Note and comes first as new (message 2 of 2)", b"Subj: Re: Note" in d and b"Message 2 of 2" in d, d[-900:])
     files = getattr(uci, "files", {})
-    base = "/FLASH/U64BBS/LOCAL/DATA/STORE/MAIL/"
-    ok &= check("D removed the second file, the first stays", base + "M0100001.TXT" in files and base + "M0100002.TXT" not in files, sorted(files))
-    ok &= check("the pointer file says 00002", bytes(files.get(base + "P01.PTR", b"")) == b"00002\r", str(files.get(base + "P01.PTR")))
+    base = "/FLASH/U64BBS/LOCAL/DATA/USERS/001/MAIL/"
+    ok &= check("D removed the second file, the first stays", base + "M00001.TXT" in files and base + "M00002.TXT" not in files, sorted(files))
+    ok &= check("the pointer file says 00002", bytes(files.get(base + "PTR", b"")) == b"00002\r", str(files.get(base + "PTR")))
     return ok
 
 
@@ -261,12 +261,12 @@ def mail_scenario(prg, fs):
     ok = check("finished", done and finished, d[-400:])
     ok &= check("an unknown handle is refused", b"No such user." in d, d[-500:])
     files = getattr(uci, "files", {})
-    f1 = bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/STORE/MAIL/M0200001.TXT", b""))
+    f1 = bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/002/MAIL/M00001.TXT", b""))
     ok &= check("W: a file for account 2, header and text", f1.startswith(b"From: Bob\rDate: ") and b"\rSubj: Hello Amy\r\rhi amy\rsecond\r" in f1, str(f1))
-    f2 = bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/STORE/MAIL/M0100002.TXT", b""))
+    f2 = bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/001/MAIL/M00001.TXT", b""))
     ok &= check("F: a file for account 1 titled Feedback", b"Subj: Feedback\r\rit works\r" in f2, str(f2))
-    nx = bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/STORE/MAIL/NEXT", b""))
-    ok &= check("NEXT counts on", nx == b"00003\r", str(nx))
+    nx = bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/001/MAIL/NEXT", b"")) + bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/002/MAIL/NEXT", b""))
+    ok &= check("NEXT counts on, one for each account", nx == b"00002\r00002\r", str(nx))
     return ok
 
 
@@ -417,7 +417,7 @@ def page_scenario(prg, fs):
         ok &= check("finished", done and finished, d[-200:])
         if away:
             ok &= check("away: not available, no page, the reason is left as mail", b"not available for chat" in d and b"wanting to chat" not in d and b"Mail sent." in d, d[-300:])
-            f = [v for k, v in getattr(uci, "files", {}).items() if "/STORE/MAIL/M01" in k]
+            f = [v for k, v in getattr(uci, "files", {}).items() if "/USERS/001/MAIL/M" in k]
             ok &= check("the mail to account 1 holds the reason, subject Sysop page", len(f) == 1 and b"Subj: Sysop page" in bytes(f[0]) and b"call me" in bytes(f[0]), str(f))
         else:
             ok &= check("asks the reason, then Now paging the Sysop!", b"Enter a reason for wanting to chat." in d and b"Now paging the Sysop!" in d, d[-300:])
@@ -464,7 +464,7 @@ def ovlmiss_scenario(prg, fs):
 
 def pfile_scenario(prg, fs):
     """a PFile (examples/hello.asm): MAIN.MEN names it, the caller types its command, talks to it, Q leaves; the visit
-    counter is in the store, which the board writes to LOCAL/DATA/STORE/HELLO.BIN"""
+    counter is in the store, which the board writes to LOCAL/DATA/PFILES/HELLO/HELLO.BIN"""
     subprocess.check_call(["64tass", "-b", "-C", "-B", "-o", os.path.join(ROOT, "build", "HELLO.PF"),
                            os.path.join(ROOT, "examples", "hello.asm")], stdout=subprocess.DEVNULL)
     pf = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
@@ -494,7 +494,7 @@ def pfile_scenario(prg, fs):
     ok &= check("visit number 1, then 2", b"Visit number 1" in d and b"Visit number 2" in d, d[-400:])
     ok &= check("a line is echoed back by the PFile", b"You said: abc" in d, d[-400:])
     ok &= check("Q leaves: Bye! and the main prompt again", b"Bye!" in d and prompts(relay) >= 3, d[-300:])
-    store = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/STORE/HELLO.BIN")
+    store = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/PFILES/HELLO/HELLO.BIN")
     ok &= check("the store was written to disk (2048 bytes, record 0 = 1, count 2)", store is not None and len(store) == 2048 and store[0] == 1 and store[1] == 2, repr(store[:8]) if store else "no file")
     return ok
 
@@ -792,6 +792,46 @@ def mainmenu_scenario(prg, fs):
     return ok
 
 
+def menucols_scenario(prg, fs):
+    """[COLS] in a MODULE.TXT: a menu of data rows goes 2 (the default), 3 or 4 to a line for callers of 80 columns"""
+    print("scenario COLS: columns in the command menu")
+    ok = True
+    men = b"?, H, HELP 0 entry MENU\r\nUL 1 entry UL\r\nEA 3 entry EA\r\nEU 1 entry EU\r\nMR 1 entry MR\r\n"
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
+    rows = b"[ZMUL]\r\nUL|List|x\r\n\r\n[ZMEA]\r\nEA|Edit|x\r\n\r\n[ZMEU]\r\nEU|Eusr|x\r\n\r\n[ZMMR]\r\nMR|Mail|x\r\n\r\n"
+    for cols, stops in ((None, [4, 44]), (b"3", [4, 31, 58]), (b"4", [4, 24, 44, 64]), (b"1", [4])):
+        vfs = dict(fs)
+        vfs[P("MAIN.MEN", "MAIN")] = men
+        vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+        vfs[b"LOCAL/MODULES/MAIN/MODULE.TXT"] = b"[ROW]\r\n\x19c7%3c %7n\x19n1\r\n\r\n" + (b"[COLS]\r\n" + cols + b"\r\n\r\n" if cols else b"") + rows
+        script = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        ] + login(1, b"Boss") + [
+            (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"?\r")),
+            (lambda r: b"global commands? (y/N)" in strip(r), lambda r, mc: r.send(0, 1, b"n")),
+            (lambda r: prompts(r) >= 2, stop),
+        ]
+        mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+        d = strip(relay)
+        lines = d.split(b"\r\n")
+        names = [b"List", b"Edit", b"Eusr", b"Mail"]
+        got = []
+        for ln in lines:
+            for n in names:
+                if n in ln:
+                    got.append((names.index(n), ln.index(n)))
+        want = [(i, stops[i % len(stops)]) for i in range(4)]
+        label = (cols or b"default 2").decode()
+        ok &= check("COLS %s: finished" % label, done and finished, d[-1200:])
+        ok &= check("COLS %s: the names stand at columns %s" % (label, stops), got == want, str(got))
+        per = len(stops)
+        nl = len([ln for ln in lines if any(n in ln for n in names)])
+        ok &= check("COLS %s: %d lines" % (label, (4 + per - 1) // per), nl == (4 + per - 1) // per, str(nl))
+    return ok
+
+
 def numlogin_scenario(prg, fs):
     """logon with the account number: "2" logs on as account 2; a deleted account's number does not"""
     print("scenario number logon")
@@ -880,7 +920,7 @@ def ea_scenario(prg, fs):
             ok &= check("a bad level is refused with the table again; 0 is taken", b"The level must be 0 to 3." in d and b"Level changed." in d and re.search(rb"6\) Level +: +0", d) is not None, d[-900:])
             ok &= check("his own level is refused (the rest of his own account opens), an unknown account is refused", b"Not your own level." in d and b"No such account." in d, d[-300:])
             ok &= check("UL shows Bob at level 0 now", re.search(rb"  2 Bob +0 +", d) is not None, d[-300:])
-            ok &= check("a taken handle and an all-digit handle are refused", b"That handle is taken." in d and b"That handle is not allowed." in d, d[-900:])
+            ok &= check("a taken handle and an all-digit handle are refused", b"That Handle is taken." in d and b"That handle is not allowed." in d, d[-900:])
             ok &= check("the handle is changed (first letter a capital) and shown", b"Handle changed." in d and re.search(rb"1\) Handle +: +Robert", d) is not None, d[-900:])
             ok &= check("a field that does not exist is refused", b"Choose 1-7 or D." in d, d[-500:])
             ok &= check("delete asks first, then flags the account", b"Delete Robert? (y/N)" in d and b"Account deleted." in d, d[-500:])
@@ -1354,6 +1394,34 @@ def localmodule_scenario(prg, fs):
     return ok
 
 
+def localmen_scenario(prg, fs):
+    """LOCAL/MODULES/MAIN/GLOBAL.MEN: its lines add to the shipped GLOBAL.MEN, redefine a name (even at a higher level) and
+    switch one off; the commands it does not mention stay"""
+    print("scenario LOCAL GLOBAL.MEN: add XY, redefine PW (level 3), switch WHO off, MR stays")
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
+    vfs = dict(fs)
+    vfs[b"LOCAL/MODULES/MAIN/GLOBAL.MEN"] = b"; mine\r\nXY   0  screen WHO\r\nPW   3  entry PW\r\nWHO  0  off\r\n"
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1) + [
+        (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"xy\r")),
+        (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"who\r")),
+        (lambda r: prompts(r) >= 3, lambda r, mc: r.send(0, 1, b"pw\r")),
+        (lambda r: prompts(r) >= 4, lambda r, mc: r.send(0, 1, b"mr\r")),
+        (lambda r: prompts(r) >= 5, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs, steps=int(os.environ.get("KSTEPS", 300_000_000)))
+    d = strip(relay)
+    ok = check("finished", done and finished, (done, finished))
+    ok &= check("XY (only in LOCAL) shows the WHO list", d.count(b"Port") >= 1, d[-300:])
+    ok &= check("WHO is off: Unknown command (once)", d.count(b"Unknown command") == 1, d.count(b"Unknown command"))
+    ok &= check("PW needs level 3 now: the caller (level 1) is not cleared, not unknown", d.count(b"not been cleared to use") == 1, d[-300:])
+    ok &= check("MR (not mentioned) still works: no second Unknown command", d.count(b"Unknown command") == 1 and d.count(b"Main: ") - IDN[1] >= 5, d[-200:])
+    return ok
+
+
 def randimg_pet_scenario(prg, fs):
     """RANDIMG for a PETSCII caller: his own clear screen ($93, no ANSI), the prompt is all lower case (readable in either
     character set) and the character set is left alone until he answers no: only then lower case ($0E)"""
@@ -1663,6 +1731,7 @@ def main():
     ok &= pw_scenario(prg, fs)
     ok &= pfile_scenario(prg, fs)
     ok &= mainmenu_scenario(prg, fs)
+    ok &= menucols_scenario(prg, fs)
     ok &= numlogin_scenario(prg, fs)
     ok &= ovlmiss_scenario(prg, fs)
     ok &= initmiss_scenario(prg, fs)
@@ -1684,6 +1753,7 @@ def main():
     ok &= viewcycle_scenario(prg, fs)
     ok &= statusname_scenario(prg, fs)
     ok &= localmodule_scenario(prg, fs)
+    ok &= localmen_scenario(prg, fs)
     ok &= randimg_pet_scenario(prg, fs)
     ok &= maintop_scenario(prg, fs)
     ok &= usersim.scenario(prg, fs)

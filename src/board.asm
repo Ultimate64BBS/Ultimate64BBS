@@ -36,7 +36,7 @@ JIFFY  = $A2            ; low byte of the jiffy clock (TI), kept by kfree.asm
 
 ; per node screen progress
         .include "states.asm"
-MOD_COUNT  = 4
+MOD_COUNT  = 5
 
 print   .macro
         lda #<\1
@@ -786,7 +786,7 @@ _e      lda sfx,x
         pla
         jmp load_dir
 
-; set_bundle: A = module (0 TERMTYPE, 1 MAIN, 2 LOGOFF, 3 CONSOLE) -> sc_name = MODULE.TXT and the folder
+; set_bundle: A = module (0 TERMTYPE, 1 MAIN, 2 LOGOFF, 3 CONSOLE, 4 NEWUSER) -> sc_name = MODULE.TXT and the folder
 set_bundle:
         tax
         lda mod_first,x
@@ -813,6 +813,8 @@ note_time:
         sta max_load
 _n      rts
 
+; bund_off: where the bundle of each module starts in REU bank RB_SCREENS (a bundle is at most TR_LEN bytes)
+bund_off    .byte 0, >TR_LEN, 2 * >TR_LEN, 3 * >TR_LEN, 4 * >TR_LEN
 ; bund_reu: X = module -> the REU transfer for its bundle (the buffer TR_BASE <-> bank RB_SCREENS)
 bund_reu:
         lda #<TR_BASE
@@ -821,13 +823,7 @@ bund_reu:
         sta reu_c64+1
         lda #0
         sta reu_off
-        txa
-        asl a                   ; * $4000
-        asl a
-        asl a
-        asl a
-        asl a
-        asl a
+        lda bund_off,x          ; (a bundle is at most TR_LEN bytes: module n starts at n * TR_LEN)
         sta reu_off+1
         lda #RB_SCREENS
         sta reu_bank
@@ -1068,6 +1064,7 @@ _s      clc
         inx
         cpx #41
         bcc _s
+        eor cf_nolocal          ; (a change of LOCAL Y/N/P reads the screens again too)
         rts
 sum_old     .byte 0
 skip_load   .byte 0
@@ -1896,6 +1893,22 @@ try_bundle:
         clc
 _x      rts
 tb_find:
+        jsr tb_fetch
+        bcs _x2
+        lda which
+        cmp #SCR_MAINMENU
+        beq _mb
+        cmp #SCR_HELP
+        beq _mb
+        cmp #SCR_HELPC
+        bne _nm
+_mb     jmp menu_build          ; the command lists are made for the caller's level
+_nm     lda which
+        jsr base_name
+        jmp sect_find
+_x2     rts
+; tb_fetch: the bundle of the module of screen "which" into the transient buffer (ms_ set). C=1: it has none
+tb_fetch:
         ldx which
         lda mod_tab,x
         tax
@@ -1914,17 +1927,8 @@ tb_find:
         sta ms_lo
         lda #>TR_BASE
         sta ms_hi
-        lda which
-        cmp #SCR_MAINMENU
-        beq _mb
-        cmp #SCR_HELP
-        beq _mb
-        cmp #SCR_HELPC
-        bne _nm
-_mb     jmp menu_build          ; the command lists are made for the caller's level
-_nm     lda which
-        jsr base_name
-        jmp sect_find
+        clc
+        rts
 _no     sec
         rts
 
@@ -2412,14 +2416,11 @@ _cA     cmp #$61                ; ASCII a-z becomes A-Z
         sta lc
 _nc     ldx cur
         lda bstate,x
-        cmp #B_OLMM
+        ldy #lg_n - 1           ; the lines typed like an online message (lg_st): up to 47 characters in omsg
+_lt     cmp lg_st,y
         beq _om
-        cmp #B_EUB              ; the banner is typed like an online message
-        beq _om
-        cmp #B_PGR              ; so is the reason for paging the sysop
-        beq _om
-        cmp #B_CC               ; and a line of the conference
-        beq _om
+        dey
+        bpl _lt
         lda llen,x
         cmp #16
         bcs _r
@@ -2438,6 +2439,8 @@ _nc     ldx cur
         beq _star
         cpy #B_RPASS
         beq _star
+        cpy #B_RA               ; (the security answers are the highest states: stars)
+        bcs _star
         cpy #B_PF               ; a PFile line shows as typed
         bcs _e
         cpy #B_PWO              ; (PW and EA passwords are the highest states below B_PF)
@@ -2491,8 +2494,12 @@ _eb2    cmp #B_CC
         bne _eb3
         jmp cc_enter
 _eb3    cmp #B_EUB
-        bne _enl
+        bne _eb4
         jmp eu_enter
+_eb4    cmp #B_RQ               ; the security question typed (omsg)
+        bne _enl
+        lda #OP_QSET
+        jmp reg_ovl
 _enl    jsr lb_base
         ldx cur
         clc
@@ -2506,17 +2513,13 @@ _enl    jsr lb_base
         beq _pw
         cmp #B_LUSER
         beq _user
-        cmp #B_RNAME
-        bne _n1
-        lda #OP_REGNAME
-        jmp reg_ovl
-_n1     cmp #B_RPASS
-        bne _n2
-        lda #OP_REGPASS
-        jmp reg_ovl
-_n2     cmp #B_RPAS2
-        bne _n3
-        lda #OP_REGAGAIN
+        ldy #rg_n - 1           ; the states whose line goes to REG.OVL (a table: rg_st state, rg_op what it does)
+_rt     cmp rg_st,y
+        beq _rh
+        dey
+        bpl _rt
+        bmi _n3
+_rh     lda rg_op,y
         jmp reg_ovl
 _n3
         cmp #B_OLMP
@@ -2531,19 +2534,8 @@ _n5     cmp #B_EAC
 _n6     cmp #B_EAN
         bne _n7
         jmp ea_rename_in
-_n7     cmp #B_PWO
-        bne _n8
-        lda #OP_PWOLD
-        jmp reg_ovl
-_n8     cmp #B_PWN
-        bne _n9
-        lda #OP_PWNEW
-        jmp reg_ovl
-_n9     cmp #B_PWA
-        bne _n10
-        lda #OP_PWAGAIN
-        jmp reg_ovl
-_n10    cmp #B_EAP
+_n7
+        cmp #B_EAP
         bne _n11
         jmp ea_setpw
 _n11    cmp #B_RFROM
@@ -2577,8 +2569,11 @@ _name   jsr norm_name           ; first letter capital
         bne _newok
         lda cur
         bne _closed
-_newok  lda #SCR_NEWUSER
-        ldx #B_RNS
+_newok  ldx cur
+        lda #4                  ; the banner of New (NEWUSER.ASC in NEWUSER) first, then the handle is asked (welcome_next)
+        sta n_wel,x
+        lda #SCR_NEWBAN
+        ldx #B_RDS
         jmp start_screen
 _closed lda #SCR_NEWCLOSE
         ldx #B_RES
@@ -2638,9 +2633,9 @@ _pw     ldx cur                 ; the Enter is echoed first: the password check 
         jsr log_event
         ldx cur
         inc tries,x             ; wrong: three tries per call
-        lda #SCR_BADLOGIN
-        ldx #B_RES
-        jmp start_screen
+        lda #OP_BADPW           ; the message, and (REG.OVL) the security question when the account has one
+        jmp reg_ovl
+logon_accept = *
 _accept jsr lock_clear
         lda #<ev_logon
         ldy #>ev_logon
@@ -2677,7 +2672,13 @@ welcome_next:
         lda #SCR_NEWFROM
         ldx #B_RDS
         jmp start_screen
-_wn     cmp #3
+_wn     cmp #4
+        bne _w3
+        ; (the banner of New was shown: the handle; n_wel goes back to 0 when the account is made, in REG.OVL)
+        lda #SCR_NEWUSER
+        ldx #B_RNS
+        jmp start_screen
+_w3     cmp #3
         bne _w2
         lda #B_RFROM            ; "Your real name" was shown: the caller types it
         sta bstate,x
@@ -2703,7 +2704,8 @@ from_enter:
         lda #OP_REGFROM
         sta ovl_op
         lda #OVL_REG
-        jsr ovl_call            ; (without the overlay the name is simply not kept)
+        jmp ovl_call            ; (REG.OVL shows the review of the registration, and ends in from_done)
+from_done:
         ldx cur
         lda #0
         sta n_wel,x
@@ -2920,7 +2922,11 @@ _ent    jsr opp_first           ; the operand names the entry point: OLM or UL
         beq eu_start            ; EU (entry INFO): the caller edits his profile
         cmp #'P'
         beq pw_start
-        cmp #'T'
+        cmp #'S'
+        bne _nsq
+        lda #OP_SQ              ; SECQ: the caller sets or removes his security question (REG.OVL)
+        jmp reg_ovl
+_nsq    cmp #'T'
         beq tk_start            ; TALK: page the sysop (TALK.OVL)
         cmp #'X'
         beq ed_start            ; XED: the line editor (ED.OVL)
@@ -3076,6 +3082,14 @@ pw_start:
         lda #SCR_PWOLD
         ldx #B_EAS
         jmp start_screen
+
+lg_st   .byte B_OLMM, B_EUB, B_PGR, B_CC, B_RQ     ; (the lines of up to 47 characters)
+lg_n = * - lg_st
+
+; the typing states whose line goes to REG.OVL, and the op of each (a new one costs two bytes here)
+rg_st   .byte B_RNAME, B_RPASS, B_RPAS2, B_PWO, B_PWN, B_PWA, B_RA, B_FQ
+rg_op   .byte OP_REGNAME, OP_REGPASS, OP_REGAGAIN, OP_PWOLD, OP_PWNEW, OP_PWAGAIN, OP_ASET, OP_FANS
+rg_n = * - rg_op
 
 ; reg_ovl: A = what to do (OP_*): the REG overlay (new users, PW) does it. Without the overlay a
 ; registration is told the board is closed to new users, and PW says it is not available.
@@ -4913,7 +4927,7 @@ mod_names   .text "Logon", 0, 0, 0     ; the modules, 8 bytes each (node_where i
             .text "Welcome", 0              ; (the WELCOME screen: WHO shows it as Welcome)
 mod_short   .text "Logn", "Main", "Bye ", "Welc"      ; the status screen: 4 characters each
 node_where  .fill 6, 0                  ; the module each node is in
-scr_where   .byte 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 0, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1   ; the module of each screen
+scr_where   .byte 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 0, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0   ; the module of each screen
             .cerror * - scr_where != SCR_COUNT, "scr_where needs one entry per screen"
 ; logon_t: 30 bytes at $F9E2, see bss.inc  HH:MM, zero terminated, per port
 s_nolog     .null "--:--"
@@ -4942,9 +4956,9 @@ m_nofile    .text 13, "(SCREEN FILE MISSING)", 13, 0
 scrname .macro
         .text \1, 0
 .endm
-mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 1, 1, 1, 1, 1, 1, 1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1    ; module of each screen (4: LOGON, no bundle)
+mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 1, 1, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4    ; module of each screen (4: NEWUSER, 5: LOGON, no bundle)
             .cerror * - mod_tab != SCR_COUNT, "mod_tab needs one entry per screen"
-mod_first   .byte 0, 3, 6, 7               ; the first screen of each module
+mod_first   .byte 0, 3, 6, 7, 21               ; the first screen of each module
 n_bundle    .text "MODULE.TXT"
 scr_names
         #scrname "ANSI"
@@ -4968,7 +4982,7 @@ scr_names
         #scrname "OLMSENT"
         #scrname "OLMNO"
         #scrname "OLMRX"
-        #scrname "NEWUSER"
+        #scrname "NEWHANDLE"
         #scrname "NEWPASS"
         #scrname "NEWAGAIN"
         #scrname "NEWDONE"
@@ -5005,6 +5019,7 @@ scr_names
         #scrname "ULDET"
         #scrname "FBHINT"
         #scrname "EAWHO"
+        #scrname "NEWUSER"          ; (SCR_NEWBAN: NEWUSER.ASC in the NEWUSER folder)
 
 ; module folders (SYSTEXT/<module>), 9 bytes each: length, name, padded; in the order of mod_tab
 scrdir  .macro
@@ -5017,6 +5032,7 @@ scr_dirs
         #scrdir "MAIN"
         #scrdir "LOGOFF"
         #scrdir "CONSOLE"
+        #scrdir "NEWUSER"
         #scrdir "LOGON"
 
 ; file name endings per variant, 8 bytes each: length, text, padded

@@ -777,7 +777,7 @@ _z      sta TR_BUF,y
         lda #RC_STASH
         jmp reu_do
 
-; ps_save: the store of this node's PFile to DATA/STORE/<NAME>.BIN (4 chunks of 512 bytes). A failure is dropped:
+; ps_save: the store of this node's PFile to DATA/PFILES/<NAME>/<NAME>.BIN (4 chunks of 512 bytes). A failure is dropped:
 ; the records are still in the REU.
 ps_save:
         ldx cur
@@ -792,28 +792,22 @@ ps_save:
 _n      lda pf_names,x          ; <name>.BIN
         beq _nd
         sta sc_name,y
+        sta sc_dir,y            ; and the folder of the store, LOCAL/DATA/MODULES/<name>
         inx
         iny
         bne _n
-_nd     ldx #0
+_nd     lda #0
+        sta sc_dir,y
+        ldx #0
 _e      lda n_binext,x
         sta sc_name,y
         beq _ed
         inx
         iny
         bne _e
-_ed     lda #<n_local           ; LOCAL, LOCAL/DATA and LOCAL/DATA/STORE are made when they are not there yet
-        ldy #>n_local
-        jsr dos_mkdir
-        lda #<n_data
-        ldy #>n_data
-        jsr dos_mkdir
-        lda #<n_dstore
-        ldy #>n_dstore
-        jsr dos_mkdir
-        lda #<n_dstore
-        ldy #>n_dstore
-        jsr pf_cd
+_ed     lda #<n_dmods           ; LOCAL/DATA/MODULES/<name> (made when it is not there yet)
+        ldy #>n_dmods
+        jsr pm_cd
         bcs _out
         lda #0
         sta dos_pos
@@ -872,11 +866,52 @@ pf_cd   pha
         sta sc_cwdok
         pla
         jmp dos_dir
+
+; pm_cd: into <the folder A/Y>/<sc_dir> (below the board's folder). When it is not there, LOCAL, the folder A/Y and it are made
+; (each is a command to the Ultimate; LOCAL/DATA is made at start-up). C=1: no folder
+pm_cd:
+        sta pm_px
+        sty pm_px+1
+        sta ZP_STR
+        sty ZP_STR+1
+        ldy #0
+_p1     lda (ZP_STR),y
+        beq _p2
+        sta pm_dir,y
+        iny
+        bne _p1
+_p2     lda #'/'
+        sta pm_dir,y
+        iny
+        ldx #0
+_p3     lda sc_dir,x
+        sta pm_dir,y
+        beq _p4
+        inx
+        iny
+        bne _p3
+_p4     lda #<pm_dir
+        ldy #>pm_dir
+        jsr pf_cd
+        bcc _ok
+        lda #<n_local
+        ldy #>n_local
+        jsr dos_mkdir
+        lda pm_px
+        ldy pm_px+1
+        jsr dos_mkdir
+        lda #<pm_dir
+        ldy #>pm_dir
+        jsr dos_mkdir
+        lda #<pm_dir
+        ldy #>pm_dir
+        jmp pf_cd
+_ok     rts
+pm_px   .word 0
 pm_ck    .word 0
 n_mods   .text "LOCAL/MODULES/PFILES/"
 n_binext .null ".BIN"
-n_data   .null "LOCAL/DATA"
-n_dstore .null "LOCAL/DATA/STORE"
+n_dmods  .null "LOCAL/DATA/PFILES"
 n_local  .null "LOCAL"
 n_menu   .null "MAIN"
 pm_dir   .fill 32
@@ -1305,40 +1340,10 @@ _dm     lda n_menu,y
         bpl _dm
         bmi _bd
 _am     jsr ar_dir
-_bd     ldy #0
-_p1     lda n_lomod,y
-        beq _p2
-        sta pm_dir,y
-        iny
-        bne _p1
-_p2     lda #'/'
-        sta pm_dir,y
-        iny
-        ldx #0
-_p3     lda sc_dir,x
-        sta pm_dir,y
-        beq _p4
-        inx
-        iny
-        bne _p3
-_p4     lda #<pm_dir            ; the folder is there almost always: only when it is not, LOCAL, LOCAL/MODULES and it are made (each is a command to the Ultimate)
-        ldy #>pm_dir
-        jsr pf_cd
-        bcc _cdok
-        lda #<n_local
-        ldy #>n_local
-        jsr dos_mkdir
-        lda #<n_lomod
+_bd     lda #<n_lomod
         ldy #>n_lomod
-        jsr dos_mkdir
-        lda #<pm_dir
-        ldy #>pm_dir
-        jsr dos_mkdir
-        lda #<pm_dir
-        ldy #>pm_dir
-        jsr pf_cd
+        jsr pm_cd
         bcs _fail
-_cdok
         lda pm_men              ; a .MEN is only ever made, never overwritten
         beq _go
         lda #DA_READ

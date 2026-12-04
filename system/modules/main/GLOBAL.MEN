@@ -14,5 +14,6 @@ MUF, MUFFLE  1  entry QUIET
 O, OFF, Q    0  hangup
 OLM          1  entry OLM
 PW, PASSWORD 0  entry PW
+SQ           0  entry SECQ
 WHO          0  screen WHO
 MAINT, NIGHT 3  entry NIGHT

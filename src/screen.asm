@@ -20,6 +20,7 @@
 SC_BASE     = $A800         ; start of the (unused) RAM cache: screens now live in the REU (bank 2), see board.asm preload
 SC_LIMIT_HI = $B6           ; a write pointer at this page is "full"
 TR_BASE     = $7600         ; transient buffer for screens read on demand: $7600 - $99FF
+TR_LEN      = $2400         ; its size: $7600 - $99FF
 TR_LIMIT_HI = $9A
 SC_ENTRIES  = 16
 SC_NAMEMAX  = 16
@@ -502,8 +503,8 @@ n_places   .null "LOCAL/MODULES"             ; 0
            .fill 32-15, 0
            .null "LOCAL/MODULES/PFILES"      ; 2
            .fill 32-21, 0
-           .null "LOCAL/DATA/STORE"          ; 3
-           .fill 32-17, 0
+           .null "LOCAL/DATA"                ; 3 (the data of the board: <folder>/<file> below it)
+           .fill 32-11, 0
            .null "SYSTEM/MODULES/PFILES"     ; 4
            .fill 32-22, 0
            .null "LOCAL/OVERLAYS"            ; 5 (an overlay of yours)

@@ -10,6 +10,7 @@ CA_AREA   = 8               ; enter the area named by the operand (MODULES/<modu
 CA_TITLE  = 9               ; the prompt text of the area (not a command)
 CA_ITEM   = 10              ; a numbered entry of the area: NAME description (an area or a PFile)
 CA_LIST   = 11              ; show the area again (art and numbered list)
+CA_OFF    = 12              ; the name is switched off (a LOCAL line that hides the shipped command)
 CA_SELECT = 6               ; select an item of the last list (the argument is its number)
 
 CMD_NAMEMAX = 12

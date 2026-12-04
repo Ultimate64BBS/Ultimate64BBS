@@ -36,7 +36,8 @@ _mb     lda #0                  ; 80 columns: the rows of a data row list go two
         lda mc_width,x
         cmp #60
         bcc _nw
-        inc br_two
+        lda #2                  ; (80 columns: two columns, or the number in the section COLS)
+        sta br_two
 _nw     lda ms_lo
         sta bm_bl
         lda ms_hi
@@ -45,7 +46,41 @@ _nw     lda ms_lo
         sta bm_bnl
         lda ms_len_hi
         sta bm_bnh
-        lda #<MENU_BUF
+        lda br_two
+        beq _nc
+        lda #'C'                ; [COLS]: 1 to 4 columns for callers of 80 columns
+        sta sc_name
+        lda #'O'
+        sta sc_name+1
+        lda #'L'
+        sta sc_name+2
+        lda #'S'
+        sta sc_name+3
+        lda #4
+        sta br_nl
+        jsr br_find
+        bcs _nc
+        lda ms_len_hi
+        bne _nc
+        lda ms_len_lo
+        beq _nc
+        lda ms_lo
+        sta ZP_STR
+        lda ms_hi
+        sta ZP_STR+1
+        ldy #0
+        lda (ZP_STR),y
+        sec
+        sbc #'1'
+        cmp #4
+        bcs _nc
+        clc
+        adc #1
+        cmp #1
+        bne _cs
+        lda #0                  ; (1: one column)
+_cs     sta br_two
+_nc     lda #<MENU_BUF
         sta bm_o
         lda #>MENU_BUF
         sta bm_o+1
@@ -123,7 +158,7 @@ _nd     lda bm_nl
         clc
         adc #2
         sta sc_nlen
-_look   lda bm_t0               ; a name an earlier record has too (the sysop's own .LOC command): listed once
+_look   lda bm_t0               ; a name an earlier record has too (a command of the sysop's LOCAL .MEN): listed once
         sta ZP_CT
         lda bm_t0+1
         sta ZP_CT+1
@@ -393,11 +428,14 @@ _lit    jsr br_put
         jmp _t
 _done   lda br_two
         beq _dd
-        lda br_side             ; two columns: a left-hand row ends with a tab to column 40 in place of its ^Yn1
-        eor #1
+        inc br_side             ; columns: a row that is not the last of its line ends with a tab in place of its ^Yn1
+        lda br_side
+        cmp br_two
+        bcc _more
+        lda #0
         sta br_side
-        beq _dd                 ; (the right-hand row keeps its new line)
-        sec
+        beq _dd                 ; (the last row of a line keeps its new line)
+_more   sec
         lda ZP_RG
         sbc #3
         sta ZP_STR
@@ -417,6 +455,21 @@ _tb     lda t_tab,y
         sta (ZP_STR),y
         dey
         bpl _tb
+        ldx br_two              ; the tab stop of this column
+        lda t_off,x
+        clc
+        adc br_side
+        tax
+        dex
+        txa
+        asl a
+        tax
+        ldy #2
+        lda t_stops,x
+        sta (ZP_STR),y
+        iny
+        lda t_stops+1,x
+        sta (ZP_STR),y
         lda ZP_STR
         clc
         adc #5
@@ -524,6 +577,8 @@ br_two  .byte 0
 br_side .byte 0
 t_nl    .byte $19, 'n', '1'
 t_tab   .byte $11, '.', '4', '0', '}'
+t_off   .byte 0, 0, 0, 1, 3                ; (by the number of columns: where its tab stops start in t_stops)
+t_stops .text "40", "27", "54", "20", "40", "60"     ; (2 columns: 40; 3: 27 and 54; 4: 20, 40 and 60)
 br_tn   .byte 0
 br_w    .byte 0
 br_k    .byte 0

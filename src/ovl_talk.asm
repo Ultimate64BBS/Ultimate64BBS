@@ -126,13 +126,22 @@ tk_prompt
         ldx #B_PROMPT
         jmp start_screen
 
-tk_ask  lda #<m_reason
-        ldy #>m_reason
+tk_ask  lda #<n_reason          ; the words are the section CHATWHY (or CHATAWAY) of MAIN's MODULE.TXT ...
+        ldy #>n_reason
         ldx sysop_away
         beq _on
-        lda #<m_away            ; away: the reason is left as mail
+        lda #<n_away            ; away: the reason is left as mail
+        ldy #>n_away
+_on     jsr msg_say
+        bcc _ok
+        lda #<m_reason          ; ... the board's own text when the board has no such section
+        ldy #>m_reason
+        ldx sysop_away
+        beq _f
+        lda #<m_away
         ldy #>m_away
-_on     jsr tk_say
+_f      jsr tk_say
+_ok
         ldx cur
         lda #B_PGR
         sta bstate,x
@@ -477,9 +486,15 @@ tk_n        .byte 0
 tk_y        .byte 0
 tk_hdr      .text "Page from node ", 0
 tk_f6s      .text "Chat", 0, "Away", 0
+n_reason    .null "CHATWHY"
+n_away      .null "CHATAWAY"
 m_reason    .text 13, $86, "Enter a reason for wanting to chat.", 13, $85, ": ", $87, 0
 m_paging    .text 13, 13, $86, "Now paging the Sysop!", $87, 13, 0
 m_away      .text 13, $86, "The Sysop is not available for chat right now.", 13, "Leave a message instead (Enter to skip).", 13, $85, ": ", $87, 0
 tk_buf      .fill 80, 0
 tk_c    .byte 0
 tk_x    .byte 0
+
+tk_rts  rts
+msg_flush = tk_rts
+        .include "msg.inc"

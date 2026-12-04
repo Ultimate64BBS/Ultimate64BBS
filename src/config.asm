@@ -293,13 +293,13 @@ _done   rts
 
 ; ---- apply: relay host and port ----
 cfg_apply
-        lda cf_local            ; N: the board ignores LOCAL (screens, overlays, PFiles, .LOC menus): a stock board
+        lda cf_local            ; N: the board ignores LOCAL (screens, overlays, PFiles, LOCAL .MEN menus): a stock board
         and #$7F
         ora #$20
         ldx #1
         cmp #'n'
         beq _lc
-        inx                     ; P: the look is the stock one, the content (PFiles, .LOC lists, overlays) is LOCAL's
+        inx                     ; P: the look is the stock one, the content (PFiles, LOCAL .MEN lists, overlays) is LOCAL's
         cmp #'p'
         beq _lc
         ldx #0

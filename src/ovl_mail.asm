@@ -1,8 +1,8 @@
 ; ovl_mail.asm - mail and feedback, an overlay (see docs/overlay.md)
 ;
-; One file per message in LOCAL/DATA/STORE/MAIL: M<account, 2 hex digits><number, 5 hex digits>.TXT, written by this
+; One file per message in LOCAL/DATA/USERS/<account, 3 digits>/MAIL: M<number, 5 hex digits>.TXT, written by this
 ; overlay from what the line editor (ED.OVL) collected: the first lines are From:, Date:, Subj:, a blank line, then
-; the text (CR after every line). NEXT holds the number the next message gets.
+; the text (CR after every line). NEXT holds the number the next message gets (one per account), PTR the last one read.
 ;
 ; The editor and this overlay hand over to each other through the core (ov_chain): the editor's state page
 ; (REU bank 12, ED_ST in the window) carries what they share. ovl_op:
@@ -12,6 +12,7 @@
 
         .enc "none"
         .include "states.asm"
+        .include "msgmac.inc"
 OVL_BASE = $E000
 ED_ST    = $EE00
 EOB      = $EF00
@@ -181,7 +182,9 @@ m_flush ldx m_oi
         ldy #>EOB
         jsr node_puts
 _r      rts
-m_msg   sta m_mp
+m_msg   jsr msg_named
+        bcc _r
+        sta m_mp
         sty m_mp+1
         ldy #0
 _l      lda m_mp
@@ -385,7 +388,13 @@ ml_fbkey
         lda #<m_yes
         ldy #>m_yes
         jsr m_msg
-        jsr m_flush
+        ldx cur
+        lda n_in,x
+        bne _ed                 ; (a caller who is logged on is known by his account: only a guest is asked for his contact information)
+        lda #<m_cont
+        ldy #>m_cont
+        jsr m_msg
+_ed     jsr m_flush
         lda #OVL_ED
         sta ov_chain
         lda #1
@@ -456,27 +465,69 @@ m_wl    .word 0
 m_wp    .word 0
 m_wc    .word 0
 
-; m_cd: into the mail folder (made when it is not there)
-m_cd    lda #<n_mail
+; m_cd: into the mail folder of the account m_dst, LOCAL/DATA/USERS/NNN/MAIL (the folders on the way are made when they are not there)
+m_cd    jsr m_acct
+        lda #<n_mail
         ldy #>n_mail
         jsr pf_cd
         bcc _r
-        lda #<n_local
-        ldy #>n_local
-        jsr dos_mkdir
-        lda #<n_data
-        ldy #>n_data
-        jsr dos_mkdir
-        lda #<n_store
-        ldy #>n_store
-        jsr dos_mkdir
+        ldx #0
+_m      stx m_i                 ; each folder on the way: the name is cut short there for a mkdir
+        ldy m_cut,x
+        lda n_mail,y
+        sta m_sv
+        lda #0
+        sta n_mail,y
         lda #<n_mail
         ldy #>n_mail
         jsr dos_mkdir
+        ldx m_i
+        ldy m_cut,x
+        lda m_sv
+        sta n_mail,y
+        inx
+        cpx #5
+        bcc _m
         lda #<n_mail
         ldy #>n_mail
-        jsr pf_cd
+        jmp pf_cd
 _r      rts
+m_cut   .byte 5, 10, 16, 20, 25
+m_i     .byte 0
+m_sv    .byte 0
+
+; m_acct: the account m_dst as three digits in n_mail
+m_acct  lda m_dst
+        ldx #0
+_a      sec
+        sbc #100
+        bcc _b
+        inx
+        bcs _a
+_b      adc #100
+        pha
+        txa
+        clc
+        adc #'0'
+        sta n_mail+17
+        pla
+        ldx #0
+_c      sec
+        sbc #10
+        bcc _d
+        inx
+        bcs _c
+_d      adc #10
+        pha
+        txa
+        clc
+        adc #'0'
+        sta n_mail+18
+        pla
+        clc
+        adc #'0'
+        sta n_mail+19
+        rts
 
 ; m_next: m_seq = the number in NEXT (1 when there is no such file)
 m_next  lda #1
@@ -614,49 +665,38 @@ _d      pla
         adc #'0'
         rts
 
-; m_name: m_fn = "M" + 2 digits of the account + 5 of the number + ".TXT"
+; m_name: m_fn = "M" + the 5 digits of the number + ".TXT" (in the folder of the account)
 m_name  lda #'M'
         sta m_fn
-        lda m_dst
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        jsr m_hexd
-        sta m_fn+1
-        lda m_dst
-        and #15
-        jsr m_hexd
-        sta m_fn+2
         lda m_seq+2
         and #15
         jsr m_hexd
-        sta m_fn+3
+        sta m_fn+1
         lda m_seq+1
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        jsr m_hexd
+        sta m_fn+2
+        lda m_seq+1
+        and #15
+        jsr m_hexd
+        sta m_fn+3
+        lda m_seq
         lsr a
         lsr a
         lsr a
         lsr a
         jsr m_hexd
         sta m_fn+4
-        lda m_seq+1
+        lda m_seq
         and #15
         jsr m_hexd
         sta m_fn+5
-        lda m_seq
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        jsr m_hexd
-        sta m_fn+6
-        lda m_seq
-        and #15
-        jsr m_hexd
-        sta m_fn+7
         ldx #0
 _e      lda m_ext,x
-        sta m_fn+8,x
+        sta m_fn+6,x
         beq _r
         inx
         bne _e
@@ -844,10 +884,7 @@ m_fmt5  lda m_seq+2
         sta m_wp+1
         rts
 
-n_mail  .null "LOCAL/DATA/STORE/MAIL"
-n_local .null "LOCAL"
-n_data  .null "LOCAL/DATA"
-n_store .null "LOCAL/DATA/STORE"
+n_mail  .null "LOCAL/DATA/USERS/000/MAIL"
 m_dirn  .null "MAIL"
 m_nx    .null "NEXT"
 m_ext   .null ".TXT"
@@ -857,15 +894,26 @@ m_subj  .null "Subj: "
 m_fn    .fill 14, 0
 m_none  .null "(none)"
 m_feed  .null "Feedback"
-m_to    .text 13, $86, "To (account/handle)", $85, ": ", $87, 0
-m_subjp .text $86, "Subject", $85, ": ", $87, 0
-m_canc  .text $86, "Cancelled.", $80, 13, 0
-m_nouser .text $81, "No such user.", $80, 13, 0
-m_fbq   .text 13, $86, "Want to leave feedback", $85, "? ", $87, "(y/N) ", 0
-m_yes   .text "Yes", 13, 0
-m_no    .text "No", 13, 0
-m_sent  .text $86, "Mail sent.", $80, 13, 0
-m_sfail .text $81, "Send failed.", $80, 13, 0
+m_to
+        #named "MAILTO"
+m_subjp
+        #named "MAILSUBJ"
+m_canc
+        #named "MAILCANC"
+m_nouser
+        #named "MAILNOUSR"
+m_fbq
+        #named "MAILFBQ"
+m_yes
+        #named "MAILYES"
+m_cont
+        #named "MAILCONT"
+m_no
+        #named "MAILNO"
+m_sent
+        #named "MAILSENT"
+m_sfail
+        #named "MAILFAIL"
 
 ; ======== notices ========
 m_scan  .byte 0
@@ -899,7 +947,8 @@ _nx     inx
         lda #1
         sta fb_new
 _r      rts
-m_newm  .text 13, $86, "You have new mail. Type MR to read it.", $80, 13, 0
+m_newm
+        #named "MAILNEW"
 
 ; ======== reading ========
 ARR     = TR_BASE + $2000       ; the message numbers of this account while the list is built (3 bytes each)
@@ -932,17 +981,6 @@ _c      lda n_mail,x
 _d      ldx #0
         jsr pa_files
         bcs _none
-        lda m_dst
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        jsr m_hexd
-        sta m_u1
-        lda m_dst
-        and #15
-        jsr m_hexd
-        sta m_u2
         lda #<ARR
         sta m_ap
         lda #>ARR
@@ -956,15 +994,7 @@ _nm     ldy #0
         beq _got
         cmp #'M'
         bne _skip
-        iny
-        lda (ZP_CT),y
-        cmp m_u1
-        bne _skip
-        iny
-        lda (ZP_CT),y
-        cmp m_u2
-        bne _skip
-        ldy #8
+        ldy #6
         lda (ZP_CT),y
         cmp #'.'
         bne _skip
@@ -972,7 +1002,7 @@ _nm     ldy #0
         sta m_seq
         sta m_seq+1
         sta m_seq+2
-        ldy #3
+        ldy #1
 _h      lda (ZP_CT),y
         jsr m_hex
         bcs _skip
@@ -991,7 +1021,7 @@ _h      lda (ZP_CT),y
         ora m_seq
         sta m_seq
         iny
-        cpy #8
+        cpy #6
         bcc _h
         lda e_nl
         cmp #250
@@ -1097,8 +1127,6 @@ m_gt    lda m_ptr
         sbc m_seq+2
         rts
 m_ap    .word 0
-m_u1    .byte 0
-m_u2    .byte 0
 m_ptr   .byte 0,0,0
 
 ; m_getseq: A = an index -> m_seq (the list is in the REU)
@@ -1136,29 +1164,7 @@ _a      jsr m_reu
 m_il    .byte 0
 m_ih    .byte 0
 
-; m_pname: m_pn = "P" + the account (2 digits) + ".PTR"
-m_pname lda #'P'
-        sta m_pn
-        lda m_dst
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        jsr m_hexd
-        sta m_pn+1
-        lda m_dst
-        and #15
-        jsr m_hexd
-        sta m_pn+2
-        ldx #0
-_e      lda m_pext,x
-        sta m_pn+3,x
-        beq _r
-        inx
-        bne _e
-_r      rts
-m_pn    .fill 10, 0
-m_pext  .null ".PTR"
+m_pn    .null "PTR"
 
 ; m_getptr: m_ptr = what the pointer file of this account says (0 when there is none)
 m_getptr
@@ -1166,7 +1172,6 @@ m_getptr
         sta m_ptr
         sta m_ptr+1
         sta m_ptr+2
-        jsr m_pname
         lda #<TR_BASE
         sta m_rp
         lda #>TR_BASE
@@ -1460,12 +1465,21 @@ _cd     lda #0
 m_y     .byte 0
 m_rts   rts
 
-m_nomail .text 13, $86, "You have no mail.", $80, 13, 0
+m_nomail
+        #named "MAILNONE"
 m_msg1  .text 13, $86, "Message ", 0
 m_of    .null " of "
-m_rq    .text 13, $86, "[N]ext [D]elete [R]eply [Q]uit", $85, "? ", $87, 0
-m_bye   .text "Quit", 13, 0
-m_deleted .text 13, $86, "Deleted.", $80, 13, 0
-m_nomore .text $86, "No more mail.", $80, 13, 0
-m_mgone .text $81, "Message gone.", $80, 13, 0
+m_rq
+        #named "MAILRQ"
+m_bye
+        #named "MAILBYE"
+m_deleted
+        #named "MAILDEL"
+m_nomore
+        #named "MAILEND"
+m_mgone
+        #named "MAILGONE"
 m_rep   .null "Re: "
+
+msg_flush = m_flush
+        .include "msg.inc"

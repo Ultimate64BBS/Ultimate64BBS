@@ -3,7 +3,7 @@
 
 usage: migrate_cnet.py bbs.udata4 OUTDIR
 
-Writes OUTDIR/USERS.SEQ (put it in LOCAL/DATA) and OUTDIR/PROFILE/NNN.TXT (LOCAL/DATA/PROFILE). The first record becomes the
+Writes OUTDIR/USERS.SEQ (put it in LOCAL/DATA) and OUTDIR/USERS/NNN/PROFILE.TXT (LOCAL/DATA/USERS). The first record becomes the
 sysop (level 3), the others level 1. Passwords are taken as stored (C-Net keeps them in clear text) and saved as salted
 SHA-256 of the capitals (C-Net did not tell capitals from small letters, nor does the board).
 Record layout used (offsets in the 672 byte record): 4 handle (21), 25 real name (26), 82 city and state (31), 164 email (35),
@@ -45,10 +45,11 @@ def main(src, out):
             plan = ""
         lines = [field(r, 82, 113)[:31], plan[:47], field(r, 25, 51)[:47], email[:47]]
         profiles.append((n, lines))
-    os.makedirs(os.path.join(out, "PROFILE"), exist_ok=True)
+    os.makedirs(out, exist_ok=True)
     open(os.path.join(out, "USERS.SEQ"), "wb").write(b"U64U" + bytes([1, 64, len(recs), 0]) + b"".join(recs))
     for n, lines in profiles:
-        open(os.path.join(out, "PROFILE", "%03d.TXT" % n), "wb").write("".join(l + "\r\n" for l in lines).encode("latin1"))
+        os.makedirs(os.path.join(out, "USERS", "%03d" % n), exist_ok=True)
+        open(os.path.join(out, "USERS", "%03d" % n, "PROFILE.TXT"), "wb").write("".join(l + "\r\n" for l in lines).encode("latin1"))
     for n, lines in profiles:
         print(n, recs[n - 1][2:18].rstrip(b"\0").decode(), lines)
 

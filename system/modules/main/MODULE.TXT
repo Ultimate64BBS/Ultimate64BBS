@@ -8,7 +8,10 @@
 O|Log off|Log off (O! = no ask).
 
 [ZHPW]
-PW|Password|Change your password.
+PW|Password|Change password.
+
+[ZHSQ]
+SQ|Sec Quest|Change your question.
 
 [ZHEU]
 EU|Edit info|Edit profile, banner.
@@ -112,10 +115,10 @@ V|Vote|Vote on topics.
 n1c6z5Port Handle   .22}Logon.28}Module.39}z0n1c70.5}c6v108}.22}c5v113}.28}c3v118}n1c71.5}c6v109}.22}c5v114}.28}c3v119}n1c72.5}c6v110}.22}c5v115}.28}c3v120}n1c73.5}c6v111}.22}c5v116}.28}c3v121}n1c74.5}c6v112}.22}c5v117}.28}c3v122}n1q1
 
 [LOGIN]
-n1c6Enter c7NEWc6 if you have no account.n1Enter your Handle.n1c5: c7                c5.c7<9<8
+n1c6Enter c7NEWc6 if you have no account.n1Enter your Handle.n1c5: c7
 
 [PASSWORD]
-n1c6Passwordc5: c7
+n2c6Passwordc5: c7
 
 [SURE]
 n1c6Are you surec5? c7(y/N) 
@@ -173,41 +176,19 @@ V|Vote|Vote on topics.
 
 [OLMRX]
 n1c6Message from c7v123}c6 at c7v126}c5:n2c7v124}v125}n2c6Press c7Yc6 to reply or c7Enterc6 to continuec5: c7
-[NEWUSER]
-n1c6Choose a handlec5: c7
-[NEWPASS]
-n1c6Choose a passwordc5: c7
-[NEWAGAIN]
-n1c6Password againc5: c7
-[NEWDONE]
-n1c6You are registered.n1
-[NEWFROM]
-n1c6Where are you from? (city, state) Enter skipsc5: c7
 [EUASK]
 n2c6v108}c6 (Enter keeps it, - clears it)c5: c7
-[NEWTAKEN]
-n1c2That handle is taken.n1
-[NEWMISS]
-n1c2The passwords differ.n1n1c6Choose a passwordc5: c7
-[NEWSHORT]
-n1c2A password needs 4 characters.n1n1c6Choose a passwordc5: c7
-[NEWNAME]
-n1c2A handle needs 3 or more characters.n1
-[NEWCLOSE]
-n1c2The sysop has not set up the board yet.n1
-[NEWFULL]
-n1c2The board has no room for more users.n1
 [BADUSER]
 n1n1c1Invalid handle.n1
 [BADLOGIN]
 n1c1Invalid password.n1
 [FBHINT]
-n1c6Please include your name and contact information.n1
+n1
 [LOCKED]
 n1c2This account is locked for ten minutes after too many wrong passwords.n1
 [IDLEWARN]
 n1c2Are you still there? You will be logged off soon.n1
-n1c5Mainc6: c7
+n1c6Mainc5: c7
 [IDLEOUT]
 n1c2You have been logged off for being idle.n1
 [ULIST]
@@ -216,16 +197,16 @@ V|Vote|Vote on topics.
 f1c6z5User details.39}z0n2c6Number.12}c5:c7 v110}n1c6Handle.12}c5:c7 v108}n1c6Level.12}c5:c7 v109}n1c6Calls.12}c5:c7 v111}n1c6From.12}c5:c7 v112}n1c6Banner.12}c5:c7 v113}v116}n2c7<c6prev c7>c6next c7#c6user c7Qc6uitc5: c7
 
 [EAUSER]
-f1c6z5Edit account v110}.39}z0n2c7 1) c6Handle.14}c5:c7 v108}n1c7 2) c6Name.14}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}n1c7 4) c6Email.14}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Level.14}c5:c7 v109}n1c7 7) c6Password.14}c5:c7 ********n1c7 D) c6Delete this accountn1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+f1c6z5Edit account v110}.39}z0n2c7 1) c6Handle.14}c5:c7 v108}n1c7 2) c6Name.14}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}n1c7 4) c6Email.14}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Level.14}c5:c7 v109}n1c7 7) c6Password.14}c5:c7 ********n1c7 D) c6Delete this accountn1n1c2v119}c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
 [EAUSER8]
-f1c6z5Edit account v110}.39}z0n2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Level.14}c5:c7 v109}.41}c7 7) c6Password.55}c5:c7 ********n1c7 D) c6Delete this accountn1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+f1c6z5Edit account v110}.39}z0n2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Level.14}c5:c7 v109}.41}c7 7) c6Password.55}c5:c7 ********n1c7 D) c6Delete this accountn1n1c2v119}c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
 [EUTAB]
-f1c6z5User Info.39}z0n2c7 1) c6Handle.14}c5:c7 v108}n1c7 2) c6Name.14}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}n1c7 4) c6Email.14}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+f1c6z5User Info.39}z0n2c7 1) c6Handle.14}c5:c7 v108}n1c7 2) c6Name.14}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}n1c7 4) c6Email.14}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Question.14}c5:c7 v117}n1c7 7) c6Answer.14}c5:c7 ********n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
 [EUTAB8]
-f1c6z5User Info.39}z0n2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+f1c6z5User Info.39}z0n2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Question.14}c5:c7 v117}n1c7 7) c6Answer.14}c5:c7 ********n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
 
 [EAWHO]
-n1c6Edit accountc5: c6Enter a user handle or number.n1c5: c7                c5.c7<9<8
+n1c6Edit accountc5: c6Enter a user handle or number.n1c5: c7
 
 [EANAME]
 n2c6New handlec5: c7
@@ -237,7 +218,7 @@ V|Vote|Vote on topics.
 n1c6Current passwordc5: c7
 
 [PWNEW]
-n1c6New passwordc5: c7
+n2c6New passwordc5: c7
 
 [PWAGAIN]
 n1c6Againc5: c7
@@ -249,3 +230,157 @@ V|Vote|Vote on topics.
 n1c6v108}n1q1
 [DENIED]
 n1c1Sorry, you have not been cleared to usen1that command.n1q1
+
+[CHATWHY]
+n1c6Enter a reason for wanting to chat.n1c5: c7
+
+[CHATAWAY]
+n1c6The Sysop is not available for chat right now.n1Leave a message instead (Enter to skip).n1c5: c7
+
+[MAILTO]
+n1c6To (account/handle)c5: c7
+
+[MAILSUBJ]
+c6Subjectc5: c7
+
+[MAILCANC]
+c6Cancelled.c7n1
+
+[MAILNOUSR]
+c1No such user.c7n1
+
+[MAILFBQ]
+n1c6Want to leave feedbackc5? c7(y/N) 
+
+[MAILYES]
+Yesn1
+
+[MAILCONT]
+n1c6Please include your name and contact information.n1
+
+[MAILNO]
+Non1
+
+[MAILSENT]
+c6Mail sent.c7n1
+
+[MAILFAIL]
+c1Send failed.c7n1
+
+[MAILNEW]
+n1c6You have new mail. Type MR to read it.c7n1
+
+[MAILNONE]
+n1c6You have no mail.c7n1
+
+[MAILRQ]
+n1c6[N]ext [D]elete [R]eply [Q]uitc5? c7
+
+[MAILBYE]
+Quitn1
+
+[MAILDEL]
+n1c6Deleted.c7n1
+
+[MAILEND]
+c6No more mail.c7n1
+
+[MAILGONE]
+c1Message gone.c7n1
+
+[EDCMD]
+c6Commandc5: c7
+
+[EDHEAD]
+n1c6Editing.. U64BBS Line Editorn1Type text; .H for help, .S to save.n1ENTER ends a paragraph.c7n1
+
+[EDCLEAR]
+Text cleared.n1
+
+[EDNONE]
+No text.n1
+
+[EDFULL]
+The text is full.n1
+
+[EDUNK]
+Unknown: .H helps.n1
+
+[EDSURE]
+c6Are you surec5? c7(y/N) 
+
+[EDYES]
+Yesn1
+
+[EDNO]
+Non1
+
+[EDNUMON]
+Line numbers on.n1
+
+[EDNUMOFF]
+Line numbers off.n1
+
+[EDWRAPON]
+Word wrap on.n1
+
+[EDWRAPOFF]
+Word wrap off.n1
+
+[EDDEL]
+Deleted.n1
+
+[EDSAVED]
+Saved.n1
+
+[EDSFAIL]
+Could not save.n1
+
+[PWBAD]
+c1That is not your password.c7n1q1
+
+[PWSHORT]
+c1At least 4 characters.c7n1q1
+
+[PWDIFF]
+c1The two do not match.c7n1q1
+
+[PWDONE]
+c2Password changed.c7n1q1
+
+[PWNONE]
+c1That account is deleted.c7n1q1
+[ENNOACC]
+No such account.
+[ENOWN]
+Not your own level.
+[ENLVL03]
+The level must be 0 to 3.
+[ENDELD]
+That account is deleted.
+[ENLVLOK]
+Level changed.
+[ENNAMEOK]
+Handle changed.
+[ENDELOK]
+Account deleted.
+[ENSHORT3]
+At least 3 characters.
+[ENTAKEN]
+That handle is taken.
+[ENBAD]
+That handle is not allowed.
+[ENSYS]
+Lower its level first.
+[ENONLINE]
+That account is online.
+[ENCHOOSE]
+Choose 1-7 or D.
+[ENCHOOSE5]
+Choose 1-7.
+[ENPWSHORT]
+At least 4 characters.
+[ENPWDONE]
+Password changed.
+[ENPWDIFF]
+The two do not match.

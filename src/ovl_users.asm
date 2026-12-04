@@ -19,6 +19,7 @@ V108     = bi_gstr + 8 * 32
 V109     = bi_gstr + 9 * 32
 V110     = bi_gstr + 10 * 32
 V111     = bi_gstr + 11 * 32
+V119     = bi_gstr + 19 * 32
         * = OVL_BASE
         .text "OV"
         .word BUILD
@@ -549,17 +550,63 @@ _lv9    clc
         clc
         rts
 
+; ea_msg: A/Y = the name of a section of MAIN's MODULE.TXT (plain text, one line): its words are the note (v108). A section that
+; is missing shows its name. ea_msgok: the same, but good news: it is shown in green
 ea_msg  sta ZP_STR
         sty ZP_STR+1
         ldy #0
-_m      lda (ZP_STR),y
+_c      lda (ZP_STR),y
+        sta sc_name,y
         sta V108,y
-        beq _md
+        beq _e
         iny
-        bne _m
-_md     lda #1
+        bne _c
+_e      sty sc_nlen
+        lda which
+        pha
+        lda #SCR_PROMPT
+        sta which
+        jsr tb_fetch
+        bcs _x
+        jsr sect_find
+        bcs _x
+        lda ms_lo
+        sta ZP_STR
+        lda ms_hi
+        sta ZP_STR+1
+        ldx #0
+        ldy #0
+_t      cpy ms_len_lo
+        bcs _d
+        lda (ZP_STR),y
+        iny
+        cmp #$20                ; (only the characters: a colour is the table's)
+        bcc _t
+        cmp #$7F
+        bcs _t
+        sta V108,x
+        inx
+        cpx #30
+        bcc _t
+_d      lda #0
+        sta V108,x
+_x      pla
+        sta which
+        lda #1
         sta ea_res
         clc
+        rts
+ea_msgok
+        jsr ea_msg
+        ldx #31                 ; a 1 in front of the words: the table shows the note in green (g_after)
+_sh     lda V108-1,x
+        sta V108,x
+        dex
+        bne _sh
+        lda #1
+        sta V108
+        lda #0
+        sta V108+31
         rts
 
 ; ea_apply2 (op 3): the typed line (first character) is the new level of account ea_num
@@ -589,7 +636,7 @@ _ol     lda ea_num
         jsr ea_store
         lda #<ea_dl
         ldy #>ea_dl
-        jmp ea_msg
+        jmp ea_msgok
 
 ; ea_store: ur_rec is account ea_num: into the table and the file
 ea_store
@@ -645,7 +692,7 @@ _done   jsr ea_store
         jsr copy_handle         ; his own handle: shown with the new name at once (ur_name is it)
 _oth    lda #<ea_mrn
         ldy #>ea_mrn
-        jmp ea_msg
+        jmp ea_msgok
 _bad    lda #<ea_mbad
         ldy #>ea_mbad
         jmp ea_msg
@@ -700,20 +747,20 @@ ea_delete
         jsr ea_store
         lda #<ea_mdel
         ldy #>ea_mdel
-        jmp ea_msg
+        jmp ea_msgok
 
-ea_mn    .null "No such account."
-ea_ms    .null "Not your own level."
-ea_ml    .null "The level must be 0 to 3."
-ea_md    .null "That account is deleted."
-ea_dl    .null "Level changed."
-ea_mrn   .null "Handle changed."
-ea_mdel  .null "Account deleted."
-ea_mshort .null "At least 3 characters."
-ea_mtaken .null "That handle is taken."
-ea_mbad  .null "That handle is not allowed."
-ea_msys  .null "Lower its level first."
-ea_mon   .null "That account is online."
+ea_mn    .null "ENNOACC"
+ea_ms    .null "ENOWN"
+ea_ml    .null "ENLVL03"
+ea_md    .null "ENDELD"
+ea_dl    .null "ENLVLOK"
+ea_mrn   .null "ENNAMEOK"
+ea_mdel  .null "ENDELOK"
+ea_mshort .null "ENSHORT3"
+ea_mtaken .null "ENTAKEN"
+ea_mbad  .null "ENBAD"
+ea_msys  .null "ENSYS"
+ea_mon   .null "ENONLINE"
 
 ; --- the EA glue: what the core did between the ops above, now here ---
 ; g_after: an op has finished. Its message (v108, when ea_res is 1) is kept as the note, the table is made again
@@ -750,7 +797,18 @@ _fe     inx
         cpx #26                 ; (a long note: the line end only)
         bcs _nn
         jsr _nl
-_nn     jmp ea_table
+_nn     lda V111                ; a note that starts with a 1 is good news: it is shown in green (v119)
+        cmp #1
+        bne _gt
+        ldx #0
+_mv     lda V111+1,x
+        sta V119,x
+        beq _mz
+        inx
+        bne _mv
+_mz     lda #0
+        sta V111
+_gt     jmp ea_table
 _nl     lda #13                 ; (a variable's text is not MCI: a plain line end)
         sta V111,x
         lda #10
@@ -811,8 +869,24 @@ _t      jsr lb_base
         jmp ea_profile
 _lp     ldx cur
         ldy n_eum,x
-        bne _bad                ; (not in the caller's own table)
-        cmp #'6'
+        beq _ea
+        cmp #'8'                ; (the caller's own table: 6 and 7 are the security question and its answer, typed as SECQ does)
+        bcs _bad
+        ldx cur
+        lda #14                 ; (REG.OVL: the question, then the answer twice, then the table again)
+        sta n_ask,x
+        lda #SCR_NEWUSER
+        sta msg_which
+        lda #<gs_sq
+        ldy #>gs_sq
+        jsr msg_say
+        ldx cur
+        lda #B_RQ
+        sta bstate,x
+        lda #0
+        sta llen,x
+        rts
+_ea     cmp #'6'
         beq _f2
         cmp #'7'
         beq _f3
@@ -843,6 +917,8 @@ _f2     ldx cur
         ldx #B_EAS
         jmp start_screen
 _f3     ldx cur
+        lda #0
+        sta n_ask,x
         lda #B_EAP
         sta n_ean,x
         lda #SCR_PWNEW
@@ -861,8 +937,11 @@ _fd     ldx cur
         ldx #B_SURES
         jmp start_screen
 _no     jmp g_after
-gs_choose .null "Choose 1-7 or D."
-gs_choose5 .null "Choose 1-5."
+gs_choose .null "ENCHOOSE"
+gs_choose5 .null "ENCHOOSE5"
+gs_sq      .null "SQASK"
+msg_flush  rts
+        .include "msg.inc"
 
 ; g_delyes: "Delete <handle>?" was answered Y: the account is flagged
 g_delyes
@@ -918,23 +997,81 @@ _n1     ldx cur
         lda llen,x
         cmp #4
         bcs _ok
+        lda #0
+        sta n_ask,x
         lda #<s_pwshort
         ldy #>s_pwshort
         jsr ea_msg
         jmp g_after
 _ok     jsr pw_from_lbuf
-_set    ldx cur
+        ldx cur
+        lda n_ask,x
+        cmp #21                 ; the second time: the same as the first?
+        beq _chk
+        jsr lb_base             ; the first time: it waits in rg_pw and is asked again
+        tax
+        ldy #0
+_k      lda ur_pw,y
+        sta rg_pw,x
+        inx
+        iny
+        cpy #17
+        bcc _k
+        ldx cur
+        lda #21
+        sta n_ask,x
+        lda #B_EAP
+        sta n_ean,x
+        lda #SCR_PWAGAIN
+        ldx #B_EAS
+        jmp start_screen
+_chk    jsr lb_base
+        tax
+        ldy #0
+_c      lda ur_pw,y
+        cmp rg_pw,x
+        bne _diff
+        inx
+        iny
+        cpy #17
+        bcc _c
+_set    jsr g_wipe
+        ldx cur
+        lda #0
+        sta n_ask,x
         lda n_ea,x
         sta ur_idx
         jsr ur_setpw
+        bcs _gone
         lda #<s_pwdone
         ldy #>s_pwdone
-        bcc _m
-        lda #<ea_md
+        jsr ea_msgok
+        jmp g_after
+_gone   lda #<ea_md
         ldy #>ea_md
-_m      jsr ea_msg
+        jsr ea_msg
+        jmp g_after
+_diff   jsr g_wipe
+        ldx cur
+        lda #0
+        sta n_ask,x
+        lda #<s_pwdiff
+        ldy #>s_pwdiff
+        jsr ea_msg
         jmp g_after
 
+; g_wipe: the first password typed is gone from memory
+g_wipe  jsr lb_base
+        tax
+        ldy #17
+        lda #0
+_w      sta rg_pw,x
+        inx
+        dey
+        bne _w
+        rts
+
 ; (these words were in the core)
-s_pwshort   .text "At least 4 characters.", 0
-s_pwdone    .text "Password changed.", 0
+s_pwshort   .null "ENPWSHORT"
+s_pwdone    .null "ENPWDONE"
+s_pwdiff    .null "ENPWDIFF"

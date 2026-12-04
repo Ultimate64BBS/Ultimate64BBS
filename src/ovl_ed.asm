@@ -10,6 +10,7 @@
 
         .enc "none"
         .include "states.asm"
+        .include "msgmac.inc"
 OVL_BASE = $E000
         .include "edvars.asm"
 
@@ -186,7 +187,8 @@ ed_cancel
         beq ed_rts
         jsr ed_bs
         jmp ed_cancel
-m_cmd   .text $86, "Command", $85, ": ", $87, 0
+m_cmd
+        #named "EDCMD"
 
 
 ; the margin: a space ends the line; otherwise the last word moves to the next line
@@ -850,23 +852,41 @@ _o      sta ov_ns
 n_dir   .null "LOCAL/DATA"
 n_file  .null "EDITOR.TXT"
 
-m_head  .text 13, $86, "Editing.. U64BBS Line Editor", 13, "Type text; .H for help, .S to save.", 13, "ENTER ends a paragraph.", $87, 13, 0
+m_head
+        #named "EDHEAD"
 m_abort .text 0
-m_clear .text "Text cleared.", 13, 0
-m_none  .text "No text.", 13, 0
-m_full  .text "The text is full.", 13, 0
-m_unk   .text "Unknown: .H helps.", 13, 0
-m_sure  .text $86, "Are you sure", $85, "? ", $87, "(y/N) ", 0
-m_yes   .text "Yes", 13, 0
-m_no    .text "No", 13, 0
-m_numon .text "Line numbers on.", 13, 0
-m_numoff .text "Line numbers off.", 13, 0
-m_wrapon .text "Word wrap on.", 13, 0
-m_wrapoff .text "Word wrap off.", 13, 0
-m_deleted .text "Deleted.", 13, 0
+m_clear
+        #named "EDCLEAR"
+m_none
+        #named "EDNONE"
+m_full
+        #named "EDFULL"
+m_unk
+        #named "EDUNK"
+m_sure
+        #named "EDSURE"
+m_yes
+        #named "EDYES"
+m_no
+        #named "EDNO"
+m_numon
+        #named "EDNUMON"
+m_numoff
+        #named "EDNUMOFF"
+m_wrapon
+        #named "EDWRAPON"
+m_wrapoff
+        #named "EDWRAPOFF"
+m_deleted
+        #named "EDDEL"
 m_edit  .text "Line ", 0
 m_edit2 .text ": (a blank line keeps it)", 13, 0
 m_ins   .text "Insert before line ", 0
 m_ins2  .text " (a blank line ends it)", 13, 0
-m_saved .text "Saved.", 13, 0
-m_sfail .text "Could not save.", 13, 0
+m_saved
+        #named "EDSAVED"
+m_sfail
+        #named "EDSFAIL"
+
+msg_flush = ed_flush
+        .include "msg.inc"

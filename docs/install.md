@@ -33,7 +33,7 @@ README.txt
 2. Run `U64BBS.PRG` from the Ultimate's file browser, or `LOAD"U64BBS",8,1` and `RUN`.
 3. The first run has no settings file and opens the setup menu (below). Save, and the board starts.
 
-The board creates `LOCAL` and `LOCAL/DATA` (the accounts, the PFiles' stores in `DATA/STORE`, the daily log in `DATA/LOG`) by itself. See [layout.md](layout.md) for what each folder is for.
+The board creates `LOCAL` and `LOCAL/DATA` (the accounts, a folder of each account's profile, mail and security question in `DATA/USERS`, the PFiles' stores in `DATA/PFILES`, the daily log in `DATA/LOG`) by itself. See [layout.md](layout.md) for what each folder is for.
 
 ## Settings
 

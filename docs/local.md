@@ -6,19 +6,68 @@ Everything the sysop changes lives in `LOCAL`; `SYSTEM` holds what ships. A file
 | --- | --- | --- |
 | screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `LOCAL/MODULES/<module>/` | `SYSTEM/MODULES/<module>/` |
 | sections of `MODULE.TXT` | `LOCAL/MODULES/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
-| command lists | `MAIN.LOC`, `GLOBAL.LOC` (the same name as the `.MEN`, read in front of it) | `MAIN.MEN`, `GLOBAL.MEN` |
+| command lists | `MAIN.MEN`, `GLOBAL.MEN` (only your lines: add, redefine, or `off` to switch a shipped command off; the shipped file is read behind it) | `MAIN.MEN`, `GLOBAL.MEN` |
 | overlays | `LOCAL` (when it is for this build) | `SYSTEM/OVERLAYS` |
 | PFiles | `LOCAL/MODULES/PFILES/<NAME>/` | `SYSTEM/MODULES/PFILES/<NAME>/` |
 
 `LOCAL/DATA` (users, logs, stores, profiles) is data, not an override: it is always used.
 
+## Colour standard of the stock board
+
+The shipped `SYSTEM` `MODULE.TXT` files use the normal colours below, and every shipped screen and PFile follows them. In
+`MODULE.TXT` (`^Yc<n>`) and in `[ROW]` templates the number is the ANSI colour (0-7, 8-15 bright); PETSCII callers get the
+same 16 numbers through `pet_colors` in `src/mci.asm`. A board with its own look overrides **every** section it shows
+(see "No stock bleeding through" below) and writes its own standard next to its content (the Golden Temple's is
+`docs/colors.md` in GoldenTempleBBS).
+
+| Colour | ANSI | PETSCII | Use |
+| --- | --- | --- | --- |
+| `c6` | cyan | cyan | prompt and label text ("Enter your Handle.", "Password", field names) |
+| `c7` | white | white | emphasis and what the caller types: keys (`Y`, `Enter`, `NEW`), values, numbers, the input |
+| `c5` | magenta | purple | the `:` or `?` that ends a prompt, separators (`/` in `Y/N`, `(dir)`) |
+| `c1` | red | red | errors and refusals: invalid, unknown, taken, too short, not available |
+| `c2` | green | green | notices to the caller: locked, board closed or full, idle warning, "You are registered." |
+| `c3` | yellow | yellow | a name that is a place or a module in a list (the Module column of WHO) |
+
+A prompt is cyan text, a purple colon, then the white input: `^Yc6Password^Yc5: ^Yc7`. Lists and tables (WHO, OLM, UL, the `?` lists) are one pattern, and a
+section that shows the same table (OLM is WHO plus a prompt) is copied from it, not drawn again: header bar `^Yz5`
+(purple) in `c6` over the column titles, to the width of the screen (`^Q.39}` or `.79}`), then `^Yz0`; number column `c7`,
+name column `c6`, time `c5`, module `c3`; the prompt under it follows the prompt rule. When a screen needs something the
+table has not got, add it here first.
+
+## The modules that have a MODULE.TXT
+
+Each module has its own MODULE.TXT (stock in `SYSTEM/MODULES/<MODULE>/`, yours in `LOCAL/MODULES/<MODULE>/`, yours first), read into a 9,216-byte buffer: TERMTYPE (the terminal detection notices), MAIN (menus, prompts, lists, mail, chat, editor), LOGOFF, CONSOLE, **NEWUSER** (what a new caller sees at New: NEWUSER, NEWPASS, NEWAGAIN, NEWDONE, NEWFROM, NEWTAKEN, NEWMISS, NEWSHORT, NEWNAME, NEWCLOSE, NEWFULL; since 2026-12-04 these are not in MAIN's file, so a LOCAL copy of MAIN does not carry them). A section is found in the module of the screen that shows it; the messages an overlay says (the `#named` ones) are sections of MAIN.
+
+**A banner for New.** `NEWUSER/NEWUSER.ASC` (or `.ANS`, `.P80`, `.P40`, in `LOCAL/MODULES/NEWUSER/` or `SYSTEM/MODULES/NEWUSER/`, as `LOGON.ASC` is for the logon; the "Choose a handle" prompt is the section NEWHANDLE) is shown once when a caller types NEW, before "Choose a handle"; without a file nothing is shown. In New a refused handle is asked again (it never goes back to the logon prompt) and the fifth failed try of the call (a handle or a password that will not do) says goodbye.
+
+## The security question
+
+A caller may set a **security question** and its **answer** (at registration, after "You are registered.", Enter skips; later with `SQ`: Enter keeps it, a minus removes it). After a wrong password for an account that has one, the board shows "Invalid password." and the question (the question is not a secret). The right answer lets the caller set a new password and he is logged on; a wrong answer counts like a wrong password (three tries per call, and toward the ten-minute lock). The answer is never kept: `LOCAL/DATA/USERS/NNN/SECQ.SEQ` (NNN = the account number, 64 bytes) holds the question (31 characters at most, zero ended), its own 8 byte salt and the first 16 bytes of SHA-256(salt + "?" + the answer in capitals, 15 characters at most). Delete the file and the account has none. The words and colours are the sections NEWQ, NEWA, SQASK, SQDONE, SQGONE, SQNONE and FORGOT of the NEWUSER module. The user record (64 bytes, USERS file) is unchanged; the answer is typed in the open (it shows as typed).
+
+## No stock bleeding through (a board with its own look)
+
+A section in `LOCAL/MODULES/<module>/MODULE.TXT` wins over the shipped one, section by section, so a board that has its own
+colours has to override every section the caller can see (logon, new user, prompts, errors, lists, help, edit account,
+logoff); a section it does not carry shows in the stock colours. Check with `grep '^\[' system/modules/*/MODULE.TXT`
+against the board's own.
+
+A section name is at most 9 letters or digits (a longer `[NAME]` line is not seen as a section).
+
+**Limit:** the LOCAL and the shipped `MODULE.TXT` of a module are kept one after the other and read into the 9,216-byte
+screen buffer (`$7600-$99FF`, `TR_BASE`) whenever a section is needed. When the two together are longer than 9,216 bytes the
+end of the shipped file is not used (the LOCAL file is first, so it always wins); a full copy of the shipped file in LOCAL
+hides all of it anyway. Each file alone must stay under 9,216 bytes (a longer LOCAL file overran the buffer and hung the
+board on 2026-12-04, before the end was cut). A board that copies the stock files into LOCAL and edits them therefore works
+as it is.
+
 ## Seeing the stock board
 
-Setup (F3) **Use LOCAL (Y/N/P)**: `Y` everything in LOCAL is used; `N` a stock board; `P` the stock look (no LOCAL `MODULE.TXT`, screens or banners of the other modules) with your PFiles, the `.LOC` command lists, overlays and the PFILES module's own files (lists, banners) from LOCAL. Restart after a change. (The old text follows.)
+Setup (F3) **Use LOCAL (Y/N/P)**: `Y` everything in LOCAL is used; `N` a stock board; `P` the stock look (no LOCAL `MODULE.TXT`, screens or banners of the other modules) with your PFiles, the LOCAL command lists, overlays and the PFILES module's own files (lists, banners) from LOCAL. Restart after a change. (The old text follows.)
 
 
 Setup (F3 on the console) has a fifth setting, **Use LOCAL (Y/N)**, stored as `LOCAL=Y` or `LOCAL=N` in
-`/FLASH/CONFIG/U64BBSCFG.SEQ`. With `N` the board ignores the LOCAL screens, `MODULE.TXT` sections, `.LOC` lists,
+`/FLASH/CONFIG/U64BBSCFG.SEQ`. With `N` the board ignores the LOCAL screens, `MODULE.TXT` sections, `.MEN` lists,
 overlays and PFiles (so there is no WOF, no `MAIN.ANS`): it looks as it does when it is installed. Save, then restart
 (the screens are cached at start-up; F5 on the console reads them again (the override screens at once, even with callers online) but not the menus).
 
@@ -41,6 +90,11 @@ A data row is shown through the section `[ROW]`, one place for the whole style:
 width. To restyle every list, put your own `[ROW]` (and `[HELP]`, `[MAINMENU]` for the heading) in
 `LOCAL/MODULES/MAIN/MODULE.TXT`; a single command can be given a section of its own the same way.
 
+Callers of 80 columns get the data rows two to a line; a section `[COLS]` holding one digit sets 1 to 4 columns
+(`[COLS]` then `3`). The rows must end with `^Yn1`; each row but the last of a line has that replaced by a tab to the
+next column stop (2 columns: 40; 3: 27, 54; 4: 20, 40, 60), so keep the `[ROW]` fields narrower than a column
+(for 4 columns: the command, a space and a name of about 15 characters). Callers of 40 columns always get one.
+
 ## The user list (UL)
 
 At the prompt of a user list page: `>` (or Enter, space, `.`) next page, `<` (or `,`) the page before, `Q` leaves, and a
@@ -50,4 +104,4 @@ passes the key and acts on the answer (`ea_res`: 0 nothing, 1 a message, 2 a pag
 
 ## Area banners
 
-An area (for example P-Files) shows `NAME.ANS` (ANSI callers) or `NAME.P80` then `NAME.P40` (PETSCII; 40 columns: `.P40` only) from its module's folder as it is, before its list; without one it shows `NAME.ASC`. The lookup is MENU.OVL op 21. Commands that belong to your board only (WOF) go in `LOCAL/MODULES/MAIN/GLOBAL.LOC`, not in the shipped `GLOBAL.MEN`.
+An area (for example P-Files) shows `NAME.ANS` (ANSI callers) or `NAME.P80` then `NAME.P40` (PETSCII; 40 columns: `.P40` only) from its module's folder as it is, before its list; without one it shows `NAME.ASC`. The lookup is MENU.OVL op 21. Commands that belong to your board only (WOF) go in `LOCAL/MODULES/MAIN/GLOBAL.MEN`, not in the shipped one; a name in it replaces the shipped command of that name, and `SQ  0  off` switches one off.

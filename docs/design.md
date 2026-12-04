@@ -260,13 +260,17 @@ Fixed RAM areas above the program (each library declares its own with `.virtual`
 
 The SHA-256 workspace used to sit at `$C800`, on top of the rings of nodes 1 and 2: two callers logging on at once could corrupt each other's typing. It sat at `$CE00` for a while, which is where the MCI registers of the nodes live (a hash on one node cleared another node's registers); it is at `$FA00` now.
 
-### Your own commands: NAME.LOC
+### Your own commands: a LOCAL NAME.MEN
 
-For a command file `NAME.MEN` (`MAIN.MEN`, `GLOBAL.MEN`, an area's) an optional `NAME.LOC` in `LOCAL/MODULES/MAIN` holds
-your own lines in the same format. They are compiled ahead of the shipped ones, so a command of yours wins over
-one of the same name and a new one is added; `?` lists a name once. An area that uses the commands of another
-(no `.MEN`, only a `.LST`) uses that one's `.LOC`. Keep a `TITLE` of yours in the area's `.LST`: the one that
-comes last wins. Read at start-up and by F5, like the other menu files.
+A command file `NAME.MEN` (`MAIN.MEN`, `GLOBAL.MEN`, an area's) in `LOCAL/MODULES/<module>` holds only the lines the sysop
+changes, in the same format as the shipped one. When the file read comes from LOCAL, `cl_stock` (INIT.OVL) reads the shipped
+file of that name as well (SYSTEM alone) and compiles it behind the LOCAL lines. A shipped command whose name a LOCAL line
+also has is shadowed (name length 0, level `$FF`: `cmd_scan` never matches it and the help list skips it), so a LOCAL line
+adds a name, or redefines it at any level (a caller below the new level is refused, he does not fall back to the shipped
+line). The action `off` (`SQ  0  off`) hides the name: it is unknown and not listed. Names the LOCAL file does not
+mention stay as shipped. A LOCAL file with no shipped one behind it is a sysop's own area. An area that uses the commands
+of another (no `.MEN`, only a `.LST`) uses that one's `.MEN`. Keep a `TITLE` of yours in the area's `.LST`: the one that
+comes last wins. Read at start-up and by F5, like the other menu files. (This replaces the old `NAME.LOC` files.)
 
 ## F2 View (built)
 

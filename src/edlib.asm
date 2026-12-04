@@ -123,7 +123,12 @@ ed_flush
         jsr node_puts
 _r      rts
 ; ed_msg: AY = a text
-ed_msg  sta e_mp
+ed_msg
+        .if ED_COLOR
+        jsr msg_named
+        bcc _r
+        .endif
+        sta e_mp
         sty e_mp+1
         ldy #0
 _l      lda e_mp

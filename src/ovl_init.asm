@@ -6,7 +6,7 @@
 ; nothing here may call another overlay.
 
         .enc "none"
-MOD_COUNT = 4           ; the modules (board.asm)
+MOD_COUNT = 5           ; the modules (board.asm)
 OVL_BASE = $E000
         * = OVL_BASE
         .text "OV"
@@ -45,20 +45,15 @@ _lists
         jsr sd_load
         jmp bt_ok
 
-; sd_load: the paging tune, LOCAL/DATA/STORE/PAGE.SEQ, into REU bank 10 (SOUND.OVL plays it); without it a short bell
+; sd_load: the paging tune, LOCAL/DATA/SOUNDS/PAGE/PAGE.SEQ, into REU bank 10 (SOUND.OVL plays it); without it a short bell
 SD_BANK = 10
-sd_load ldy #0
-_n      lda s_seqn,y
-        sta sc_name,y
-        beq _nd
-        iny
-        bne _n
-_nd     sty sc_nlen
-        lda #0
-        sta sc_dlen2
-        lda #3
-        sta pf_gm
-        jsr pf_get
+sd_load ldx #4                  ; the tune is the file of a name PAGE: SOUNDS/PAGE/PAGE.SEQ
+_n      lda s_page,x
+        sta pf_nm,x
+        dex
+        bpl _n
+        ldx #7
+        jsr pf_sd
         bcs _bell
         lda ms_len_hi           ; at most 9000 bytes
         cmp #$24
@@ -87,7 +82,12 @@ _st     lda #0
         sta reu_bank
         lda #RC_STASH
         jmp reu_do
-s_seqn  .null "PAGE.SEQ"
+s_page  .null "PAGE"
+pf_pfx  .text "PFILES/"          ; the folder below LOCAL/DATA, and the extension, of a store (offset 0) and of the paging tune (offset 7)
+        .text "SOUNDS/"
+pf_exts .null ".BIN"
+        .fill 3, 0
+        .null ".SEQ"
 s_bell  .byte 4, 24, 15, 5, $09, 6, 0, 1, $30          ; a bell: volume and sound, then the gate every second
         .byte 1, 4, $11
         .fill 29, 0
@@ -181,7 +181,12 @@ _nl     lda mod
         lda ms_len_hi
         sta reu_len+1
         adc lo_len+1
-        sta bund_lhi,x
+        cmp #>TR_LEN    ; LOCAL + SYSTEM longer than the screen buffer: what does not fit is not used (it is
+        bcc _fit                    ; the end of the shipped file, which a LOCAL copy of it hides anyway)
+        lda #<TR_LEN
+        sta bund_llo,x
+        lda #>TR_LEN
+_fit    sta bund_lhi,x
         lda #1
         sta bund_ok,x
         jsr bund_reu
@@ -223,9 +228,10 @@ cmd_load:
         sta cmd_dst
         lda #CMD_END
         sta cmd_limit
-        lda #<n_menucmd
-        ldy #>n_menucmd
-        jsr lc_pre              ; MAIN.LOC first: the sysop's own commands win
+        lda #<CMD_MENU_TAB
+        sta cl_ts
+        lda #>CMD_MENU_TAB
+        sta cl_ts+1
         lda #<n_menucmd
         ldy #>n_menucmd
         jsr cl_read
@@ -234,6 +240,9 @@ cmd_load:
         bcs _glob
         sta ar_end
         sty ar_end+1
+        lda #<n_menucmd         ; a LOCAL MAIN.MEN: the shipped one is added behind it
+        ldy #>n_menucmd
+        jsr cl_stock
         lda #<CMD_MENU_TAB
         sta cmd_menu
         lda #>CMD_MENU_TAB
@@ -244,9 +253,10 @@ _glob   lda ar_end              ; the global table follows the menu's
         lda ar_end+1
         sta cmd_dst+1
         sta cmd_glob+1
-        lda #<n_globcmd
-        ldy #>n_globcmd
-        jsr lc_pre
+        lda cmd_glob
+        sta cl_ts
+        lda cmd_glob+1
+        sta cl_ts+1
         lda #<n_globcmd
         ldy #>n_globcmd
         jsr cl_read
@@ -257,6 +267,9 @@ _comp   jsr cmd_compile
         bcs _areas
         sta ar_end
         sty ar_end+1
+        lda #<n_globcmd         ; a LOCAL GLOBAL.MEN: the shipped one is added behind it
+        ldy #>n_globcmd
+        jsr cl_stock
 ; the areas: every "area NAME" command and every entry NAME of the tables read so far that has a NAME.MEN
 _areas  lda #1
         sta ar_cnt
@@ -318,9 +331,7 @@ _anext  inc ar_i
         jmp _ai
 
 ; ai_reg: the operand at ai_op starts with an area name (ai_f = 1: it is an area even without NAME.MEN)
-ai_reg: lda #0
-        sta ai_lc
-        lda ai_op
+ai_reg: lda ai_op
         sta ZP_CT
         lda ai_op+1
         sta ZP_CT+1
@@ -382,7 +393,6 @@ _g      lda ai_ext,x
         bne _g
 _fd     lda #<ai_fn
         ldy #>ai_fn
-        jsr ai_loc              ; NAME.LOC
         lda #<ai_fn
         ldy #>ai_fn
         jsr cl_read
@@ -432,7 +442,6 @@ _i7     lda ai_ext,x
         bne _i7
 _i8     lda #<ai_fn
         ldy #>ai_fn
-        jsr ai_loc              ; SRC.LOC
         lda #<ai_fn
         ldy #>ai_fn
         jsr cl_read
@@ -455,27 +464,14 @@ _mine   pha
         pla
 _have   sta ai_tx               ; the text
         sty ai_tx+1
-        lda ai_lc
-        bne _hl
         lda ar_end
         sta cmd_dst
         sta ai_t
+        sta cl_ts
         lda ar_end+1
         sta cmd_dst+1
         sta ai_t+1
-        jmp _hd
-_hl     lda ai_old              ; the .LOC commands are in the table already: the text follows them
-        sta ai_t
-        lda ai_old+1
-        sta ai_t+1
-        lda ar_end
-        sec
-        sbc #1
-        sta cmd_dst
-        lda ar_end+1
-        sbc #0
-        sta cmd_dst+1
-_hd
+        sta cl_ts+1
         lda #CMD_END
         sta cmd_limit
         lda ai_tx
@@ -484,6 +480,9 @@ _hd
         bcs _no                 ; the tables are full
         sta ar_end
         sty ar_end+1
+        lda #<ai_fn             ; a LOCAL NAME.MEN: the shipped one is added behind it
+        ldy #>ai_fn
+        jsr cl_stock
         ldx #0                  ; NAME.LST: the entries the sysop commands maintain, appended to the same table
         ldy #0
 _l1     lda ai_nm,y
@@ -546,98 +545,149 @@ _n      lda ai_nm,y
         iny
         bne _n
 _nd     inc ar_cnt
-_no     lda ai_lc               ; not an area (or no room): take the .LOC commands out again
-        beq _nr
-        lda ai_old
-        sta ar_end
-        lda ai_old+1
-        sta ar_end+1
-        lda #0
-        sta ai_lc
-_nr     rts
+_no     rts
 
-; ai_loc: A/Y = NAME.MEN -> its .LOC compiled at the end of the table, once for an area (ai_old = where it began)
-ai_loc: pha
-        lda ai_lc
-        bne _k
-        lda ar_end
-        sta ai_old
-        lda ar_end+1
-        sta ai_old+1
-_k      lda #CMD_END
-        sta cmd_limit
-        lda ar_end
-        ldx ar_end+1
-        ldy ai_lc
-        beq _s
-        sec                     ; behind an earlier .LOC: over its end mark
-        sbc #1
-        bcs _s
-        dex
-_s      sta cmd_dst
-        stx cmd_dst+1
-        pla
-        jsr lc_pre
-        bcs _x
-        lda #1
-        sta ai_lc
-_x      rts
-
-; lc_pre: A/Y = a name ending in .MEN -> the same name ending in .LOC read and compiled at cmd_dst (the
-; sysop's own commands, ahead of the shipped ones: the first match wins). C=0: compiled, cmd_dst/ar_end
-; are now behind it; C=1: no such file (nothing changed).
-lc_pre:
-        ldx cf_nolocal          ; a stock board has no .LOC menus
-        dex
-        beq _x
-        sta ZP_STR
-        sty ZP_STR+1
-        ldy #0
-_c      lda (ZP_STR),y
-        sta lc_fn,y
-        beq _e
-        iny
-        bne _c
-_e      cpy #5
-        bcc _x
-        lda #'L'
-        sta lc_fn-3,y
-        lda #'O'
-        sta lc_fn-2,y
-        lda #'C'
-        sta lc_fn-1,y
-        lda #<lc_fn
-        ldy #>lc_fn
-        jsr cl_read
-        bcs _x
-        jsr cmd_compile
-        bcs _x
-        sta ar_end
-        sty ar_end+1
+; cl_stock: the commands just compiled came from a LOCAL file (cl_loc = 1; cl_ts = where they start, ar_end = where they
+; end): the shipped file of the same name (A/Y, SYSTEM alone) is compiled behind them. A shipped command whose name a
+; LOCAL line also has is shadowed (name length 0, level $FF: the lookup never matches it and the lists skip it), and the
+; LOCAL "off" lines are hidden the same way, so the name is unknown. With no shipped file the LOCAL lines stand alone.
+cl_stock:
+        ldx cl_loc
+        bne _s
+        rts
+_s      sta cl_fp
+        sty cl_fp+1
+        lda ar_end              ; the end mark is where the shipped records start
         sec
         sbc #1
-        sta cmd_dst
+        sta cl_mid
+        sta cmd_dst             ; (cl_read leaves cmd_dst and cmd_limit alone)
         lda ar_end+1
         sbc #0
+        sta cl_mid+1
         sta cmd_dst+1
+        lda #CMD_END
+        sta cmd_limit
+        lda #1
+        sta cl_mods             ; SYSTEM alone
+        lda cl_fp
+        ldy cl_fp+1
+        jsr cl_read
+        php
+        lda #0
+        sta cl_mods
+        plp
+        bcs _off                ; no shipped file
+        jsr cmd_compile
+        bcs _off                ; full: what fitted stands
+        sta ar_end
+        sty ar_end+1
+        lda cl_mid              ; R (ZP_CT) walks the shipped records
+        sta ZP_CT
+        lda cl_mid+1
+        sta ZP_CT+1
+_rr     ldy #0
+        lda (ZP_CT),y
+        beq _off                ; the end of the table
+        ldy #2
+        lda (ZP_CT),y
+        cmp #CA_ITEM            ; (the entries of an area and its title are not commands)
+        beq _rn
+        cmp #CA_TITLE
+        beq _rn
+        lda cl_ts               ; L (ZP_STR) walks the LOCAL records
+        sta ZP_STR
+        lda cl_ts+1
+        sta ZP_STR+1
+_ll     lda ZP_STR+1
+        cmp cl_mid+1
+        bne _lc
+        lda ZP_STR
+        cmp cl_mid
+        beq _rn                 ; no LOCAL record has this name
+_lc     ldy #3
+        lda (ZP_STR),y
+        cmp (ZP_CT),y
+        bne _ln
+        tax
+        beq _ln
+_cm     iny
+        lda (ZP_STR),y
+        cmp (ZP_CT),y
+        bne _ln
+        dex
+        bne _cm
+        jsr cl_hide             ; the same name: the shipped one is out
+        beq _rn
+_ln     ldy #0
+        lda (ZP_STR),y
         clc
-        rts
-_x      sec
+        adc ZP_STR
+        sta ZP_STR
+        bcc _ll
+        inc ZP_STR+1
+        jmp _ll
+_rn     ldy #0
+        lda (ZP_CT),y
+        clc
+        adc ZP_CT
+        sta ZP_CT
+        bcc _rr
+        inc ZP_CT+1
+        jmp _rr
+_off    lda cl_ts               ; the LOCAL "off" lines
+        sta ZP_CT
+        lda cl_ts+1
+        sta ZP_CT+1
+_oo     lda ZP_CT+1
+        cmp cl_mid+1
+        bne _o1
+        lda ZP_CT
+        cmp cl_mid
+        beq _done
+_o1     ldy #2
+        lda (ZP_CT),y
+        cmp #CA_OFF
+        bne _on
+        jsr cl_hide
+_on     ldy #0
+        lda (ZP_CT),y
+        clc
+        adc ZP_CT
+        sta ZP_CT
+        bcc _oo
+        inc ZP_CT+1
+        jmp _oo
+_done   rts
+
+; cl_hide: the record at ZP_CT gets name length 0 and level $FF. Z=1 afterwards.
+cl_hide:
+        lda #0
+        ldy #3
+        sta (ZP_CT),y
+        dey
+        dey
+        lda #$FF
+        sta (ZP_CT),y
+        lda #0
         rts
 
-lc_fn       .fill 14, 0
-ai_lc       .byte 0
+cl_loc      .byte 0         ; 1: the file cl_read found is the sysop's (LOCAL)
+cl_mods     .byte 0         ; sc_mods for cl_read (1: SYSTEM alone)
+cl_ts       .word 0         ; where the table being built starts
+cl_mid      .word 0         ; where the shipped records start
+cl_fp       .word 0
+
 ai_inarea   .byte 0         ; 1 while an area is loaded: its files are in the folder of its module
-ai_old      .word 0
-
-; cl_read: A/Y = the file name (zero ended) in SYSTEXT/MENU -> C=0: the text, zero ended, is at A/Y
+; cl_read: A/Y = the file name (zero ended) in the module's folder (LOCAL, then SYSTEM; cl_mods = 1: SYSTEM alone) -> C=0: the
+; text, zero ended, is at A/Y; cl_loc says whether it is the sysop's
 cl_read:
         pha
         tya
         pha
         lda #1
         jsr set_bundle
-        lda ai_inarea           ; (MAIN.MEN, GLOBAL.MEN and their .LOC are in MENU)
+        lda ai_inarea           ; (MAIN.MEN and GLOBAL.MEN are in MENU)
         beq _hd
         lda ar_i                ; the area is read in its module's folder: its parent's, or its own name at the main menu
         beq _own
@@ -663,7 +713,18 @@ _n      lda (ZP_STR),y
         iny
         bne _n
 _d      sty sc_nlen
+        lda cl_mods
+        sta sc_mods
         jsr scr_dyn
+        php
+        lda #0
+        sta sc_mods
+        ldx #0                  ; cl_loc = 1 when the file came from LOCAL (place 0)
+        lda sc_pre
+        bne _nl
+        inx
+_nl     stx cl_loc
+        plp
         bcs _r
         lda ms_lo
         clc
@@ -814,7 +875,7 @@ _ce     lda #0
         inc pf_bad
 _skip   rts
 
-; pf_get: scr_dyn for sc_name in the place pf_gm (2 LOCAL/MODULES/PFILES/<sc_dir>, 3 LOCAL/DATA/STORE, 4 SYSTEM/MODULES/PFILES/<sc_dir>): C=1 not there
+; pf_get: scr_dyn for sc_name in the place pf_gm (2 LOCAL/MODULES/PFILES/<sc_dir>, 3 LOCAL/DATA, 4 SYSTEM/MODULES/PFILES/<sc_dir>): C=1 not there
 pf_get: lda pf_gm
         sta sc_mods
         lda #0
@@ -828,7 +889,7 @@ pf_get: lda pf_gm
         rts
 pf_gm   .byte 2
 
-; pf_read: LOCAL/MODULES/PFILES/<pf_nm>/<pf_nm>.PF (or SYSTEM/MODULES/PFILES/<pf_nm>/, for the ones that ship) into the REU (slot 16 + pf_count of the overlay loader), and its LOCAL/DATA/STORE/<pf_nm>.BIN
+; pf_read: LOCAL/MODULES/PFILES/<pf_nm>/<pf_nm>.PF (or SYSTEM/MODULES/PFILES/<pf_nm>/, for the ones that ship) into the REU (slot 16 + pf_count of the overlay loader), and its LOCAL/DATA/PFILES/<pf_nm>/<pf_nm>.BIN
 pf_rd2:
         lda #0
         sta pf_ok
@@ -922,25 +983,8 @@ _main   lda ovl_op
         cmp #4
         bne _st
         jmp _fin                ; (4: never read the store file over the live one)
-_st     ldy #0                  ; the store of the PFile, if it has one: LOCAL/DATA/STORE/<name>.BIN
-_s      lda pf_nm,y
-        beq _sa
-        sta sc_name,y
-        iny
-        bne _s
-_sa     ldx #0
-_sb     lda pf_nst,x
-        sta sc_name,y
-        beq _sd
-        inx
-        iny
-        bne _sb
-_sd     sty sc_nlen
-        lda #0
-        sta sc_dlen2
-        lda #3
-        sta pf_gm
-        jsr pf_get
+_st     ldx #0                  ; the store of the PFile, if it has one: LOCAL/DATA/PFILES/<name>/<name>.BIN
+        jsr pf_sd
         bcs _fin
         lda ms_len_hi           ; exactly 2048 bytes
         cmp #8
@@ -991,13 +1035,48 @@ _hp     dec pf_pn
 _pd     lda #0
         sta pf_dig
 _out    rts
+; pf_sd: X = 0: the store <pf_nm>.BIN in LOCAL/DATA/PFILES/<pf_nm>; X = 7: the tune <pf_nm>.SEQ in LOCAL/DATA/SOUNDS/<pf_nm> (place 3 is
+; LOCAL/DATA), read by pf_get. C=1: not there
+pf_sd   stx pf_xo
+        ldy #0
+_s      lda pf_nm,y
+        beq _sa
+        sta sc_name,y
+        iny
+        bne _s
+_sa     lda pf_exts,x
+        sta sc_name,y
+        beq _sd
+        inx
+        iny
+        bne _sa
+_sd     sty sc_nlen
+        ldx pf_xo
+        ldy #0
+_sm     lda pf_pfx,x
+        sta sc_dir,y
+        inx
+        iny
+        cpy #7
+        bcc _sm
+        ldx #0
+_sn     lda pf_nm,x
+        beq _sf
+        sta sc_dir,y
+        inx
+        iny
+        bne _sn
+_sf     sty sc_dlen2
+        lda #3
+        sta pf_gm
+        jmp pf_get
+pf_xo       .byte 0
 pf_dig      .byte 0             ; 0 the PFile itself, else the digit of the part
 pf_sl       .byte 0             ; the slot index it is read into
 pf_n0       .byte 0
 pf_ok       .byte 0
 
 pf_ext      .null ".PF"
-pf_nst      .null ".BIN"
 pf_tp       .word 0
 pf_rl       .byte 0
 pf_op       .word 0

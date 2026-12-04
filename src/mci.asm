@@ -778,6 +778,8 @@ mc_dispatch:
         beq _g
         cmp #'W'
         beq _w
+        cmp #'D'
+        beq _dl
         cmp #'T'
         beq _t
         cmp #'J'
@@ -821,6 +823,7 @@ _env    jmp mc_c_env
 _yn     jmp mc_c_yn
 _g      jmp mc_c_g
 _w      jmp mc_c_w
+_dl     jmp mc_c_d
 _t      jmp mc_c_t
 _j      jmp mc_c_j
 _v      jmp mc_c_v
@@ -1088,12 +1091,18 @@ _left   jsr mc_esc              ; left: two columns back (the character moved on
         jmp mc_emit
 _r      rts
 
-; Q: 1 cancels every active mode
+; Q: 1 cancels every active mode; 0 does the same and sets cyan
 mc_c_q:
         lda argv
         cmp #1
+        beq _rs
+        cmp #0
         bne _x
-        ldx cn
+        jsr _rs                 ; Q 0: the reset, then cyan (6)
+        lda #6
+        sta argv
+        jmp mc_color
+_rs     ldx cn
         lda #1
         sta mc_pdir,x
         lda #0
@@ -1482,6 +1491,26 @@ mc_c_g:
         lda #ST_KEY
         sta mc_state,x
         rts
+
+; Dn  wait n jiffies (1/60 s, n = 1..255): the PFiles' reveal animations
+mc_c_d:
+        jsr RDTIM
+        clc
+        adc argv
+        sta numtmp
+        txa
+        adc #0
+        sta tmp2
+        lda argv
+        beq _x
+        ldx cn
+        lda numtmp
+        sta mc_wlo,x
+        lda tmp2
+        sta mc_whi,x
+        lda #ST_WAIT
+        sta mc_state,x
+_x      rts
 
 ; Wn  wait n seconds
 mc_c_w:

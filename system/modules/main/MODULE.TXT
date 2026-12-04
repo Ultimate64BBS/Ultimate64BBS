@@ -1,82 +1,118 @@
+[ROW]
+c7%3cc6 %10nc5: :2c7%d:0n1
+
 [HELP]
-f1c6z5Global Commandsz0n2
-
-[ZHWHO]
-c7WHOc6 Who is on c5 : :2c7Who is online.:0n1
-
-[ZHOLM]
-c7OLMc6 Message   c5 : :2c7Send an online message (OLM 2 skips the list).:0n1
+f1c6z5Global Commands.39}z0n2
 
 [ZHO]
-c7O  c6 Log off   c5 : :2c7Say goodbye and hang up (O! skips the question).:0n1
+O|Log off|Log off (O! = no ask).
 
 [ZHPW]
-c7PW c6 Password  c5 : :2c7Change your password.:0n1
+PW|Password|Change your password.
 
 [ZHEU]
-c7EU c6 Edit info c5 : :2c7Change where you are from, your banner, name and email.:0n1
-
-[ZHC]
-c7C  c6 Chat      c5 : :2c7Chat with the sysop.:0n1
-
-[ZHCC]
-c7CC c6 Conferencec5 : :2c7Chat with callers (/W who, /Q quit).:0n1
+EU|Edit info|Edit profile, banner.
 
 [ZHF]
-c7F  c6 Feedback  c5 : :2c7Leave a note for the sysop.:0n1
+F|Feedback|Note for the sysop.
 
 [ZHMS]
-c7MS c6 Write mailc5 : :2c7Write a message to a user.:0n1
+MS|Write mail|Write to a user.
 
 [ZHMR]
-c7MR c6 Read mail c5 : :2c7Read your messages.:0n1
+MR|Read mail|Read your messages.
 
 [HELPQ]
+n1c6Show the ways to talk to other callersc5? c7(y/N) 
+[HELPC]
+f1c6z5Talking to other callers.39}z0n2
+
+[ZCC]
+C|Chat|Chat with the sysop.
+
+[ZCCC]
+CC|Conference|Chat with callers.
+
+[ZCHI]
+HI|Hide|Hide from the WHO list.
+
+[ZCMUF]
+MUF|Muffle|Muffle online messages.
+
+[ZCOLM]
+OLM|Message|Send an online message.
+
+[ZCWHO]
+WHO|Who is on|Who is online.
+
+[HELPCQ]
 q1
+
 [MAINMENU]
-f1c6z5v49}z0n2
+f1c6z5v49}.39}z0n2
 
 [ZMUL]
-c7ULc6 User listc5  : :2c7List the accounts (UL 2: page 2).:0n1
+UL|User list|List users (UL 2=pg 2).
 
 [ZMEA]
-c7EAc6 Edit acctc5  : :2c7Edit an account (sysop).:0n1
+EA|Edit acct|Edit an account.
 
 [ZMP]
-c7Pc6  P-Filesc5    : :2c7Games and other programs (Q goes back, Q! to Main).:0n1
-
-[ZML]
-c7Lc6 Listc5      : :2c7Show this area again (art and numbered list).:0n1
+P|P-Files|Games, programs.
 
 [ZMQ]
-c7Qc6 Quitc5      : :2c7Go back one level (Q! returns to Main).:0n1
+Q|Quit|Back one (Q! = Main).
 
 [ZMA]
-c7Ac6 Addc5         : :2c7Add an entry to this list (an add-on folder from MODULES).:0n1
+A|Add|Add an entry.
 
 [ZMAL]
-c7ALc6 Add listc5   : :2c7Add a subdirectory to this list.:0n1
+AL|Add list|Add a subdirectory.
 
 [ZMAT]
-c7ATc6 Attributec5  : :2c7Change an entry's description or level (AT n).:0n1
+AT|Attribute|Change text or level.
 
 [ZMK]
-c7Kc6 Killc5        : :2c7Remove an entry from this list (K n).:0n1
+K|Kill|Remove an entry (K n).
 
 [ZMML]
-c7MLc6 Movec5       : :2c7Move entry x to position y (ML x y).:0n1
+ML|Move|Move x to y (ML x y).
 
 [ZMX]
-c7Xc6 Sortc5        : :2c7Alphabetize the entries of this list.:0n1
+X|Sort|Alphabetize this list.
+
+[ZMB]
+B|Base|Public message base.
+
+[ZMJ]
+J|Join conf|Join the chat.
+
+[ZMG]
+G|Gfiles|General text files.
+
+[ZMLIST]
+L|List|List of other BBS's.
+
+[ZMN]
+N|News|System news.
+
+[ZMU]
+U|Uploads|Upload, download files.
+
+[ZMV]
+V|Vote|Vote on topics.
+
+[UNDERCON]
+n1c1This area is under construction.n1q1
 
 [MAINMENUQ]
 n1c6Show the global commandsc5? c7(y/N) 
 
 [WHO]
-f1n2c6z5Port Handle   .22}Logon.28}Module.39}z0n1c70.5}c6v108}.22}c5v113}.28}c3v118}n1c71.5}c6v109}.22}c5v114}.28}c3v119}n1c72.5}c6v110}.22}c5v115}.28}c3v120}n1c73.5}c6v111}.22}c5v116}.28}c3v121}n1c74.5}c6v112}.22}c5v117}.28}c3v122}n1q1
+n1c6z5Port Handle   .22}Logon.28}Module.39}z0n1c70.5}c6v108}.22}c5v113}.28}c3v118}n1c71.5}c6v109}.22}c5v114}.28}c3v119}n1c72.5}c6v110}.22}c5v115}.28}c3v120}n1c73.5}c6v111}.22}c5v116}.28}c3v121}n1c74.5}c6v112}.22}c5v117}.28}c3v122}n1q1
 
 [LOGIN]
-n1cEEnter cFNew cEor your cFHandlecE: cF
+n1c6Enter c7NEWc6 if you have no account.n1Enter your Handle.n1c5: c7                c5.c7<9<8
 
 [PASSWORD]
 n1c6Passwordc5: c7
@@ -85,13 +121,40 @@
 n1c6Are you surec5? c7(y/N) 
 
 [YES]
-c7Yes
+c7Yesn1
 
 [NO]
-c7No
+c7Non1
+
+[APO]
+n1c6
+
+[APS]
+c5/c6
+
+[APC]
+c5: c7
+
+[CCCOL]
+5666
+
+[ALH]
+n1c6z5#    Description.39}z0n1
+
+[AL1]
+c7
+
+[AL2]
+.5}c6
+
+[ALD]
+c5 (dir)
+
+[AL3]
+n1
 
 [PROMPT]
-n1c5Mainc6: c7
+n1c6Mainc5: c7
 
 [UNKNOWN]
 n1c1Unknown command. Press ? for help.n1q1
@@ -103,13 +166,13 @@
 n1c6Messagec5: c7
 
 [OLMSENT]
-n1c6Message to c7v123}c6 at c7v126}c5:n2c7v124}n1
+n1c6Message to c7v123}c6 at c7v126}c5:n2c7v124}v125}n1
 
 [OLMNO]
 n1c1That port is not available.
 
 [OLMRX]
-n1c6Message from c7v123}c6 at c7v126}c5:n2c7v124}n2c6Press c7Yc6 to reply or c7Enterc6 to continuec5: c7
+n1c6Message from c7v123}c6 at c7v126}c5:n2c7v124}v125}n2c6Press c7Yc6 to reply or c7Enterc6 to continuec5: c7
 [NEWUSER]
 n1c6Choose a handlec5: c7
 [NEWPASS]
@@ -121,7 +184,7 @@
 [NEWFROM]
 n1c6Where are you from? (city, state) Enter skipsc5: c7
 [EUASK]
-n1c6v108}c5 (Enter keeps it, - clears it)c5: c7
+n2c6v108}c6 (Enter keeps it, - clears it)c5: c7
 [NEWTAKEN]
 n1c2That handle is taken.n1
 [NEWMISS]
@@ -137,7 +200,9 @@
 [BADUSER]
 n1n1c1Invalid handle.n1
 [BADLOGIN]
-n1n1c1Invalid password.n1
+n1c1Invalid password.n1
+[FBHINT]
+n1c6Please include your name and contact information.n1
 [LOCKED]
 n1c2This account is locked for ten minutes after too many wrong passwords.n1
 [IDLEWARN]
@@ -146,21 +211,27 @@
 [IDLEOUT]
 n1c2You have been logged off for being idle.n1
 [ULIST]
-f1n2c6z5Num Handle           Lv Calls.39}z0n1c7v108}n1c7v109}n1c7v110}n1c7v111}n1c7v112}n1c7v113}v116}n1c7v114}n1c7v115}n1c7v116}n1c7v117}n1c5v118}c6   UL n = page nn1q1
+f1c6z5Num Handle           Lv Calls.39}z0n1c7v107}n1c7v108}n1c7v109}n1c7v110}n1c7v111}n1c7v112}n1c7v113}n1c7v114}n1c7v115}n1c7v116}n1c7v117}n1c7v118}n1c7v119}n1c7v120}n1c7v121}n1c7v122}n1c7v123}n1c7v124}n1c7v125}n1c7v126}n1c6Page c7v90} c6of c7v91}c6  c7<c6prev c7>c6next c7#c6user c7Qc6uitc5: c7
+[ULDET]
+f1c6z5User details.39}z0n2c6Number.12}c5:c7 v110}n1c6Handle.12}c5:c7 v108}n1c6Level.12}c5:c7 v109}n1c6Calls.12}c5:c7 v111}n1c6From.12}c5:c7 v112}n1c6Banner.12}c5:c7 v113}v116}n2c7<c6prev c7>c6next c7#c6user c7Qc6uitc5: c7
+
 [EAUSER]
-f1c6Edit account c7v110}n2c7 1) c6Handle.14}c5:c7 v108}n1c7 2) c6Name.14}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}n1c7 4) c6Email.14}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Level.14}c5:c7 v109}n1c7 7) c6Password.14}c5:c7 ********n1c7 D) c6Delete this accountn1n1c1v111}n1c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+f1c6z5Edit account v110}.39}z0n2c7 1) c6Handle.14}c5:c7 v108}n1c7 2) c6Name.14}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}n1c7 4) c6Email.14}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Level.14}c5:c7 v109}n1c7 7) c6Password.14}c5:c7 ********n1c7 D) c6Delete this accountn1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
 [EAUSER8]
-f1c6Edit account c7v110}n2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Level.14}c5:c7 v109}.41}c7 7) c6Password.55}c5:c7 ********n1c7 D) c6Delete this accountn1n1c1v111}n1c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+f1c6z5Edit account v110}.39}z0n2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Level.14}c5:c7 v109}.41}c7 7) c6Password.55}c5:c7 ********n1c7 D) c6Delete this accountn1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
 [EUTAB]
-f1c6User Infon2c7 1) c6Handle.14}c5:c7 v108}n1c7 2) c6Name.14}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}n1c7 4) c6Email.14}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1n1c1v111}n1c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+f1c6z5User Info.39}z0n2c7 1) c6Handle.14}c5:c7 v108}n1c7 2) c6Name.14}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}n1c7 4) c6Email.14}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
 [EUTAB8]
-f1c6User Infon2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1n1c1v111}n1c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+f1c6z5User Info.39}z0n2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+
+[EAWHO]
+n1c6Edit accountc5: c6Enter a user handle or number.n1c5: c7                c5.c7<9<8
 
 [EANAME]
-n1c6New handlec5: c7
+n2c6New handlec5: c7
 
 [EALVL]
-n1c6New level (0-3)c5: c7
+n2c6New level (0-3)c5: c7
 
 [PWOLD]
 n1c6Current passwordc5: c7
@@ -172,9 +243,9 @@
 n1c6Againc5: c7
 
 [EADEL]
-n1c6Delete c7v108}c5? c7(y/N) 
+n2c6Delete v108}c5? c7(y/N) 
 
 [EAMSG]
-n1c7v108}n1q1
+n1c6v108}n1q1
 [DENIED]
 n1c1Sorry, you have not been cleared to usen1that command.n1q1

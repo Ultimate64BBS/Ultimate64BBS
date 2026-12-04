@@ -17,20 +17,20 @@ NODES = 4                       # BOARD_NODES of the build (build.sh DEMO_NODES 
 # fixed areas that are not .virtual blocks: (name, first, last)
 FIXED = [
     ("transient screen buffer", 0x7600, 0x99FF),
-    ("node output buffers", 0x9A00, 0x9A00 + 0x100 * NODES - 1),
+    ("node output buffers", 0x9A00, 0x9A00 + 0x100 * (NODES + 1) - 1),
     ("console, keyboard, IRQ code (in the program file, kfcode.asm)", 0xA000, 0xA4FF),
     ("MCI string variables v100-v126 (mci.asm bi_gstr; cleared at start)", 0xA500, 0xA85F),
     ("MCI numeric variables v90-v95 (mci.asm bi_gnum; cleared at start)", 0xCF80, 0xCF8B),
     ("F2 View buffers: caller keys in chat, the two rows (view.asm)", 0xCF8C, 0xCFFB),
     ("node input rings", 0xC700, 0xC700 + 0x100 * NODES - 1),
-    ("command parser variables", 0x9E00, 0x9FFF),
+    ("command parser variables", 0x9F00, 0x9FFF),
     ("command tables (menu, then global)", 0xB600, 0xBFFF),
     ("PFile tables (pfile.asm)", 0xB400, 0xB4FF),
     ("PFile scratch (pfile.asm)", 0xB500, 0xB5FF),
     ("PFile state block (pfile.asm)", 0xCB00, 0xCBFF),
     ("MCI registers (64 bytes per node, mci.asm RG_HI)", 0xCE00, 0xCF7F),
     ("SHA-256 workspace (sha256vars.asm)", 0xFA00, 0xFBBF),
-    ("screen cache names (screen.asm sc_dname, sc_ddir)", 0xFC48, 0xFE47),
+    ("screen cache names (screen.asm sc_dname, sc_ddir)", 0xFC60, 0xFE5F),
     ("menu text (MENU_BUF)", 0xA860, 0xAFFF),
     ("per-node text buffers (omsg, inbox, lbuf, rg_name, rg_pw; cleared at start)", 0xB000, 0xB3FF),
     ("overlay window (overlays are assembled for $E000)", 0xE000, 0xEFFF),
@@ -140,7 +140,8 @@ def main():
                "Do not edit by hand; run it again after a change.\n")
     out.append("## Program image\n")
     out.append(f"- Load address `$0801`, ends at `${prog_end:04X}` ({prog_end - 0x0801} bytes, "
-               f"including the {kf_end - 0xA000} byte console code that is copied to `$A000` at start).")
+               f"the {kf_end - 0xA000} byte console code is assembled at `$A000` and follows after a gap of zeros in the file; "
+               f"it is not part of this size).")
     out.append(f"- Screen buffers begin at `${tr:04X}`: **{tr - prog_end} bytes of headroom** before the build fails.")
     out.append(f"- The console code at `$A000` ends at `${kf_end:04X}`: **{0xA500 - kf_end} bytes of room** before the MCI string variables.\n")
     if prog_end > tr:
@@ -170,7 +171,7 @@ def main():
             bad.append(f"{key}: variables ${a:04X}-${b:04X} lie outside ${allowed[0]:04X}-${allowed[1]:04X}")
         if allowed:             # the whole declared area is reserved: the last variable may be a buffer
             slack = allowed[1] - b
-            used.append((allowed[0], allowed[1], f"{key} variables (last label ${b:04X}, {slack} bytes after it)"))
+            used.append((allowed[0], allowed[1], f"{key} variables (last label ${b:04X}; the bytes after it are not all free: the last label may be a buffer, and src/bss.inc uses some pockets)"))
         else:
             used.append((a, b, f"{key} variables"))
     seen = set()

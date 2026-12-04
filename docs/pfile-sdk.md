@@ -31,7 +31,7 @@ One folder, `LOCAL/MODULES/PFILES/<NAME>/` (name: letters and digits, up to 8):
 
 | File | Contents |
 | --- | --- |
-| `<NAME>.PF` | the code, assembled for `$E000` with the header below (at most 4096 bytes) |
+| `<NAME>.PF` | the code, assembled for `$E000` with the header below (at most 4080 bytes: `pfcheck` refuses more, and the board never loads a part of 4096 bytes or more) |
 | `PFILE.INF` | made by `pfbuild.py`: title, ABI, version, size and CRC-32 so a copy can be checked against what the author published |
 
 Install: copy the folder to `LOCAL/MODULES/PFILES/` and add an `ITEM` line to an area's `.MEN` (see `areas.md`):
@@ -44,7 +44,7 @@ Install: copy the folder to `LOCAL/MODULES/PFILES/` and add an `ITEM` line to an
 ```
 $E000  "PF"                     id
 $E002  .word ABI_VERSION        the service table version it was written for (1)
-$E004  .byte flags, reserved
+$E004  .byte 0, 0              reserved
 $E006  .word 0                  reserved
 $E008  jmp pf_enter             the caller started the PFile
 $E00B  jmp pf_input             a line (or key) arrived
@@ -59,7 +59,7 @@ at the end, so a PFile written for ABI 1 runs on every later board.
 | Entry | When | Input | Must do |
 | --- | --- | --- | --- |
 | `pf_enter` | the caller types the command | the argument is in `PF_ARG` | initialise `state`, show a screen or text, return |
-| `pf_input` | the caller sent a line (or a key, if flag bit 0 is set) | `PF_LINE` (length in `PF_LEN`) | act on it, show the result, return |
+| `pf_input` | the caller sent a line (or a key, after `api_mode` 1) | `PF_LINE` (length in `PF_LEN`) | act on it, show the result, return |
 
 Both return **A**: `0` stay in the PFile (the next input comes to `pf_input`), nonzero leave (back to the area it was
 started from, or the main prompt). Carry set = error and leaves too, so end every entry with `clc`.
@@ -111,6 +111,10 @@ Registers: A, X, Y as listed; all registers are free to be changed unless stated
 | 21 | `api_files` | PF_SCRATCH = a folder below the board's (capitals, digits, `/ _ -`, 40 characters at most, no dots), X = 1 folders only | AY = the names (zero ended each, an extra zero at the end), X = count (99 at most); C=1 not there or refused | list a folder. The text is in the transient buffer (copy what you keep; the next file read overwrites it) |
 | 22 | `api_read_own` | PF_SCRATCH = a file name | AY = its text (zero ended); C=1 not there | read a file from the PFile's own folder (`LOCAL/MODULES/PFILES/NAME`, then `SYSTEM/MODULES/PFILES/NAME`): a picture list, a data file that ships with it |
 | 23 | `api_show` | AY = a name (12 characters at most), or SUB/NAME | C=1 none for this caller | show `NAME.ANS` (ANSI callers) or `NAME.P80` then `NAME.P40` (PETSCII, 80 columns) or `NAME.P40` from the PFile's own folder, or from a folder of it when the name is `SUB/NAME` (SUB at most 7 characters: `IMAGES/ALPHA`), as it is; returns when it is shown (ASCII callers get C=1) |
+| 24 | `api_after` | A = jiffies 1..255 | | after that long this node's `pf_input` gets A = 0, Y = $FF (a timer; other nodes are not held, this caller's keys wait) |
+| 25 | `api_muf` | A = 1 muffle, 0 allow | A = the old setting | muffle online messages and mail notices for this caller while the PFile runs (like the MUF command). The board puts the caller's own setting back when the PFile ends, however it ends |
+| 26 | `api_door` | A = 1 a game is running, 0 none, 2 claim | A = the old setting; with 2: C=1, A=1 when another caller of this PFile has a game running, else your flag is set and C=0 | a PFile that plays one game at a time: claim the door when a game starts (the second caller is refused, not the whole PFile) and set 0 when it ends. The board clears it when the caller leaves |
+| 27 | `api_origin` | - | A = 1 when a screen started this PFile (`^Q#0 NAME}` in a screen such as WELCOME.ASC), 0 when the caller asked for it (a command or the P-Files list) | lets a PFile show a message only to a caller who did not ask for it |
 
 The table is at `PF_API`; entry n is the `jmp` at `PF_API + 3n` (`sdk/u64bbs.inc` has the names).
 

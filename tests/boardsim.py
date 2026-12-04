@@ -138,9 +138,9 @@ def access_scenario(prg, fs):
 
 
 def ul_scenario(prg, fs):
-    """UL (MAIN.MEN, level 1): the user list in pages of ten from the USERS overlay; a level 0 caller does not get it"""
+    """UL (MAIN.MEN, level 1): the user list in pages of twenty from the USERS overlay; UL alone shows the next page; a level 0 caller does not get it"""
     men = b"UL 1 entry UL\r\n"
-    names = [b"Boss", b"Bob"] + [b"User%02d" % i for i in range(3, 13)]
+    names = [b"Boss", b"Bob"] + [b"User%02d" % i for i in range(3, 26)]
     ok = True
     for who, level in ((b"Bob", 1), (b"Zed", 0)):
         print(f"scenario UL: {who.decode()} (level {level})")
@@ -151,20 +151,30 @@ def ul_scenario(prg, fs):
         vfs[P("MAIN.MEN", "MAIN")] = men
         vfs[b"LOCAL/DATA/USERS"] = users_file(*recs)
         prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ") - IDN[1]
+        pages = lambda r, t: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(t)
         script = [
             (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
             (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
         ] + login(1, who) + [
             (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"ul\r")),
-            (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"ul 2\r")),
+        ] + ([
+            (lambda r: pages(r, b"Page 1 of 2") >= 1, lambda r, mc: r.send(0, 1, b">")),
+            (lambda r: pages(r, b"Page 2 of 2") >= 1, lambda r, mc: r.send(0, 1, b">")),
+            (lambda r: pages(r, b"Page 1 of 2") >= 2, lambda r, mc: r.send(0, 1, b"<")),
+            (lambda r: pages(r, b"Page 2 of 2") >= 2, lambda r, mc: r.send(0, 1, b"q")),
+            (lambda r: prompts(r) >= 2, stop),
+        ] if level >= 1 else [
+            (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"ul\r")),
             (lambda r: prompts(r) >= 3, stop),
-        ]
+        ])
         mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
         d = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
         ok &= check(f"{who.decode()}: finished", done and finished, d[-200:])
         if level >= 1:
-            ok &= check("UL page 1: ten users, Boss at level 3, Page 1 of 2", re.search(rb"  1 Boss +3 +\d+", d) is not None and b"Page 1 of 2" in d and b" 10 User10" in d and b" 11 User11" not in d.split(b"Page 1 of 2")[0], d[-500:])
-            ok &= check("UL 2: users 11 and 12, Page 2 of 2", b"Page 2 of 2" in d and b" 11 User11" in d.split(b"Page 1 of 2")[1] and b" 12 User12" in d, d[-300:])
+            pg = d.split(b"Page 1 of 2")
+            ok &= check("UL page 1: twenty users, Boss at level 3, Page 1 of 2, then < > Q", re.search(rb"  1 Boss +3 +\d+", d) is not None and len(pg) >= 2 and b" 20 User20" in pg[0] and b" 21 User21" not in pg[0] and b"prev" in d, d[-500:])
+            ok &= check("> shows page 2: users 21 to 25", b"Page 2 of 2" in d and b" 21 User21" in pg[1] and b" 25 User25" in d, d[-300:])
+            ok &= check("> after the last page wraps to page 1; < from page 1 goes to the last page; Q returns to the prompt", d.count(b"Page 1 of 2") == 2 and d.count(b"Page 2 of 2") == 2, d[-300:])
         else:
             ok &= check("level 0: UL says Sorry, you have not been cleared to use that command", d.count(b"Sorry, you have not been cleared to use\r\nthat command.") == 2 and b"Unknown command" not in d and b"Page 1" not in d, d[-300:])
     return ok
@@ -240,7 +250,7 @@ def mail_scenario(prg, fs):
         (seen(b"Line Editor"), send(b"hi amy\rsecond\r.s\r")),
         (seen(b"Mail sent."), None),
         (lambda r: prompts(r) >= 3, send(b"f\r")),
-        (seen(b"[N/y]?"), send(b"y")),
+        (seen(b"(y/N) "), send(b"y")),
         (seen(b"Line Editor", 2), send(b"it works\r.s\r")),
         (seen(b"Mail sent.", 2), None),
         (lambda r: prompts(r) >= 4, stop),
@@ -346,9 +356,9 @@ def editor2_scenario(prg, fs):
         (seen(b"4:                  dog", 2), send(b".k\r")),
         (seen(b"Replace"), send(b"last\r.l\r")),
         (seen(b"4: last"), send(b".a")),
-        (seen(b"Are you sure [No]? "), send(b"n")),
+        (seen(b"Are you sure? (y/N) "), send(b"n")),
         (seen(b"No\r"), send(b".a")),
-        (seen(b"Are you sure [No]? ", 2), send(b"y")),
+        (seen(b"Are you sure? (y/N) ", 2), send(b"y")),
         (lambda r: prompts(r) >= 2, stop),
     ]
     script = [(a, b if b else (lambda r, mc: None)) for a, b in script]
@@ -358,7 +368,7 @@ def editor2_scenario(prg, fs):
     ok &= check("find, read, copy and search/replace", b"1: the cat sat\r\n2: on the mat" in d and b"Not found." in d and b"Read 2" in d and b"Copied." in d and b"2 replaced." in d and b"3: the bird sat" in d, d[-900:])
     ok &= check("margin and justify echo the choice", b"Margin 20" in d and d.count(b"R\r") >= 1 and b"E\r" in d and b"P\r" in d and bool(re.search(rb"2: on {2,}the {2,}mat", d)), d[-900:])
     ok &= check("K replaced the last line", b"4: last" in d, d[-500:])
-    ok &= check(".A asks, N stays, Y leaves", d.count(b"Are you sure [No]? ") == 2 and b"Yes\r" in d, d[-400:])
+    ok &= check(".A asks, N stays, Y leaves", d.count(b"Are you sure? (y/N) ") == 2 and b"Yes\r" in d, d[-400:])
     return ok
 
 
@@ -764,6 +774,7 @@ def mainmenu_scenario(prg, fs):
     ] + login(1, b"Boss") + [
         (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"?\r")),
         (lambda r: asks(r) >= 1, lambda r, mc: r.send(0, 1, b"y")),
+        (lambda r: b"talk to other callers? (y/N)" in strip(r), lambda r, mc: r.send(0, 1, b"n")),
         (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"?\r")),
         (lambda r: asks(r) >= 2, lambda r, mc: r.send(0, 1, b"n")),
         (lambda r: prompts(r) >= 3, lambda r, mc: r.send(0, 1, b"o\r")),
@@ -775,8 +786,8 @@ def mainmenu_scenario(prg, fs):
     first = d.split(b"global commands? (y/N)")
     ok = check("finished", done and finished, d[-300:])
     ok &= check("the main commands (UL, EA) come before the question", b"User list" in first[0] and b"Edit acct" in first[0], d[-400:])
-    ok &= check("Y: Yes, then the global commands and the prompt", len(first) > 2 and b"Yes" in first[1] and b"Global Commands" in first[1] and b"Who is on" in first[1] and b"Main: " in first[1], d[-500:])
-    ok &= check("N: back at the prompt without the global list", len(first) > 2 and b"Who is on" not in first[2].split(b"Are you sure")[0] and b"No" in first[2], d[-300:])
+    ok &= check("Y: Yes, then the global commands and the prompt", len(first) > 2 and b"Yes" in first[1] and b"Global Commands" in first[1] and b"Password" in first[1] and b"Main: " in first[1], d[-500:])
+    ok &= check("N: back at the prompt without the global list", len(first) > 2 and b"Password" not in first[2].split(b"Are you sure")[0] and b"No" in first[2], d[-300:])
     ok &= check("O still asks Are you sure", b"Are you sure" in d and b"Goodbye" not in d.split(b"Are you sure")[0], d[-200:])
     return ok
 
@@ -846,6 +857,7 @@ def ea_scenario(prg, fs):
             (fields(5), lambda r, mc: r.send(0, 1, b"\r")),
             (lambda r: prompts(r) >= 3, lambda r, mc: r.send(0, 1, b"ea 9\r")),
             (lambda r: prompts(r) >= 4, lambda r, mc: r.send(0, 1, b"ul\r")),
+            (lambda r: strip(r).count(b"uit:") >= 1, lambda r, mc: r.send(0, 1, b"q")),
             (lambda r: prompts(r) >= 5, lambda r, mc: r.send(0, 1, b"ea 2\r")),
             (fields(6), lambda r, mc: r.send(0, 1, b"1\r")),
             (lambda r: strip(r).count(b"New handle: ") >= 1, lambda r, mc: r.send(0, 1, b"Boss\r")),
@@ -857,6 +869,7 @@ def ea_scenario(prg, fs):
             (fields(10), lambda r, mc: r.send(0, 1, b"d\r")),
             (lambda r: strip(r).count(b"Delete Robert? (y/N)") >= 1, lambda r, mc: r.send(0, 1, b"y")),
             (lambda r: prompts(r) >= 6, lambda r, mc: r.send(0, 1, b"ul\r")),
+            (lambda r: strip(r).count(b"uit:") >= 2, lambda r, mc: r.send(0, 1, b"q")),
             (lambda r: prompts(r) >= 7, stop),
         ]
         mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
@@ -922,9 +935,9 @@ def pw_scenario(prg, fs):
         (lambda r: r.count(2, 2) == 1, lambda r, mc: r.send(1, 2, b"\x01" + b"10.0.0.3")),
         (lambda r: r.count(3, 2) == 2, lambda r, mc: None),
         (lambda r: probed(2)(r) and r.data_for(2).count(b"\x1b[6n") >= 2, snd(2, ANSI_REPLY)),
-        (lambda r: st(r, 2).count(b"your Handle: ") >= 2, snd(2, b"bob\r\n")),
+        (lambda r: st(r, 2).count(b"your Handle.") >= 2, snd(2, b"bob\r\n")),
         (lambda r: st(r, 2).count(b"Password: ") >= 2, snd(2, b"newpw1\r\n")),
-        (lambda r: st(r, 2).count(b"your Handle: ") >= 3, snd(2, b"bob\r\n")),
+        (lambda r: st(r, 2).count(b"your Handle.") >= 3, snd(2, b"bob\r\n")),
         (lambda r: st(r, 2).count(b"Password: ") >= 3, snd(2, b"zork99\r\n")),
         (lambda r: st(r, 2).count(b"Welcome, Bob!") >= 2, stop),
     ]
@@ -937,7 +950,7 @@ def pw_scenario(prg, fs):
     ok &= check("a good change is accepted and the new password is then the current one", b"Password changed." in d2 and d2.count(b"New password: ") >= 4)
     ok &= check("the passwords show as stars", b"newpw1" not in d2 and b"zork99" not in d2 and b"secret" not in d2)
     ok &= check("EA 3 sets the password of another account", b"Password changed." in st(relay, 1))
-    ok &= check("Bob logs on with the password the sysop set, not with the old one", d2.count(b"Welcome, Bob!") >= 2 and d2.count(b"your Handle: ") >= 3, d2[-300:])
+    ok &= check("Bob logs on with the password the sysop set, not with the old one", d2.count(b"Welcome, Bob!") >= 2 and d2.count(b"your Handle.") >= 3, d2[-300:])
     return ok
 
 
@@ -1336,7 +1349,7 @@ def localmodule_scenario(prg, fs):
     d = strip(relay)
     ok = check("finished", done and finished, (done, finished))
     ok &= check("the prompt is the one of the LOCAL MODULE.TXT", b"Mine> " in d and b"Main: " not in d.split(b"Mine> ")[0][-200:], d[-200:])
-    ok &= check("the other sections still come from the shipped one (the logon question)", b"Your Handle: " in d or b"your Handle: " in d, d[-300:])
+    ok &= check("the other sections still come from the shipped one (the logon question)", b"Your Handle: " in d or b"your Handle." in d, d[-300:])
     return ok
 
 
@@ -1421,6 +1434,7 @@ def main():
         (lambda r: b"Main" in r.data_for(1), lambda r, mc: r.send(0, 1, b"x\r\n")),
         (lambda r: b"Unknown command" in r.data_for(1), lambda r, mc: r.send(0, 1, b"?\r")),
         (lambda r: pl(r).count(b"global commands? (y/N)") >= 1, lambda r, mc: r.send(0, 1, b"y")),
+        (lambda r: b"talk to other callers? (y/N)" in pl(r), lambda r, mc: r.send(0, 1, b"n")),
         (lambda r: pl(r).count(b"Global Commands") == 1 and pl(r).count(b"Main: ") >= 3, lambda r, mc: r.send(0, 1, b"\r\n")),
         (lambda r: pl(r).count(b"Main: ") >= 4, lambda r, mc: r.send(0, 1, b"helx\x7fp\r")),
         (lambda r: pl(r).count(b"global commands? (y/N)") >= 2, lambda r, mc: r.send(0, 1, b"n")),
@@ -1457,7 +1471,7 @@ def main():
     ok &= check("Q: goodbye, hang up, ready again", b"Goodbye, Bob" in plain and relay.count(2, 1) == 1 and relay.count(3, 1) == 2)
     opens = [o for o in mc.file_opens if o.startswith(b"SYSTEM/") and not o.endswith((b".OVL", b".LST"))]      # the screens (the settings and the user table are read too)
     ok &= check("cached bundles read once, the terminal notices come from the cache, the logon banner is read from LOGON.ASC (or an override)", all(opens.count(b) == 1 for b in BUNDLES) and all(o in BUNDLES or o.endswith((b".ANS", b".P40", b".P80", b"LOGON.ASC", b"WELCOME.ASC", b".MEN")) for o in opens), str(opens))
-    ok &= check("a missing override is probed every time (no memory of missing files)", tries(uci, b"MAIN.ANS") >= 1 and tries(uci, b"PROMPT.ANS") >= 2, str(opens))
+    ok &= check("a missing override is probed once and remembered (the REU cache)", tries(uci, b"MAIN.ANS") >= 1 and tries(uci, b"PROMPT.ANS") == 1, str(opens))
 
     ok &= check("the module bundles were read before the first caller (preload)", [o for o in mc.file_opens if o.startswith(b"SYSTEM/") and not o.endswith(b".OVL")][:3] == [P("MODULE.TXT", m) for m in ("TERMTYPE", "MAIN", "LOGOFF")], str(mc.file_opens))
 
@@ -1502,7 +1516,8 @@ def main():
     ] + login(1) + [
         (lambda r: b"Main" in r.data_for(1), lambda r, mc: r.send(0, 1, b"?\r\n")),
         (lambda r: b"global commands? (y/N)" in r.data_for(1), lambda r, mc: r.send(0, 1, b"y")),
-        (lambda r: b"hang up" in r.data_for(1), stop),
+        (lambda r: b"talk to other callers? (y/N)" in r.data_for(1), lambda r, mc: r.send(0, 1, b"n")),
+        (lambda r: b"Log off (O" in r.data_for(1), stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=fs)
     d = relay.data_for(1)

@@ -16,9 +16,11 @@ CCB      = TR_BASE + ED_MAXTL   ; $9400: the text being built
         .text "OV"
         .word BUILD
         jmp cc_entry
+ED_COLOR = 0
         .include "edlib.asm"
 
 cc_entry
+        jsr cc_getcol
         jsr cc_main
         clc
         rts
@@ -36,7 +38,7 @@ cc_main lda #0
 ; --- 1: join ---
 cc_join lda #<m_intro
         ldy #>m_intro
-        jsr ed_msg
+        jsr cc_msg
         ldx cur
         lda #B_CC
         sta bstate,x
@@ -45,6 +47,8 @@ cc_join lda #<m_intro
         sta cc_len,x
         jsr cc_who
         jsr cc_note
+        lda #4
+        jsr cc_mark
         lda #<m_joined
         ldy #>m_joined
         jsr cc_add
@@ -76,6 +80,8 @@ cc_line lda #13                 ; (the typed text is on the screen already)
         jsr cc_who
 _done   jmp ed_flush
 _quit   jsr cc_note
+        lda #4
+        jsr cc_mark
         lda #<m_left
         ldy #>m_left
         jsr cc_add
@@ -89,10 +95,16 @@ _quit   jsr cc_note
         jmp start_screen
 _say    lda #0                  ; "Name: text"
         sta cc_p
+        lda #1
+        jsr cc_mark
         jsr cc_name
+        lda #2
+        jsr cc_mark
         lda #<m_colon
         ldy #>m_colon
         jsr cc_add
+        lda #3
+        jsr cc_mark
         ldx cc_b
         ldy #0
 _t      cpy cc_l
@@ -145,18 +157,24 @@ _p      cpy cc_n
         bcs _x
         sty cc_y
         lda CCB,y
-        jsr ed_pc
+        jsr cc_pc
         ldy cc_y
         iny
         bne _p
-_x      jmp ed_flush
+_x      lda #3                  ; (the caller types in the text colour)
+        jsr cc_pc
+        jmp ed_flush
 
 ; cc_note: a new text in CCB: "*** " and the handle, cc_p = its end
 cc_note lda #0
         sta cc_p
+        lda #4
+        jsr cc_mark
         lda #<m_stars
         ldy #>m_stars
         jsr cc_add
+        lda #1
+        jsr cc_mark
 ; cc_name: the handle of this node's caller is added to CCB
 cc_name ldx cur
         lda n_uidx,x
@@ -233,6 +251,8 @@ _s      ldx cc_x
 ; cc_who: "Here: A, B" for this caller
 cc_who  lda #0
         sta cc_p
+        lda #4
+        jsr cc_mark
         lda #<m_here
         ldy #>m_here
         jsr cc_add
@@ -244,10 +264,14 @@ _w      stx cc_x
         bne _nx
         lda cc_k
         beq _first
+        lda #2
+        jsr cc_mark
         lda #<m_comma
         ldy #>m_comma
         jsr cc_add
 _first  inc cc_k
+        lda #1
+        jsr cc_mark
         lda cc_x
         pha
         lda cur
@@ -262,6 +286,8 @@ _nx     ldx cc_x
         inx
         cpx #6
         bcc _w
+        lda #3                  ; (what the caller types next is in the text colour)
+        jsr cc_mark
         lda #13
         ldy cc_p
         sta CCB,y
@@ -270,7 +296,7 @@ _nx     ldx cc_x
         sta CCB,y
         lda #<CCB
         ldy #>CCB
-        jmp ed_msg
+        jmp cc_msg
 
 cc_l    .byte 0
 cc_b    .byte 0
@@ -279,10 +305,132 @@ cc_y    .byte 0
 cc_x    .byte 0
 cc_n    .byte 0
 cc_k    .byte 0
-m_intro .text 13, "Conference: each line you type goes to the others.", 13, "/W says who is here, /Q leaves.", 13, 0
+m_intro .text 4, 13, "Conference: each line you type goes to the others.", 13, "/W says who is here, /Q leaves.", 13, 0
 m_stars .null "*** "
-m_joined .null " joined."
-m_left  .null " left."
+m_joined .null " joined.", 13
+m_left  .null " left.", 13
 m_colon .null ": "
 m_here  .null "Here: "
 m_comma .null ", "
+
+; cc_mark: A = 1-4 (name, punctuation, text, notice): a colour mark is added to CCB (cc_pc turns it into the colour)
+cc_mark ldy cc_p
+        sta CCB,y
+        inc cc_p
+        rts
+; cc_msg: AY = a text, shown like ed_msg (the marks 1-4 are colours)
+cc_msg  sta e_mp
+        sty e_mp+1
+        ldy #0
+_l      lda e_mp
+        sta ZP_STR
+        lda e_mp+1
+        sta ZP_STR+1
+        lda (ZP_STR),y
+        beq _r
+        sty e_my
+        jsr cc_pc
+        ldy e_my
+        iny
+        bne _l
+_r      rts
+; cc_pc: A = a character, or a mark 1-4: the colour of that kind for this caller's terminal
+cc_pc   cmp #5
+        bcs _p
+        cmp #1
+        bcc _p
+        tax
+        lda cc_cols-1,x
+        pha
+        ldx cur
+        lda nterm,x
+        cmp #TERM_ANSI
+        beq _a
+        cmp #TERM_PET
+        bne _o
+        pla
+        and #15
+        tax
+        lda pet_colors,x
+        jmp ed_raw
+_a      lda #27
+        jsr ed_raw
+        lda #'['
+        jsr ed_raw
+        pla
+        pha
+        and #8
+        beq _n
+        lda #'1'
+        jsr ed_raw
+        jmp _c
+_n      lda #'2'
+        jsr ed_raw
+        lda #'2'
+        jsr ed_raw
+_c      lda #';'
+        jsr ed_raw
+        lda #'3'
+        jsr ed_raw
+        pla
+        and #7
+        clc
+        adc #'0'
+        jsr ed_raw
+        lda #'m'
+        jmp ed_raw
+_o      pla
+        rts
+_p      jmp ed_pc
+; cc_getcol: the colours of the four kinds come from the section CCCOL of MODULE.TXT (four hex digits)
+cc_getcol
+        lda #SCR_PROMPT
+        sta which
+        tax
+        lda mod_tab,x
+        tax
+        lda bund_ok,x
+        beq _x
+        lda bund_llo,x
+        sta reu_len
+        sta ms_len_lo
+        lda bund_lhi,x
+        sta reu_len+1
+        sta ms_len_hi
+        jsr bund_reu
+        lda #RC_FETCH
+        jsr reu_do
+        lda #<TR_BASE
+        sta ms_lo
+        lda #>TR_BASE
+        sta ms_hi
+        ldx #5
+_n      lda m_cccol-1,x
+        sta sc_name-1,x
+        dex
+        bne _n
+        lda #5
+        sta sc_nlen
+        jsr sect_find
+        bcs _x
+        lda ms_len_hi
+        bne _ok
+        lda ms_len_lo
+        cmp #4
+        bcc _x
+_ok     lda ms_lo
+        sta ZP_STR
+        lda ms_hi
+        sta ZP_STR+1
+        ldy #3
+_h      lda (ZP_STR),y
+        cmp #'A'
+        bcc _d
+        sbc #7
+_d      and #15
+        sta cc_cols,y
+        dey
+        bpl _h
+_x      rts
+cc_cols .byte 5, 6, 7, 3
+m_cccol .text "CCCOL"

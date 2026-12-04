@@ -3,14 +3,14 @@
 
   python3 sdk/pfcheck.py LOCAL/MODULES/PFILES/HELLO/HELLO.PF
 
-Errors (exit 1): bad id, ABI newer than this SDK, bigger than 4096 bytes, entry points that do not jump
+Errors (exit 1): bad id, ABI newer than this SDK, bigger than 4080 bytes, entry points that do not jump
 into the window.  Warnings: a JSR/JMP, found by following the code from the two entry points, that leaves the window
 and is not a service table entry."""
 import sys
 
 ABI_MAX = 1
 API = 0xFC00
-API_ENTRIES = 24          # 0..23, entries are only ever added at the end
+API_ENTRIES = 28          # 0..27, entries are only ever added at the end
 WIN_LO, WIN_HI = 0xE000, 0xEFFF
 
 def oplen(op):
@@ -37,8 +37,8 @@ def check(data):
     abi = data[2] | data[3] << 8
     if abi < 1 or abi > ABI_MAX:
         errs.append("ABI %d: this SDK knows 1..%d" % (abi, ABI_MAX))
-    if len(data) > 4096:
-        errs.append("%d bytes: a part is 4096 bytes at most (code + header)" % len(data))
+    if len(data) > 4080:
+        errs.append("%d bytes: a part is 4080 bytes at most (the board refuses 4096 and more) (code + header)" % len(data))
     for off, name in ((8, "pf_enter"), (11, "pf_input")):
         if data[off] != 0x4C:
             errs.append("%s: byte %d must be a JMP" % (name, off))

@@ -20,9 +20,9 @@ DA_WRITE   = $02
 DA_RW      = $03
 DA_CREATE  = $0A            ; write, and make the file new even if it is there
 
-dos_root   .fill 48
-dos_path   .fill 60
-dos_hdr    .fill 64
+; dos_root: 48 bytes at $C4AF, see bss.inc
+; dos_path: 60 bytes at $C473, see bss.inc
+; dos_hdr: 64 bytes at $F962, see bss.inc
 dos_hl     .byte 0
 dos_dn     .word 0
 dos_dp     .word 0

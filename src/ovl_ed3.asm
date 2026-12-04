@@ -12,6 +12,7 @@ OVL_BASE = $E000
         .text "OV"
         .word BUILD
         jmp e3_entry
+ED_COLOR = 0
         .include "edlib.asm"
 
 e3_entry

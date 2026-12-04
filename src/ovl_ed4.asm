@@ -12,6 +12,7 @@ SCR      = TR_BASE + ED_MAXTL   ; $9400-$98FF: the quoted lines are collected he
         .text "OV"
         .word BUILD
         jmp q_entry
+ED_COLOR = 0
         .include "edlib.asm"
 
 q_entry jsr q_main

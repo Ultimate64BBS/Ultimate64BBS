@@ -9,9 +9,11 @@ _n      .word 0
 CHROUT = $FFD2
 RDTIM  = $FFDE
 ZP_STR = $F9
+ZP_CT  = $FB
         .include "../src/mux.asm"
         .include "../src/viewstub.asm"
         .include "../src/mci.asm"
         .include "../src/screen.asm"
         .include "../src/uci.asm"
         .include "../src/dos.asm"
+        .include "../src/bss.inc"

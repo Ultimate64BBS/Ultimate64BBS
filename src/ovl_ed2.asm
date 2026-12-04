@@ -21,6 +21,7 @@ SCRBM    = $99E0                ; the range of a command, saved while a line is 
         .text "OV"
         .word BUILD
         jmp e2_entry
+ED_COLOR = 0
         .include "edlib.asm"
 
 e2_entry

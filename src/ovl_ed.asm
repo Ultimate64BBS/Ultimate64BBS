@@ -35,6 +35,7 @@ ed_main lda #0
         beq ed_abkey
         rts
 
+ED_COLOR = 1
         .include "edlib.asm"
 
 ; --- begin ---
@@ -185,7 +186,7 @@ ed_cancel
         beq ed_rts
         jsr ed_bs
         jmp ed_cancel
-m_cmd   .null "Command: "
+m_cmd   .text $86, "Command", $85, ": ", $87, 0
 
 
 ; the margin: a space ends the line; otherwise the last word moves to the next line
@@ -530,10 +531,7 @@ ed_cmds .text "A"
 ; ed_leave: back to the main prompt
 ed_leave
         jsr ed_flush
-        ldx cur
-        lda #SCR_PROMPT
-        ldx #B_PROMPT
-        jmp start_screen
+        jmp to_prompt
 
 ed_a    lda #<m_sure            ; .A asks first
         ldy #>m_sure
@@ -852,13 +850,13 @@ _o      sta ov_ns
 n_dir   .null "LOCAL/DATA"
 n_file  .null "EDITOR.TXT"
 
-m_head  .text 13, "Editing.. U64BBS Line Editor", 13, "Type text; .H for help, .S to save.", 13, "ENTER ends a paragraph.", 13, 0
+m_head  .text 13, $86, "Editing.. U64BBS Line Editor", 13, "Type text; .H for help, .S to save.", 13, "ENTER ends a paragraph.", $87, 13, 0
 m_abort .text 0
 m_clear .text "Text cleared.", 13, 0
 m_none  .text "No text.", 13, 0
 m_full  .text "The text is full.", 13, 0
 m_unk   .text "Unknown: .H helps.", 13, 0
-m_sure  .null "Are you sure [No]? "
+m_sure  .text $86, "Are you sure", $85, "? ", $87, "(y/N) ", 0
 m_yes   .text "Yes", 13, 0
 m_no    .text "No", 13, 0
 m_numon .text "Line numbers on.", 13, 0

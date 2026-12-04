@@ -35,6 +35,10 @@ api_module_ok   = PF_API + 60   ; (area editor) AY = a name: C=0 when MODULES/NA
 api_files       = PF_API + 63   ; PF_SCRATCH = a folder below the board's (capitals, digits, / _ -, 40 at most), X = 1 folders only -> AY = the names (zero ended each, an extra zero at the end), X = count (99 at most); C=1 not there. The text is in the transient buffer: copy what you keep
 api_read_own    = PF_API + 66   ; PF_SCRATCH = a file name in the PFile's own folder (LOCAL/MODULES/PFILES/NAME, then SYSTEM/MODULES/PFILES/NAME) -> AY = its text (zero ended, in the transient buffer); C=1 not there
 api_show        = PF_API + 69   ; AY = a name (12 characters at most): shows NAME.ANS (ANSI callers) or NAME.P80/.P40 (PETSCII) from the PFile's own folder, or from a folder of it when the name is SUB/NAME (SUB 7 characters at most, e.g. IMAGES/ALPHA), as it is, and returns when it is shown; C=1 none for this caller
+api_muf         = PF_API + 75   ; A = 1 muffle online messages and mail notices, 0 allow them -> A = the old setting; the board puts the caller's own setting back when the PFile ends
+api_door        = PF_API + 78   ; A = 1 a game is running, 0 none -> A = the old setting. A PFile that plays one game at a time sets it while a game runs; the board clears it when the caller leaves. A = 2 claims the door: C=1, A=1 when another caller of this PFile has a game running (nothing changes), else your flag is set and C=0
+api_origin      = PF_API + 81   ; out: A = 1 a screen started this PFile (^Q#0 NAME} in a screen such as WELCOME.ASC), 0 the caller asked for it (a command or the P-Files list). C=0
+api_after       = PF_API + 72 ; A = jiffies (1/60 s, 1..255): the board calls pf_input once with A = 0, Y = $FF in that many jiffies; other nodes are not held and this caller's keys wait until then (a timer event)
 api_term        = PF_API + 45   ; out: A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns (40 or 80)
 
 ; what pf_enter and pf_input return in A (carry set = an error: the caller is sent back too)
@@ -49,7 +53,7 @@ PF_LEAVE    = 1
 pf_header .macro enter, input
         .text "PF"
         .word PF_ABI
-        .byte 0, 0              ; flags, reserved
+        .byte 0, 0              ; reserved
         .word 0
         jmp \enter
         jmp \input

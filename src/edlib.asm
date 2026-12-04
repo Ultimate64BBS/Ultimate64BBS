@@ -57,6 +57,10 @@ ed_rts  rts
 ed_pc   stx e_sx
         sty e_sy
         ldx e_oi
+        .if ED_COLOR
+        cmp #$80                ; $80 + n: a colour (as in the mail overlay: 0 normal ... 5 magenta, 6 cyan, 7 white)
+        bcs ed_col
+        .endif
         cmp #13
         bne _c
         ldy cur
@@ -91,7 +95,7 @@ _lo     cmp #'a'
 _pa     pla
 _st     sta EOB,x
         inx
-        stx e_oi
+ed_pcx  stx e_oi
         ldx e_sx
         ldy e_sy
         lda e_oi
@@ -493,3 +497,52 @@ e_mp    .word 0
 e_ll    .byte 0
 e_x     .byte 0
 
+
+        .if ED_COLOR
+; ed_col: A = $80 + n (X = the output index): the colour n for this caller's terminal, then on as ed_pc
+ed_col  and #7
+        pha
+        ldy cur
+        lda nterm,y
+        cmp #TERM_PET
+        beq _p
+        cmp #TERM_ANSI
+        bne _n
+        lda #27
+        sta EOB,x
+        inx
+        lda #'['
+        sta EOB,x
+        inx
+        pla
+        beq _z
+        pha
+        lda #'2'
+        sta EOB,x
+        inx
+        sta EOB,x
+        inx
+        lda #';'
+        sta EOB,x
+        inx
+        lda #'3'
+        sta EOB,x
+        inx
+        pla
+        ora #'0'
+_z      ora #'0'
+        sta EOB,x
+        inx
+        lda #'m'
+        sta EOB,x
+        inx
+        jmp ed_pcx
+_p      pla
+        tay
+        lda pet_colors,y
+        sta EOB,x
+        inx
+        jmp ed_pcx
+_n      pla
+        jmp ed_pcx
+        .endif

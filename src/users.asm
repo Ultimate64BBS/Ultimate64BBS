@@ -48,8 +48,8 @@ UF_ACTIVE  = 1
 UF_SYSOP   = 2
 UF_DELETED = 4          ; deleted by the sysop (EA): the record stays so account numbers never move; it can not log on
 
-ur_rec     .fill UR_SIZE
-ur_hdr     .fill UR_SIZE
+; ur_rec: 64 bytes at $C433, see bss.inc
+; ur_hdr: 64 bytes at $F9A2, see bss.inc
 ur_name    .fill 17
 ur_pw      .fill 17
 ur_n       .byte 0              ; users in the table

@@ -41,6 +41,32 @@ Newest first inside each section. Dates are the day the decision was made.
   the program file is 40 KB instead of 34 KB. The filler costs only load time, no RAM.
 - `kf_store` is kept as an alias of `KF_ADDR` so the simulators still work.
 
+### Zero-filled buffers moved out of the program image: src/bss.inc (2026-12-02)
+- Buffers that were zero-filled in the core now have fixed addresses in pockets of RAM that are free: `$FE60-$FFBF`,
+  `$F91A-$F9FF` (behind SHA.OVL), `$C433-$C4FF` and `$B372-$B3DF`. `bss_clear` zeroes them at start (the first thing
+  `start` does). 15 of the 46 candidates fit (922 bytes); the rest stay in the image. Headroom: 19 bytes before, **736 after**.
+- The build fails if the mux variables, the per node text buffers or the screen cache names grow into a pocket (`.cerror` in board.asm after the include).
+- LESSONS (2026-12-02/03):
+  1. The assembler listing shows only 8 bytes for a `.fill N, 0` row, so sizes read from it are wrong. Sizes must be
+     evaluated from the `.fill` expression (scratchpad bss_move2.py did this). The first version undersized about 15
+     buffers (ov_ev 28 -> 8) and the bad-overlay scenario of boardsim caught it.
+  2. **Node 4's output buffer is page `$9E`** (`OBUF_HI + n`, nodes 0-4 use `$9A00-$9EFF`). The parser variables
+     (`CMD_VARS`) were at `$9E00`, so the first caller on port 4 overwrote `cmd_glob` with `ESC [` and every global
+     command vanished. It had never shown because port 4 had not been used. `CMD_VARS` is now `$9F00`; `$9F00-$9FFF` is
+     the parser's, and no bss pocket lies in `$9E00-$9EFF`.
+  3. A pocket must not end at `$B400`: `sc_dosname` placed at `$B3ED` made the api_show path fail (randimg scenario).
+     The cause was not found (probably a zero terminator expected after the buffer); the pocket now ends at `$B3E0`.
+- The earlier "slack" figures of memory-map.md (969 bytes after the uci labels, 722 after the mux labels) were wrong:
+  the last label of those blocks is a buffer (`uci_resp`) or a second block follows. The real free pockets are the ones above.
+- Not done, on purpose: a table of the cold strings in the REU (about 190 small strings, about 1 KB, but every print
+  site changes) and moving SHA.OVL out of its resident place (needs overlays that can call an overlay and come back).
+  Do them when the headroom is below about 500 bytes again.
+
+### PFile idle exit (2026-12-03)
+- A caller in a PFile (`B_PF`/`B_PFK`) with no key for `PF_IDLE` (300 s) is sent back to the main menu ("No activity for
+  5 minutes: leaving the door.", log `PFILE IDLE LEAVE`, `pf_idle_out` in pfile.asm, check in `idle_check`). That frees
+  the exclusive door lock of WOF. The board-wide idle log off (`idle_out_s`) is still off.
+
 ### Conference, CC (2026-12-01)
 - `CC.OVL` (slot 11): line by line chat between callers; `/Q` leaves, `/W` shows who; lines of other callers are
   stored in an inbox in the REU (bank 12, `$C000 + node * $100`, 240 bytes at most) and shown at the next idle moment.

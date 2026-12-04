@@ -1,14 +1,15 @@
 ; ovl_users.asm - the sysop's user tools, an overlay (see overlay.md). Entry: ul_list
 ;
-; ul_list: one page of the user list for the ULIST screen: ten users per page, the page number is the
-; command's argument (UL, UL 2). Lines go into the string variables v108-v117, "Page p of q" into v118.
+; ul_list: one page of the user list for the ULIST screen: twenty users per page, the page number is the
+; command's argument (UL 2); UL alone shows the next page (n_ulp keeps the last one, after the last page: page 1).
+; Lines go into the string variables v107-v126, the page and the page count into the numbers v90 and v91.
 ; Reads only the user table in the REU, never a file.
 
         .enc "none"
         .include "states.asm"
 OVL_BASE = $E000
-UL_PAGE  = 10
-UL_SLOT0 = bi_gstr + 8 * 32     ; v108
+UL_PAGE  = 20
+UL_SLOT0 = bi_gstr + 7 * 32     ; v107
 UR_NAME  = 2                    ; as in users.asm
 UR_LEVEL = 1
 UR_CALLS = 58
@@ -59,11 +60,154 @@ _o11    cmp #11
         bne _o12
         jmp g_delyes            ; Delete? answered Y
 _o12    cmp #12
-        bne ul_list
+        bne _o14
         jmp g_setpw             ; the new password typed
+_o14    cmp #14
+        bne ul_list
+        jmp ul_keyop            ; a key at the end of a list page
+; ul_keyop (op 14): cmd_arg = a key typed after a page of the user list (single keys). The result is in ea_res:
+;   0 nothing   1 a message in v108   2 a page (cmd_arg is > or <)   3 leave the list   4 one user's details are in v108-v111
+; A number is typed with digits (kept in n_ulk, echoed) and Enter shows that user; Enter alone is the next page.
+ul_keyop
+        lda #0
+        sta ea_res
+        ldx cur
+        lda cmd_arg
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _nd
+        sta ul_t                ; n = n * 10 + digit, 255 at most
+        lda n_ulk,x
+        cmp #26
+        bcs _k0
+        asl a
+        sta ul_pg2
+        asl a
+        asl a
+        clc
+        adc ul_pg2
+        bcs _k0
+        adc ul_t
+        bcs _k0
+        sta n_ulk,x
+        lda cmd_arg             ; (the digit shows as it is typed)
+        jmp ul_pc
+_k0     rts
+_nd     lda cmd_arg
+        cmp #$0D
+        bne _nb
+        lda n_ulk,x
+        bne _hn
+        lda ur_n                ; no number typed: the next page, or leave from the last one
+        ldy n_ulp,x             ; (the users left after this page: none, then it is the last)
+_ls     sec
+        sbc #UL_PAGE
+        bcc _lst
+        beq _lst
+        dey
+        bne _ls
+        beq _nx
+_lst    jmp _q
+_hn
+        pha
+        lda #0
+        sta n_ulk,x
+        pla
+        beq _k0
+        cmp ur_n
+        beq _ok
+        bcs _k0                 ; there is no such account: the typed number is dropped
+_ok     sta ea_num
+        sta n_ea,x
+        jsr ea_fill             ; v108 handle, v109 level, v110 number (a deleted account: ea_res 1, the message)
+        lda ea_res
+        bne _k0
+        lda ur_rec+UR_CALLS     ; v111: the calls
+        ldx ur_rec+UR_CALLS+1
+        jsr ul_dec
+        lda #<V111
+        sta ZP_RG
+        lda #>V111
+        sta ZP_RG+1
+        ldy #0
+        jsr ul_cat
+        lda #0
+        sta (ZP_RG),y
+        lda #4
+        sta ea_res
+        rts
+_nb     cmp #$08                ; Backspace: the last digit goes
+        beq _bs
+        cmp #$7F
+        beq _bs
+        cmp #$14
+        bne _np
+_bs     lda n_ulk,x
+        beq _k0
+        ldy #0
+_dv     cmp #10
+        bcc _dd
+        sbc #10
+        iny
+        bne _dv
+_dd     tya
+        sta n_ulk,x
+        lda nterm,x
+        cmp #TERM_PET
+        bne _asc
+        lda #$14
+        jmp ul_pc
+_asc    lda #8
+        jsr ul_pc
+        lda #' '
+        jsr ul_pc
+        lda #8
+        jmp ul_pc
+_np     pha                     ; a page key, or leave
+        lda #0
+        sta n_ulk,x
+        pla
+        cmp #'>'
+        beq _nx
+        cmp #'.'
+        beq _nx
+        cmp #' '
+        beq _nx
+        cmp #'<'
+        beq _pv
+        cmp #','
+        beq _pv
+        cmp #'Q'
+        beq _q
+        cmp #'q'
+        beq _q
+        cmp #$1B
+        beq _q
+        rts
+_nx     lda #'>'
+        .byte $2C
+_pv     lda #'<'
+        sta cmd_arg
+        lda #2
+        .byte $2C
+_q      lda #3
+        sta ea_res
+        rts
+
+; ul_pc: A = a character to the caller of this node
+ul_pc   ldx cur
+        jmp node_putc
+
 ul_list
         lda #0                  ; the page: the argument, 1 when there is none
         sta ul_pg
+        sta ul_dir
+        lda cmd_arg             ; < (typed at the list's prompt): the page before
+        cmp #'<'
+        bne _nodir
+        inc ul_dir
+_nodir
         ldx #0
 _a      lda cmd_arg,x
         sec
@@ -96,6 +240,24 @@ _dv     cmp #UL_PAGE
         bne _dv
 _dd     sty ul_pages
         lda ul_pg
+        bne _chk
+        ldx cur                 ; no page typed: the one after (or before) the last shown
+        lda n_ulp,x
+        ldy ul_dir
+        bne _prv
+        clc
+        adc #1
+        cmp ul_pages
+        bcc _nxp
+        beq _nxp
+        lda #1
+        bne _nxp
+_prv    sec
+        sbc #1
+        bne _nxp
+        lda ul_pages            ; before the first: the last
+_nxp    sta ul_pg
+_chk    lda ul_pg
         beq _one
         cmp ul_pages
         bcc _ok
@@ -104,6 +266,8 @@ _dd     sty ul_pages
         bne _ok
 _one    lda #1
 _ok     sta ul_pg
+        ldx cur
+        sta n_ulp,x
         ; first user of the page: (page-1)*10 + 1
         lda #0
         sta ul_u
@@ -203,34 +367,13 @@ _nx     lda ZP_RG
         inc ZP_RG+1
 _nc     dec ul_k
         bne _line
-        ; the footer v118: "Page p of q"
-        ldy #0
-_f1     lda ul_pt,y
-        sta (ZP_RG),y
-        iny
-        cpy #5
-        bcc _f1
-        sty ul_y
-        lda ul_pg
-        ldx #0
-        jsr ul_dec
-        ldy ul_y
-        jsr ul_cat
-        ldx #0
-_f2     lda ul_of,x
-        sta (ZP_RG),y
-        iny
-        inx
-        cpx #4
-        bcc _f2
-        sty ul_y
-        lda ul_pages
-        ldx #0
-        jsr ul_dec
-        ldy ul_y
-        jsr ul_cat
+        lda ul_pg               ; the footer shows the numbers v90 and v91
+        sta bi_gnum
         lda #0
-        sta (ZP_RG),y
+        sta bi_gnum+1
+        sta bi_gnum+3
+        lda ul_pages
+        sta bi_gnum+2
         clc
         rts
 
@@ -291,6 +434,7 @@ ul_pt   .text "Page "
 ul_of   .text " of "
 ul_dels .null "(deleted)"
 ul_pg   .byte 0
+ul_dir  .byte 0
 ul_pg2  .byte 0
 ul_pages .byte 0
 ul_t    .byte 0
@@ -309,7 +453,26 @@ ul_ln   .fill 32, 0
 ea_show
         lda #0
         sta ul_u
+        lda cmd_arg             ; a letter: the handle (else the number)
+        sec
+        sbc #'0'
+        cmp #10
+        bcc _num
         ldx #0
+_hc     lda cmd_arg,x
+        sta ur_name,x
+        beq _hf
+        inx
+        cpx #16
+        bcc _hc
+        lda #0
+        sta ur_name,x
+_hf     jsr ur_find
+        bcs _no
+        lda ur_idx
+        sta ul_u
+        bne _dd
+_num    ldx #0
 _d      lda cmd_arg,x
         sec
         sbc #'0'
@@ -578,15 +741,60 @@ _c2     lda ea_note,x
         sta V111,x
         dex
         bpl _c2
-        jmp ea_table
+        lda V111                ; a note ends with a blank line (the table's text follows it at once)
+        beq _nn
+_fe     inx
+        lda V111,x
+        bne _fe
+        jsr _nl
+        cpx #26                 ; (a long note: the line end only)
+        bcs _nn
+        jsr _nl
+_nn     jmp ea_table
+_nl     lda #13                 ; (a variable's text is not MCI: a plain line end)
+        sta V111,x
+        lda #10
+        sta V111+1,x
+        lda #0
+        sta V111+2,x
+        inx
+        inx
+        rts
 
 ; g_choose: the item typed at the table: 1 handle, 2 real name, 3 from, 4 email, 5 banner (the caller's own table, EU, has
 ; these), 6 level, 7 password, D delete (EA only); empty leaves
 g_choose
         ldx cur
         lda llen,x
-        bne _t
+        bne _t0
+        jsr dc_nl               ; (the Enter is not echoed: a blank line before the prompt)
         jmp olm_cancel
+_t0     lda n_ea,x
+        ora n_eum,x
+        bne _t
+        jsr lb_base             ; EA alone asked for the handle or number: it is the line
+        tax
+        ldy #0
+_wc     lda lbuf,x
+        sta cmd_arg,y
+        beq _wd
+        inx
+        iny
+        cpy #16
+        bcc _wc
+        lda #0
+        sta cmd_arg,y
+_wd     jsr ea_show
+        lda ea_res
+        beq _wo
+        jmp ea_show_msg
+_wo     ldx cur
+        lda ea_num
+        sta n_ea,x
+        lda #0
+        sta n_eum,x
+        sta ea_note
+        jmp ea_table
 _t      jsr lb_base
         tax
         lda lbuf,x
@@ -722,7 +930,11 @@ _set    ldx cur
         lda #<s_pwdone
         ldy #>s_pwdone
         bcc _m
-        lda #<s_pwnone
-        ldy #>s_pwnone
+        lda #<ea_md
+        ldy #>ea_md
 _m      jsr ea_msg
         jmp g_after
+
+; (these words were in the core)
+s_pwshort   .text "At least 4 characters.", 0
+s_pwdone    .text "Password changed.", 0

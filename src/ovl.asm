@@ -30,6 +30,8 @@ OVL_MAIL   = 7              ; mail and feedback (ovl_mail.asm)
 OVL_ED     = 6              ; the line editor (ovl_ed.asm)
 OVL_ED2    = 8              ; the editor's help and further dot commands (ovl_ed2.asm)
 OVL_CC     = 11             ; the conference: user to user chat (ovl_cc.asm)
+OVL_SOUND  = 14             ; the paging sound: one frame of the tune in the REU (ovl_sound.asm)
+OVL_MENU   = 13             ; the command lists of the main menu and the help (ovl_menu.asm)
 OVL_MAINT  = 12             ; the nightly maintenance: old logs are deleted (ovl_maint.asm)
 OVL_ED4    = 10             ; the editor's .Q (ovl_ed4.asm)
 OVL_ED3    = 9              ; the editor's help (ovl_ed3.asm)
@@ -88,6 +90,10 @@ ovl_preload:
         jsr ovl_try2
         lda #OVL_MAINT
         jsr ovl_try2
+        lda #OVL_MENU
+        jsr ovl_try2            ; (the lists of the menu and the help need it: without it they are empty)
+        lda #OVL_SOUND
+        jsr ovl_try2            ; (a missing one is only told: no paging sound)
         lda #OVL_INIT
         jsr ovl_try2
         bcs _bad                ; (the board cannot run without it)
@@ -133,6 +139,8 @@ _f      pha
 ; mid-copy, or the drive busy for a moment). C=1 if it failed twice.
 ovl_try2:
         pha
+        lda #'.'                ; (the boot log: a dot for every overlay)
+        jsr CHROUT
         lda #1
         sta ovl_mute            ; the first failure is not told: only the second one is (once, not twice)
         pla
@@ -321,7 +329,7 @@ _lf     lda #<ov_ev
         rts
 
 ov_ty   .byte 0
-ov_ev   .fill 28, 0
+; ov_ev: 28 bytes at $B3C4, see bss.inc
 ov_lg   .text "OVL ", 0
 ov_lt   .text " MISSING", 0
         .fill 16-9, 0
@@ -489,6 +497,10 @@ ovl_names   .text "SETUP.OVL"
             .text "CC.OVL"
             .fill 16-6, 0
             .text "MAINT.OVL"
+            .fill 16-9, 0
+            .text "MENU.OVL"
+            .fill 16-8, 0
+            .text "SOUND.OVL"
             .fill 16-9, 0
 s_unavail   .text "Not available right now.", 0     ; (must fit a 32 byte string slot)
         .enc "pet"              ; console text: the mixed case character set

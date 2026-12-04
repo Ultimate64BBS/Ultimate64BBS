@@ -55,7 +55,7 @@ sc_dlo      .fill SC_ENTRIES
 sc_dhi      .fill SC_ENTRIES
 sc_llo      .fill SC_ENTRIES
 sc_lhi      .fill SC_ENTRIES
-sc_dname    = $FC48         ; the names of the cached screens: RAM above the PFile service table, not part of the program
+sc_dname    = $FC60         ; the names of the cached screens: RAM above the PFile service table, not part of the program
 sc_ddlen    .fill SC_ENTRIES
 sc_ddir     = sc_dname + SC_ENTRIES*SC_NAMEMAX   ; (an entry counts only while its length in sc_dlen is set, so they need no clearing)
 
@@ -169,6 +169,8 @@ _hit    jmp scr_set
 _no     sec
         rts
 
+cf_nolocal  .byte 0         ; 1: LOCAL is ignored (config LOCAL=N): scr_loadnow goes straight to SYSTEM; 2: LOCAL=P, PFiles and lists only
+
 scr_loadnow:
         lda sc_dyn
         beq _find
@@ -185,7 +187,31 @@ _fs     lda sc_dlen,x
 _slot   stx sc_idx
         lda #1
         sta sc_loaded
-        lda sc_mods             ; where: see the places below: 0 a screen (LOCAL/MODULES, then SYSTEM/MODULES), 8 an overlay (LOCAL, then SYSTEM),
+        lda sc_mods
+        ldx cf_nolocal
+        beq _lc0
+        cmp #10                 ; no LOCAL: its own MODULE.TXT is not there, the others start in SYSTEM
+        bne _nl1
+        jmp _nf
+_nl1    cpx #2                  ; P: only the screens (place 0) of a module other than PFILES are the stock ones
+        bne _nl3
+        cmp #0
+        bne _lc0
+        ldx sc_dir
+        cpx #'P'
+        beq _lc0
+_nl3    ldx #1
+        cmp #0
+        beq _nl2
+        ldx #6
+        cmp #8
+        beq _nl2
+        ldx #4
+        cmp #2
+        bne _lc0
+_nl2    txa
+        jmp _pl
+_lc0    lda sc_mods             ; where: see the places below: 0 a screen (LOCAL/MODULES, then SYSTEM/MODULES), 8 an overlay (LOCAL, then SYSTEM),
         beq _loc                ; any other value is that place alone
         cmp #10
         bne _p8

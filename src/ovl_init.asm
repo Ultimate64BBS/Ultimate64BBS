@@ -14,22 +14,110 @@ OVL_BASE = $E000
         jmp init_entry          ; OVL_BASE+4: the entry point
 
 init_entry:
-        lda ovl_op              ; 2: read the USERS file (start-up). 3: the menu or help list of the caller
+        lda ovl_op              ; 2: read the USERS file (start-up)
         cmp #2
         bne _n2
-        jmp ur_load
-_n2     cmp #3
-        bne _n3
-        jmp mb_run
-_n3     cmp #4                  ; 4: the PFiles only (F5 with callers online)
+        lda #<s_lusr
+        ldy #>s_lusr
+        jsr print_str
+        jsr ur_load
+        ldx ur_n
+        lda #0
+        jsr LINPRT
+        lda #13
+        jmp CHROUT
+_n2     cmp #4                  ; 4: the PFiles only (F5 with callers online)
         bne _n4
         jmp pf_load
 _n4     cmp #1                  ; 1: the lists only (the sysop changed an area), the screens stay as they are
         beq _lists
+        lda #<s_lscr            ; (3 is the start-up: every step is told on the console, like a system starting)
+        ldy #>s_lscr
+        jsr bt_say
         jsr preload
+        jsr bt_ok
 _lists
-        jsr cmd_load
-        jmp pf_load
+        lda #<s_lmen
+        ldy #>s_lmen
+        jsr bt_say
+        jsr cmd_load            ; (pf_load goes on with what cmd_load left: nothing may print between them)
+        jsr pf_load
+        jsr sd_load
+        jmp bt_ok
+
+; sd_load: the paging tune, LOCAL/DATA/STORE/PAGE.SEQ, into REU bank 10 (SOUND.OVL plays it); without it a short bell
+SD_BANK = 10
+sd_load ldy #0
+_n      lda s_seqn,y
+        sta sc_name,y
+        beq _nd
+        iny
+        bne _n
+_nd     sty sc_nlen
+        lda #0
+        sta sc_dlen2
+        lda #3
+        sta pf_gm
+        jsr pf_get
+        bcs _bell
+        lda ms_len_hi           ; at most 9000 bytes
+        cmp #$24
+        bcs _bell
+        lda ms_lo
+        sta reu_c64
+        lda ms_hi
+        sta reu_c64+1
+        lda ms_len_lo
+        sta reu_len
+        lda ms_len_hi
+        sta reu_len+1
+        jmp _st
+_bell   lda #<s_bell
+        sta reu_c64
+        lda #>s_bell
+        sta reu_c64+1
+        lda #s_bell_end - s_bell
+        sta reu_len
+        lda #0
+        sta reu_len+1
+_st     lda #0
+        sta reu_off
+        sta reu_off+1
+        lda #SD_BANK
+        sta reu_bank
+        lda #RC_STASH
+        jmp reu_do
+s_seqn  .null "PAGE.SEQ"
+s_bell  .byte 4, 24, 15, 5, $09, 6, 0, 1, $30          ; a bell: volume and sound, then the gate every second
+        .byte 1, 4, $11
+        .fill 29, 0
+        .byte 1, 4, $10
+        .fill 29, 0
+        .byte $FF
+s_bell_end
+
+; bt_say: AY = a text on the console, at start-up only (ovl_op 3); bt_ok: the end of the line
+bt_say  ldx ovl_op
+        cpx #3
+        bne _x
+        jmp print_str
+_x      rts
+bt_ok   lda ovl_op
+        cmp #3
+        bne _y
+        lda #<s_ok
+        ldy #>s_ok
+        jmp print_str
+_y      rts
+        .enc "pet"              ; console text: the mixed case character set (as in board.asm)
+        .cdef " @", $20
+        .cdef "az", $41
+        .cdef "AZ", $C1
+s_lscr  .null "Screens "
+s_lmen  .null "Menus, PFiles "
+s_ok    .text "ok", 13, 0
+s_lusr  .null "Accounts "
+        .enc "none"
 
 ; --- read the MODULE.TXT of every module at start-up (and for R) ---
 preload:
@@ -499,6 +587,9 @@ _x      rts
 ; sysop's own commands, ahead of the shipped ones: the first match wins). C=0: compiled, cmd_dst/ar_end
 ; are now behind it; C=1: no such file (nothing changed).
 lc_pre:
+        ldx cf_nolocal          ; a stock board has no .LOC menus
+        dex
+        beq _x
         sta ZP_STR
         sty ZP_STR+1
         ldy #0
@@ -785,6 +876,9 @@ _got    lda ms_lo
         lda (ZP_CT),y
         cmp #PF_ABI+1
         bcs _out
+        lda ms_len_hi           ; a part is never 4096 bytes or more (the window): not loaded
+        cmp #$10
+        bcs _out
 _sz     lda pf_dig
         bne _rd                 ; (a part has no name)
         lda pf_count            ; the name, in the table
@@ -999,206 +1093,3 @@ _none   jsr dos_close
         sec
         rts
 _fm     .text "U64U"
-
-; menu_build: the command list for SCR_MAINMENU (the main menu table, sections ZM<name>) or SCR_HELP
-; (the global table, ZH<name>): the section named like the screen, then the section of every command
-; the caller's level reaches (a command without a section is not listed, so are its aliases), then the
-; section with Q added. The bundle is in the transient buffer (ms_); the text is put together at
-; MENU_BUF and ms_ points to it. C=0.
-mb_run:
-        lda ms_lo
-        sta bm_bl
-        lda ms_hi
-        sta bm_bh
-        lda ms_len_lo
-        sta bm_bnl
-        lda ms_len_hi
-        sta bm_bnh
-        lda #<MENU_BUF
-        sta bm_o
-        lda #>MENU_BUF
-        sta bm_o+1
-        lda which
-        jsr base_name           ; sc_name = MAINMENU or HELP
-        ldx sc_nlen
-        stx bm_hl
-_sv     lda sc_name-1,x
-        sta bm_name-1,x
-        dex
-        bne _sv
-        jsr bm_append
-        lda which
-        cmp #SCR_MAINMENU
-        beq _m
-        lda cmd_glob
-        ldx cmd_glob+1
-        ldy #'H'
-        bne _go
-_m      lda cmd_menu
-        ldx cmd_menu+1
-        ldy #'M'
-_go     sta bm_t
-        stx bm_t+1
-        sta bm_t0
-        stx bm_t0+1
-        sty bm_pfx
-_rec    lda bm_t
-        sta ZP_STR
-        lda bm_t+1
-        sta ZP_STR+1
-        ldy #0
-        lda (ZP_STR),y
-        beq _end
-        sta bm_rl
-        ldy #1
-        lda (ZP_STR),y          ; the access level of this command
-        ldx cur
-        cmp n_level,x
-        beq _show
-        bcs _next
-_show   ldy #2
-        lda (ZP_STR),y
-        cmp #CA_ITEM            ; (the entries of an area and its title are not commands)
-        beq _next
-        cmp #CA_TITLE
-        beq _next
-        ldy #3
-        lda (ZP_STR),y          ; the name length
-        cmp #9                  ; (a section name is 10 characters at most, with Z and M or H)
-        bcs _next
-        sta bm_nl
-        lda #'Z'
-        sta sc_name
-        lda bm_pfx
-        sta sc_name+1
-        ldx #0
-_cn     cpx bm_nl
-        beq _nd
-        txa
-        clc
-        adc #4
-        tay
-        lda (ZP_STR),y
-        sta sc_name+2,x
-        inx
-        bne _cn
-_nd     lda bm_nl
-        clc
-        adc #2
-        sta sc_nlen
-_look   lda bm_t0               ; a name an earlier record has too (the sysop's own .LOC command): listed once
-        sta ZP_CT
-        lda bm_t0+1
-        sta ZP_CT+1
-_dq     lda ZP_CT
-        cmp ZP_STR
-        bne _dk
-        lda ZP_CT+1
-        cmp ZP_STR+1
-        beq _ap
-_dk     ldy #3
-        lda (ZP_CT),y
-        cmp bm_nl
-        bne _dn
-        ldx #0
-_dc     cpx bm_nl
-        beq _next               ; the same name: this record is the shadowed one
-        txa
-        clc
-        adc #4
-        tay
-        lda (ZP_CT),y
-        cmp sc_name+2,x
-        bne _dn
-        inx
-        bne _dc
-_dn     ldy #0
-        lda (ZP_CT),y
-        clc
-        adc ZP_CT
-        sta ZP_CT
-        bcc _dq
-        inc ZP_CT+1
-        jmp _dq
-_ap     jsr bm_append
-_next   lda bm_t
-        clc
-        adc bm_rl
-        sta bm_t
-        bcc _rec
-        inc bm_t+1
-        jmp _rec
-_end    ldx bm_hl               ; the trailer: the screen's name and Q
-_ld     lda bm_name-1,x
-        sta sc_name-1,x
-        dex
-        bne _ld
-        ldx bm_hl
-        lda #'Q'
-        sta sc_name,x
-        inx
-        stx sc_nlen
-        jsr bm_append
-        lda bm_o                ; the sentinel the interpreter stops at
-        sta ZP_RG
-        lda bm_o+1
-        sta ZP_RG+1
-        ldy #0
-        tya
-        sta (ZP_RG),y
-        lda #<MENU_BUF
-        sta ms_lo
-        lda #>MENU_BUF
-        sta ms_hi
-        lda bm_o
-        sec
-        sbc #<MENU_BUF
-        sta ms_len_lo
-        lda bm_o+1
-        sbc #>MENU_BUF
-        sta ms_len_hi
-        clc
-        rts
-
-; bm_append: sc_name/sc_nlen name a section of the bundle: put it at bm_o if it is there
-bm_append:
-        lda bm_bl
-        sta ms_lo
-        lda bm_bh
-        sta ms_hi
-        lda bm_bnl
-        sta ms_len_lo
-        lda bm_bnh
-        sta ms_len_hi
-        jsr sect_find
-        bcs _x
-        lda ms_lo
-        sta ZP_STR
-        lda ms_hi
-        sta ZP_STR+1
-        lda bm_o
-        sta ZP_RG
-        lda bm_o+1
-        sta ZP_RG+1
-        ldy #0
-_cp     lda ms_len_lo
-        ora ms_len_hi
-        beq _dn
-        lda (ZP_STR),y
-        sta (ZP_RG),y
-        inc ZP_STR
-        bne _a
-        inc ZP_STR+1
-_a      inc ZP_RG
-        bne _b
-        inc ZP_RG+1
-_b      lda ms_len_lo
-        bne _c
-        dec ms_len_hi
-_c      dec ms_len_lo
-        jmp _cp
-_dn     lda ZP_RG
-        sta bm_o
-        lda ZP_RG+1
-        sta bm_o+1
-_x      rts

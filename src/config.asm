@@ -19,13 +19,14 @@
 ; ---------------------------------------------------------------------------
 
 K_CKOUT   = $FFC9
-CF_FIELDS = 4
+CF_FIELDS = 5
 
 cf_name     .fill 25
-cf_host     .fill 41
+; cf_host: 41 bytes at $B39B, see bss.inc
 cf_port     .fill 6
-cf_dir      .fill 41
-cf_buf      .fill 256
+cf_local    .fill 4         ; Y: the sysop's own files in LOCAL are used (the default); N: a stock board (SYSTEM only)
+; cf_dir: 41 bytes at $B372, see bss.inc
+; cf_buf: 256 bytes at $FE60, see bss.inc
 cf_key      .fill 9
 cf_f        .byte 0
 cf_named    .byte 0
@@ -41,24 +42,27 @@ cf_in       .fill 41
 cf_v        .word 0
 cf_t        .word 0
 
-fl_lo       .byte <cf_name, <cf_host, <cf_port, <cf_dir
-fl_hi       .byte >cf_name, >cf_host, >cf_port, >cf_dir
-fl_max      .byte 24, 40, 5, 40
-dd_lo       .byte <d_name, <d_host, <d_port, <d_dir
-dd_hi       .byte >d_name, >d_host, >d_port, >d_dir
+fl_lo       .byte <cf_name, <cf_host, <cf_port, <cf_dir, <cf_local
+fl_hi       .byte >cf_name, >cf_host, >cf_port, >cf_dir, >cf_local
+fl_max      .byte 24, 40, 5, 40, 3
+dd_lo       .byte <d_name, <d_host, <d_port, <d_dir, <d_local
+dd_hi       .byte >d_name, >d_host, >d_port, >d_dir, >d_local
 d_name      .text "Ultimate64 BBS", 0
 d_host      .text "192.168.1.2", 0
 d_port      .text "6400", 0
+d_local     .text "Y", 0
 d_dir       .text 0                 ; (cfg_defaults fills in the folder the board was found in)
 fkeys       .text "NAME", 0, 0, 0, 0
             .text "HOST", 0, 0, 0, 0
             .text "PORT", 0, 0, 0, 0
             .text "BBSDIR", 0, 0
+            .text "LOCAL", 0, 0, 0
 flabel      .text "BBS name", 0
             .text "Relay host", 0
             .text "Relay port", 0
             .text "BBS folder", 0
-flab_off    .byte 0, 9, 20, 31
+            .text "Use LOCAL (Y/N/P)", 0
+flab_off    .byte 0, 9, 20, 31, 42
 n_cfg       .text "U64BBSCFG.SEQ", 0
 n_cfgdir    .text "/FLASH/CONFIG", 0    ; the config file is always /FLASH/CONFIG/U64BBSCFG.SEQ
 
@@ -289,6 +293,17 @@ _done   rts
 
 ; ---- apply: relay host and port ----
 cfg_apply
+        lda cf_local            ; N: the board ignores LOCAL (screens, overlays, PFiles, .LOC menus): a stock board
+        and #$7F
+        ora #$20
+        ldx #1
+        cmp #'n'
+        beq _lc
+        inx                     ; P: the look is the stock one, the content (PFiles, .LOC lists, overlays) is LOCAL's
+        cmp #'p'
+        beq _lc
+        ldx #0
+_lc     stx cf_nolocal
         lda cf_dir              ; the board's folder (empty: keep the one found at start)
         beq _nodir
         ldx #0

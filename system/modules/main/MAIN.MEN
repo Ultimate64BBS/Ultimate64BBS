@@ -1,8 +1,15 @@
 ; Commands that work only at the main menu.
 ; Same format as GLOBAL.MEN.
 ?, H, HELP   0  entry MENU
-UL           1  entry UL
-EA           3  entry EA
+B, BASE      1  screen UNDERCON
+G, GFILES    1  screen UNDERCON
+J            1  entry CONF
+LIST, L      1  screen UNDERCON
+N, NEWS      1  screen UNDERCON
 P, PFILES  1  area PFILES
+U, UPLOADS   1  screen UNDERCON
+UL           1  entry UL
+V, VOTE      1  screen UNDERCON
+EA           3  entry EA
 #  0  select
 ITEM  1  item PFILES P-Files

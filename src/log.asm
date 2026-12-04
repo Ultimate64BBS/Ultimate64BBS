@@ -8,7 +8,7 @@
 ; The file is found with the DOS target (size, then write at the end). A log that fails
 ; is never allowed to disturb the board: every error just drops the line.
 
-lg_line    .fill 72
+; lg_line: 72 bytes at $F91A, see bss.inc
 lg_len     .byte 0
 lg_fn      .fill 13
 lg_h       .byte 0

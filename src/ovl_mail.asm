@@ -208,9 +208,7 @@ m_mp    .word 0
 ; ml_leave: the prompt again
 ml_leave
         jsr m_flush
-        lda #SCR_PROMPT
-        ldx #B_PROMPT
-        jmp start_screen
+        jmp to_prompt
 
 ; ml_ask: AY = the prompt, A step in X, mode in Y... (m_step, m_mode set by the caller): the editor collects a line or a key
 ml_ask  jsr m_msg
@@ -678,7 +676,16 @@ _f      lda m_from,x
         inx
         bne _f
 _fn     ldx cur
-        lda n_uidx,x
+        lda n_in,x
+        bne _real
+        ldx #0                  ; not logged on (feedback after three failed logons): from Guest
+_gs     lda s_guest,x
+        beq _nd
+        sta (ZP_CT),y
+        iny
+        inx
+        bne _gs
+_real   lda n_uidx,x
         jsr ur_get
         ldx #0
 _n      cpx #16
@@ -850,15 +857,15 @@ m_subj  .null "Subj: "
 m_fn    .fill 14, 0
 m_none  .null "(none)"
 m_feed  .null "Feedback"
-m_to    .text 13, 13, $86, "To (account or handle): ", $80, 0
-m_subjp .text $86, "Subject: ", $80, 0
-m_canc  .text $83, "Cancelled.", $80, 13, 0
+m_to    .text 13, $86, "To (account/handle)", $85, ": ", $87, 0
+m_subjp .text $86, "Subject", $85, ": ", $87, 0
+m_canc  .text $86, "Cancelled.", $80, 13, 0
 m_nouser .text $81, "No such user.", $80, 13, 0
-m_fbq   .text 13, 13, $86, "Want to leave feedback [N/y]? ", $80, 0
+m_fbq   .text 13, $86, "Want to leave feedback", $85, "? ", $87, "(y/N) ", 0
 m_yes   .text "Yes", 13, 0
 m_no    .text "No", 13, 0
-m_sent  .text $82, "Mail sent.", $80, 13, 0
-m_sfail .text $81, "Could not send.", $80, 13, 0
+m_sent  .text $86, "Mail sent.", $80, 13, 0
+m_sfail .text $81, "Send failed.", $80, 13, 0
 
 ; ======== notices ========
 m_scan  .byte 0
@@ -892,7 +899,7 @@ _nx     inx
         lda #1
         sta fb_new
 _r      rts
-m_newm  .text 13, $83, "You have new mail. Type MR to read it.", $80, 13, 0
+m_newm  .text 13, $86, "You have new mail. Type MR to read it.", $80, 13, 0
 
 ; ======== reading ========
 ARR     = TR_BASE + $2000       ; the message numbers of this account while the list is built (3 bytes each)
@@ -1059,8 +1066,8 @@ _rd     ldx cur
         lda #0                  ; the sysop reads: the feedback stops flashing
         sta fb_new
         sta $D020
-        lda #$10
-        sta $D404
+        lda #0                  ; (the sound stops)
+        sta $D418
 _nf     lda #0
         sta e_cur
 _f      lda e_cur
@@ -1251,7 +1258,15 @@ _g      lda m_pp
         inc m_pp+1
 _q      cmp #10
         beq _p
+        ldx m_hc                ; the previous character: a blank line ends the header, the text is white
+        sta m_hc
+        cmp #13
+        bne _w
+        cpx #13
+        bne _w
         jsr m_pc
+        lda #$87
+_w      jsr m_pc
         jmp _p
 _d      jsr m_getptr
         jsr m_gt
@@ -1445,12 +1460,12 @@ _cd     lda #0
 m_y     .byte 0
 m_rts   rts
 
-m_nomail .text 13, 13, $83, "You have no mail.", $80, 13, 0
-m_msg1  .text 13, 13, $83, "Message ", 0
+m_nomail .text 13, $86, "You have no mail.", $80, 13, 0
+m_msg1  .text 13, $86, "Message ", 0
 m_of    .null " of "
-m_rq    .text $82, "[N]ext [D]elete [R]eply [Q]uit? ", $80, 0
+m_rq    .text 13, $86, "[N]ext [D]elete [R]eply [Q]uit", $85, "? ", $87, 0
 m_bye   .text "Quit", 13, 0
-m_deleted .text 13, $81, "Deleted.", $80, 13, 0
-m_nomore .text $83, "No more mail.", $80, 13, 0
-m_mgone .text $81, "(that message is gone)", $80, 13, 0
+m_deleted .text 13, $86, "Deleted.", $80, 13, 0
+m_nomore .text $86, "No more mail.", $80, 13, 0
+m_mgone .text $81, "Message gone.", $80, 13, 0
 m_rep   .null "Re: "

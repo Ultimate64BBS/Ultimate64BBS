@@ -9,7 +9,7 @@
 
         .enc "none"
 OVL_BASE = $E000
-CF_FIELDS = 4           ; as in config.asm
+CF_FIELDS = 5           ; as in config.asm
         * = OVL_BASE
         .text "OV"
         .word BUILD             ; the core build this was made for
@@ -373,7 +373,7 @@ _e      rts
 
 cf_stitle     .text $9E, "Ultimate64 BBS setup", 13, 0
 cf_scolon     .text $9F, " : ", 0
-cf_skeys      .text 13, 13, $9C, "1-4", $9F, " change a setting", 13, $9C, "S", $9F, " save and go on", 13, $9C, "Q", $9F, " leave without saving", 13, 0
+cf_skeys      .text 13, 13, $9C, "1-5", $9F, " change a setting", 13, $9C, "S", $9F, " save and go on", 13, $9C, "Q", $9F, " leave without saving", 13, 0
 cf_snew       .text $9F, "New value (Enter keeps it): ", $05, 0
 cf_sfail      .text 13, 13, $1C, "Could not write U64BBSCFG. Press a key.", 13, 0
 

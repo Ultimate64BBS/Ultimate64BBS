@@ -116,7 +116,14 @@ pf_start:
         lda #SCR_UNK            ; (named in MAIN.MEN but not loaded)
         ldx #B_UNK
         jmp start_screen
-_go     ldx cur
+_go     sta pf_ns
+        clc
+        adc #16
+        sta ovl_want
+        sta pf_cur
+        jsr pf_fetch            ; the image comes into the window (a PFile that allows one player at a time asks api_door itself)
+_go2    ldx cur
+        lda pf_ns
         sta pf_nslot,x
         lda #<cmd_arg           ; the argument: what was typed, with the text after the name in the command line in front of it
         sta pf_argp
@@ -177,10 +184,17 @@ _z      sta PF_STATE,y
         ldx cur
         lda #B_PF
         sta bstate,x
+        lda n_muf,x
+        sta n_mufs,x            ; (api_muf: put back when the PFile ends)
         lda #0
+        sta pf_tm,x             ; (no timer of an earlier caller)
+        sta pf_game,x           ; (not in a game yet)
         sta llen,x
         lda #PF_ENTER
         jmp pf_run
+
+pf_ns    .byte 0
+pf_game  .fill 6, 0              ; 1: this node's PFile is in a game (api_door); an exclusive PFile only refuses others then
 
 ; pf_key: a byte arrived for a PFile that asked for single keys (api_mode)
 pf_key:
@@ -213,7 +227,13 @@ pf_run:
         lda pf_argp             ; pf_enter: the argument
         ldy pf_argp+1
         bne _call
-_in     ldx cur
+_in     lda pf_tmev             ; a timer event: A = 0, Y = $FF
+        beq _in2
+        lda #0
+        sta pf_tmev
+        ldy #$FF
+        bne _call
+_in2    ldx cur
         lda bstate,x
         cmp #B_PFK
         bne _ln
@@ -245,6 +265,10 @@ _nr     pla
         sta llen,x
         rts
 _leave  ldx cur
+        lda #0
+        sta pf_game,x           ; the door is open again
+        lda n_mufs,x
+        sta n_muf,x             ; muffle as it was before the PFile
         lda sw_go,x
         beq _lv0
         lda #2                  ; a screen started it ({#0 NAME}): the screen goes on
@@ -351,8 +375,143 @@ pf_api_img:
         jmp pa_files            ; 21 api_files       PF_SCRATCH = a folder below the board's (LOCAL/MODULES), X = 1 folders only -> AY = names (zero ended each, an extra zero at the end), X = count; C=1 not there
         jmp pa_oread            ; 22 api_read_own    PF_SCRATCH = a file name in the PFile's own folder -> AY = its text (zero ended); C=1 not there
         jmp pa_show             ; 23 api_show        AY = a name: NAME.ANS (ANSI), NAME.P80/.P40 (PETSCII) from the PFile's own folder, shown as it is; C=1 not there
+        jmp pa_after            ; 24 api_after       A = jiffies: pf_input gets A = 0, Y = $FF after that long (this node only)
+        jmp pa_muf              ; 25 api_muf         A = 0 off, 1 on -> A = what it was; put back by the board when the PFile ends
+        jmp pa_door             ; 26 api_door        A = 1 a game is running (an exclusive PFile refuses others), 0 none
+        jmp pa_origin           ; 27 api_origin      out: A = 1 a screen started the PFile ({#0 NAME}), 0 the caller asked for it
 pf_api_end:
 PF_API_LEN = pf_api_end - pf_api_img
+
+; pa_origin: A = 1 when a screen started this PFile (sw_go is set), else 0
+pa_origin:
+        ldx cur
+        lda sw_go,x
+        beq _o
+        lda #1
+_o      clc
+        rts
+
+; pa_door: A = 1/0: this caller's PFile is in a game; returns the old setting in A
+pa_door:
+        cmp #2
+        beq _try
+        ldx cur
+        ldy pf_game,x
+        and #1
+        sta pf_game,x
+        tya
+        clc
+        rts
+_try    ldy #0                  ; A = 2: claim the door for a game unless another caller of this PFile has one (A = 1 then)
+_tl     cpy cur
+        beq _tn
+        lda pf_game,y
+        beq _tn
+        lda node_state,y        ; (a caller who dropped in a game leaves the flag behind)
+        cmp #2
+        bne _tn
+        lda bstate,y
+        cmp #B_PF
+        bcc _tn
+        cmp #B_PFK+1
+        bcs _tn
+        ldx cur
+        lda pf_nslot,y
+        cmp pf_nslot,x
+        bne _tn
+        lda #1
+        sec
+        rts
+_tn     iny
+        cpy #6
+        bne _tl
+        ldx cur
+        lda #1
+        sta pf_game,x
+        lda #0
+        clc
+        rts
+
+; pa_muf: A = 0/1: muffle online messages and mail notices for this caller; returns the old setting in A
+pa_muf:
+        ldx cur
+        ldy n_muf,x
+        and #1
+        sta n_muf,x
+        tya
+        clc
+        rts
+
+; pa_after: A = jiffies (1..255): this node's PFile gets a timer event (pf_input, A = 0, Y = $FF) after that long
+pa_after:
+        sta pt_n
+        jsr RDTIM               ; A = low, X = middle byte of the jiffy clock
+        clc
+        adc pt_n
+        sta pt_n
+        txa
+        adc #0
+        ldx cur
+        sta pf_tmh,x
+        lda pt_n
+        sta pf_tml,x
+        lda #1
+        sta pf_tm,x
+        clc
+        rts
+
+; pf_idle_out: node cur sat in a PFile for PF_IDLE seconds without a key: it is sent back to the main menu
+pf_idle_out:
+        ldx cur
+        lda #0
+        sta pf_tm,x             ; no timer is left
+        lda #<s_pfidle
+        ldy #>s_pfidle
+        jsr node_puts
+        ldx cur
+        lda #<ev_pfidle
+        ldy #>ev_pfidle
+        jsr log_event
+        ldx cur
+        jmp pf_run._leave
+s_pfidle  .null 13,10,"No activity for 5 minutes: leaving the door.",13,10
+ev_pfidle .null "PFILE IDLE LEAVE"
+
+; pf_tick: called for the node cur before it reads a key. C=1: a timer is pending (the keys wait) or it just ran the event
+pf_tick:
+        ldx cur
+        lda pf_tm,x
+        beq _no
+        jsr RDTIM
+        sta pt_n
+        stx pt_m
+        ldx cur
+        lda pt_m
+        cmp pf_tmh,x
+        bcc _wait
+        bne _due
+        lda pt_n
+        cmp pf_tml,x
+        bcc _wait
+_due    lda #0
+        sta pf_tm,x
+        lda bstate,x
+        cmp #B_PF
+        bcc _wait               ; (the caller left the PFile meanwhile)
+        lda #1
+        sta pf_tmev
+        lda #PF_INPUT
+        jsr pf_event
+_wait   sec
+        rts
+_no     clc
+        rts
+pf_tm   .fill 6
+pf_tml  .fill 6
+pf_tmh  .fill 6
+pf_tmev .byte 0
+pt_n    .byte 0
+pt_m    .byte 0
 
 pa_clock lda clk_ok
         beq _no

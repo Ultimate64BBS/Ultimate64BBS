@@ -670,3 +670,10 @@ _keep   rts
 s_empty     .byte 0
 pr_l        .fill 192, 0
 pr_out      .fill 200, 0
+
+; (these words were in the core)
+s_pwbad     .text "That is not your password.", 0
+s_pwshort   .text "At least 4 characters.", 0
+s_pwdiff    .text "The two do not match.", 0
+s_pwdone    .text "Password changed.", 0
+s_pwnone    .text "That account is deleted.", 0

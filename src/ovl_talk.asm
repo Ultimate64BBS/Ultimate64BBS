@@ -44,6 +44,8 @@ tk_say  sta ZP_STR
 _l      lda (ZP_STR),y
         beq _go
         iny
+        cmp #$80                ; $80 + n: a colour (n as in the MCI codes: 5 magenta, 6 cyan, 7 white)
+        bcs _col
         cmp #13
         bne _lc
         sta tk_buf,x
@@ -75,6 +77,43 @@ _pa     pla
 _st     sta tk_buf,x
         inx
         jmp _l
+_col    and #7
+        sta tk_c
+        lda tk_t
+        cmp #TERM_PET
+        beq _cp
+        cmp #TERM_ANSI
+        bne _l
+        lda #27
+        sta tk_buf,x
+        inx
+        lda #'['
+        sta tk_buf,x
+        inx
+        lda tk_c
+        beq _c0
+        lda #'2'
+        sta tk_buf,x
+        inx
+        sta tk_buf,x
+        inx
+        lda #';'
+        sta tk_buf,x
+        inx
+        lda #'3'
+        sta tk_buf,x
+        inx
+_c0     lda tk_c
+        ora #'0'
+        sta tk_buf,x
+        inx
+        lda #'m'
+        bne _st
+_cp     stx tk_x
+        ldx tk_c
+        lda pet_colors,x
+        ldx tk_x
+        jmp _st
 _go     lda #0
         sta tk_buf,x
         ldx cur
@@ -117,16 +156,9 @@ tk_sent ldx cur
         sta pg_on,x
         sta pg_any
         sta stat_dirty
-        lda #15                 ; the beep: voice 1, a triangle at about 500 Hz (pg_tick opens and closes the gate)
-        sta $D418
-        lda #0
-        sta $D405
-        lda #$F0
-        sta $D406
-        lda #0
-        sta $D400
-        lda #$20
-        sta $D401
+        lda #0                  ; the paging sound starts from the first frame (SOUND.OVL plays it, pg_tick calls it)
+        sta sd_ptr
+        sta sd_ptr+1
         lda #<m_paging
         ldy #>m_paging
         jsr tk_say
@@ -445,7 +477,9 @@ tk_n        .byte 0
 tk_y        .byte 0
 tk_hdr      .text "Page from node ", 0
 tk_f6s      .text "Chat", 0, "Away", 0
-m_reason    .text 13, "Enter a reason for wanting to chat.", 13, ": ", 0
-m_paging    .text 13, 13, "Now paging the Sysop!", 13, 0
-m_away      .text 13, "The Sysop is not available for chat right now.", 13, "Leave a message instead (Enter to skip).", 13, ": ", 0
+m_reason    .text 13, $86, "Enter a reason for wanting to chat.", 13, $85, ": ", $87, 0
+m_paging    .text 13, 13, $86, "Now paging the Sysop!", $87, 13, 0
+m_away      .text 13, $86, "The Sysop is not available for chat right now.", 13, "Leave a message instead (Enter to skip).", 13, $85, ": ", $87, 0
 tk_buf      .fill 80, 0
+tk_c    .byte 0
+tk_x    .byte 0

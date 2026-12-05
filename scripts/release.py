@@ -8,6 +8,7 @@ The version defaults to `git describe --tags --always`, then to today's date. Ne
 
   U64BBS-<version>.zip   unzip onto the Ultimate's flash or SD card:
                            U64BBS.PRG          the board
+                           roms/u64bbs_kernal.bin   the boot Kernal ROM (src/boot.asm, written from scratch)
                            U64BBS/SYSTEM/...   the shipped modules and overlays (an upgrade replaces this)
                          (no LOCAL folder: that is yours, your screens, PFiles and the board's data)
   SHA256SUMS.txt         the checksum of the zip
@@ -116,9 +117,13 @@ def main():
         run(os.path.join("scripts", "ovl.py"), name, os.path.join(WORK, "U64BBS.lab"), o, str(build))
         ovls.append((o, "SYSTEM/OVERLAYS/%s.OVL" % name.upper()))
 
+    kern = os.path.join(WORK, "u64bbs_kernal.bin")     # the boot Kernal ROM (written from scratch: src/boot.asm)
+    subprocess.check_call([tass, "-b", "-Wall", "-o", kern, os.path.join(ROOT, "src", "boot.asm")], stdout=subprocess.DEVNULL)
+
     zp = os.path.join(REL, "U64BBS-%s.zip" % ver)
     with zipfile.ZipFile(zp, "w") as z:
         add(z, "U64BBS.PRG", open(os.path.join(WORK, "U64BBS.prg"), "rb").read())
+        add(z, "roms/u64bbs_kernal.bin", open(kern, "rb").read())
         for path, name in screens():
             add(z, "U64BBS/" + name, open(path, "rb").read())
         for path, name in ovls:

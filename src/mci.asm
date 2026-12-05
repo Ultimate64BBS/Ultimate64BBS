@@ -481,7 +481,13 @@ _noesc  lda tmp
         lda #1
         sta mc_ests,x
         rts
-_mc1    ldx cn
+_mc1    lda tmp                 ; a line end in a variable's text (a CR, with or without an LF): a new line, the column starts at 0
+        cmp #13
+        bne _m10
+        jmp mc_newline
+_m10    cmp #10
+        beq _er
+        ldx cn
         lda mc_pdir,x
         cmp #1
         beq _mc2

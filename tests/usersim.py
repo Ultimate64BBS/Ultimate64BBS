@@ -54,11 +54,11 @@ def scenario(prg, fs):
         after(b"The Passwords differ", b""),
         after(b"Choose a Password", b"secret1\r\n"), after(b"Password again", b"secret1\r\n"),      # the handle stays: only the password is asked again
         after(b"Security question", b"Mother's name?\r\n"), after(b"Mother", b""), after(b"Answer", b"Rex\r\n"), after(b"Answer again", b"Rey\r\n"), after(b"differ", b"Rex\r\n"), after(b"Answer again", b"Rex\r\n"),
-        after(b"Where are you from", b"bonn\r\n"), after(b"Is this correct", b"n"),      # the review: N goes through the question, the answer and where from again
+        after(b"Your real name", b"amy jones\r\n"), after(b"Where are you from", b"bonn\r\n"), after(b"Is this correct", b"n"),      # the review: N goes through the question, the answer and where from again
         after(b"go through it again", b"Mother's name?\r\nRex\r\nRex\r\n"),
-        after(b"Where are you from", b"austin, tx\r\n"), after(b"Is this correct", b"y"),
-        after(b"Main: ", b"eu\r\n"), tbl(b"3\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fRound Rock, TX\r\n"), tbl(b"5\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fHello there from Amy, a banner of 44 chars!\r\n"), tbl(b"2\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fAmy Smith\r\n"), tbl(b"4\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7famy@example.org\r\n"), tbl(b"\r\n"),   # EU: the caller edits his profile
-        after(b"Main: ", b"eu\r\n"), tbl(b"3\r\n"), prm(b"\r\n"), tbl(b"5\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\r\n"), tbl(b"2\r\n"), prm(b"\r\n"), tbl(b"4\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\r\n"), tbl(b"\r\n"),   # Enter keeps, an emptied banner is cleared, an emptied email is kept
+        after(b"Your real name", b"\r\n"), after(b"Your real name", b"Amy Jones\r\n"), after(b"Where are you from", b"austin, tx\r\n"), after(b"Is this correct", b"y"),
+        after(b"Main: ", b"eu\r\n"), tbl(b"3\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fRound Rock, TX\r\n"), tbl(b"7\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fHello there from Amy, a banner of 44 chars!\r\n"), tbl(b"2\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fAmy Smith\r\n"), tbl(b"4\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7famy@example.org\r\n"), tbl(b"\r\n"),   # EU: the caller edits his profile
+        after(b"Main: ", b"eu\r\n"), tbl(b"3\r\n"), prm(b"\r\n"), tbl(b"7\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\r\n"), tbl(b"2\r\n"), prm(b"\r\n"), tbl(b"4\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\r\n"), tbl(b"\r\n"),   # Enter keeps, an emptied banner is cleared, an emptied email is kept
         after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 1 and r.count(3, 1) == 2, lambda r, mc: None),
     ] + connect(2) + [
@@ -92,8 +92,8 @@ def scenario(prg, fs):
         (lambda r: r.count(2, 1) == 5 and r.count(3, 1) == 6, lambda r, mc: None),
     ] + connect(6) + [
         after(b"Handle", b"sysop\r\n"), after(b"Password", b"letmein\r\n"),
-        after(b"Welcome, Sysop", b""), after(b"Main: ", b"ea 1\r\n"), tbl(b"6\r\n"), after(b"New level", b"0\r\n"), after(b"Not your own level", b""),
-        tbl(b"1\r\n"), after(b"New handle", b"SYSop\r\n"), after(b"Handle changed.", b""),
+        after(b"Welcome, Sysop", b""), after(b"Main: ", b"ea 1\r\n"), tbl(b"5\r\n"), after(b"New level", b"\x7f0\r\n"), after(b"level cannot be changed", b""),
+        tbl(b"1\r\n"), after(b"New handle", b"\x7f" * 16 + b"SYSop\r\n"),
         tbl(b"2\r\n"), prm(b"Sys Op\r\n"), tbl(b"\r\n"),   # EA edits his real name too   # his own handle may change (here only its capitals, so the later logons still match)   # the sysop may edit himself, but not his own level
         after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 6 and r.count(3, 1) == 7, lambda r, mc: None),
@@ -119,17 +119,17 @@ def scenario(prg, fs):
     ok &= check("a taken handle, differing passwords and a short password are refused", b"That Handle is taken" in plain and b"The Passwords differ" in plain and plain.count(b"needs 4 characters") == 4)
     ok &= check("Amy registered and is welcomed; a wrong password or handle is refused; the name matches in any case", b"You are registered." in plain and plain.count(b"Invalid ") == 10 and b"Welcome, Amy" in plain and b"Welcome, Sysop" in plain)
     ok &= check("New: the banner NEWUSER.ASC is shown once, before the first Choose a Handle; a taken handle asks the handle again", plain.count(b"New account") == 2 and plain.find(b"New account") < plain.find(b"Choose a Handle") and plain.count(b"Choose a Handle") == 3, str(plain.count(b"New account")) + " " + str(plain.count(b"Choose a Handle")))
-    ok &= check("a sysop has his own level at once (EA refuses to change his own level)", b"Not your own level" in plain and b"not been cleared" not in plain)
+    ok &= check("a sysop has his own level at once (EA refuses to change the sysop account's level)", b"level cannot be changed" in plain and b"not been cleared" not in plain)
     ok &= check("WELCOME.ASC: shown after the registration of Amy and after each of the three logons, before the main menu", plain.count(b"WELCOMEFILE") == 6 and plain.find(b"You are registered.") < plain.find(b"WELCOMEFILE") < plain.find(b"Main: "), str(plain.count(b"WELCOMEFILE")))
     ok &= check("three wrong passwords hang up (no fourth try)", plain.count(b"Invalid ") == 10 and relay.count(2, 1) == 8, "calls ended: %d" % relay.count(2, 1))
     ok &= check("the security question is offered only after the third wrong password, once", plain.count(b"Forgot your Password") == 1 and plain.find(b"Forgot your Password") > plain.rfind(b"Invalid password", 0, plain.find(b"Forgot your Password")) > 0)
     prof = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/002/PROFILE.TXT", b""))
     ok &= check("where the new user is from is kept in the profile file of account 2 (lines: from, banner, real name, email)", prof == b"Round Rock, TX\r\n\r\nAmy Smith\r\namy@example.org\r\n", repr(prof))
-    ok &= check("EA on his own account: the handle changes at once", b"Handle changed." in plain)
+    ok &= check("EA on his own account: the handle changes at once (no note, the table shows it)", b"Handle changed." not in plain and re.search(rb"1\) Handle +: +SYSop", plain) is not None)
     p1 = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/001/PROFILE.TXT", b""))
     ok &= check("EA on his own account edits his real name (line 3 of his profile file)", p1 == b"\r\n\r\nSys Op\r\n\r\n" and re.search(rb"2\) Name +: +Sys Op", plain) is not None, repr(p1))
-    ok &= check("EU: the table shows the current values (Name, From, Email, Banner), Enter keeps one, an emptied banner is cleared, an emptied required line is kept", re.search(rb"3\) From +: +Austin, tx", plain) is not None and re.search(rb"5\) Banner +: +Hello there from Amy, a banner of 44 chars!", plain) is not None and re.search(rb"4\) Email +: +amy@example\.org", plain) is not None and re.search(rb"2\) Name +: +Amy Smith", plain) is not None)
-    ok &= check("the account is made after the review: the question and where from come first, then 'You are registered.' and the welcome", plain.find(b"Where are you from") < plain.find(b"Is this correct") < plain.find(b"You are registered.") < plain.find(b"WELCOMEFILE"))
+    ok &= check("EU: the table shows the current values (Name, From, Email, Banner), Enter keeps one, an emptied banner is cleared, an emptied required line is kept", re.search(rb"3\) From +: +Austin, tx", plain) is not None and re.search(rb"7\) Banner +: +Hello there from Amy, a ba", plain) is not None and re.search(rb"4\) Email +: +amy@example\.org", plain) is not None and re.search(rb"2\) Name +: +Amy Smith", plain) is not None)
+    ok &= check("the account is made after the review: the question, the real name and where from come first, then 'You are registered.' and the welcome", plain.find(b"Your real name") < plain.find(b"Where are you from") < plain.find(b"Is this correct") < plain.find(b"You are registered.") < plain.find(b"WELCOMEFILE"))
     q = snap.get("q", b"")
     ok &= check("the security question: the question as typed, its own salt, and a hash of salt + ?ANSWER (not the answer)", len(q) == 64 and q[:4] == b"Pet\x00" and q[4:40] == bytes(36) and q[48:64] == hashlib.sha256(q[40:48] + b"?TOM").digest()[:16] and b"Tom" not in q and b"TOM" not in q, q.hex())
     sq = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/002/SECQ.SEQ", b""))
@@ -163,9 +163,9 @@ def scenario(prg, fs):
     seen_n.clear()
     script = connect(1) + [
         after(b"Handle", b"sysop\r\n"), after(b"Password", b"letmein\r\n"),
-        after(b"Welcome, Sysop", b""), after(b"Main: ", b"ea 2\r\n"), tbl(b"7\r\n"), (lambda r: True, lambda r, mc: r.send(0, 1, b"ab\r\n")),
+        after(b"Welcome, Sysop", b""), after(b"Main: ", b"ea 2\r\n"), tbl(b"6\r\n"), (lambda r: True, lambda r, mc: r.send(0, 1, b"ab\r\n")),
         after(b"At least 4 characters", b""),
-        tbl(b"7\r\n"), (lambda r: True, lambda r, mc: r.send(0, 1, b"-\r\n")), tbl(b"\r\n"),
+        tbl(b"6\r\n"), (lambda r: True, lambda r, mc: r.send(0, 1, b"-\r\n")), tbl(b"\r\n"),
         after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 1 and r.count(3, 1) == 2, lambda r, mc: None),
     ] + connect(2) + [

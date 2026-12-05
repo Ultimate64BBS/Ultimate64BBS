@@ -112,6 +112,22 @@ Newest first inside each section. Dates are the day the decision was made.
 - The release zip has no README and no `LOCAL` folder (`release.py` asserts that); the tests load the stock `system/modules/` and no C-Net
   screens; the PFile test fixture is `tests/showown.asm` (the RANDIMG add-on lives in the Golden Temple repo).
 
+### Screen and prompt standards (2026-12-05)
+- **Newlines.** `line_key` echoes Enter (CR LF) for every typed line except `B_LUSER`, `B_LPASS`, `B_PF`, `B_CC`, `B_PGR`; so every
+  screen starts with `^Yn1` (a blank line after the echo) and a single-key state ends its own line. A prompt that follows an
+  empty Enter must not add another `dc_nl`.
+- **Prompts.** Yes/no questions say `(Y/n)` when Enter means yes (`?` help, main menu question: `sure_key` takes Enter as Yes for an odd
+  `n_ask`). "Enter a handle or number" style prompts put the `:` on its own line; the edit prompts (EA handle, level; EU lines) show the
+  current value after the colon, in `lbuf`/`llen` and variable `v108`, so Backspace edits and Enter keeps it.
+- **Real name** is asked at registration (`B_RREAL`, at least one character, not masked: `line_key` masks states from `B_RA` up, so a state
+  in that range needs an exception) and shown on the review screen.
+- **Account 1 is the special sysop account:** its level cannot be changed (`ENSYS`, the Level row is grey in `EAOWN`); another sysop may
+  demote themselves. A rename does not print "Handle changed".
+- **Module size.** `MODULE.TXT` is read into the 9,216-byte buffer: a longer stock MAIN cut off its last sections ("SCREEN FILE MISSING"
+  at login). Check the byte count of each `MODULE.TXT` after an edit (stock MAIN 8,798). A new screen needs `SCR_*`, `SCR_COUNT`, the
+  `#scrname` entry, `mod_tab` and `scr_where` to grow together; if the module is nearly full, put it in another module (the EAOWN
+  screens are in NEWUSER, `mod_tab` 4).
+
 ## Lessons learned
 
 ### Build and assembler (64tass)
@@ -154,6 +170,18 @@ Newest first inside each section. Dates are the day the decision was made.
 - Ctrl-Y cannot be typed in SyncTERM's ANSI mode; use the backslash (see above).
 - Help for global commands (`?`) is built from `[ZH<name>]` sections in `system/modules/main/MODULE.TXT`; keep the
   columns aligned (name padded to 3, label padded to 10) or the screen looks ragged on the caller's terminal.
+
+### Boot ROM (src/boot.asm, 2026-12-05)
+- Write `$01` (data) **before** `$00` (direction): the other way round the ROM banks switch off under the running code and the CPU dies
+  on the real C64U (the simulator does not show it).
+- A new Kernal file needs a cold start (`machine:reboot`), not just a reset. `$0110` (stack page) holds stage numbers for debugging.
+- `tests/bootsim.py` runs the ROM against the mock UCI DOS target; it passed while the real board did not boot, so it cannot replace a test
+  on the board.
+
+### Testing without stopping work
+- `sh scripts/rolling_tests.sh <dir>` copies the tree to a snapshot and runs every suite there, so building and deploying in the repo
+  during a run is fine (results in `<dir>/results/summary.log`). Running tests in the repo itself broke cfgsim, usersim and maintsim
+  when sources changed mid-run.
 
 ### Process
 - Do not start porting or building a big feature before the plan is agreed (Wheel of Fortune: plan first).

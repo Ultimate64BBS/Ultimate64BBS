@@ -84,7 +84,7 @@ Changes take effect at once and are saved to the account's own folder under `LOC
 Access levels: 0 new (waiting for the sysop), 1 user, 2 assistant sysop, 3 sysop. What each level may do is set
 by the level numbers in the `.MEN` files.
 
-**To promote a user** (to assistant sysop, or any level): type `EA` and the account's number or handle, choose item **6 (Level)**, and enter the new level (0 to 3). You cannot change your own level. Level 2 (assistant sysop) has no fixed powers: it is up to you which features to give it, by setting the minimum level of each command in `MAIN.MEN` and `GLOBAL.MEN` (see *Customising*). A future version of the user list will let you pick out level 0 users for promotion.
+**To promote a user** (to assistant sysop, or any level): type `EA` and the account's number or handle, choose item **6 (Level)**, and enter the new level (0 to 3). The level of account 1, the sysop account, never changes (the item is shown in grey); any other sysop may change his own level, for example to step down. Level 2 (assistant sysop) has no fixed powers: it is up to you which features to give it, by setting the minimum level of each command in `MAIN.MEN` and `GLOBAL.MEN` (see *Customising*). A future version of the user list will let you pick out level 0 users for promotion.
 
 ## Mail and messages
 

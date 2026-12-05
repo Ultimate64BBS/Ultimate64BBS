@@ -161,7 +161,7 @@ check("X alphabetizes by description", t == L("TITLE  9  title (1) ANSI Games", 
 
 # AT
 b = Box({"ANSIGAME.LST": base}, set())
-r = b.enter("AT 1"); check("AT shows the table: the entry, its description and level, the numbered items", r == 0 and "Minesweeper" in b.text() and "1) Folder" in b.text() and "MINES" in b.text() and "2) Description" in b.text() and "3) Level" in b.text() and "to continue." in b.text(), b.text())
+r = b.enter("AT 1"); check("AT shows the table: the entry, its description and level, the numbered items", r == 0 and "Minesweeper" in b.text() and "1) Folder" in b.text() and "MINES" in b.text() and "2) Title" in b.text() and "3) Level" in b.text() and "to continue." in b.text(), b.text())
 b.line("2"); b.line("Mine Sweeper"); b.line("3"); b.line("2"); r = b.line(""); t = b.files["ANSIGAME.LST"]
 check("AT changes description and level", r == 1 and t == L("TITLE  9  title (1) ANSI Games", "ITEM  2  item MINES Mine Sweeper", "ITEM  1  item ZORK Adventure", "ITEM  2  item ALPHA Aardvark Run"), t)
 b = Box({"ANSIGAME.LST": base}, set()); b.enter("AT 2"); b.line("")

@@ -65,7 +65,7 @@ log) and the shipped one is used. Replace the overlays together with `U64BBS.PRG
 
 ## Profiles
 
-`LOCAL/DATA/USERS/NNN/PROFILE.TXT` (NNN = the account number, three digits) holds four CRLF lines: where he is from, his banner, his real name, his email. Only the REG overlay reads and writes them, so they cost no RAM while a caller is online. `EU` edits all four for the caller himself; `EA n` shows the four of any account (rows 4-7) and the sysop edits them there. v2 (real name) of a logged-on caller is the first 16 characters of his real name, his handle when there is none (loaded at logon, refreshed when he changes it with `EU`).
+`LOCAL/DATA/USERS/NNN/PROFILE.TXT` (NNN = the account number, three digits) holds four CRLF lines: where he is from, his banner, his real name, his email. The REG overlay reads and writes them (MENU.OVL also reads line 2 for WHO), so they cost no RAM while a caller is online. **The banner is 26 characters at most**: typing stops there (`line_key`), the save cuts it (`eu_enter`), and WHO shows it on the line under the handle (v123-v126, with the line end and indent in v100-v103). `EU` edits all four for the caller himself; `EA n` shows the four of any account (rows 4-7) and the sysop edits them there. v2 (real name) of a logged-on caller is the first 16 characters of his real name, his handle when there is none (loaded at logon, refreshed when he changes it with `EU`).
 
 ## Edit screens
 

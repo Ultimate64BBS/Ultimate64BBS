@@ -30,6 +30,8 @@ setup_entry:
         beq draw_box
         cmp #3
         beq show_file
+        cmp #7
+        beq reu_detect          ; 7: the REU check at start-up (ovl_reudet.inc)
         cmp #4
         bcs view_op             ; 4, 5, 6: F2 View (viewui.asm)
         jmp show
@@ -534,3 +536,4 @@ loc_gray:
 _lg     jmp draw_up
 
         .include "viewui.asm"
+        .include "ovl_reudet.inc"

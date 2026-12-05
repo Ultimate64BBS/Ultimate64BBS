@@ -27,8 +27,11 @@ _m22    cmp #22
         bne _m23
         jmp al_run
 _m23    cmp #23
-        bne _mb
+        bne _m24
         jmp fw_run              ; 23: the WHO list (fill_who in the core calls it)
+_m24    cmp #24
+        bne _mb
+        jmp area_list           ; 24: the entries of an area (area_show in the core calls it)
 _mb     lda #0                  ; 80 columns: the rows of a data row list go two to a line (br_two, br_side)
         sta br_side
         sta br_two
@@ -1044,7 +1047,169 @@ _nx     ldx tmp_a
         cpx #5
         bcs _end
         jmp _n
-_end    rts
+_end    jmp fb_run
+
+; --- the banners of WHO: v123-v126 the banner (26 characters at most) of the callers on port 1-4; v100-v103 hold the line end and indent that go before it ---
+; The banner is line 2 of LOCAL/DATA/USERS/NNN/PROFILE.TXT, read from the disk now: nothing of it stays in RAM. A caller
+; who is hidden, not logged on yet, or has none gets an empty variable.
+fb_run:
+        lda #1
+        sta fb_p
+_bn     jsr fb_ptr
+        ldy #0
+        tya
+        sta (ZP_RG),y           ; (empty unless the file says otherwise)
+        jsr fb_mp
+        ldy #0
+        tya
+        sta (ZP_RG),y
+        sta fb_has
+        ldx fb_p
+        lda node_state,x
+        cmp #2
+        bne _fn
+        lda n_hide,x
+        bne _fn
+        lda n_in,x
+        beq _fn
+        lda n_uidx,x
+        beq _fn
+        jsr fb_read
+_fn     inc fb_p
+        lda fb_p
+        cmp #5
+        bcc _bn
+        rts
+; fb_ptr: ZP_RG = the variable of port fb_p: bi_gstr + 704 + port * 32 (v123 is port 1)
+fb_ptr:
+        lda fb_p
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc #<(bi_gstr+704)
+        sta ZP_RG
+        lda #>(bi_gstr+704)
+        adc #0
+        sta ZP_RG+1
+        rts
+; fb_mp: ZP_RG = the marker of port fb_p: v100 + port - 1 (the status variables v100-v103 are filled again before the console shows them)
+fb_mp:
+        lda fb_p
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc #<(bi_gstr-32)
+        sta ZP_RG
+        lda #>(bi_gstr-32)
+        adc #0
+        sta ZP_RG+1
+        rts
+; fb_read: A = the account number: its profile into uci_resp, the second line into the port's variable
+fb_read:
+        ldx #0
+_d      sec
+        sbc #100
+        bcc _d1
+        inx
+        bcs _d
+_d1     adc #100
+        pha
+        txa
+        clc
+        adc #'0'
+        sta fb_dir+17
+        pla
+        ldx #0
+_d2     sec
+        sbc #10
+        bcc _d3
+        inx
+        bcs _d2
+_d3     adc #10
+        pha
+        txa
+        clc
+        adc #'0'
+        sta fb_dir+18
+        pla
+        clc
+        adc #'0'
+        sta fb_dir+19
+        lda #<fb_dir
+        ldy #>fb_dir
+        jsr dos_dir
+        lda #DA_READ
+        ldx #<fb_pf
+        ldy #>fb_pf
+        jsr dos_open
+        bcs _x
+        lda #200
+        ldx #0
+        jsr dos_read            ; (the bytes are in uci_resp)
+        ldx #0
+_s1     cpx uci_resp_len        ; past the first line (From)
+        bcs _cl
+        lda uci_resp,x
+        inx
+        cmp #10
+        bne _s1
+        cpx uci_resp_len        ; no banner (an empty line): the variable stays empty
+        bcs _cl
+        lda uci_resp,x
+        cmp #13
+        beq _cl
+        cmp #10
+        beq _cl
+        jsr fb_ptr              ; the variable: the banner, 26 characters at most (its line end and indent are in the marker)
+        lda #1
+        sta fb_has
+        ldy #0
+_cp     cpx uci_resp_len
+        bcs _ez
+        lda uci_resp,x
+        inx
+        cmp #13
+        beq _ez
+        cmp #10
+        beq _ez
+        sta (ZP_RG),y
+        iny
+        cpy #26
+        bcc _cp
+_ez     lda #0
+        sta (ZP_RG),y
+_cl     jsr dos_close
+        lda fb_has              ; a banner: its marker is a line end (CR) and five spaces (the handle's column)
+        beq _x
+        jsr fb_mp
+        ldy #0
+        lda #13
+        sta (ZP_RG),y
+        iny
+        lda #' '
+        sta (ZP_RG),y
+        iny
+        sta (ZP_RG),y
+        iny
+        sta (ZP_RG),y
+        iny
+        sta (ZP_RG),y
+        iny
+        sta (ZP_RG),y
+        iny
+        lda #0
+        sta (ZP_RG),y
+_x      rts
+fb_p    .byte 0
+fb_has  .byte 0
+fb_dir  .null "LOCAL/DATA/USERS/000"
+fb_pf   .null "PROFILE.TXT"
 
 ; who_copy: the zero terminated string at (ZP_STR) to (ZP_RG), at most 31 characters
 who_copy:
@@ -1058,4 +1223,4 @@ _l      lda (ZP_STR),y
 _e      lda #0
         sta (ZP_RG),y
         rts
-
+        .include "ovl_arealist.inc"

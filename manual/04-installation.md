@@ -56,10 +56,19 @@ A board is most useful when it is up all the time, so plan for power cuts and re
   power supply. A short outage then does not drop callers or the board, and a long one gives you time to shut down
   cleanly.
 - **Auto power on.** Configure the Ultimate's firmware to power on by itself after power is restored, so the board
-  comes back after an outage without you being there. (The setting is in the Ultimate's power menu.)
+  comes back after an outage without you being there. On the C64 Ultimate press **Commodore + RESTORE** (the Ultimate's menu),
+  then **F2** (the settings), and choose *System Settings*, *Power*, and set *Power On After Power Loss* to **On**.
 - **Start the board automatically.** After power-on the Ultimate shows its menu, so something has to start `U64BBS.PRG`.
-  The recommended way is a **custom KERNAL** that autoboots the board: the KERNAL ROM image the Ultimate uses at reset is
-  replaced by one that loads and runs the board at start, with no one at the keyboard. Any KERNAL can be used for this: the board switches the KERNAL and BASIC ROMs off as soon as it starts, to get more free memory, so it does not depend on which one is installed. A custom KERNAL cannot be supplied with the board, because KERNAL ROM images are copyrighted, and this manual has no step-by-step instructions for making one: you patch a KERNAL you are entitled to use so that it autoloads and runs `U64BBS.PRG` at reset (the author of the board makes theirs with an AI assistant's help).
+  The board comes with a small **boot KERNAL**, `roms/u64bbs_kernal.bin` (8 KB). It was written from scratch for this
+  board (its source is `src/boot.asm`), so it contains no Commodore code and can be shared freely. At reset it sets the
+  hardware up, reads `/FLASH/U64BBS.PRG` through the Ultimate Command Interface, and starts the board, with no one at the
+  keyboard and no countdown. The board switches the KERNAL and BASIC ROMs off as soon as it starts, so it does not need
+  anything from them. To use it:
+  1. Copy `u64bbs_kernal.bin` to the `roms` folder of the Ultimate's flash (unzipping the release does this).
+  2. In the Ultimate's menu, *C64 and Cartridge Settings*, set *Kernal ROM* to `u64bbs_kernal.bin`.
+  3. Do a **cold start** (power off and on, or reboot the Ultimate): a plain reset does not load a new KERNAL file.
+  If the program cannot be read (for example the file is missing), the border flashes red and the read is tried again.
+  If the board quits, the boot KERNAL starts it again. You can still use any other KERNAL and start the board by hand.
 - **Do not use a cartridge (`.crt`) image for this.** A cartridge image takes over the machine in a way that blocks the
   Ultimate Command Interface (UCI), and the board needs UCI for the network and the file system. A custom KERNAL does not
   have that problem.

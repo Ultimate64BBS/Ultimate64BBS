@@ -38,4 +38,5 @@ Answer in any order, short is fine. The manual chapters are in this folder; plea
 
 ## Power and autoboot (please confirm)
 21. (answered: it is in the Ultimate's power menu)
-22. (answered: any KERNAL works; no step-by-step instructions and no KERNAL can be supplied, for copyright reasons)
+21b. (answered: the path is Commodore+RESTORE, F2, System Settings, Power, Power On After Power Loss = On)
+22. (answered: any KERNAL works; the board now ships its own boot KERNAL, written from scratch: `roms/u64bbs_kernal.bin`)

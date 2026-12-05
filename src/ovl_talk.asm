@@ -31,7 +31,19 @@ tk_main lda ovl_op
         beq tk_f6
         cmp #4
         beq tk_note
-        rts
+        cmp #5
+        bne _o6
+        jmp tk_pick
+_o6     cmp #6
+        bne _o7
+        jmp tk_send
+_o7     cmp #7
+        bne _o8
+        jmp tk_deliver
+_o8     cmp #8
+        bne _o9
+        jmp tk_rkey
+_o9     rts
 
 ; tk_say: AY = ASCII text (13 = a new line) for this caller's terminal
 tk_say  sta ZP_STR
@@ -479,6 +491,217 @@ _b      lda m_online,y
         bcc _b
 _z      lda #0
         sta bi_gstr+255
+_x      rts
+
+; --- online messages (OLM): the core keeps olm_pick, olm_send, olm_deliver and olmr_key as stubs for ops 5-8 ---
+; tk_pick: the port typed after "Send to port": must be another caller with no message waiting
+tk_pick:
+        ldx cur
+        lda llen,x
+        beq olm_cancel
+        jsr lb_base
+        tax
+        lda lbuf,x
+        sec
+        sbc #'0'
+        bcc olm_bad             ; (port 0 is the console: fine while the sysop is logged on there)
+        cmp mux_nodes
+        beq _ok
+        bcs olm_bad
+_ok     tay                     ; (yourself is fine too)
+        lda node_state,y
+        cmp #2
+        bne olm_bad
+        lda n_in,y              ; still logging on or registering: no messages until he is a validated user at the prompt
+        beq olm_bad
+        lda n_wel,y
+        bne olm_bad
+        lda n_muf,y             ; muffled: the same answer as for a caller who is not there
+        bne olm_bad
+        lda olm_from,y
+        bne olm_bad
+        ldx cur
+        tya
+        sta olm_to,x
+        lda #SCR_OLMMSG
+        ldx #B_OLMMS
+        jmp start_screen
+
+; tk_send: the message is typed: queue it for the other caller (shown at their next idle prompt)
+tk_send:
+        ldx cur
+        lda llen,x
+        beq olm_cancel
+        jsr om_base
+        clc
+        adc llen,x
+        tax
+        lda #0
+        sta omsg,x
+        ldx cur
+        ldy olm_to,x
+        lda node_state,y
+        cmp #2
+        bne olm_bad
+        lda n_in,y
+        beq olm_bad
+        lda n_wel,y
+        bne olm_bad
+        lda n_muf,y
+        bne olm_bad
+        lda olm_from,y
+        bne olm_bad
+        sty tmp_a
+        jsr om_base
+        tax                     ; the message, 48 bytes, into the inbox of the other caller
+        lda tmp_a
+        jsr mul48
+        tay
+        lda #48
+        sta tmp_b
+_cp     lda omsg,x
+        sta inbox,y
+        inx
+        iny
+        dec tmp_b
+        bne _cp
+        lda tmp_a               ; the time it was sent: olm_time + target * 6
+        asl a
+        sta tmp_b
+        asl a
+        clc
+        adc tmp_b
+        tay
+        ldx #0
+        lda clk_ok
+        beq _none
+_t      lda clk_buf+15,x
+        sta olm_time,y
+        inx
+        iny
+        cpx #5
+        bcc _t
+        lda #0
+        sta olm_time,y
+        beq _fin
+_none   lda s_nolog,x
+        sta olm_time,y
+        inx
+        iny
+        cpx #6
+        bcc _none
+_fin    ldy tmp_a
+        lda cur
+        clc
+        adc #1                  ; (0 = no message)
+        sta olm_from,y
+        ldx tmp_a               ; show it to the sender too: "Message to NAME at TIME:"
+        ldy tmp_a
+        jsr tk_olmfill
+        lda #SCR_OLMOK
+        ldx #B_MAIN
+        jsr start_screen
+        jmp run_sync
+
+; tk_olmfill: X = the node whose handle is shown, Y = the node whose inbox text and time are shown:
+; v123 name, v124 text (two slots), v126 time
+tk_olmfill:
+        sty tmp_b
+        txa
+        asl a
+        asl a
+        asl a
+        asl a
+        stx tmp_a
+        clc
+        adc tmp_a               ; * 17: the handle
+        tax
+        ldy #0
+_n      lda bi_handle,x
+        beq _ne
+        sta bi_gstr+736,y
+        inx
+        iny
+        bne _n
+_ne     lda #0
+        sta bi_gstr+736,y
+        lda tmp_b               ; the text: inbox + node * 48
+        jsr mul48
+        tax
+        ldy #0
+_m      lda inbox,x
+        sta bi_gstr+768,y
+        beq _sp
+        inx
+        iny
+        bne _m
+_sp     cpy #32                 ; a variable shows 31 characters: longer text goes on in the next slot (v125)
+        bcc _s0
+_sh     lda bi_gstr+768,y       ; characters 31.. (and the end) one byte up, so v125 starts at character 31
+        sta bi_gstr+769,y
+        dey
+        cpy #30
+        bne _sh
+        lda #0
+        sta bi_gstr+799
+        beq _me
+_s0     lda #0
+        sta bi_gstr+800
+_me     lda tmp_b              ; the time: olm_time + node * 6
+        asl a
+        sta tmp_a
+        asl a
+        clc
+        adc tmp_a
+        tax
+        ldy #0
+_tm     lda olm_time,x
+        sta bi_gstr+832,y
+        beq _te
+        inx
+        iny
+        bne _tm
+_te     rts
+
+; tk_deliver: node cur is idle at the prompt and a message waits
+tk_deliver:
+        jsr dc_nl               ; (the prompt is on the line: the message starts below it)
+        ldx cur
+        lda olm_from,x
+        sec
+        sbc #1
+        sta olm_to,x            ; a reply goes back to the sender
+        tax
+        ldy cur
+        jsr tk_olmfill
+        ldx cur
+        lda #0
+        sta olm_from,x
+        lda #SCR_OLMRX
+        ldx #B_OLMRS
+        jsr start_screen
+        jmp run_sync
+
+; tk_rkey: a message was shown. Y replies, any other key (Enter) goes on to the prompt
+tk_rkey:
+        ldx cur                 ; (node_getc wants the node in X)
+        jsr node_getc
+        bcs _x
+        cmp #$0A
+        beq _x
+        cmp #0
+        beq _x
+        and #$5F
+        cmp #'Y'
+        php
+        jsr dc_nl               ; the key is not echoed: the line ends here
+        plp
+        beq _y
+        jmp olm_cancel
+_y
+        lda #SCR_OLMMSG
+        ldx #B_OLMMS
+        jmp start_screen
 _x      rts
 
 tk_t        .byte 0

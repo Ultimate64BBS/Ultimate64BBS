@@ -117,9 +117,15 @@ go:     jsr uci_detect          ; (setup comes back here after it restarts the l
         bcc _found
         #print s_nouci
         jmp restore
-_found  jsr reu_detect          ; a REU of 1 MB or more is required
-        bcc _reu
-        #print s_noreu
+_found  lda #7                  ; a REU of 1 MB or more is required (SETUP.OVL op 7 sets reu_k)
+        sta ovl_op
+        lda #OVL_SETUP
+        jsr ovl_call
+        bcs _nr
+        lda reu_k
+        cmp #REU_MIN_K
+        bcs _reu
+_nr     #print s_noreu
         jmp restore
 _reu    jsr reu_header
         lda #1
@@ -1472,8 +1478,8 @@ _cols   ldx cur                 ; B_DCOLS: 4 or 8
         bne _wait
 _w      tya
         sta ncols,x
-        lda #<m_crlf
-        ldy #>m_crlf
+        lda #<s_crlf
+        ldy #>s_crlf
         jsr node_puts
         jmp begin_banner
 
@@ -2118,7 +2124,12 @@ _setst  sta bstate,x
         rts
 _toea   ldx cur                 ; EA: the state that follows the table or the prompt (n_ean)
         lda n_ean,x
-        jmp _setst
+        cmp #B_EAN
+        beq _keep
+        cmp #B_EAL
+        bne _setst
+_keep   sta bstate,x            ; the new handle or level starts with the old one in the line (USERS.OVL put it there): he edits it
+        rts
 
 ; a detection message has been shown (or skipped): go on
 det_done:
@@ -2160,7 +2171,7 @@ lb_base:
         adc cur
         rts
 
-; sure_key: "Are you sure?" answered with one key: Y logs off, N goes back to the prompt
+; sure_key: "Are you sure?" answered with one key: Y logs off, N goes back to the prompt (the questions of ? and help default to Yes: Enter)
 sure_key:
         jsr node_getc
         bcs _sr
@@ -2168,7 +2179,14 @@ sure_key:
         beq _sr
         cmp #0
         beq _sr
-        and #$5F
+        cmp #$0D                ; Enter: Yes for the two questions of "?" and help (n_ask 1 and 3: odd), No for the others
+        bne _ky
+        ldx cur
+        lda n_ask,x
+        lsr a
+        bcs _yes
+        lda #$0D
+_ky     and #$5F
         cmp #'Y'
         beq _yes
         lda #SCR_NO             ; any other key is No
@@ -2385,8 +2403,16 @@ _n0     cmp #$0D
         bcc _ch
         cmp #$A0
         bcc _r
-_ch     sta lc
-        ldx cur
+_ch     ldx cur
+        ldy nterm,x             ; a PETSCII terminal sends a shifted letter as $61-$7A (SyncTERM): the same capital as $C1-$DA
+        cpy #TERM_PET
+        bne _c0
+        cmp #$61
+        bcc _c0
+        cmp #$7B
+        bcs _c0
+        adc #$60
+_c0     sta lc
         lda llen,x
         bne _nc
         lda bstate,x            ; the first letter of a user name is shown as a capital
@@ -2395,6 +2421,8 @@ _ch     sta lc
         cmp #B_RNAME
         beq _cap
         cmp #B_RFROM
+        beq _cap
+        cmp #B_RREAL
         beq _cap
         cmp #B_EAN
         bne _nc
@@ -2440,6 +2468,8 @@ _lt     cmp lg_st,y
         beq _star
         cpy #B_RPASS
         beq _star
+        cpy #B_RREAL            ; the real name shows as typed (it is above B_RA too)
+        beq _e
         cpy #B_RA               ; (the security answers are the highest states: stars)
         bcs _star
         cpy #B_PF               ; a PFile line shows as typed
@@ -2455,9 +2485,20 @@ _e      jsr node_putc
         cmp ring_tail,x
         beq _r
         jmp line_key
-_om     lda llen,x              ; the online message: up to 47 characters in omsg
-        cmp #47
-        bcs _r
+_om     lda #46                 ; the online message: up to 47 characters in omsg (the compare below stops at limit + 1)
+        ldy bstate,x
+        cpy #B_RQ
+        bne _nq
+        lda #26                 ; the security question: 27 characters, what fits left of the answer on the EU screen
+        bne _lm
+_nq     cpy #B_EUB
+        bne _lm
+        ldy n_ea,x              ; (EU/EA: the field being edited; 2 is the banner, 26 characters)
+        cpy #2
+        bne _lm
+        lda #25
+_lm     cmp llen,x
+        bcc _r
         jsr om_base
         ldx cur
         clc
@@ -2483,7 +2524,20 @@ _bs     ldx cur
 _bp     lda #$14
         jmp node_putc
 _r      rts
-_enter  ldx cur
+_enter  ldx cur                 ; the typed line ends here, for every state but the ones that end it themselves:
+        lda bstate,x            ; the logon (user name, password), a PFile, the conference and the page reason
+        cmp #B_LUSER
+        beq _ecr
+        cmp #B_LPASS
+        beq _ecr
+        cmp #B_PF
+        beq _ecr
+        cmp #B_CC
+        beq _ecr
+        cmp #B_PGR
+        beq _ecr
+        jsr dc_nl               ; (so a screen can start with ^Yn1 whatever was typed: one blank line)
+_ecr    ldx cur
         lda bstate,x
         cmp #B_OLMM
         bne _eb
@@ -2499,7 +2553,12 @@ _eb3    cmp #B_EUB
         jmp eu_enter
 _eb4    cmp #B_RQ               ; the security question typed (omsg)
         bne _enl
-        lda #OP_QSET
+        lda llen,x              ; (kept to 27 characters, as it is typed)
+        cmp #28
+        bcc _qk
+        lda #27
+        sta llen,x
+_qk     lda #OP_QSET
         jmp reg_ovl
 _enl    jsr lb_base
         ldx cur
@@ -2540,8 +2599,11 @@ _n7
         bne _n11
         jmp ea_setpw
 _n11    cmp #B_RFROM
-        bne _n12
+        bne _n13
         jmp from_enter
+_n13    cmp #B_RREAL
+        bne _n12
+        jmp real_enter
 _n12    cmp #B_PF
         bne _dcm
         lda #PF_INPUT
@@ -2570,6 +2632,7 @@ _name   jsr norm_name           ; first letter capital
 _newok  ldx cur
         lda #4                  ; the banner of New (NEWUSER.ASC in NEWUSER) first, then the handle is asked (welcome_next)
         sta n_wel,x
+        jsr dc_nl               ; the typed New ends its line (B_LUSER is not echoed), the screen starts with ^Yn1
         lda #SCR_NEWBAN
         ldx #B_RDS
         jmp start_screen
@@ -2618,8 +2681,8 @@ _askpw  lda #SCR_PASS
         ldx #B_PWS
         jmp start_screen
 _pw     ldx cur                 ; the Enter is echoed first: the password check takes a moment and the cursor must not seem stuck
-        lda #<m_crlf
-        ldy #>m_crlf
+        lda #<s_crlf
+        ldy #>s_crlf
         jsr node_puts
         lda ur_n                ; nobody registered yet: any password will do
         beq _accept
@@ -2677,9 +2740,13 @@ _wn     cmp #4
         ldx #B_RNS
         jmp start_screen
 _w3     cmp #3
+        bne _w5
+        lda #B_RFROM            ; "Where are you from" was shown: the caller types it
+        bne _ws
+_w5     cmp #5
         bne _w2
-        lda #B_RFROM            ; "Your real name" was shown: the caller types it
-        sta bstate,x
+        lda #B_RREAL            ; "Your real name" was shown: the caller types it
+_ws     sta bstate,x
         lda #0
         sta llen,x
         rts
@@ -2695,6 +2762,51 @@ _pr     lda #0
         lda #13                ; new mail waiting since the last call? (MAIL.OVL, then the prompt)
         ldx #OVL_MAIL
         jmp ov_run
+
+; real_enter: the real name typed by a new user (one character at least): it waits in rg_pw (free until the password is
+; asked again at PW), the REG overlay writes it into his profile when the account is made. "Where are you from" is next.
+real_enter:
+        ldx cur
+        lda llen,x
+        bne _ok                 ; at least one character is required: Enter alone asks again
+        lda #SCR_NEWREAL
+        ldx #B_RDS
+        jmp start_screen
+_ok     jsr norm_name
+        jsr ur_from_lbuf
+        jsr lb_base
+        tax
+        ldy #0
+_c      lda ur_name,y
+        sta rg_pw,x
+        inx
+        iny
+        cpy #17
+        bcc _c
+        ldx cur
+        lda #3
+        sta n_wel,x
+        lda #SCR_NEWFROM
+        ldx #B_RDS
+        jmp start_screen
+; rn_ptr: ZP_STR = the real name of a new user (rg_pw of this node); rn_show: and it is copied to v111 (the review)
+rn_ptr:
+        jsr lb_base
+        clc
+        adc #<rg_pw
+        sta ZP_STR
+        lda #>rg_pw
+        adc #0
+        sta ZP_STR+1
+        rts
+rn_show:
+        jsr rn_ptr
+        ldy #16
+_r      lda (ZP_STR),y
+        sta bi_gstr + 11 * 32,y
+        dey
+        bpl _r
+        rts
 
 ; from_enter: the real name typed by a new user (it may be empty): the REG overlay writes his profile file, then
 ; the registration goes on: he is logged on now
@@ -2735,7 +2847,15 @@ eu_enter:
         lda bstate,x
         cmp #B_EUB
         bne _sv
-        jsr om_base             ; (the banner ends with a zero, as a message does)
+        lda n_ea,x              ; (the field: 2 is the banner, kept to 26 characters under the name)
+        cmp #2
+        bne _bz
+        lda llen,x
+        cmp #27
+        bcc _bz
+        lda #26
+        sta llen,x
+_bz     jsr om_base             ; (the banner ends with a zero, as a message does)
         clc
         adc llen,x
         tax
@@ -2776,7 +2896,6 @@ main_top:
 ; commands (SYSTEXT/MENU/MAIN.MEN) and the global ones (GLOBAL.MEN), or the built-in list.
 ; Only the first command of a stacked line runs for now.
 do_command:
-        jsr dc_nl               ; style: the typed line ends (a screen starts with its own blank line)
         ldx cur
         lda llen,x
         bne _t
@@ -2991,8 +3110,15 @@ ea_table:                       ; the table of fields, then "Field:"
         ldy #SCR_EUTAB80        ; EU: the caller's own items
         lda #SCR_EUTAB
         bne _w
-_ea     ldy #SCR_EAUS80
+_ea     ldx cur
+        lda n_ea,x              ; account 1, the sysop's: the level is shown in grey (EAOWN), whoever edits it
+        cmp #1
+        beq _own
+        ldy #SCR_EAUS80
         lda #SCR_EAUSER
+        bne _w
+_own    ldy #SCR_EAOWN80
+        lda #SCR_EAOWN
 _w      ldx cur
         pha
         lda mc_width,x
@@ -3410,7 +3536,10 @@ _have   clc
         sta $F7
         bcc _rl
         inc $F8
-_rl     jsr area_list
+_rl     lda #24                 ; the list of the entries (MENU.OVL)
+        sta ovl_op
+        lda #OVL_MENU
+        jsr ovl_call
         sec
         lda $F7
         sbc ms_lo
@@ -3429,158 +3558,8 @@ _show   lda #B_MAIN             ; the prompt follows
         jsr begin_screen
         jmp run_sync
 
-; area_list: the entries of the area as a numbered list, appended at ($F7)
-area_list:
-        lda #0
-        sta al_side
-        sta al_h
-        ldx cur
-        lda ncols,x             ; 80 columns: two entries to a line
-        cmp #60
-        lda #0
-        rol a
-        sta al_two
-        jsr ar_ct
-        bcs _done
-        lda #0
-        sta al_n
-        sta al_h
-_rec   ldy #0
-        lda (ZP_CT),y
-        beq _done
-        sta al_rl
-        ldy #2
-        lda (ZP_CT),y
-        cmp #CA_ITEM
-        bne _next
-        ldy #1
-        lda (ZP_CT),y
-        ldx cur
-        cmp n_level,x
-        beq _vis
-        bcs _next
-_vis    lda al_h
-        bne _row
-        inc al_h
-        lda #<AL_H
-        ldy #>AL_H
-        jsr ob_str
-_row    inc al_n
-        lda #<AL_1
-        ldy #>AL_1
-        jsr ob_str
-        lda al_n
-        jsr ob_dec
-        lda al_side
-        beq _l2
-        lda #<s_t45             ; right column: its own tab, then AL_2 without its tab
-        ldy #>s_t45
-        jsr ob_str
-        ldy #0
-        lda AL_2
-        cmp #$11
-        bne _l3
-_ft     iny
-        lda AL_2,y
-        beq _l3
-        cmp #'}'
-        bne _ft
-        iny
-        .byte $2C               ; (bit: skip the ldy #0)
-_l3     ldy #0
-        tya
-        clc
-        adc #<AL_2
-        pha
-        lda #>AL_2
-        adc #0
-        tay
-        pla
-        jmp _l4
-_l2     lda #<AL_2
-        ldy #>AL_2
-_l4     jsr ob_str
-        ldy #3                  ; the description: after the name and the spaces
-        lda (ZP_CT),y
-        clc
-        adc #4
-        adc ZP_CT
-        sta ZP_STR
-        lda ZP_CT+1
-        adc #0
-        sta ZP_STR+1
-        lda al_n                ; (ar_find uses al_n): an entry that is an area is marked
-        pha
-        lda ZP_STR
-        ldy ZP_STR+1
-        jsr ar_find
-        lda #0
-        rol a
-        eor #1
-        sta al_dir
-        pla
-        sta al_n
-        ldy #0
-_w      lda (ZP_STR),y          ; the name of the entry
-        beq _dd
-        cmp #' '
-        beq _sp
-        iny
-        bne _w
-_sp     lda (ZP_STR),y          ; the spaces
-        cmp #' '
-        bne _dd
-        iny
-        bne _sp
-_dd     tya
-        clc
-        adc ZP_STR
-        pha
-        lda ZP_STR+1
-        adc #0
-        tay
-        pla
-        jsr ob_str
-        lda al_dir
-        beq _nodir
-        lda #<AL_D
-        ldy #>AL_D
-        jsr ob_str
-_nodir  lda al_two
-        beq _eol
-        lda al_side
-        eor #1
-        sta al_side
-        beq _eol                ; (the right column ends the line)
-        lda #<s_t40
-        ldy #>s_t40
-        jsr ob_str
-        jmp _next
-_eol    lda #<AL_3
-        ldy #>AL_3
-        jsr ob_str
-_next  lda ZP_CT
-        clc
-        adc al_rl
-        sta ZP_CT
-        bcc _rec
-        inc ZP_CT+1
-        jmp _rec
-_done   lda al_side             ; a left column without a right one: end the line
-        beq _dx
-        lda #<AL_3
-        ldy #>AL_3
-        jmp ob_str
-_dx     lda al_h                ; no entry shown at all: the note (the section ALN, blank in LOCAL: none)
-        bne _dy
-        lda #<AL_N
-        ldy #>AL_N
-        jmp ob_str
-_dy     rts
-s_t40       .byte $11, '.', '4', '0', '}', 0
-s_t45       .byte $11, '.', '4', '5', '}', 0
-al_two      .byte 0
-al_side     .byte 0
+; area_list (the entries of the area as a numbered list, appended at ($F7)) is MENU.OVL op 24 (ovl_arealist.inc)
+
 
 ; dc_nl: a new line to the caller of node cur (CR LF; PETSCII: CR)
 dc_nl:
@@ -3998,26 +3977,12 @@ to_prompt:                      ; the end of a MAIL/ED action: the prompt, or go
         lda #SCR_PROMPT
         ldx #B_PROMPT
         jmp start_screen
-_bye    ldx cur                 ; (the cursor is at the start of a line already: one line up, as the goodbye screen begins with two)
-        lda nterm,x
-        ldy #>s_up
-        cmp #TERM_PET
-        beq _bp
-        cmp #TERM_ANSI
-        bne _bb
-        lda #<s_up
-        bne _bs
-_bp     lda #<s_upp
-_bs     jsr node_puts
-_bb     lda #SCR_BYE
+_bye    lda #SCR_BYE            ; (the goodbye screen starts with ^Yn1 like every screen: no cursor tricks)
         ldx #B_BYE
         jmp start_screen
         .if (* & $FF) > $F9
         .align 256
         .endif
-s_up    .byte 27, '[', 'A', 0
-s_upp   .byte $91, 0
-        .cerror (>s_up) != (>s_upp), "to_prompt: the two strings must be in one page"
 ml_start:                       ; A = W (entry WRITEMAIL), F (FEEDBACK) or R (READMAIL): MAIL.OVL
         ldx #OVL_MAIL
         cmp #'F'
@@ -4107,6 +4072,19 @@ olm_cancel:
 olm_bad lda #SCR_OLMNO          ; no such user, busy, muffled, or yourself
         ldx #B_MAIN
         jmp start_screen
+; the rest of the online messages is in TALK.OVL (ovl_talk.asm: ops 5-8)
+olm_pick:
+        lda #5                  ; the port typed after "Send to port"
+        bne tk_op
+olm_send:
+        lda #6                  ; the message typed
+        bne tk_op
+olm_deliver:
+        lda #7                  ; a message waits for the caller at the prompt
+        bne tk_op
+olmr_key:
+        lda #8                  ; a key after a message was shown
+        bne tk_op
 
 ; mu_cmd: QUIET / MUF [ON|OFF]: no argument switches, ON and OFF set. Muffled: no online messages and no mail notices
 ; reach this caller (they wait and show when MUF is off). Cleared at logon; a PFile may set it (api_muf) and it is put back on exit.
@@ -4154,195 +4132,8 @@ _say    ldx cur
 hi_on   .text 13, 10, "Hidden from WHO.", 13, 10, 0
 hi_off  .text 13, 10, "Shown in WHO.", 13, 10, 0
 n_hide  .fill 6, 0              ; 1: HIDE is on
-mu_on   .text 13, 10, "Muffled: no messages or mail notices.", 13, 10, 0
+mu_on   .text 13, 10, "Muffled: no messages or mail.", 13, 10, 0
 mu_off  .text 13, 10, "Muffle off.", 13, 10, 0
-
-; olm_pick: the port typed after "Send to port": must be another caller with no message waiting
-olm_pick:
-        ldx cur
-        lda llen,x
-        beq olm_cancel
-        jsr lb_base
-        tax
-        lda lbuf,x
-        sec
-        sbc #'0'
-        bcc olm_bad             ; (port 0 is the console: fine while the sysop is logged on there)
-        cmp mux_nodes
-        beq _ok
-        bcs olm_bad
-_ok     tay                     ; (yourself is fine too)
-        lda node_state,y
-        cmp #2
-        bne olm_bad
-        lda n_in,y              ; still logging on or registering: no messages until he is a validated user at the prompt
-        beq olm_bad
-        lda n_wel,y
-        bne olm_bad
-        lda n_muf,y             ; muffled: the same answer as for a caller who is not there
-        bne olm_bad
-        lda olm_from,y
-        bne olm_bad
-        ldx cur
-        tya
-        sta olm_to,x
-        lda #SCR_OLMMSG
-        ldx #B_OLMMS
-        jmp start_screen
-
-; olm_send: the message is typed: queue it for the other caller (shown at their next idle prompt)
-olm_send:
-        ldx cur
-        lda llen,x
-        beq olm_cancel
-        jsr om_base
-        clc
-        adc llen,x
-        tax
-        lda #0
-        sta omsg,x
-        ldx cur
-        ldy olm_to,x
-        lda node_state,y
-        cmp #2
-        bne olm_bad
-        lda n_in,y
-        beq olm_bad
-        lda n_wel,y
-        bne olm_bad
-        lda n_muf,y
-        bne olm_bad
-        lda olm_from,y
-        bne olm_bad
-        sty tmp_a
-        jsr om_base
-        tax                     ; the message, 48 bytes, into the inbox of the other caller
-        lda tmp_a
-        jsr mul48
-        tay
-        lda #48
-        sta tmp_b
-_cp     lda omsg,x
-        sta inbox,y
-        inx
-        iny
-        dec tmp_b
-        bne _cp
-        lda tmp_a               ; the time it was sent: olm_time + target * 6
-        asl a
-        sta tmp_b
-        asl a
-        clc
-        adc tmp_b
-        tay
-        ldx #0
-        lda clk_ok
-        beq _none
-_t      lda clk_buf+15,x
-        sta olm_time,y
-        inx
-        iny
-        cpx #5
-        bcc _t
-        lda #0
-        sta olm_time,y
-        beq _fin
-_none   lda s_nolog,x
-        sta olm_time,y
-        inx
-        iny
-        cpx #6
-        bcc _none
-_fin    ldy tmp_a
-        lda cur
-        clc
-        adc #1                  ; (0 = no message)
-        sta olm_from,y
-        ldx tmp_a               ; show it to the sender too: "Message to NAME at TIME:"
-        ldy tmp_a
-        jsr olm_fill
-        lda #SCR_OLMOK
-        ldx #B_MAIN
-        jsr start_screen
-        jmp run_sync
-
-; olm_fill: X = the node whose handle is shown, Y = the node whose inbox text and time are shown:
-; v123 name, v124 text (two slots), v126 time
-olm_fill:
-        sty tmp_b
-        txa
-        asl a
-        asl a
-        asl a
-        asl a
-        stx tmp_a
-        clc
-        adc tmp_a               ; * 17: the handle
-        tax
-        ldy #0
-_n      lda bi_handle,x
-        beq _ne
-        sta bi_gstr+736,y
-        inx
-        iny
-        bne _n
-_ne     lda #0
-        sta bi_gstr+736,y
-        lda tmp_b               ; the text: inbox + node * 48
-        jsr mul48
-        tax
-        ldy #0
-_m      lda inbox,x
-        sta bi_gstr+768,y
-        beq _sp
-        inx
-        iny
-        bne _m
-_sp     cpy #32                 ; a variable shows 31 characters: longer text goes on in the next slot (v125)
-        bcc _s0
-_sh     lda bi_gstr+768,y       ; characters 31.. (and the end) one byte up, so v125 starts at character 31
-        sta bi_gstr+769,y
-        dey
-        cpy #30
-        bne _sh
-        lda #0
-        sta bi_gstr+799
-        beq _me
-_s0     lda #0
-        sta bi_gstr+800
-_me     lda tmp_b              ; the time: olm_time + node * 6
-        asl a
-        sta tmp_a
-        asl a
-        clc
-        adc tmp_a
-        tax
-        ldy #0
-_tm     lda olm_time,x
-        sta bi_gstr+832,y
-        beq _te
-        inx
-        iny
-        bne _tm
-_te     rts
-
-; olm_deliver: node cur is idle at the prompt and a message waits
-olm_deliver:
-        ldx cur
-        lda olm_from,x
-        sec
-        sbc #1
-        sta olm_to,x            ; a reply goes back to the sender
-        tax
-        ldy cur
-        jsr olm_fill
-        ldx cur
-        lda #0
-        sta olm_from,x
-        lda #SCR_OLMRX
-        ldx #B_OLMRS
-        jsr start_screen
-        jmp run_sync
 
 ; ul_key: a key at the end of a user list page: a digit starts a number, Enter shows that user, > < and Q as before
 ul_key:
@@ -4381,26 +4172,6 @@ _ukq    jsr dc_nl               ; leave the list: a blank line, the prompt
         ldx #B_PROMPT
         jmp start_screen
 _ukx    rts
-
-; olmr_key: a message was shown. Y replies, any other key (Enter) goes on to the prompt
-olmr_key:
-        jsr node_getc
-        bcs _x
-        cmp #$0A
-        beq _x
-        cmp #0
-        beq _x
-        and #$5F
-        cmp #'Y'
-        beq _y
-        jmp olm_cancel
-_y      lda #<m_crlf            ; the Y is not echoed: a blank line before "Message:"
-        ldy #>m_crlf
-        jsr node_puts
-        lda #SCR_OLMMSG
-        ldx #B_OLMMS
-        jmp start_screen
-_x      rts
 
 olm_from    .fill 6, 0              ; per node: the sender + 1 of a waiting message (0: none)
 olm_to      .fill 6, 0              ; per node: who it is writing to (or replying to)
@@ -4899,12 +4670,12 @@ mod_names   .text "Logon", 0, 0, 0     ; the modules, 8 bytes each (node_where i
             .text "Welcome", 0              ; (the WELCOME screen: WHO shows it as Welcome)
 mod_short   .text "Logn", "Main", "Bye ", "Welc"      ; the status screen: 4 characters each
 node_where  .fill 6, 0                  ; the module each node is in
-scr_where   .byte 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 0, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0   ; the module of each screen
+scr_where   .byte 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 0, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1   ; the module of each screen
             .cerror * - scr_where != SCR_COUNT, "scr_where needs one entry per screen"
 ; logon_t: 30 bytes at $F9E2, see bss.inc  HH:MM, zero terminated, per port
 s_nolog     .null "--:--"
 s_who0      .null "Local Sysop Port"
-s_waiting   .null "Waiting for caller"
+s_waiting   .null "Idle"
 s_who_on    .null "Logging on"
 s_down      .null "Down"
 m_online    = s_busy + 1        ; (the same words without the CR)
@@ -4920,7 +4691,6 @@ m_bs        .byte 13, 10
             .text "PRESS BACKSPACE: ", 0
 m_cols      .byte 13, 10
             .text "40 OR 80 COLUMNS (4/8)? ", 0
-m_crlf      .byte 13, 10, 0
 m_nofile    .text 13, "(SCREEN FILE MISSING)", 13, 0
 
 ; screen names without the extension, each ended by a zero, in the order of the screen numbers
@@ -4928,7 +4698,7 @@ m_nofile    .text 13, "(SCREEN FILE MISSING)", 13, 0
 scrname .macro
         .text \1, 0
 .endm
-mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 1, 1, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4    ; module of each screen (4: NEWUSER, 5: LOGON, no bundle)
+mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 1, 1, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 4, 1, 1, 1, 1, 1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 4, 4, 4, 1, 1, 1, 1, 1, 4, 4, 4, 4    ; module of each screen (4: NEWUSER, 5: LOGON, no bundle)
             .cerror * - mod_tab != SCR_COUNT, "mod_tab needs one entry per screen"
 mod_first   .byte 0, 3, 6, 7, 21               ; the first screen of each module
 n_bundle    .text "MODULE.TXT"
@@ -4992,6 +4762,9 @@ scr_names
         #scrname "FBHINT"
         #scrname "EAWHO"
         #scrname "NEWUSER"          ; (SCR_NEWBAN: NEWUSER.ASC in the NEWUSER folder)
+        #scrname "NEWREAL"
+        #scrname "EAOWN"
+        #scrname "EAOWN8"
 
 ; module folders (SYSTEXT/<module>), 9 bytes each: length, name, padded; in the order of mod_tab
 scrdir  .macro

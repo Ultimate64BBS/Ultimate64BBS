@@ -46,4 +46,5 @@ if [ "$PROG" = board ]; then      # the overlays, made against this core build
     for ov in setup sha users init reg talk ed mail ed2 ed3 ed4 cc maint menu sound; do
         python3 scripts/ovl.py $ov "build/$NAME.lab" "build/$NAME.$ov.ovl" "$BUILD"
     done
+    "$TASS" -b -Wall -o build/u64bbs_kernal.bin src/boot.asm >/dev/null && echo "built build/u64bbs_kernal.bin (the boot Kernal ROM, src/boot.asm)"
 fi

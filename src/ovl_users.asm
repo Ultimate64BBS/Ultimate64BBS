@@ -556,6 +556,7 @@ _lv9    clc
         lda #0
         sta V109+1
         sta V111                ; (the core puts its note there)
+        sta V119                ; (the green note: v119 still holds the WHO list's module of port 2, "Main")
         lda ea_num              ; v110: the number
         ldx #0
         jsr ul_dec
@@ -643,14 +644,13 @@ ea_apply2
         ldy #>ea_ml
         jmp ea_msg
 _lv     sta ul_t
-        ldx cur
-        lda n_uidx,x
-        cmp ea_num
-        bne _ol
-        lda #<ea_ms             ; his own level stays: a sysop could lock himself out
-        ldy #>ea_ms
+        lda ea_num
+        cmp #1
+        bne _n1
+        lda #<ea_m1             ; account 1 is the sysop: its level never changes
+        ldy #>ea_m1
         jmp ea_msg
-_ol     lda ea_num
+_n1     lda ea_num
         jsr ur_get
         lda ul_t                ; the whole byte is the level (this also clears an old value above 3)
         sta ur_rec+UR_LEVEL
@@ -711,9 +711,9 @@ _done   jsr ea_store
         cmp ea_num
         bne _oth
         jsr copy_handle         ; his own handle: shown with the new name at once (ur_name is it)
-_oth    lda #<ea_mrn
-        ldy #>ea_mrn
-        jmp ea_msgok
+_oth    lda #0                  ; no note: the table shows the new handle
+        sta ea_res
+        rts
 _bad    lda #<ea_mbad
         ldy #>ea_mbad
         jmp ea_msg
@@ -879,11 +879,10 @@ ud_ml   .null "MAIL"
 ud_np   .word 0
 
 ea_mn    .null "ENNOACC"
-ea_ms    .null "ENOWN"
+ea_m1    .null "ENSYS"
 ea_ml    .null "ENLVL03"
 ea_md    .null "ENDELD"
 ea_dl    .null "ENLVLOK"
-ea_mrn   .null "ENNAMEOK"
 ea_mdel  .null "ENDELOK"
 ea_mshort .null "ENSHORT3"
 ea_mtaken .null "ENTAKEN"
@@ -950,13 +949,12 @@ _nl     lda #13                 ; (a variable's text is not MCI: a plain line en
         inx
         rts
 
-; g_choose: the item typed at the table: 1 handle, 2 real name, 3 from, 4 email, 5 banner (the caller's own table, EU, has
-; these), 6 level, 7 password, D delete (EA only); empty leaves
+; g_choose: the item typed at the table: 1 handle, 2 real name, 3 from, 4 email, then in EA 5 level, 6 password, D delete; in EU 5 the
+; security question, 6 its answer; 7 the banner in both; empty leaves
 g_choose
         ldx cur
         lda llen,x
         bne _t0
-        jsr dc_nl               ; (the Enter is not echoed: a blank line before the prompt)
         jmp olm_cancel
 _t0     lda n_ea,x
         ora n_eum,x
@@ -995,19 +993,33 @@ _t      jsr lb_base
         beq _f1
 _n1x    cmp #'2'
         bcc _bad
-        cmp #'6'
-        bcs _lp
-        sec                     ; 2-5: the profile fields 3, 1, 4, 2
+        cmp #'5'
+        bcc _map                ; 2-4: the profile fields 3, 1, 4 (real name, from, email)
+        cmp #'8'
+        bcs _ed
+        cmp #'7'
+        beq _bn                 ; 7: the banner, in both tables
+        ldx cur
+        ldy n_eum,x
+        bne _lq                 ; the caller's own table (EU): 5 the security question, 6 the answer (one dialog)
+        cmp #'5'                ; EA: 5 the level, 6 the password
+        beq _f2
+        bne _f3
+_bn     lda #2                  ; (the banner: profile field 2)
+        jmp eu_edit
+_map    sec
         sbc #'2'
         tay
         lda gf_map,y
         jmp eu_edit
-_lp     ldx cur
+_ed     ldx cur                 ; D deletes (EA only)
         ldy n_eum,x
-        beq _ea
-        cmp #'8'                ; (the caller's own table: 6 and 7 are the security question and its answer, typed as SECQ does)
-        bcs _bad
-        ldx cur
+        bne _bad
+        and #$5F
+        cmp #'D'
+        beq _fd
+        bne _bad
+_lq     ldx cur
         lda #14                 ; (REG.OVL: the question, then the answer twice, then the table again)
         sta n_ask,x
         lda #SCR_NEWUSER
@@ -1031,33 +1043,56 @@ _qd     ldx cur
         lda #B_RQ
         sta bstate,x
         rts
-_ea     cmp #'6'
-        beq _f2
-        cmp #'7'
-        beq _f3
-        and #$5F
-        cmp #'D'
-        beq _fd
-_bad    ldx cur
-        lda n_eum,x
-        beq _ba
-        lda #<gs_choose5        ; anything else: say so and show the table again
-        ldy #>gs_choose5
-        bne _bm
-_ba     lda #<gs_choose
-        ldy #>gs_choose
-_bm     jsr ea_msg
-        jmp g_after
+_bad    jmp g_after             ; anything else: the table is shown again, without a note
 gf_map  .byte 3, 1, 4, 2
 _f1     ldx cur
         lda #B_EAN
         sta n_ean,x
+        lda n_ea,x              ; the handle as it is now: in the line (to edit) and in v108 (shown after the prompt)
+        jsr ur_get
+        jsr lb_base
+        tax
+        ldy #0
+_hp     lda ur_rec+UR_NAME,y
+        sta lbuf,x
+        sta bi_gstr + 8 * 32,y
+        beq _hd
+        inx
+        iny
+        cpy #16
+        bcc _hp
+        lda #0
+        sta lbuf,x
+        sta bi_gstr + 8 * 32,y
+_hd     ldx cur
+        tya
+        sta llen,x
         lda #SCR_EANAME
         ldx #B_EAS
         jmp start_screen
 _f2     ldx cur
         lda #B_EAL
         sta n_ean,x
+        lda n_ea,x              ; the level as it is now: in the line (to edit) and in v108 (shown after the prompt)
+        jsr ur_get
+        lda #0
+        sta bi_gstr + 8 * 32
+        sta bi_gstr + 8 * 32 + 1
+        tay                     ; Y = the length of the line
+        lda ur_rec+UR_LEVEL
+        cmp #4
+        bcs _lv                 ; (an old value above 3: the line starts empty)
+        adc #'0'
+        sta bi_gstr + 8 * 32
+        pha
+        jsr lb_base
+        tax
+        pla
+        sta lbuf,x
+        ldy #1
+_lv     ldx cur
+        tya
+        sta llen,x
         lda #SCR_EALVL
         ldx #B_EAS
         jmp start_screen
@@ -1082,8 +1117,6 @@ _fd     ldx cur
         ldx #B_SURES
         jmp start_screen
 _no     jmp g_after
-gs_choose .null "ENCHOOSE"
-gs_choose5 .null "ENCHOOSE5"
 gs_sq      .null "SQASKU"
 gf_slot .byte 12, 13, 14, 15    ; the string variable of field 1-4 (from, banner, real name, email): v112-v115 (banner goes on in v116)
 gs_eu   .null "EUASK1"
@@ -1165,8 +1198,22 @@ g_delyes
         sta n_ask,x
         lda n_ea,x
         sta ea_num
+        lda #<ea_yes            ; the answer is shown on its own line, then the note in green (v119)
+        ldy #>ea_yes
+        jsr node_puts
+        jsr dc_nl
         jsr ea_delete
+        ldx #0
+_g      lda V108+1,x
+        sta V119,x
+        beq _gd
+        inx
+        cpx #31
+        bcc _g
+_gd     lda #0
+        sta V108
         jmp ea_show_msg
+ea_yes  .null "Yes"
 
 ; g_apply: the new level is typed: empty keeps the level
 g_apply

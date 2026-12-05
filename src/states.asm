@@ -55,6 +55,7 @@ B_PFK    = 42           ; in a PFile that asked for single keys (api_mode): ever
 
 B_RQ     = 51           ; typing the security question (up to 31 characters, in omsg like an online message)
 B_RA     = 52           ; typing its answer
+B_RREAL  = 54           ; typing the real name of a new user (kept in rg_pw until the account is made)
 B_FQ     = 53           ; typing the answer to it after a wrong password
 
 DET_JIFFIES = 90        ; 1.5 s to wait for the ANSI answer
@@ -119,4 +120,7 @@ SCR_ULDET  = 55        ; the details of one user (a number typed at the user lis
 SCR_FBHINT = 56        ; folder MENU: after three failed logons: "include your contact information" (then the feedback question)
 SCR_EAWHO  = 57        ; EA without a number: "Enter a user handle or number."
 SCR_NEWBAN = 58        ; folder NEWUSER: NEWUSER.*, shown when a caller types New, before "Choose a handle" (skipped when missing)
-SCR_COUNT  = 59
+SCR_NEWREAL = 59       ; registration: "Your real name?" (asked before "Where are you from?"; B_RREAL)
+SCR_EAOWN   = 60       ; EA on account 1 (the sysop): the table with the level in grey (it cannot change); the sections are in the NEWUSER module (MAIN is full)
+SCR_EAOWN80 = 61
+SCR_COUNT  = 62

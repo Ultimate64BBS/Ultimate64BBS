@@ -1,13 +1,15 @@
 [NEWHANDLE]
-n2c6Choose a Handle (Enter to cancel)n1c5: c7
+n1c6Choose a Handle (Enter to cancel)n1c5: c7
 [NEWPASS]
-n2c6Choose a Password (Enter to cancel)n1c5: c7
+n1c6Choose a Password (Enter to cancel)n1c5: c7
 [NEWAGAIN]
-n2c6Password again (Enter to cancel)n1c5: c7
+n1c6Password again (Enter to cancel)n1c5: c7
 [NEWDONE]
 n1c6You are registered.n1
 [NEWFROM]
-n2c6Where are you from? (city, state) Enter skipsn1c5: c7
+n1c6Where are you from? (city, state) Enter skipsn1c5: c7
+[NEWREAL]
+n1c6Your real name?n1c5: c7
 [NEWTAKEN]
 n1c1That Handle is taken.n1n1c6Choose a Handle (Enter to cancel)n1c5: c7
 [NEWMISS]
@@ -22,17 +24,17 @@
 n1c2The board has no room for more users.n1
 
 [NEWQ]
-n2c6Security question, to reset a forgotten Password (Enter skips)n1c5: c7
+n1c6Security question, to reset a forgotten Password (Enter skips)n1c5: c7
 [NEWA]
-n2c6Answern1c5: c7
+n1c6Answern1c5: c7
 [SQASK]
 n1c6Security question (delete it all to remove it)n1c5: c7v117}
 [SQASKU]
-n2c6Security question (delete it all to remove it)n1c5: c7v117}
+n1c6Security question (delete it all to remove it)n1c5: c7v117}
 [SQDONE]
-n2c2Security question saved.c7n1q1
+n1c2Security question saved.c7n1q1
 [SQGONE]
-n2c2Security question removed.c7n1q1
+n1c2Security question removed.c7n1q1
 [SQNONE]
 n1c6No change.c7n1q1
 [FORGOT]
@@ -40,18 +42,32 @@
 [FORGOTQ]
 n1c6Answer your security questionn1(Enter gives up)n2c7v108}n1c5: c7
 [NEWAA]
-n2c6Answer againn1c5: c7
+n1c6Answer againn1c5: c7
 [NEWADIFF]
 n1c1The answers differ.n1n1c6Answern1c5: c7
 [NEWREDO]
 n1c6Let's go through it again.n1
 [NEWREVIEW]
-f1c6z5Your account.39}z0n2c6Handle.12}c5:c7 v108}n1c6From.12}c5:c7 v109}n1c6Question.12}c5:c7 v110}n2c6Is this correct? (Y/N, Q to quit)n1c5: c7
+f1c6z5Your account.39}z0n2c6Handle.12}c5:c7 v108}n1c6Real name.12}c5:c7 v111}n1c6From.12}c5:c7 v109}n1c6Question.12}c5:c7 v110}n2c6Is this correct? (Y/N, Q to quit)n1c5: c7
 [BADANS]
-n2c1Invalid answer.c7
+n1c1Invalid answer.c7
 [FYNO]
 c7Non1
 [FYYES]
 c7Yesn1
 [FYQUIT]
 c7Quitn1
+
+[EAOWN]
+f1c6z5Edit Account v110}.39}z0n1c7 1) c6Handle.13}c5:c7 v108}n1c7 2) c6Name.13}c5:c7 v114}n1c7 3) c6From.13}c5:c7 v112}n1c7 4) c6Email.13}c5:c7 v115}n1c8 5) Level.13}c8: v109}n1c7 6) c6Password.13}c5:c7 ********n1c7 7) c6Banner.13}c5:c7 v113}v116}n1n1c7 D) c6Delete this accountn1n1c2v119}c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+[EAOWN8]
+f1c6z5Edit Account v110}.39}z0n1c7 1) c6Handle.13}c5:c7 v108}.41}c7 2) c6Name.54}c5:c7 v114}n1c7 3) c6From.13}c5:c7 v112}.41}c7 4) c6Email.54}c5:c7 v115}n1c8 5) Level.13}c8: v109}.41}c7 6) c6Password.54}c5:c7 ********n1c7 7) c6Banner.13}c5:c7 v113}v116}n1n1c7 D) c6Delete this accountn1n1c2v119}c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+[EAUSER]
+f1c6z5Edit Account v110}.39}z0n1c7 1) c6Handle.13}c5:c7 v108}n1c7 2) c6Name.13}c5:c7 v114}n1c7 3) c6From.13}c5:c7 v112}n1c7 4) c6Email.13}c5:c7 v115}n1c7 5) c6Level.13}c5:c7 v109}n1c7 6) c6Password.13}c5:c7 ********n1c7 7) c6Banner.13}c5:c7 v113}v116}n1n1c7 D) c6Delete this accountn1n1c2v119}c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+[EAUSER8]
+f1c6z5Edit Account v110}.39}z0n1c7 1) c6Handle.13}c5:c7 v108}.41}c7 2) c6Name.54}c5:c7 v114}n1c7 3) c6From.13}c5:c7 v112}.41}c7 4) c6Email.54}c5:c7 v115}n1c7 5) c6Level.13}c5:c7 v109}.41}c7 6) c6Password.54}c5:c7 ********n1c7 7) c6Banner.13}c5:c7 v113}v116}n1n1c7 D) c6Delete this accountn1n1c2v119}c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+[EUTAB]
+f1c6z5User Info.39}z0n1c8 1) Handle.13}c8:c8 v108}n1c7 2) c6Name.13}c5:c7 v114}n1c7 3) c6From.13}c5:c7 v112}n1c7 4) c6Email.13}c5:c7 v115}n1c7 5) c6Question.13}c5:c7 v117}n1c7 6) c6Answer.13}c5:c7 v118}n1c7 7) c6Banner.13}c5:c7 v113}v116}n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+[EUTAB8]
+f1c6z5User Info.39}z0n1c8 1) Handle.13}c8:c8 v108}.41}c7 2) c6Name.54}c5:c7 v114}n1c7 3) c6From.13}c5:c7 v112}.41}c7 4) c6Email.54}c5:c7 v115}n1c7 5) c6Question.13}c5:c7 v117}.41}c7 6) c6Answer.54}c5:c7 v118}n1c7 7) c6Banner.13}c5:c7 v113}v116}n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+

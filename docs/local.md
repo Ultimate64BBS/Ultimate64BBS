@@ -58,7 +58,7 @@ A section name is at most 9 letters or digits (a longer `[NAME]` line is not see
 screen buffer (`$7600-$99FF`, `TR_BASE`) whenever a section is needed. When the two together are longer than 9,216 bytes the
 end of the shipped file is not used (the LOCAL file is first, so it always wins); a full copy of the shipped file in LOCAL
 hides all of it anyway. Each file alone must stay under 9,216 bytes (a longer LOCAL file overran the buffer and hung the
-board on 2026-12-04, before the end was cut). A board that copies the stock files into LOCAL and edits them therefore works
+board on 2026-12-04, before the end was cut). Count the bytes after every edit (`wc -c`): the stock MAIN file is 8,798 bytes and a LOCAL copy that grows past 9,216 shows "SCREEN FILE MISSING" at login. A board that copies the stock files into LOCAL and edits them therefore works
 as it is.
 
 ## Seeing the stock board

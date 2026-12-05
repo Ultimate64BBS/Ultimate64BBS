@@ -311,34 +311,21 @@ lab_hi      .byte >s_lfrom, >s_lbanner, >s_lname, >s_lemail
 
 ; pr_fname: A = the account number -> its three digits in n_udir
 pr_fname:
-        ldx #0
-_d      sec
-        sbc #100
+        ldx #'0'
+_d      cmp #100
         bcc _d1
+        sbc #100
         inx
-        bcs _d
-_d1     adc #100
-        pha
-        txa
-        clc
-        adc #'0'
-        sta n_udir+17
-        pla
-        ldx #0
-_d2     sec
-        sbc #10
+        bne _d
+_d1     stx n_udir+17
+        ldx #'0'
+_d2     cmp #10
         bcc _d3
+        sbc #10
         inx
-        bcs _d2
-_d3     adc #10
-        pha
-        txa
-        clc
-        adc #'0'
-        sta n_udir+18
-        pla
-        clc
-        adc #'0'
+        bne _d2
+_d3     stx n_udir+18
+        adc #'0'                ; (carry is clear here)
         sta n_udir+19
         rts
 
@@ -515,6 +502,7 @@ _h      lda ED_ST + PG_NAME,x
         sta bi_gstr + 9 * 32,x
         dex
         bpl _h
+        jsr rn_show             ; his real name (v111)
         lda #0
         jsr sq_load             ; (the pending question)
         jsr sq_q
@@ -525,7 +513,14 @@ _q      lda sq_rec,x
         bpl _q
         lda #0
         sta bi_gstr + 10 * 32 + 31
-        lda #<n_review
+        lda sq_rec              ; no question: "(none)" is shown
+        bne _hq
+        ldx #6
+_nn     lda s_none,x
+        sta bi_gstr + 10 * 32,x
+        dex
+        bpl _nn
+_hq     lda #<n_review
         ldy #>n_review
         jsr sq_say
         ldx cur
@@ -630,7 +625,12 @@ _nq     lda ED_ST + PG_FROM
         lda n_uidx,x
         ldx #0
         jsr pr_set
-_nf     jsr ky_clr
+_nf     jsr rn_ptr              ; his real name (typed before "from", kept in rg_pw): ZP_STR
+        ldx cur
+        lda n_uidx,x
+        ldx #2
+        jsr pr_set
+        jsr ky_clr
         ldx cur
         lda #0
         sta n_ask,x
@@ -1171,9 +1171,9 @@ _eu     pla                     ; EU: the table again (it shows the new question
 _reg    pla
 sq_next:
         ldx cur
-        lda #3
+        lda #5
         sta n_wel,x
-        lda #SCR_NEWFROM
+        lda #SCR_NEWREAL
         ldx #B_RDS
         jmp start_screen
 
@@ -1242,8 +1242,7 @@ _ask    lda #<n_newa
         jsr sq_say
         lda #B_RA
         bne sq_st
-_empty  lda n_ask,x              ; (x is still the node)
-        beq _none               ; SECQ (7) and EU (14): an empty line removes the question (a registration, 0, skips it)
+_empty                          ; an empty line removes the question (a registration, account 0, drops what the pending page held)
 _rm     jsr sq_zero
         lda sq_acc
         jsr sq_save
@@ -1398,6 +1397,7 @@ n_newq      .null "NEWQ"
 n_newaa     .null "NEWAA"
 n_adiff     .null "NEWADIFF"
 n_review    .null "NEWREVIEW"
+s_none      .null "(none)"
 n_redo      .null "NEWREDO"
 n_newa      .null "NEWA"
 n_sqask     .null "SQASK"

@@ -13,7 +13,7 @@ prg = open("/tmp/lz4test.prg", "rb").read()
 n = bad = 0
 paths = []
 for dp, dn, fn in os.walk(ROOT):
-    if ".git" in dp or "__pycache__" in dp or "tests/systext" in dp.replace(os.sep, "/") or "/build" in dp:
+    if ".git" in dp or "__pycache__" in dp or "/build" in dp.replace(os.sep, "/") or "/release" in dp.replace(os.sep, "/"):
         continue
     for f in fn:
         paths.append(os.path.join(dp, f))

@@ -14,16 +14,16 @@ slots and limits), `docs/memory-map.md`, `docs/maintenance.md`, `docs/pfile-sdk.
 - Plan big features (for example Wheel of Fortune) with the owner before building them.
 
 ## Build, test, deploy (details in `docs/decisions.md`, "Lessons learned")
-- Build: `PROG=board bash build.sh`. Core must end below `$7600`; each overlay must be under 3,584 bytes (INIT.OVL once hung the boot at 3,562 bytes and booted at 3,551; 3,556 hung too. The menu code moved to MENU.OVL on 2026-12-03, so INIT is 3,085 bytes now: still keep it under 3,551 until the cause is known)
-  (no build check: look at the file size). Console code is assembled at `$A000` (`src/kfcode.asm`).
-- Tests: `python3 tests/boardsim.py` (about 6 minutes) plus `cfgsim mcisim cmdsim pfadmsim usersim muxsim maintsim`.
+- Build: `PROG=board bash build.sh`. Core must end below `$7600`; each overlay must be under 3,584 bytes (an earlier INIT.OVL hung the boot at 3,556 and 3,562 bytes; on 2026-12-04 INIT padded to 3,583 bytes booted and reloaded with F5 on the real board, and REG ran at 3,583 too, so the hang was not the size. Sizes now: INIT 3,529, REG 3,557, ED2 3,546, MAIL 3,523)
+  (`scripts/ovl.py` only fails above 4,096 bytes: the 3,584 limit has no build check, look at the file size). Console code is assembled at `$A000` (`src/kfcode.asm`).
+- Tests: `python3 tests/boardsim.py` (about 6 minutes) plus `cfgsim mcisim cmdsim pfadmsim usersim muxsim maintsim sim sha lz4sim`. CI runs sha, lz4sim, cmdsim, mcisim, muxsim, sim, cfgsim and boardsim; the screens the tests load are `system/modules/` (no tests/systext, no C-Net files in this repo).
   Do not run `build.sh` while a suite runs. `muxsim` prints a harmless PASS line containing "FAIL".
 - Deploy to the real C64U (`/flash/U64BBS.prg`, overlays in `/flash/U64BBS/SYSTEM/OVERLAYS`) through the
   `c64bridge-local` MCP tools; always deploy the PRG and all overlays from the same build. The owner tests with SyncTERM.
-- Adding an overlay: `src/ovl.asm` (const, name table, preload), `build.sh`, `scripts/release.py`, `dist/`.
+- Adding an overlay: `src/ovl.asm` (the `OVL_` constant, the name table, the `pl_tab` preload table), the overlay lists in `build.sh` and `scripts/release.py`. (`dist/` is not in the repo: nothing reads it.)
 
-## Where things stand (2026-12-02)
-- Slots 0-13 are used (MAINT is 12, MENU 13); 14-15 are free. Core has 12 bytes free (`python3 scripts/memmap.py`). F5 reloads the PFiles live (no logoff needed) and reports failures; PFiles can have up to 7 parts (`api_part`, `NAME1.PF`..`NAME7.PF`; parts 4-7 added 2026-12-02).
+## Where things stand (2026-12-04)
+- Slots 0-14 are used (MAINT is 12, MENU 13, SOUND 14); only 15 is free. Core has 75 bytes free (`python3 scripts/memmap.py`). F5 reloads the PFiles live (no logoff needed) and reports failures; PFiles can have up to 7 parts (`api_part`, `NAME1.PF`..`NAME7.PF`; parts 4-7 added 2026-12-02).
 - **Unverified on real hardware:** the nightly maintenance (first run 04:00; look for "MAINT OLD LOGS DELETED" in
   the log; it uses UCI DOS calls $13/$14/$09 for listing and delete) and the idle new-mail notice for self-feedback.
 - Open items are listed at the end of `docs/decisions.md`.

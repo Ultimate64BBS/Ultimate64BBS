@@ -499,7 +499,7 @@ def pfile_scenario(prg, fs):
     return ok
 
 def files_scenario(prg, fs):
-    """api_files: folders only, then everything of a folder, and a path with a dot is refused; api_read_own is covered by RANDIMG"""
+    """api_files: folders only, then everything of a folder, and a path with a dot is refused; api_read_own is covered by SHOWOWN"""
     subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "LISTPF.PF"),
                            os.path.join(ROOT, "tests", "listpf.asm")], stdout=subprocess.DEVNULL)
     pf = open(os.path.join(ROOT, "build", "LISTPF.PF"), "rb").read()
@@ -510,7 +510,7 @@ def files_scenario(prg, fs):
     vfs[P("MAIN.MEN", "MAIN")] = b"LS 1 pfile LISTPF\r\nUL 1 entry UL\r\n"
     b0 = b"LOCAL/MODULES/PFILES/"
     vfs[b0 + b"LISTPF/LISTPF.PF"] = pf
-    vfs[b0 + b"LISTPF/PICS.LST"] = b"x"
+    vfs[b0 + b"LISTPF/ANSI.LST"] = b"x"
     vfs[b0 + b"LISTPF/ONE.ANS"] = b"x"
     vfs[b0 + b"OTHER/OTHER.PF"] = b"x"
     vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
@@ -526,7 +526,7 @@ def files_scenario(prg, fs):
     ok = check("finished", done and finished, d[-400:])
     a, _, c = d.partition(b"|")
     ok &= check("folders only: LISTPF and OTHER", b"LISTPF/" in a and b"OTHER/" in a and b"PICS" not in a, d[-300:])
-    ok &= check("a whole folder: its files", b"PICS.LST/" in c and b"ONE.ANS/" in c, c[:200])
+    ok &= check("a whole folder: its files", b"ANSI.LST/" in c and b"ONE.ANS/" in c, c[:200])
     ok &= check("a path with a dot is refused", b"REFUSED" in c, c[-100:])
     return ok
 
@@ -567,21 +567,21 @@ def parts_scenario(prg, fs):
     return ok
 
 
-def randimg_scenario(prg, fs):
-    """examples/randimg.asm: reads PICS.LST from the PFile's own folder (api_read_own), shows each picture once before any
+def showown_scenario(prg, fs):
+    """examples/showown.asm: reads ANSI.LST from the PFile's own folder (api_read_own), shows each picture once before any
     repeats (api_show), Y shows another, N leaves; a PETSCII caller is not shown anything"""
-    subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "RANDIMG.PF"),
-                           os.path.join(ROOT, "tests", "randimg.asm")], stdout=subprocess.DEVNULL)
-    pf = open(os.path.join(ROOT, "build", "RANDIMG.PF"), "rb").read()
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "SHOWOWN.PF"),
+                           os.path.join(ROOT, "tests", "showown.asm")], stdout=subprocess.DEVNULL)
+    pf = open(os.path.join(ROOT, "build", "SHOWOWN.PF"), "rb").read()
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
-    print("scenario RANDIMG: a random picture, no repeats")
+    print("scenario SHOWOWN: a random picture, no repeats")
     vfs = dict(fs)
-    vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile RANDIMG\r\nUL 1 entry UL\r\n"
-    d0 = b"LOCAL/MODULES/PFILES/RANDIMG/"
-    vfs[d0 + b"RANDIMG.PF"] = pf
+    vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile SHOWOWN\r\nUL 1 entry UL\r\n"
+    d0 = b"LOCAL/MODULES/PFILES/SHOWOWN/"
+    vfs[d0 + b"SHOWOWN.PF"] = pf
     names = [b"ALPHA", b"BRAVO2", b"CHARLIE"]
-    vfs[d0 + b"PICS.LST"] = b"\r\n".join(names) + b"\r\n"
+    vfs[d0 + b"ANSI.LST"] = b"\r\n".join(names) + b"\r\n"
     for n in names:
         vfs[d0 + b"IMAGES/" + n + b".ANS"] = b"<<" + n + b">>" + (b"\x1b[1;32m" + b"#" * 70 + b"\r\n") * int(os.environ.get("BIGROWS", 0))
     vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
@@ -606,23 +606,23 @@ def randimg_scenario(prg, fs):
     ok &= check("N leaves: the main prompt again", prompts(relay) >= 2, d[-200:])
     return ok
 
-WELCOME_ART = b'\x19f1\x19c7Welcome, \x11v1}!\x19n2\x19c6Check out some \x19ceArt\x19c6 (\x19cay\x19c6/\x19cbN\x19c6)? \x19cf\x19g0\x19n1\x11t70 #Y}\x11je 1}\r\n\x11ja 2}\x111}\x11#0 RANDIMG}\x112}\x19n1'
+WELCOME_ART = b'\x19f1\x19c7Welcome, \x11v1}!\x19n2\x19c6Check out some \x19ceArt\x19c6 (\x19cay\x19c6/\x19cbN\x19c6)? \x19cf\x19g0\x19n1\x11t70 #Y}\x11je 1}\r\n\x11ja 2}\x111}\x11#0 SHOWOWN}\x112}\x19n1'
 
 def welcome_art_scenario(prg, fs):
-    """a C-Net style WELCOME.ASC: "Welcome, name!" and "Check out some Art (y/N)?": Y runs RANDIMG, then the screen ends at the main prompt"""
-    subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "RANDIMG.PF"),
-                           os.path.join(ROOT, "tests", "randimg.asm")], stdout=subprocess.DEVNULL)
-    pf = open(os.path.join(ROOT, "build", "RANDIMG.PF"), "rb").read()
+    """a C-Net style WELCOME.ASC: "Welcome, name!" and "Check out some Art (y/N)?": Y runs SHOWOWN, then the screen ends at the main prompt"""
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "SHOWOWN.PF"),
+                           os.path.join(ROOT, "tests", "showown.asm")], stdout=subprocess.DEVNULL)
+    pf = open(os.path.join(ROOT, "build", "SHOWOWN.PF"), "rb").read()
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
     print("scenario WELCOME.ASC: the ANSI art question")
     ok = True
     for ans in (b"y", b"n"):
         vfs = dict(fs)
-        d0 = b"LOCAL/MODULES/PFILES/RANDIMG/"
-        vfs[d0 + b"RANDIMG.PF"] = pf
-        vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile RANDIMG\r\nUL 1 entry UL\r\n"     # (a PFile is known to the board by a menu line)
-        vfs[d0 + b"PICS.LST"] = b"ONE\r\n"
+        d0 = b"LOCAL/MODULES/PFILES/SHOWOWN/"
+        vfs[d0 + b"SHOWOWN.PF"] = pf
+        vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile SHOWOWN\r\nUL 1 entry UL\r\n"     # (a PFile is known to the board by a menu line)
+        vfs[d0 + b"ANSI.LST"] = b"ONE\r\n"
         vfs[d0 + b"IMAGES/ONE.ANS"] = b"<<ONE>>"
         vfs[P("WELCOME.ASC", "LOGON")] = WELCOME_ART
         steps = [
@@ -688,15 +688,15 @@ def bsmark_scenario(prg, fs):
     return ok
 
 def petwelcome_scenario(prg, fs):
-    """a PETSCII caller gets the whole WELCOME.ASC: the art question too, and Y runs RANDIMG (PETS.LST, PETSCII/)"""
-    subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "RANDIMG.PF"),
-                           os.path.join(ROOT, "tests", "randimg.asm")], stdout=subprocess.DEVNULL)
-    pf = open(os.path.join(ROOT, "build", "RANDIMG.PF"), "rb").read()
+    """a PETSCII caller gets the whole WELCOME.ASC: the art question too, and Y runs SHOWOWN (PETS.LST, PETSCII/)"""
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "SHOWOWN.PF"),
+                           os.path.join(ROOT, "tests", "showown.asm")], stdout=subprocess.DEVNULL)
+    pf = open(os.path.join(ROOT, "build", "SHOWOWN.PF"), "rb").read()
     print("scenario WELCOME.ASC on a PETSCII caller")
     vfs = dict(fs)
-    d0 = b"LOCAL/MODULES/PFILES/RANDIMG/"
-    vfs[d0 + b"RANDIMG.PF"] = pf
-    vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile RANDIMG\r\nUL 1 entry UL\r\n"
+    d0 = b"LOCAL/MODULES/PFILES/SHOWOWN/"
+    vfs[d0 + b"SHOWOWN.PF"] = pf
+    vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile SHOWOWN\r\nUL 1 entry UL\r\n"
     vfs[P("WELCOME.ASC", "LOGON")] = WELCOME_ART
     script = [
         (lambda r: r.count(3, 2) == 1, lambda r, mc: r.send(1, 2, b"\x00" + b"10.0.0.8")),
@@ -1427,17 +1427,17 @@ def localmen_scenario(prg, fs):
     return ok
 
 
-def randimg_pet_scenario(prg, fs):
-    """RANDIMG for a PETSCII caller: his own clear screen ($93, no ANSI), the prompt is all lower case (readable in either
+def showown_pet_scenario(prg, fs):
+    """SHOWOWN for a PETSCII caller: his own clear screen ($93, no ANSI), the prompt is all lower case (readable in either
     character set) and the character set is left alone until he answers no: only then lower case ($0E)"""
-    subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "RANDIMG.PF"),
-                           os.path.join(ROOT, "tests", "randimg.asm")], stdout=subprocess.DEVNULL)
-    pf = open(os.path.join(ROOT, "build", "RANDIMG.PF"), "rb").read()
-    print("scenario RANDIMG, PETSCII caller")
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "SHOWOWN.PF"),
+                           os.path.join(ROOT, "tests", "showown.asm")], stdout=subprocess.DEVNULL)
+    pf = open(os.path.join(ROOT, "build", "SHOWOWN.PF"), "rb").read()
+    print("scenario SHOWOWN, PETSCII caller")
     vfs = dict(fs)
-    vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile RANDIMG\r\nUL 1 entry UL\r\n"
-    d0 = b"LOCAL/MODULES/PFILES/RANDIMG/"
-    vfs[d0 + b"RANDIMG.PF"] = pf
+    vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile SHOWOWN\r\nUL 1 entry UL\r\n"
+    d0 = b"LOCAL/MODULES/PFILES/SHOWOWN/"
+    vfs[d0 + b"SHOWOWN.PF"] = pf
     vfs[d0 + b"PETS.LST"] = b"ONE\r\n"
     vfs[d0 + b"PETSCII/ONE.P40"] = b"<<ONE>>"
     vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
@@ -1745,7 +1745,7 @@ def main():
     ok &= textform_scenario(prg, fs)
     ok &= keywait_scenario(prg, fs)
     ok &= runpf_scenario(prg, fs)
-    ok &= randimg_scenario(prg, fs)
+    ok &= showown_scenario(prg, fs)
     ok &= parts_scenario(prg, fs)
     ok &= files_scenario(prg, fs)
     ok &= welcome_art_scenario(prg, fs)
@@ -1759,7 +1759,7 @@ def main():
     ok &= statusname_scenario(prg, fs)
     ok &= localmodule_scenario(prg, fs)
     ok &= localmen_scenario(prg, fs)
-    ok &= randimg_pet_scenario(prg, fs)
+    ok &= showown_pet_scenario(prg, fs)
     ok &= maintop_scenario(prg, fs)
     ok &= usersim.scenario(prg, fs)
     print("ALL PASSED" if ok else "FAILURES")

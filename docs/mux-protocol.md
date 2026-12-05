@@ -2,7 +2,7 @@
 
 One TCP connection between the BBS and the relay carries every node's traffic.
 Decisions agreed: 2 byte header, at most 4 nodes in v1, dial-out later.
-Nothing implements it yet.
+The BBS side is built (`src/mux.asm`: hello, frame parser, rings, PING/PONG, CALL, HANGUP, ERROR; `tests/muxsim.py` runs it); the relay side is in the relay repo.
 
 ## Why
 
@@ -22,7 +22,7 @@ The BBS dials the relay's BBS port (6400) and sends the hello:
 `version` is 1. `nodes` is how many nodes the BBS runs (1 to 4). The relay
 answers with the same four bytes, with `nodes` lowered if it limits them. A
 relay that does not know mux mode treats the connection as a plain BBS or sees
-a bad modem hello, so the BBS can tell by getting no answer in 2 seconds.
+a bad modem hello, so the BBS can tell by getting no answer in about 3 seconds (`mux_open` waits 75 reads of about 40 ms).
 From then on the connection carries only frames. No byte is escaped.
 
 The existing hellos are unchanged: `FF 02` is the modem link, no hello is a

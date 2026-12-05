@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Unit tests for src/mci.asm: runs the interpreter on py65 against screen files.
-Usage: tests/mcisim.py [SysText-folder]   (default: tests/systext if present)"""
+Usage: tests/mcisim.py"""
 import os, re, subprocess, sys
 
 from py65.devices.mpu6502 import MPU
@@ -165,7 +165,6 @@ def check(name, cond, detail=""):
 
 
 def main():
-    root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "tests", "systext")
     ok = True
     box = Box()
 
@@ -314,44 +313,6 @@ def main():
                 strip_ansi(out).replace(b"\r\n", b" ").split() == big.split(), (passes, len(out)))
     ok &= check("it took several passes", passes > 2, passes)
 
-    if os.path.isdir(root):
-        print(f"real C-Net screens from {root}")
-        main_path = os.path.join(root, "menu", "main")
-        data = open(main_path, "rb").read()
-        out, st, _ = box.run_screen(data, ANSI, answers=b"n")
-        txt = strip_ansi(out).decode("latin1")
-        ok &= check("menu/main: answering No at the first prompt ends after page 1",
-                    "Places to go from the Main command prompt:" in txt and "Additional commands" not in txt and st == ST["DONE"], txt[-120:])
-        out, st, _ = box.run_screen(data, ANSI, answers=b"yyyn")
-        txt = strip_ansi(out).decode("latin1")
-        ok &= check("menu/main: Yes, Yes, Yes shows pages 2-4",
-                    all(s in txt for s in ("Additional commands available", "Ways to communicate", "Other miscellaneous commands")), txt[-120:])
-        out, st, _ = box.run_screen(data, PET, answers=b"n")
-        lines = [l for l in out.replace(b"\x93", b"").split(b"\r")]
-        vis = [re.sub(rb"[\x05\x1c\x1e\x1f\x81\x90\x96-\x9f\x12\x92]", b"", l) for l in lines]
-        ok &= check("menu/main on a 40 column PETSCII terminal: no line longer than 39",
-                    max(len(l) for l in vis) <= 39, max(len(l) for l in vis))
-        # every file in the folder: runs to the end or waits, never hangs, never overruns the width
-        bad = []
-        files = 0
-        for dp, _, fs in os.walk(root):
-            for f in fs:
-                p = os.path.join(dp, f)
-                d = open(p, "rb").read()
-                if len(d) > 24000 or d.count(b"\x1b[") > 20:
-                    continue                          # ANSI art is shown raw, not wrapped
-                files += 1
-                for term in (ANSI, PET):
-                    out, st, passes = box.run_screen(d, term, answers=b"y" * 60 + b"n" * 5, max_passes=300)
-                    if passes >= 300:
-                        bad.append((p, term, "did not finish"))
-                        continue
-                    if term == PET:
-                        v = re.sub(rb"[\x05\x1c\x1e\x1f\x81\x90\x96-\x9f\x12\x92\x93\x13]", b"", out)
-                        w = max((len(l) for l in v.split(b"\r")), default=0)
-                        if w > 40 and b"\x11@2" not in d and b"\x19@2" not in d and "vde" not in p:
-                            bad.append((p, term, f"width {w}"))
-        ok &= check(f"{files} screens run on ANSI and PETSCII without hanging, none overruns 40 columns on PETSCII", not bad, bad[:5])
     print("ALL PASSED" if ok else "FAILURES")
     return 0 if ok else 1
 

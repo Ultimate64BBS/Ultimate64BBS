@@ -54,7 +54,7 @@ Newest first inside each section. Dates are the day the decision was made.
      (`CMD_VARS`) were at `$9E00`, so the first caller on port 4 overwrote `cmd_glob` with `ESC [` and every global
      command vanished. It had never shown because port 4 had not been used. `CMD_VARS` is now `$9F00`; `$9F00-$9FFF` is
      the parser's, and no bss pocket lies in `$9E00-$9EFF`.
-  3. A pocket must not end at `$B400`: `sc_dosname` placed at `$B3ED` made the api_show path fail (randimg scenario).
+  3. A pocket must not end at `$B400`: `sc_dosname` placed at `$B3ED` made the api_show path fail (showown scenario).
      The cause was not found (probably a zero terminator expected after the buffer); the pocket now ends at `$B3E0`.
 - The earlier "slack" figures of memory-map.md (969 bytes after the uci labels, 722 after the mux labels) were wrong:
   the last label of those blocks is a buffer (`uci_resp`) or a second block follows. The real free pockets are the ones above.
@@ -96,6 +96,22 @@ Newest first inside each section. Dates are the day the decision was made.
   ANSI and ASCII first, 40 column PETSCII later (his version has none); puzzles are split into small text shards
   because a PFile cannot seek; `api_clock` was added to the PFile SDK for it (`docs/pfile-sdk.md`).
 
+### The account editors, the user list and the empty area (2026-12-04)
+- **Edit in place.** The security question (`SQ`, item 6 of EU) and the profile lines of `EU` and `EA` (items 2-5) are shown after
+  the colon in the typing line: Backspace edits, Enter saves, an emptied question removes the question and its answer. There is no `-` to
+  clear any more. Name, From and Email are required (an emptied one is kept); only the Banner and the question can be removed. In EU the
+  Handle (item 1) is read only and grey; EA can still rename. (`eu_edit` in USERS.OVL; REG's `eu_save` takes the text from `omsg`; the old
+  `ea_profile`, `eu_ask` and state `B_EUV` were removed from the core. A yes/no and default-text prompt overlay is only planned:
+  [prompts-plan.md](prompts-plan.md).)
+- **User list parts.** A row of `UL` is three parts of one string variable (`v130`-`v149` number, `v150`-`v169` handle, `v170`-`v189`
+  level and calls) so the text can colour each; `v107`-`v126` now print only the number part (`mc_glob` in mci.asm). The core change
+  took the headroom from 4 to 2 bytes, which broke the CI build (its version text is longer than a local one); removing the dead profile
+  prompt code and the table-driven preload in `ovl.asm` gave **75 bytes** of headroom.
+- **No entries.** An area whose list is empty shows the section `[ALN]` ("There are no entries.") instead of a bare header.
+- `MS` takes a handle or a number (`ms 1`); the security question and its answer text can be set at registration or later.
+- The release zip has no README and no `LOCAL` folder (`release.py` asserts that); the tests load the stock `system/modules/` and no C-Net
+  screens; the PFile test fixture is `tests/showown.asm` (the RANDIMG add-on lives in the Golden Temple repo).
+
 ## Lessons learned
 
 ### Build and assembler (64tass)
@@ -107,7 +123,7 @@ Newest first inside each section. Dates are the day the decision was made.
   always branched cost an hour).
 - The bit-skip trick (`.byte $2C`) saves a few bytes in the core; each one counts when the core is at its limit.
 - There is a build error for the core growing past `TR_BASE` (`program_end > TR_BASE`) and one for `kf_len`.
-  Overlays have **no** build check: look at the file size after every build (limit 3,584).
+  Overlays have no check for the real limit: `scripts/ovl.py` only fails above 4,096 bytes, so look at the file size after every build (limit 3,584; on 2026-12-04 REG is 3,557, ED2 3,546, INIT 3,529, MAIL 3,523).
 
 ### Testing
 - Full suite: `python3 tests/boardsim.py` (about 6 minutes) plus `cfgsim mcisim cmdsim pfadmsim usersim muxsim
@@ -120,7 +136,7 @@ Newest first inside each section. Dates are the day the decision was made.
   before every deploy**.
 
 ### Deploying to the real C64U
-1. `PROG=board bash build.sh`, copy `build/U64BBS.prg` to `dist/U64BBS.prg` and each `build/U64BBS.<n>.ovl` to
+1. `PROG=board bash build.sh`, copy `build/U64BBS.prg` to `dist/U64BBS.prg` (`dist/` is a local, git-ignored folder you make yourself) and each `build/U64BBS.<n>.ovl` to
    `dist/SYSTEM/OVERLAYS/<N>.OVL`.
 2. Commit the files to the PC (`device_commit_files`, force). **The PC copy is often stale for 3 to 5 minutes**:
    compare `md5sum dist/U64BBS.prg dist/SYSTEM/OVERLAYS/*.OVL | sort -k2 | md5sum` on both sides; if it still

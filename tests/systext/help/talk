@@ -1,8 +1,0 @@
-c5Commands used to communicate with other users on this system:
-
-c7CCc6      c5:  c7:2Ask another user to chat one-on-one.:0
-c7HIc6de    c5:  c7:2Hide your name from other users when they use the WHO command.:0
-c7MUc6ffle  c5:  c7:2Stop OLM's from coming from another user.:0
-c7OLMc6     c5:  c7:2Send an On-Line Message (OLM) to another user.:0
-c7UMc6      c5:  c7:2Receive notification when other users logon or logoff.:0
-c7WHOc6     c5:  c7:2Display a list of users now using the system.:0

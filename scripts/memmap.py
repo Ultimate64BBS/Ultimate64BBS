@@ -19,7 +19,7 @@ FIXED = [
     ("transient screen buffer", 0x7600, 0x99FF),
     ("node output buffers", 0x9A00, 0x9A00 + 0x100 * (NODES + 1) - 1),
     ("console, keyboard, IRQ code (in the program file, kfcode.asm)", 0xA000, 0xA4FF),
-    ("MCI string variables v100-v126 (mci.asm bi_gstr; cleared at start)", 0xA500, 0xA85F),
+    ("MCI string variables v100-v126 (mci.asm bi_gstr; cleared at start); v130-v189 are views of the rows v107-v126: number, handle, level+calls", 0xA500, 0xA85F),
     ("MCI numeric variables v90-v95 (mci.asm bi_gnum; cleared at start)", 0xCF80, 0xCF8B),
     ("F2 View buffers: caller keys in chat, the two rows (view.asm)", 0xCF8C, 0xCFFB),
     ("node input rings", 0xC700, 0xC700 + 0x100 * NODES - 1),
@@ -208,8 +208,11 @@ def main():
     out.append("")
     high = [n for n, a in syms.items() if 0xD000 <= a < 0xFFFA and not n.startswith(("UCI_", "REU_", "K_"))]
     shasz = os.path.getsize(SHA_OVL) if os.path.exists(SHA_OVL) else 0
+    free_sha = 0xF000 + shasz
     out.append("`$E000-$FFF9` is RAM while the ROMs are banked out (8186 bytes): the overlay window takes `$E000-$EFFF`; "
-               f"SHA-256 (SHA.OVL) stays resident at `$F000` ({shasz} bytes), which leaves {4090 - shasz} bytes free up to `$FFF9`. "
+               f"SHA-256 (SHA.OVL, {shasz} bytes) stays resident at `$F000` and may grow up to `$F9FF` (its variables start at `$FA00`). "
+               f"Free there: `${free_sha:04X}-$F9FF` ({0xFA00 - free_sha} bytes), `$FBC0-$FBFF` (64), `$FC54-$FC5F` (12: after the PFile service table, `$FC00-$FC53`) "
+               "and `$FE60-$FFF9` (410 bytes, after the screen cache names). "
                "The vectors at `$FFFA-$FFFF` are the board's own.\n")
 
     text = "\n".join(out)

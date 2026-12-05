@@ -2,10 +2,10 @@
 
 ## What you need
 
-- A C64 Ultimate (U64 or C64U).
+- A Commodore 64 Ultimate (C64U), firmware 1.2.1 (the version it is promised to work with; others are not tested).
 - In the Ultimate's menu: **Command Interface** enabled, with its network target (the UCI registers
   are only mapped into I/O space when it is on).
-- A **REU of 1 MB or more**, enabled. The board refuses to start without one.
+- A **REU of 1 MB or more**, enabled (1 MB is needed for DMA file transfers; set the full 16 MB). The board refuses to start without one.
 - The [telnet relay](https://github.com/chrpai/relay) running where the C64U can reach it. The BBS
   dials out to it; callers connect to the relay.
 
@@ -15,16 +15,17 @@ A release is one zip, `U64BBS-<version>.zip`:
 
 ```
 U64BBS.PRG
+U64BBS/SYSTEM/MODULES/CONSOLE/MODULE.TXT
+U64BBS/SYSTEM/MODULES/EDITOR/HELP.TXT
 U64BBS/SYSTEM/MODULES/LOGOFF/MODULE.TXT
 U64BBS/SYSTEM/MODULES/LOGON/LOGON.ASC
 U64BBS/SYSTEM/MODULES/LOGON/WELCOME.ASC
-U64BBS/SYSTEM/MODULES/MAIN/MODULE.TXT
-U64BBS/SYSTEM/MODULES/CONSOLE/MODULE.TXT
+U64BBS/SYSTEM/MODULES/MAIN/MODULE.TXT, MAIN.MEN, GLOBAL.MEN
+U64BBS/SYSTEM/MODULES/NEWUSER/MODULE.TXT, NEWUSER.ASC
+U64BBS/SYSTEM/MODULES/PFILES/PFILES.MEN
+U64BBS/SYSTEM/MODULES/PFILES/PFADM/PFADM.PF, PFILE.INF  (the area editor)
 U64BBS/SYSTEM/MODULES/TERMTYPE/MODULE.TXT
-U64BBS/SYSTEM/MODULES/PFILES/PFADM/...  (the area editor)
-U64BBS/SYSTEM/OVERLAYS/SETUP.OVL  (and the other overlays)
-U64BBS/LOCAL/README.TXT
-README.txt
+U64BBS/SYSTEM/OVERLAYS/*.OVL  (SETUP, SHA, USERS, INIT, REG, TALK, ED, MAIL, ED2, ED3, ED4, CC, MAINT, MENU, SOUND)
 ```
 
 1. Unzip it onto the Ultimate's flash (`/flash`) or SD card (`/sd`), for example to `/flash/U64BBS.PRG`
@@ -37,7 +38,7 @@ The board creates `LOCAL` and `LOCAL/DATA` (the accounts, a folder of each accou
 
 ## Settings
 
-The setup menu runs on the C64U's own screen (F3 while the board runs, or at the first start). It has six
+The setup menu runs on the C64U's own screen (F3 while the board runs, or at the first start). It has five
 items and saves them to `/FLASH/CONFIG/U64BBSCFG.SEQ`, always that path. The file is plain text, one
 `KEY=value` line each, so it can be edited on a PC:
 
@@ -47,10 +48,11 @@ items and saves them to `/FLASH/CONFIG/U64BBSCFG.SEQ`, always that path. The fil
 | `HOST` | Relay host | 192.168.1.2 |
 | `PORT` | Relay port | 6400 |
 | `BBSDIR` | BBS folder | /FLASH/U64BBS |
+| `LOCAL` | Use LOCAL (Y, N or P) | Y |
 
 If the board lives on the SD card, set `BBSDIR` to
 `/SD/U64BBS` (or wherever you unzipped the `U64BBS` folder). Saving restarts the link to the relay with the
-new host and port. Setup (and F5 reload) wait until no caller is online.
+new host and port. Setup waits until no caller is online; F5 with callers online reloads the override screens and PFiles live (see [local.md](local.md) for `LOCAL`).
 
 ## Quitting
 

@@ -1,8 +1,8 @@
-; RANDIMG.ASM - shows a random ANSI picture, never the same one twice until all have been seen (C-Net's RandomImage).
-;   64tass -b -C -B -o RANDIMG.PF src/RANDIMG.ASM   (tools/build.py does this and the rest)
-; PICS.LST is one picture per line (the name without .ANS, up to 12 characters; tools/mkindex.py makes it): to add a
+; SHOWOWN.ASM - shows a random ANSI picture, never the same one twice until all have been seen (C-Net's RandomImage).
+;   64tass -b -C -B -o SHOWOWN.PF src/SHOWOWN.ASM   (tools/build.py does this and the rest)
+; ANSI.LST is one picture per line (the name without .ANS, up to 12 characters; tools/mkindex.py makes it): to add a
 ; picture, copy NAME.ANS into the folder and run mkindex.py again, there is nothing to rebuild.
-; ANSI callers get PICS.LST and IMAGES/ (.ANS); PETSCII callers get PETS.LST and PETSCII/ (the board shows NAME.P80 or
+; ANSI callers get ANSI.LST and IMAGES/ (.ANS); PETSCII callers get PETS.LST and PETSCII/ (the board shows NAME.P80 or
 ; NAME.P40 by the caller's width). A caller on ASCII, or one whose list is not there, is not shown anything.
 ; Y or Return: another one, N leaves.
         .enc "none"
@@ -12,7 +12,7 @@
 
 MAXPICS = 144                   ; the size of the 'seen' bitmap in PF_STATE (18 bytes)
 seen    = PF_STATE+18           ; how many pictures were shown since the bitmap was cleared
-p_ptr   = PF_SCRATCH+200        ; the text of PICS.LST (it stays in the transient buffer while this event runs)
+p_ptr   = PF_SCRATCH+200        ; the text of ANSI.LST (it stays in the transient buffer while this event runs)
 p_cnt   = PF_SCRATCH+202
 p_idx   = PF_SCRATCH+203
 p_msk   = PF_SCRATCH+204
@@ -55,7 +55,7 @@ _nb     lda #<s_nl
         rts
 
 show_one:
-        ldx kind                ; PF_SCRATCH = "PICS.LST" or "PETS.LST"
+        ldx kind                ; PF_SCRATCH = "ANSI.LST" or "PETS.LST"
         beq _l0
         ldx #9
 _l0     ldy #0
@@ -180,7 +180,7 @@ _c1     jsr api_print
         ldy #>PF_SCRATCH
         jsr api_show
         bcc _shown
-        lda #<s_miss            ; PICS.LST names a picture that is not in the folder
+        lda #<s_miss            ; ANSI.LST names a picture that is not in the folder
         ldy #>s_miss
         jsr api_mci
 _shown  lda #<s_more            ; (a PETSCII picture may leave the caller in upper case/graphics: the PETSCII prompt is all
@@ -204,7 +204,7 @@ _s      rts
 bits    .byte 1, 2, 4, 8, 16, 32, 64, 128
 n_img   .null "IMAGES/"                 ; 8 bytes each
         .null "PETSCII/"
-n_list  .null "PICS.LST"
+n_list  .null "ANSI.LST"
         .null "PETS.LST"
 s_low   .byte 14, 0
 s_cls   .text 27, "[2J", 27, "[H", 0

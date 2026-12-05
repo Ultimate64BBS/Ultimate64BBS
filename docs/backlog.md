@@ -6,11 +6,11 @@ Ideas and open work, roughly in the order we expect to do them. Not a commitment
 
 - Done: account lockout (5 failed logons lock the account for 10 minutes; the console logon is exempt; hardware-tested with a TESTCON build).
 - Idle timeout: switched off (the code stays, `idle_warn_s` and `idle_out_s` in board.asm are 0; the setup items are gone). To be rebuilt as part of the access levels.
-- Done: dated system log `LOG/YYYYMMDD.TXT` (call, logon, bad password, locked, idle, log off, relay hangup, new user, board start).
-- Sysop tools: `UL` (user list, level 1) and `EA n` (set an account's level 0-3, level 3; your own account too, but not its level) are built, main menu only. Still to do: lock, delete and validate in `EA`; a level change reaches a caller who is online at his next logon.
-- Node watch for the sysop: pick a node, watch the session, type into it, break into chat, log it off.
+- Done: dated system log `LOCAL/DATA/LOG/YYYYMMDD.TXT` (call, logon, bad password, locked, idle, log off, relay hangup, new user, board start).
+- Sysop tools: `UL` (user list, level 1) and `EA n` (set an account's level 0-3, level 3; your own account too, but not its level) are built, main menu only. Delete (`D` in `EA`) and validate (set the level: 0 new, 1 user) are built; still to do: an explicit lock flag; a level change reaches a caller who is online at his next logon.
+- Node watch for the sysop: built as F2 View (watch, type into it, chat, F7 then Y logs the caller off; see the README and `design.md`).
 - Account existence is visible to callers: an unknown handle gets "Invalid handle." straight away, and a locked account gets the LOCKED screen before any password prompt. Hiding it means asking for a password for every handle and answering one generic "Invalid login" (and treating a locked account the same way). Accepted as is: New registration answers "That handle is taken.", so existence is public anyway.
-- REU extras: `reu_clear`, show the REU size on the status screen.
+- REU extras: `reu_clear` exists (`reu.asm`) but nothing calls it; show the REU size on the status screen.
 - Sysop-only benchmark command in the main menu (memory is tight).
 
 ## KERNAL removal
@@ -32,11 +32,11 @@ Render the screen as a hires bitmap with our own 4x8 font instead of the charact
 
 ## Housekeeping
 
-- Simulator tests (`tests/`) all pass again and run in CI (`python3 tests/<name>.py`; about 4 minutes in total). Still to cover: PAL timing, the idle and lockout paths on remote nodes, node watch.
+- Simulator tests (`tests/`) all pass again and run in CI (`python3 tests/<name>.py`; `boardsim` takes about 6 minutes; CI runs sha, lz4sim, cmdsim, mcisim, muxsim, sim, cfgsim and boardsim; maintsim, pfadmsim and usersim are run by hand). Still to cover: PAL timing, the idle and lockout paths on remote nodes.
 
 - Remove the old root `USERS.seq`, `BENCHK.DAT` in the board folder, `BENCHD.DAT` in `/SD/U64BBS`, and `FSBENCH.PRG`.
 - Delete the `Tester` test account from `DATA/USERS.SEQ` when no longer needed.
 - Relay: refuse explicit port-forward requests.
 - Installer (`src/install.asm`): the 25 KB board no longer fits its packs (buffers at `$C400` collide); releases are a zip only. Fix or delete.
 - Tested on hardware: SSH remote caller (logon shows the handle at Main), setup save, three wrong passwords hanging up, lockout and idle on the console.
-- Not yet tested: remote "New" registration, lockout and idle on remote nodes, flash-only unit (no SD card), PAL timing, log at date rollover, `node watch (F2 View)`.
+- Not yet tested: remote "New" registration, lockout and idle on remote nodes, flash-only unit (no SD card), PAL timing, log at date rollover, F2 View, the nightly maintenance, the area "no entries" message and the account editors' edit in place.

@@ -9,9 +9,7 @@ The version defaults to `git describe --tags --always`, then to today's date. Ne
   U64BBS-<version>.zip   unzip onto the Ultimate's flash or SD card:
                            U64BBS.PRG          the board
                            U64BBS/SYSTEM/...   the shipped modules and overlays (an upgrade replaces this)
-                           U64BBS/LOCAL/        yours (your screens, PFiles and the board's data): nothing here is
-                                                ever shipped or overwritten
-                           README.txt          how to use it
+                         (no LOCAL folder: that is yours, your screens, PFiles and the board's data)
   SHA256SUMS.txt         the checksum of the zip
 
 The board is rebuilt from the sources first. Nothing in dist/ is read or changed; the work
@@ -97,35 +95,11 @@ def screens():
     return out
 
 
-LOCAL_README = """This folder is yours. An upgrade never touches it.
-
-A file here hides the file of the same name in SYSTEM (same place): your own screens,
-menus (NAME.MEN), command lines of your own (a LOCAL NAME.MEN), lists (NAME.LST) and your own MODULE.TXT sections (LOCAL/MODULES).
-MODULES/ holds those, one folder per module, and MODULES/PFILES/<NAME>/ the PFiles you install
-(a PFile and its PFILE.INF).
-The board writes here: DATA/ (the accounts, the PFiles' stores, the daily log) and the lists you change
-with the area commands (A, AT, K, ML, X). Back up this folder and nothing else (and /FLASH/CONFIG).
-"""
-
-
 def add(z, name, data):
     zi = zipfile.ZipInfo(name, STAMP)
     zi.compress_type = zipfile.ZIP_DEFLATED
     zi.external_attr = 0o644 << 16
     z.writestr(zi, data)
-
-
-README = """Ultimate64 BBS %(ver)s (build %(build)d)
-
-A multinode BBS for the C64 Ultimate.
-
-Unzip onto the Ultimate's flash or SD card so that U64BBS.PRG and the U64BBS folder sit
-side by side (for example /flash/U64BBS.PRG and /flash/U64BBS/SYSTEM/...).
-Run U64BBS.PRG from the Ultimate's menu. The first run asks for the
-settings (relay host and port, the board's folder, idle times).
-
-Needs a REU of 1 MB or more and the Ultimate Command Interface (UCI) network target.
-"""
 
 
 def main():
@@ -149,27 +123,27 @@ def main():
             add(z, "U64BBS/" + name, open(path, "rb").read())
         for path, name in ovls:
             add(z, "U64BBS/" + name, open(path, "rb").read())
-        add(z, "U64BBS/LOCAL/README.TXT", LOCAL_README.replace("\n", "\r\n").encode("ascii"))
-        add(z, "README.txt", (README % {"ver": ver, "build": build}).replace("\n", "\r\n").encode("ascii"))
 
     # a look inside what was made
     with zipfile.ZipFile(zp) as z:
         assert z.testzip() is None
         names = z.namelist()
-    for need in ("U64BBS.PRG", "README.txt"):
-        assert need in names, need
+    assert "U64BBS.PRG" in names, "no U64BBS.PRG in the zip"
+    assert not any(n.startswith("U64BBS/LOCAL") for n in names), "LOCAL is yours: it is never in the zip"
     assert any(n.startswith("U64BBS/SYSTEM/") for n in names), "no screens in the zip"
     for need in ("SETUP", "SHA", "INIT"):
         assert "U64BBS/SYSTEM/OVERLAYS/%s.OVL" % need in names, "no %s overlay in the zip" % need
 
+    files = [zp]
+
     sums = []
-    for p in (zp,):
+    for p in files:
         sums.append("%s  %s" % (hashlib.sha256(open(p, "rb").read()).hexdigest(), os.path.basename(p)))
     open(os.path.join(REL, "SHA256SUMS.txt"), "w").write("\n".join(sums) + "\n")
     shutil.rmtree(WORK, ignore_errors=True)
 
     print("release %s (build %d)" % (ver, build))
-    for p in (zp,):
+    for p in files:
         print("  %s  %d bytes" % (os.path.relpath(p, ROOT), os.path.getsize(p)))
     print("  zip: " + ", ".join(names))
 

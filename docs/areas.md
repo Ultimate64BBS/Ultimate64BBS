@@ -19,8 +19,9 @@ of its own: `P, ...  area MAIL` in `MAIN.MEN` and `MODULES/MAIL/MAIL.MEN`.
 
 | File | Contents |
 | --- | --- |
-| `<NAME>.MEN` | the commands of the area, same format as `MAIN.MEN`; **required** (its presence makes `NAME` an area) |
-| `<NAME>.ASC` | optional art shown before the list (MCI codes allowed); no file, no art |
+| `<NAME>.MEN` | the commands of the area, same format as `MAIN.MEN`; its presence makes `NAME` an area. (An area with only a `<NAME>.LST` is also an area: it takes the commands of the area it was opened from.) |
+| `<NAME>.LST` | the entries the area commands `A`, `AL`, `AT`, `K`, `ML` and `X` write (`LOCAL/MODULES/<MODULE>/`); the board makes it, none ship |
+| `<NAME>.ANS`, `<NAME>.P80`, `<NAME>.P40`, `<NAME>.ASC` | optional art shown before the list (MCI codes allowed): `.ANS` for ANSI callers, `.P80` then `.P40` for PETSCII (40 columns: `.P40` only), `.ASC` for the rest; no file, no art |
 
 An area's entries are `ITEM` lines of its `.MEN`. The list is built from them, numbered in file order, and
 only entries the caller's level reaches are shown and numbered.

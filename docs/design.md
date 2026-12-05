@@ -4,15 +4,17 @@
 
 - **Platform:** Commodore 64 Ultimate, several nodes in one program on one machine.
 - **Language and tools:** 6502 assembly, 64tass.
-- **Connectivity:** every node dials out to the relay over UCI sockets. The
+- **Connectivity:** the board dials out to the relay over one UCI socket that carries every node
+  (see "One socket for all nodes" below and [mux-protocol.md](mux-protocol.md)). The
   UCI network target documents open, read, write and close only; there is no
   listen or accept.
-- **Node identity:** the relay needs to know which node a connection is, so a
+- **Node identity:** (built, in the mux frames: each frame names its node; this was the plan when each node had its own
+  connection.) The relay needs to know which node a connection is, so a
   rebooted node replaces itself rather than a neighbour. Plan: extend the
   modem hello from `$FF $02` to `$FF $02 n` (n = node number) and have the
   relay replace by node number. Fallback: one relay port per node.
 
-## One socket for all nodes (proposed, from the measurements)
+## One socket for all nodes (built; the reasoning, from the measurements)
 
 Hardware shows that an empty READ_SOCKET takes about 40 ms (25 a second),
 while identify and 1 byte writes take about a millisecond or less
@@ -62,11 +64,11 @@ The CPU has one thread, so nodes are state machines run from one main loop.
 - Caller assignment to the lowest free node; `Busy` only when all are in use.
 - Waiting-caller list instead of a single slot, for the reconnect grace period.
 
-## Growth: modules, menus and boards (agreed 2026-11-29, not built yet)
+## Growth: modules, menus and boards (agreed 2026-11-29; built since: overlays, the command parser, menus, access levels, the REU tables)
 
 The board will get many features (boards, mail, user list, file transfers, voting, help, preferences, doors,
-sysop tools) and callers will use different ones at the same time. The program has about 2.8 KB of headroom
-([memory-map.md](memory-map.md)), so features cannot all be resident.
+sysop tools) and callers will use different ones at the same time. The core had about 2.8 KB of headroom when this was written (it has 75 bytes on 2026-12-04, see
+[memory-map.md](memory-map.md)), so features cannot all be resident.
 
 ### What the measurements say (docs/measurements.md, 2026-11-29)
 
@@ -74,7 +76,7 @@ sysop tools) and callers will use different ones at the same time. The program h
 - The DOS target has **one open file at a time**; opening a second replaces the first. Opening costs about
   14 ms, and a seek and a 64 byte read on an open file about 2 ms. So every file access is open, work,
   close inside one handler, and anything read often is cached in the REU.
-- Free RAM for a code window: `$E000-$FFF9` (8186 bytes, unused), `$B600-$BFFF` (2560), `$9E00-$9FFF` (512).
+- Free RAM for a code window: `$E000-$FFF9` (8186 bytes, unused), `$B600-$BFFF` (2560). (`$9E00-$9FFF` is not free: `$9A00-$9EFF` holds the node output buffers and `$9F00-$9FFF` the command parser variables.)
 
 ### Modules
 
@@ -155,12 +157,11 @@ sysop tools) and callers will use different ones at the same time. The program h
   cover stacking (`SB;L;1;R1`), arguments (`EA6`, `R 12`, a bare number), `!` (`O`, `O!`, `OFF!`), aliases,
   exact matching, menu-over-global lookup, access levels, spaces and empty commands, over-long names and
   arguments, bad and over-long files, CR and CRLF line ends, and a full table.
-- Size: about 1.1 KB of code and tables, and 240 bytes of variables (set with `CMD_VARS`; `$9E00` is free).
-  That is 40% of the program headroom, so it is a first candidate for the overlay window.
+- Size: about 1.1 KB of code and tables, and 240 bytes of variables (set with `CMD_VARS` = `$9F00`). The parser is part of the core; INIT.OVL compiles the menus into it.
 - It works on ASCII text, whatever encoding the includer uses. A caller on a PETSCII terminal has its letters
   converted before the line reaches the parser (still to be wired in).
 - It uses `$F9-$FC` as scratch pointers, so it is called between handlers, not while a screen runs.
-- Not wired into the board yet: the board still has its own fixed menu keys (`board.asm`).
+- Wired into the board: `do_command` calls `cmd_step`, and `MAIN.MEN` and `GLOBAL.MEN` drive the main menu.
 
 ### Order of work
 
@@ -168,9 +169,9 @@ sysop tools) and callers will use different ones at the same time. The program h
    with the F3 setup screen as the first overlay. Overlays use the core by name and are made for one build, so
    there is no service table yet; add a jump table when third-party modules need a stable interface.
 2. Menu command table and parser (built and tested; `GLOBAL.MEN` and `MAIN.MEN` are read at start and on F5 and run
-   the main menu). Next: command stacking, access levels, the tables in the REU, per-module menus.
-3. Sysop tools as the first real module.
-4. Boards, mail and the rest, one module at a time.
+   the main menu). Stacking, access levels, the tables in the REU and per-module menus are built.
+3. Sysop tools as the first real module (built: UL, EA, MAINT).
+4. Boards, mail and the rest, one module at a time (mail, areas, PFiles and the line editor are built).
 
 ## Screen variants (built)
 
@@ -211,7 +212,7 @@ that waits does not hold the node: the board keeps only the place it reached, go
 loads the same screen again when the key (or the caller's answer) arrives. `^Q #0 NAME}` (C-Net's
 `#0 PFILES:Name/Name.rexx`: the part after the last `/` and the extension are dropped) runs the PFile NAME and the
 screen goes on where it was when the PFile leaves; with no such PFile the command does nothing. `^Q *n f}` (C-Net's "display file f, n ORed with the MCI environment")
-shows the file f, a path below the board's folder (for example `*64 LOCAL/MODULES/PFILES/RANDIMG/IMAGES/ALPHA.ANS}`;
+shows the file f, a path below the board's folder (for example `*64 LOCAL/MODULES/PFILES/MYPFILE/IMAGES/ALPHA.ANS}`;
 upper-cased, up to 47 characters, name up to 16), with n ORed into the flags (64 shows it as it is), then the screen
 goes on; a missing file shows nothing. The loading is done by SETUP.OVL (op 3) with the screen put aside as for
 `{#0}`, so it works in the screens that may wait (WELCOME and the module screens) and is ignored in a screen a PFile
@@ -234,13 +235,15 @@ line break. Both files are read at start-up and by F5.
 
 ## Memory without the ROMs
 
-With `$01 = $35` the board has RAM at `$A000-$BFFF` and `$E000-$FFFF` and I/O at `$D000`. `kf_boot`
-copies the code image (assembled with `.logical $A000`) into place while the ROMs are still visible, then
-banks them out; `kf_exit` brings them back. Interrupts and RESTORE go to our own `irq_hw` and `nmi_hw`
+With `$01 = $35` the board has RAM at `$A000-$BFFF` and `$E000-$FFFF` and I/O at `$D000`. The console code is
+assembled at `$A000` (`kfcode.asm`) and loaded there with the program file; `kf_boot` only sets the vectors and
+banks the ROMs out; `kf_exit` brings them back. Interrupts and RESTORE go to our own `irq_hw` and `nmi_hw`
 through the RAM vectors at `$FFFA/$FFFE`. KERNAL-compatible zero page and key queue addresses are kept
 so shared code (uci, mci) works unchanged. RUN/STOP + RESTORE sets a quit flag that `con_getin` reports as `$FD`.
 
-REU: bank 0 system, bank 1 users (256 x 64 bytes), bank 2 screens, bank 3 and up node contexts.
+REU: bank 0 system, bank 1 users (256 x 64 bytes), bank 2 screens, bank 3 and up node contexts; bank 10 the paging tune
+(SOUND.OVL), bank 11 the override screens (`RB_OVR`), bank 12 the PFile state blocks, bank 13 the PFile stores, bank 14 the PFile
+parts, bank 15 the overlays.
 
 Fixed RAM areas above the program (each library declares its own with `.virtual`). `python3 scripts/memmap.py` prints the live map from a build, with the free space, and `--check` (run by CI) fails on an overlap or when the program outgrows its space; the generated map is in [memory-map.md](memory-map.md):
 
@@ -248,8 +251,8 @@ Fixed RAM areas above the program (each library declares its own with `.virtual`
 | --- | --- |
 | `$7600-$99FF` | transient screen buffer (screens read on demand) |
 | `$9A00-$9EFF` | node output buffers (`OBUF_HI`, one page per node) |
-| `$A000-$A4FF` | the console, keyboard and interrupt code (kfree.asm; kf_boot copies 5 pages) |
-| `$A500-$A85F` | MCI string variables v100-v126 (`bi_gstr`, cleared at start) |
+| `$A000-$A4FF` | the console, keyboard and interrupt code (kfcode.asm, loaded with the program file) |
+| `$A500-$A85F` | MCI string variables v100-v126 (`bi_gstr`, cleared at start); v130-v189 address three parts of the user list rows v107-v126 |
 | `$A860-$B5FF` | menu text (`MENU_BUF`) and the other buffers (the screens live in REU bank 2; a MODULE.TXT bundle is fetched into the transient buffer when a screen starts); `bi_gnum` (v90-v95) is at `$CF80` |
 | `$C000-$C3FF` | UCI variables and the response buffer |
 | `$C400-$C6FF` | relay link variables, frame buffer, transmit buffer |

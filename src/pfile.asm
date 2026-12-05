@@ -365,7 +365,7 @@ pf_api_img:
         jmp pa_none             ; 11 api_msg
         jmp pa_mode             ; 12 api_mode   A = 0 lines, 1 single keys
         jmp pa_none             ; 13 api_cls
-        jmp pa_part             ; 14 api_part   A = part 1..3, X = function, Y = a byte -> A / carry from the part; C=1 no such part
+        jmp pa_part             ; 14 api_part   A = part 1..7, X = function, Y = a byte -> A / carry from the part; C=1 no such part
         jmp pa_term             ; 15 api_term   A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns
         jmp pa_flush            ; 16 api_flush  drop the keys that are waiting
         jmp pa_area             ; 17 api_area   out: A = the caller's area, X/Y = its name

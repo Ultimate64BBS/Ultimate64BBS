@@ -22,7 +22,7 @@ calls with C-Net's own API. A later "UltimateAmi BBS" could use the same host. S
 ```
 C-Net --launches--> U64HOST (door, one per port)
                       |- 6502 core (64 KB RAM image: window $E000, state $CB00, scratch $B500, zero page $FB-$FE)
-                      |- trap on JSR/JMP into $FC00..$FC50 (the service table) -> C handlers
+                      |- trap on JSR/JMP into $FC00..$FC53 (the service table) -> C handlers
                       |- event loop: pf_enter, then pf_input per key / line / timer
                       '- loader: NAME.PF -> $E000, NAMEn.PF parts (api_part), store file per PFile
 ```
@@ -47,7 +47,7 @@ addresses and entries. The simulator in `tests/boardsim.py` (py65) already hosts
 | `api_part` | load `NAMEn.PF` (n 1..7), run `pf_enter`, restore the caller's image | host-only; nests 3 deep |
 | `api_muf` | MUF equivalent if C-Net has one, else a no-op returning the old value | check |
 | `api_door` | not needed (C-Net runs one process per caller); claim always succeeds, or use a semaphore for one-at-a-time games | |
-| `api_files`, `api_menu_read/write`, `api_module_ok` (area editor) | none | return C=1 ("not there") |
+| `api_area`, `api_files`, `api_menu_read/write`, `api_module_ok` (area editor, and `api_files` for a PFile that lists a folder) | none | return C=1 ("not there") |
 
 ## Event loop
 
@@ -76,3 +76,7 @@ user info, clock) so the backend can be swapped.
 - MCI differences (`^Y` codes, `^Q v` variables) between C-Net and ours.
 - Licence of the SDK material when code is copied (see its `LICENSE`).
 - A test Amiga or emulator.
+
+## Migrating a C-Net user file
+
+`scripts/migrate_cnet.py bbs.udata4 OUTDIR` converts a C-Net user file (672 byte records) to `OUTDIR/USERS.SEQ` (put it in `LOCAL/DATA`) and `OUTDIR/USERS/NNN/PROFILE.TXT` (into `LOCAL/DATA/USERS`). The first record becomes the sysop (level 3), the others level 1; passwords are saved as salted SHA-256 of the capitals. `scripts/migrate_data.py` is the separate one-time move of the board's own data to the current folder layout (see `data-layout-plan.md`).

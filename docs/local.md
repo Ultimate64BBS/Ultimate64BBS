@@ -37,13 +37,13 @@ table has not got, add it here first.
 
 ## The modules that have a MODULE.TXT
 
-Each module has its own MODULE.TXT (stock in `SYSTEM/MODULES/<MODULE>/`, yours in `LOCAL/MODULES/<MODULE>/`, yours first), read into a 9,216-byte buffer: TERMTYPE (the terminal detection notices), MAIN (menus, prompts, lists, mail, chat, editor), LOGOFF, CONSOLE, **NEWUSER** (what a new caller sees at New: NEWUSER, NEWPASS, NEWAGAIN, NEWDONE, NEWFROM, NEWTAKEN, NEWMISS, NEWSHORT, NEWNAME, NEWCLOSE, NEWFULL; since 2026-12-04 these are not in MAIN's file, so a LOCAL copy of MAIN does not carry them). A section is found in the module of the screen that shows it; the messages an overlay says (the `#named` ones) are sections of MAIN.
+Each module has its own MODULE.TXT (stock in `SYSTEM/MODULES/<MODULE>/`, yours in `LOCAL/MODULES/<MODULE>/`, yours first), read into a 9,216-byte buffer: TERMTYPE (the terminal detection notices: ANSI, ASCII, CGFX), MAIN (menus, prompts, lists, mail, chat, editor), LOGOFF, CONSOLE, **NEWUSER** (what a new caller sees at New and the security question: NEWHANDLE, NEWPASS, NEWAGAIN, NEWDONE, NEWFROM, NEWTAKEN, NEWMISS, NEWSHORT, NEWNAME, NEWCLOSE, NEWFULL, NEWQ, NEWA, NEWAA, NEWADIFF, NEWREDO, NEWREVIEW, BADANS, SQASK, SQASKU, SQDONE, SQGONE, SQNONE, FORGOT, FORGOTQ, FYNO, FYYES, FYQUIT; since 2026-12-04 these are not in MAIN's file, so a LOCAL copy of MAIN does not carry them). A section is found in the module of the screen that shows it; the messages an overlay says (the `#named` ones) are sections of MAIN.
 
 **A banner for New.** `NEWUSER/NEWUSER.ASC` (or `.ANS`, `.P80`, `.P40`, in `LOCAL/MODULES/NEWUSER/` or `SYSTEM/MODULES/NEWUSER/`, as `LOGON.ASC` is for the logon; the "Choose a handle" prompt is the section NEWHANDLE) is shown once when a caller types NEW, before "Choose a handle"; without a file nothing is shown. In New a refused handle is asked again (it never goes back to the logon prompt) and the fifth failed try of the call (a handle or a password that will not do) says goodbye.
 
 ## The security question
 
-A caller may set a **security question** and its **answer** (at registration, after "You are registered.", Enter skips; later with `SQ`: Enter keeps it, a minus removes it). After a wrong password for an account that has one, the board shows "Invalid password." and the question (the question is not a secret). The right answer lets the caller set a new password and he is logged on; a wrong answer counts like a wrong password (three tries per call, and toward the ten-minute lock). The answer is never kept: `LOCAL/DATA/USERS/NNN/SECQ.SEQ` (NNN = the account number, 64 bytes) holds the question (31 characters at most, zero ended), its own 8 byte salt and the first 16 bytes of SHA-256(salt + "?" + the answer in capitals, 15 characters at most). Delete the file and the account has none. The words and colours are the sections NEWQ, NEWA, SQASK, SQDONE, SQGONE, SQNONE and FORGOT of the NEWUSER module. The user record (64 bytes, USERS file) is unchanged; the answer is typed in the open (it shows as typed).
+A caller may set a **security question** and its **answer** (at registration, after "You are registered.", Enter skips; later with `SQ`, and item 6 of EU: the question is shown after the colon and edited in place; deleting it all removes the question and its answer). After a wrong password for an account that has one, the board shows "Invalid password." and the question (the question is not a secret). The right answer lets the caller set a new password and he is logged on; a wrong answer counts like a wrong password (three tries per call, and toward the ten-minute lock). The answer is never kept: `LOCAL/DATA/USERS/NNN/SECQ.SEQ` (NNN = the account number, 64 bytes) holds the question (31 characters at most, zero ended), its own 8 byte salt and the first 16 bytes of SHA-256(salt + "?" + the answer in capitals, 15 characters at most). Delete the file and the account has none. The words and colours are the sections NEWQ, NEWA, SQASK, SQDONE, SQGONE, SQNONE and FORGOT of the NEWUSER module. The user record (64 bytes, USERS file) is unchanged; the answer is typed in the open (it shows as typed).
 
 ## No stock bleeding through (a board with its own look)
 
@@ -63,13 +63,8 @@ as it is.
 
 ## Seeing the stock board
 
-Setup (F3) **Use LOCAL (Y/N/P)**: `Y` everything in LOCAL is used; `N` a stock board; `P` the stock look (no LOCAL `MODULE.TXT`, screens or banners of the other modules) with your PFiles, the LOCAL command lists, overlays and the PFILES module's own files (lists, banners) from LOCAL. Restart after a change. (The old text follows.)
+Setup (F3) **Use LOCAL (Y/N/P)**: `Y` everything in LOCAL is used; `N` a stock board; `P` the stock look (no LOCAL `MODULE.TXT`, screens or banners of the other modules) with your PFiles, the LOCAL command lists, overlays and the PFILES module's own files (lists, banners) from LOCAL. Restart after a change; F5 on the console reads the screens again at once (even with callers online) but not the menus.
 
-
-Setup (F3 on the console) has a fifth setting, **Use LOCAL (Y/N)**, stored as `LOCAL=Y` or `LOCAL=N` in
-`/FLASH/CONFIG/U64BBSCFG.SEQ`. With `N` the board ignores the LOCAL screens, `MODULE.TXT` sections, `.MEN` lists,
-overlays and PFiles (so there is no WOF, no `MAIN.ANS`): it looks as it does when it is installed. Save, then restart
-(the screens are cached at start-up; F5 on the console reads them again (the override screens at once, even with callers online) but not the menus).
 
 ## The command lists: `[ROW]`
 
@@ -101,6 +96,8 @@ At the prompt of a user list page: `>` (or Enter, space, `.`) next page, `<` (or
 number followed by Enter shows that user (screen `[ULDET]` in the MAIN module: number, handle, level, calls, From and
 Banner; never the real name or the email). The keys are decided by `ul_keyop` in USERS.OVL (op 14); the core only
 passes the key and acts on the answer (`ea_res`: 0 nothing, 1 a message, 2 a page, 3 leave, 4 details).
+
+A page is twenty rows, and the section `[ULIST]` shows each row from three parts of its string variable, so each can have its own colour: `v130`-`v149` the number, `v150`-`v169` the handle and `v170`-`v189` the level and calls (row 1 is `v130`, `v150`, `v170`; row 20 is `v149`, `v169`, `v189`). The page and the number of pages are `v90` and `v91`. (In the shipped text the handle is cyan in the Golden Temple's copy; a LOCAL `[ULIST]` that still uses `v107`-`v126` would show only the numbers.)
 
 ## Area banners
 

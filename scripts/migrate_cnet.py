@@ -12,7 +12,6 @@ import hashlib, os, sys
 
 R = 672
 DEFAULT_PLAN = "Be nice to me, I'm new! :)"
-FIX_EMAIL = {1: "chrpai@yahoo.com"}      # the first byte of the sysop's email is zero in the file
 
 
 def field(r, a, b):
@@ -39,7 +38,7 @@ def main(src, out):
         rec = bytes([flags, level]) + name.encode().ljust(16, b"\0") + salt + hashlib.sha256(salt + pw).digest() + bytes(2) + bytes(4)
         assert len(rec) == 64
         recs.append(rec)
-        email = FIX_EMAIL.get(n) or field(r, 164, 199)
+        email = field(r, 164, 199)
         plan = field(r, 494, 541)
         if plan == DEFAULT_PLAN:
             plan = ""

@@ -32,9 +32,9 @@ section of `MODULE.TXT` (LOCAL first), so the sysop can change it.
 
 ## Size
 
-REG.OVL is at 3,566 of 3,584 bytes, so the prompt code has to leave it: a new overlay in slot 14 (slots 14 and 15 are free).
+REG.OVL is at 3,557 of 3,584 bytes (2026-12-04), so the prompt code has to leave it: a new overlay in slot 15 (the only free slot; 14 is SOUND.OVL).
 Adding an overlay means `src/ovl.asm` (const, name table, preload), `build.sh`, `scripts/release.py`, `dist/`.
-Core has about 4 bytes free: a callers' entry point must be an overlay op, not core code.
+The core has 75 bytes free (2026-12-04): a callers' entry point should still be an overlay op, not core code.
 
 ## Open points
 

@@ -7,10 +7,10 @@ and the change shows. No assembler needed.
 
 Copy the `modules` folder to `SYSTEM/MODULES` in the folder the board is started from. Your own versions of these files go in `LOCAL/MODULES` (see ../docs/layout.md).
 
-Each module folder (`logon`, `menu`, `logoff`, `status`) can hold a `MODULE.TXT`: one file
+The module folders are `console`, `editor`, `logoff`, `logon`, `main`, `newuser`, `pfiles` and `termtype`. `console`, `logoff`, `main`, `newuser` and `termtype` hold a `MODULE.TXT`: one file
 with every screen of that module that should stay in memory. A screen starts at a
 line `[NAME]` (capitals/digits, up to 9) and runs to the next marker or the end.
-The bundles are read once at start-up (and by R). Cached screens may wait for
+The bundles are read once at start-up (and by F5). Cached screens may wait for
 keys, so interactive ones belong here.
 
 Any other screen is read from disk as `NAME.ASC` every time it is needed and runs
@@ -28,9 +28,12 @@ PETSCII callers `NAME.P80` (80 columns only) then `NAME.P40`.
 | logoff/MODULE.TXT [BYE] | cached | for Q, then the call is hung up |
 | console/MODULE.TXT [STATUS] | cached | the status screen on the C64's own screen (40 columns, PETSCII) |
 | logon/WELCOME.ASC | disk | after every logon (the greeting; then the prompt) |
-| logon/ANSI.ASC | disk | the ANSI probe was answered |
-| logon/ASCII.ASC | disk | Backspace shows ASCII (before the 40/80 question) |
-| logon/CGFX.ASC | disk | Backspace shows Commodore graphics |
+| termtype/MODULE.TXT [ANSI] | cached | the ANSI probe was answered |
+| termtype/MODULE.TXT [ASCII] | cached | Backspace shows ASCII (before the 40/80 question) |
+| termtype/MODULE.TXT [CGFX] | cached | Backspace shows Commodore graphics |
+| newuser/MODULE.TXT, NEWUSER.ASC | cached, disk | what a caller sees at New: the handle, password and security question prompts, the review |
+| editor/HELP.TXT | disk | the line editor's help |
+| main/MAIN.MEN, GLOBAL.MEN, pfiles/PFILES.MEN | disk | the command lists (see ../docs/areas.md and ../docs/local.md); `pfiles/PFADM/` is the area editor PFile (`PFADM.PF`, `PFILE.INF`) |
 
 A missing detection screen is skipped silently.
 
@@ -43,19 +46,18 @@ v100-v103 state of node 1-4 (Down, Ready, Call, padded to 8), v104 date and time
 v105 date, v106 time, v107 "callers online" message (empty unless setup or reload
 was refused). The status screen is drawn again whenever something on it changes
 and once a second for the clock. Use `^Q.n}` to tab to column n for a right border
-(the screen is 40 columns: keep lines to 38). Without a `status` folder the board
+(the screen is 40 columns: keep lines to 38). Without a `console` module the board
 shows its built-in status screen.
 
 Console keys: F1 status screen on/off, F2 watch a caller (see the main README), F3 setup, F5 reload the systext screens,
-F7 local logon (asks for a handle like a telnet caller), F8 local logon as the sysop (no questions), C and R still work for setup and reload, RUN/STOP + RESTORE quits (RUN/STOP alone ends a local call).
+F6 sysop Avail or Away, F7 local logon (asks for a handle like a telnet caller), F8 local logon as the sysop (no questions), RUN/STOP + RESTORE quits (RUN/STOP alone ends a local call).
 
 Layout on the drive: `SYSTEM/MODULES/<module>/<file>`. The drive does not accept
 a path inside a file name, so the board changes folder with `CD//`, `CD:SYSTEM` and `CD:<module>`, reads that module's files, and goes back to the
 root. 
 
-The files here are the sysop's to change: edit them in place. The board has no
-separate default or override layer, so keep your own copy if you want to be
-able to compare with a newer release.
+The files here are the sysop's to change: edit them in place. Better: put your own versions in `LOCAL/MODULES/<module>/` (they win, section by
+section for a `MODULE.TXT`), so a new release can replace `SYSTEM` without touching them.
 
 ## Writing MODULE.TXT in plain text
 

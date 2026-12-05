@@ -1,4 +1,4 @@
-# Plan: one data folder per user and per module (draft, not built)
+# Plan: one data folder per user and per module (built, 2026-12-04; kept for the reasoning)
 
 Status: stage 1 (profiles, security questions, PFile stores, PAGE.SEQ) and stage 2 (mail) are built, 2026-12-04; stage 3 (an account delete removes the account's files) is built too, not yet verified on the board. Written 2026-12-04.
 
@@ -21,9 +21,9 @@ LOCAL/DATA/USERS/<NNN>/              one folder per account, NNN = the account n
         M<number, 5 hex>.TXT         one file per message
         NEXT                         this user's next message number
         PTR                          this user's read pointer (now STORE/MAIL/PNN.PTR)
-LOCAL/DATA/MODULES/<NAME>/           one folder per PFile
+LOCAL/DATA/PFILES/<NAME>/           one folder per PFile
     <NAME>.BIN                       its store (now STORE/NAME.BIN)
-LOCAL/DATA/MODULES/PAGE/PAGE.SEQ     the paging tune: it is read like the store of a PFile named PAGE
+LOCAL/DATA/SOUNDS/PAGE/PAGE.SEQ     the paging tune: it is read like the store of a PFile named PAGE
 ```
 
 Text modules (MAIN, CONSOLE, LOGON, ...) get no data folder; only PFiles have stores. `LOCAL/DATA/STORE`
@@ -39,8 +39,8 @@ does not allow, and run to 16 characters; every other file is already keyed by a
 | `ovl_reg.asm` `n_pdir`, `pr_dir` | `LOCAL/DATA/PROFILE`, file `NNN.TXT` | `LOCAL/DATA/USERS/NNN`, file `PROFILE.TXT` |
 | `ovl_reg.asm` `n_sqdir`, `sq_load`, `sq_save` | `LOCAL/DATA/SECQ`, `NNN.SEQ` | `LOCAL/DATA/USERS/NNN`, `SECQ.SEQ` |
 | `ovl_mail.asm` `n_mail`, `n_store`, `ovl_ed4.asm` `q_dir` | `LOCAL/DATA/STORE/MAIL`, names `M<acct 2 hex><5 hex>.TXT` | `LOCAL/DATA/USERS/NNN/MAIL`, names `M<5 hex>.TXT`, per-user NEXT and PTR |
-| `ovl_init.asm` `pf_read` (line 930), `pfile.asm` `n_dstore`, `screen.asm` place 3 | `LOCAL/DATA/STORE/<name>.BIN` | `LOCAL/DATA/MODULES/<name>/<name>.BIN` |
-| `sd_load` in `ovl_init.asm` | `LOCAL/DATA/STORE/PAGE.SEQ` | `LOCAL/DATA/MODULES/PAGE/PAGE.SEQ` |
+| `ovl_init.asm` `pf_read` (line 930), `pfile.asm` `n_dstore`, `screen.asm` place 3 | `LOCAL/DATA/STORE/<name>.BIN` | `LOCAL/DATA/PFILES/<name>/<name>.BIN` |
+| `sd_load` in `ovl_init.asm` | `LOCAL/DATA/STORE/PAGE.SEQ` | `LOCAL/DATA/SOUNDS/PAGE/PAGE.SEQ` |
 | Account delete (`EA`, `ea_delete` in `ovl_users.asm`) | the record is flagged; profile, SECQ and mail stayed | `ud_wipe` deletes the mail files, `NEXT`, `PTR`, `PROFILE.TXT`, `SECQ.SEQ`, then the empty folders `MAIL` and `NNN` (best effort: whatever fails is skipped) |
 | `ovl_maint.asm` | lists and deletes old logs | unchanged; optionally sweeps orphan `USERS/NNN` folders |
 
@@ -54,7 +54,7 @@ One script, `scripts/migrate_data.py`, run once over FTP when the new build is d
 1. Back up `LOCAL/DATA` to the PC.
 2. For each account in `USERS.SEQ`: make `USERS/NNN`, move `PROFILE/NNN.TXT`, `SECQ/NNN.SEQ`.
 3. For each old mail file `M<acct><number>.TXT`: move it to `USERS/<acct>/MAIL/`, renumber if needed, write NEXT and PTR from the old `NEXT` and `PNN.PTR`.
-4. Move `STORE/<name>.BIN` to `MODULES/<name>/`, and `STORE/PAGE.SEQ` to `MODULES/PAGE/`.
+4. Move `STORE/<name>.BIN` to `PFILES/<name>/`, and `STORE/PAGE.SEQ` to `SOUNDS/PAGE/`.
 5. Delete `PROFILE`, `SECQ`, `STORE` and the stray `EDITOR.TXT` when empty/confirmed.
 
 Today's data is small: 31 profiles, 2 security-question files, 1 mail message, `MINES.BIN`, `WOF.BIN`, `PAGE.SEQ`.
@@ -62,12 +62,12 @@ Today's data is small: 31 profiles, 2 security-question files, 1 mail message, `
 ## Stages
 
 1. **Profiles, security questions, PFile stores, PAGE.SEQ.** Only REG.OVL, INIT.OVL, `pfile.asm`, `screen.asm` and the sound loader. Small.
-2. **Mail.** MAIL.OVL is at 3,565 of 3,584 bytes: new path code probably has to move some code into another overlay (a free overlay slot exists: 14 and 15). Do the **size check first** (build, measure) before committing to the design.
+2. **Mail.** MAIL.OVL is at 3,565 of 3,584 bytes: new path code probably has to move some code into another overlay (slot 14 is now SOUND.OVL; only 15 is free). Do the **size check first** (build, measure) before committing to the design.
 3. **Account delete cleanup** and the maintenance sweep.
 
 ## Core and size limits
 
-Core has about 2 bytes free (`python3 scripts/memmap.py`): no change may touch the core. Each overlay must stay under 3,584 bytes (INIT under 3,551 until the hang is explained). The account number is already available to every overlay involved, so the path is built at run time like the profile path today.
+The core has 75 bytes free on 2026-12-04 (`python3 scripts/memmap.py`; it had 2 when this was written). Each overlay must stay under 3,584 bytes (INIT booted at 3,583 on the board on 2026-12-04). The account number is already available to every overlay involved, so the path is built at run time like the profile path today.
 
 ## Tests and docs to update
 
@@ -77,9 +77,9 @@ Core has about 2 bytes free (`python3 scripts/memmap.py`): no change may touch t
 
 ## Decisions taken (owner, 2026-12-04, to be confirmed on review)
 
-- Folder per account under `LOCAL/DATA/USERS/<NNN>/`; stores under `LOCAL/DATA/MODULES/<NAME>/`; `USERS.SEQ` stays.
+- Folder per account under `LOCAL/DATA/USERS/<NNN>/`; stores under `LOCAL/DATA/PFILES/<NAME>/`; `USERS.SEQ` stays.
 - Console and the other text modules have no data folder.
-- PAGE.SEQ goes to `LOCAL/DATA/MODULES/PAGE/` (changed during the build: `INIT.OVL` reads it with the same routine as a store, which saved bytes).
+- PAGE.SEQ is at `LOCAL/DATA/SOUNDS/PAGE/PAGE.SEQ` (changed during the build: not `MODULES/PAGE/`).
 - Per-user mail counter and pointer.
 - One-time migration script, no dual reading in the board code.
 

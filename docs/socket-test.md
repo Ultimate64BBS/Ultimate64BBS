@@ -10,7 +10,7 @@ It is still useful as a link check. It runs under the KERNAL (`LOAD` and `RUN`);
    on port 6400. The test sends the relay's modem hello (`$FF $02`) on each
    socket so the relay keeps all of them instead of replacing the previous
    one.
-3. Copy `dist/socktest.prg` to the Ultimate (USB or the file browser),
+3. Copy `build/socktest.prg` to the Ultimate (USB or the file browser),
    `LOAD` and `RUN` it. (The file name stays the same on every build; check the date.)
 4. It connects to `192.168.1.2:6400` (set in `src/socktest.asm`) and asks for
    the number of nodes, 1 to 8. To be asked for `host[:port]` instead, build

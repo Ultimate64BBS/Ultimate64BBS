@@ -58,8 +58,8 @@ at the end, so a PFile written for ABI 1 runs on every later board.
 
 | Entry | When | Input | Must do |
 | --- | --- | --- | --- |
-| `pf_enter` | the caller types the command | the argument is in `PF_ARG` | initialise `state`, show a screen or text, return |
-| `pf_input` | the caller sent a line (or a key, after `api_mode` 1) | `PF_LINE` (length in `PF_LEN`) | act on it, show the result, return |
+| `pf_enter` | the caller types the command | AY = the argument typed after the command (zero ended) | initialise `state`, show a screen or text, return |
+| `pf_input` | the caller sent a line (or a key, after `api_mode` 1) | AY = the line (zero ended); with `api_mode` 1, A = the byte and Y = 0 | act on it, show the result, return |
 
 Both return **A**: `0` stay in the PFile (the next input comes to `pf_input`), nonzero leave (back to the area it was
 started from, or the main prompt). Carry set = error and leaves too, so end every entry with `clc`.
@@ -108,6 +108,10 @@ Registers: A, X, Y as listed; all registers are free to be changed unless stated
 | 14 | `api_part` | A = part 1..7, X = function, Y = a byte | A and carry as the part returned; C=1, A=0: no such part | run a part of this PFile (see "Parts") |
 | 15 | `api_term` | | A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns | the caller's terminal |
 | 16 | `api_flush` | | | drop the keys that arrived and wait (a held arrow key: only the last move counts) |
+| 17 | `api_area` | | A = the caller's area, X/Y = its name | the area the caller is in (the area editor uses it) |
+| 18 | `api_menu_read` | PF_SCRATCH = `NAME.LST` or `NAME.MEN` | AY = its text (in the transient buffer); C=1 not there | read the list or menu of an area |
+| 19 | `api_menu_write` | PF_SCRATCH = `NAME.LST` or `NAME.MEN`, AY = the text | C=1 failed, or a `.MEN` that is there already | write the list or menu of an area |
+| 20 | `api_module_ok` | AY = a name | C=0 when `LOCAL/MODULES/PFILES/NAME/NAME.PF` is there | does a PFile of this name exist |
 | 21 | `api_files` | PF_SCRATCH = a folder below the board's (capitals, digits, `/ _ -`, 40 characters at most, no dots), X = 1 folders only | AY = the names (zero ended each, an extra zero at the end), X = count (99 at most); C=1 not there or refused | list a folder. The text is in the transient buffer (copy what you keep; the next file read overwrites it) |
 | 22 | `api_read_own` | PF_SCRATCH = a file name | AY = its text (zero ended); C=1 not there | read a file from the PFile's own folder (`LOCAL/MODULES/PFILES/NAME`, then `SYSTEM/MODULES/PFILES/NAME`): a picture list, a data file that ships with it |
 | 23 | `api_show` | AY = a name (12 characters at most), or SUB/NAME | C=1 none for this caller | show `NAME.ANS` (ANSI callers) or `NAME.P80` then `NAME.P40` (PETSCII, 80 columns) or `NAME.P40` from the PFile's own folder, or from a folder of it when the name is `SUB/NAME` (SUB at most 7 characters: `IMAGES/ALPHA`), as it is; returns when it is shown (ASCII callers get C=1) |

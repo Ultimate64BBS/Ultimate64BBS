@@ -1,8 +1,0 @@
-Command:        NEWS
-Purpose:        Move to the News files area
-Available at:   Main>
-
-When the system operator has a priority message for all users (or specific groups of users) to see, he may place it into the News files area.  News files that are new since your last call will automatically be displayed after you have successfully logged on to the system.  If for any reason you wish to review the complete list of news files, you may enter "N" from the Main prompt to enter the News files area.
-
-The News files area operates in a manner identical to the Gfiles and Pfiles areas.
-

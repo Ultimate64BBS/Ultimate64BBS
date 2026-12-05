@@ -9,13 +9,18 @@ U64BBS/
   SYSTEM/          shipped. An upgrade replaces this folder.
     OVERLAYS/*.OVL   the board's own code (overlays), made for one build of the board
     MODULES/
-      MAIN/ LOGON/ LOGOFF/ CONSOLE/ TERMTYPE/    the default screens and menus of each module
+      MAIN/ LOGON/ LOGOFF/ CONSOLE/ TERMTYPE/ NEWUSER/ EDITOR/   the default screens and menus of each module
       PFILES/PFADM/                              PFiles that ship with the board (the area editor)
   LOCAL/           yours. Never shipped, never overwritten. Back up this folder.
     OVERLAYS/*.OVL   your own overlay, if you have one (see below)
     MODULES/
       MAIN/ LOGON/ ...  your versions of screens and menus, and the lists the area commands write
       PFILES/MINES/     the PFiles you installed: NAME.PF and PFILE.INF
+    DATA/            written by the board: USERS.SEQ (the accounts), USERS/<NNN>/ (one folder for each account:
+                       PROFILE.TXT, SECQ.SEQ, MAIL/), PFILES/<NAME>/<NAME>.BIN (a PFile's saved records),
+                       SOUNDS/PAGE/PAGE.SEQ (the paging tune), LOG/YYYYMMDD.TXT (the daily log),
+                       MAINT.CFG (the nightly maintenance settings, made by the sysop; optional)
+```
 
 `LOGON/` holds the two plain screens that are not part of a `MODULE.TXT`: `LOGON.xxx` (before the user name prompt) and
 `WELCOME.xxx` (after a logon, the console's F7/F8 logon and a new user's registration, before the main menu). Each
@@ -24,10 +29,6 @@ A missing `WELCOME` is skipped.
 `MAIN/` may hold a `MAIN.xxx` (same extensions, or a `[MAIN]` section in `MODULE.TXT`): it is shown when the caller
 arrives at the main menu, before the prompt: after the logon (after `WELCOME`), and when he comes back to it from a PFile
 or from an area. Not after an empty line, and not after a command that stays at the menu (`WHO`, `?`, ...). Missing: skipped.
-    DATA/            written by the board: USERS.SEQ (the accounts), USERS/<NNN>/ (one folder for each account:
-                       PROFILE.TXT, SECQ.SEQ, MAIL/), MODULES/<NAME>/<NAME>.BIN (a PFile's saved records),
-                       SOUNDS/PAGE/PAGE.SEQ (the paging tune), LOG/YYYYMMDD.TXT (the daily log)
-```
 
 Words: an **overlay** is board code tied to one build (`.OVL`); a **PFile** is a program that runs on the board
 through its API (`.PF`), shipped or installed by you; a **module** is a feature with a folder of its own (screens,
@@ -68,4 +69,4 @@ log) and the shipped one is used. Replace the overlays together with `U64BBS.PRG
 
 ## Edit screens
 
-`EU`, `EA n` and `AT n` (the area editor) look alike: a title, the items numbered ` 1) Label : value`, then "Enter the # of the item to change, or press ENTER to continue." and a `:` prompt. A number asks for the new value (Enter keeps it; a minus clears a profile line), then the table comes back; Enter leaves. `EU` and `EA` use two columns for callers of 80 columns and one for 40 (the screens EUTAB, EUTAB8, EAUSER, EAUSER8 of the MAIN module). `EU` shows the caller's own Handle, Name, From, Email and Banner; `EA` adds Level, Password and Delete.
+`EU`, `EA n` and `AT n` (the area editor) look alike: a title, the items numbered ` 1) Label : value`, then "Enter the # of the item to change, or press ENTER to continue." and a `:` prompt. A number asks for the new value (Enter keeps it; the profile lines show their text after the colon, to edit in place: Name, From and Email are required, the Banner can be deleted; Handle is read only for `EU`), then the table comes back; Enter leaves. `EU` and `EA` use two columns for callers of 80 columns and one for 40 (the screens EUTAB, EUTAB8, EAUSER, EAUSER8 of the MAIN module). `EU` shows the caller's own Handle, Name, From, Email and Banner; `EA` adds Level, Password and Delete.

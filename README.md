@@ -15,19 +15,21 @@ edits and reloads without rebuilding anything.
   working", local logon still works, and the link is retried every 5 seconds (not during a local call).
 - Logon with a handle and password (`NEW` at the prompt registers; the first account is the sysop).
   Passwords are stored as SHA-256 hashes only. Five wrong passwords lock an account for ten minutes;
-  there is no idle timeout for now (it comes back with the access levels).
+  the idle warning and idle logoff are off for now (a caller idle in a PFile for 300 seconds goes back to the main menu).
 - Terminal detection per call: ANSI first, else ASCII or Commodore graphics, then 40 or 80 columns.
 - Screens from `SYSTEM/MODULES/<module>/` (see [system/README.md](system/README.md)), cached per module,
   with per-terminal overrides.
-- A dated text log in `LOG/YYYYMMDD.TXT`.
+- A dated text log in `LOCAL/DATA/LOG/YYYYMMDD.TXT`.
 - It runs with the KERNAL and BASIC ROMs banked out: its own console, keyboard, clock and interrupt
   (`src/kfree.asm`), which frees about 16 KB.
 
 ## Requirements
 
-- A C64 Ultimate (U64 or C64U) with the **Command Interface** (UCI) and its network target enabled.
-- A **REU of 1 MB or more** (there is no fallback without one).
+- A Commodore 64 Ultimate (C64U), firmware 1.2.1 (the version it is promised to work with), with the **Command Interface** (UCI) and its network target enabled.
+- A **REU of 1 MB or more** (needed for DMA file transfers; there is no fallback without one). Set the full 16 MB.
 - The relay running where the C64U can reach it (default `192.168.1.2:6400`, set in setup).
+
+**Emulator (untested).** The board may be compatible with the [UE2-C64U-Emulator](https://github.com/Jondalar/UE2-C64U-Emulator), but this has not been tested yet. The supported platform is a real C64 Ultimate.
 
 ## Install
 
@@ -42,7 +44,8 @@ Details and settings: [docs/install.md](docs/install.md).
 | F1 | status screen on or off |
 | F2 | watch a caller (next caller on each press, then back to the status screen) |
 | F3 | setup |
-| F5 or R | reload the screens from disk |
+| F5 | reload the screens from disk (with callers online: the override screens and PFiles, live) |
+| F6 | sysop Avail or Away (is the sysop interested in chat) |
 | F7 | local logon (node 0), like any caller |
 | F8 | local logon as the sysop, no questions |
 | RUN/STOP | end the local call (it does not stop the board) |
@@ -92,7 +95,8 @@ the board and zips `U64BBS.PRG` with the `U64BBS/SYSTEM/...` folders; it never t
 | `src/install.asm`, `scripts/mkpak.py`, `scripts/mkd81.py` | The old disk installer. Not part of a release (the board no longer fits its packs). |
 | `src/socktest.asm`, `muxdemo`, `stattest`, `logread`, `fsbench`, `pathtest`, `probe` | Test and demo programs. |
 | `system/modules/` | The shipped modules: screens, menus and PFiles (the board's `SYSTEM/MODULES` folder). |
-| `addons/` | Where `sdk/pfbuild.py` writes a PFile package by default. The area editor PFADM ships in `system/modules/pfiles/PFADM/`. |
-| `tests/` | 6502 simulator tests (`pip install py65`): `python3 tests/boardsim.py`, `cfgsim.py`, `mcisim.py`, `muxsim.py`, `sim.py`, `sha.py`, `lz4sim.py`, `cmdsim.py`. About 4 minutes in all; CI runs them. |
+| `sdk/`, `examples/` | The PFile SDK (`u64bbs.inc`, `pfbuild.py`) and example PFiles (`hello.asm`, `pfadm.asm`: the area editor, shipped in `system/modules/pfiles/PFADM/`). |
+| `scripts/` | Build and release tools: `ovl.py` (overlays), `release.py`, `memmap.py` (the memory map), the `migrate_*.py` data migrations. |
+| `tests/` | 6502 simulator tests (`pip install py65`): `python3 tests/boardsim.py`, `cfgsim.py`, `mcisim.py`, `muxsim.py`, `sim.py`, `sha.py`, `lz4sim.py`, `cmdsim.py`, `maintsim.py`, `pfadmsim.py`, `usersim.py`. `boardsim.py` takes about 6 minutes; CI runs sha, lz4sim, cmdsim, mcisim, muxsim, sim, cfgsim and boardsim. |
 | `docs/` | `install.md`, `design.md`, `mux-protocol.md`, `measurements.md`, `memory-map.md`, `overlay.md`, `areas.md`, `layout.md`, `pfile-sdk.md`, `socket-test.md`, `backlog.md`, `maintenance.md`, `decisions.md` (decisions and lessons learned). |
 | `release/`, `build/`, `dist/` | Output; ignored by git. |

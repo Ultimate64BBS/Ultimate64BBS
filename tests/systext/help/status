@@ -1,6 +1,0 @@
-Command:        STATUS
-Purpose:        Display your user information, access, 1st call, last call
-Available at:   All command prompts (>)
-
-Status will echo to you your account#, handle, real name, address, phone number, birthday, date of your first call to the system, date of your last call to the system, your computer type, your baud rate, and your access group name.
-

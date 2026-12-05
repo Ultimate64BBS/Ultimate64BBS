@@ -1,4 +1,4 @@
-# Plan: LOCAL `.MEN` files add to, redefine and disable the stock commands (draft, not built)
+# Plan: LOCAL `.MEN` files add to, redefine and disable the stock commands (built 2026-12-04; kept for the reasoning, the result is in `design.md` and `areas.md`)
 
 Written 2026-12-04, after the owner asked: `GLOBAL.LOC` should be `GLOBAL.MEN`, with a way to add, redefine and
 disable stock commands. Applies to every menu: `MAIN.MEN`, `GLOBAL.MEN` and each area's `NAME.MEN`.
@@ -20,7 +20,7 @@ disable stock commands. Applies to every menu: `MAIN.MEN`, `GLOBAL.MEN` and each
 
 ## Design: do it when the table is built, not when it is searched
 
-The core has about 2 bytes free, so `cmd_scan` stays as it is. INIT.OVL (3,085 of 3,551 bytes) has the room.
+The core had about 2 bytes free then, so `cmd_scan` stayed as it was and the work is in INIT.OVL (`cl_stock`, `cl_hide`).
 
 1. Read `NAME.MEN` as now (LOCAL, then SYSTEM). `sc_pre` afterwards says where it came from: 0 LOCAL, 1 SYSTEM.
 2. Compile it. If it came from SYSTEM that is all (as today).

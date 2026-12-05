@@ -1,0 +1,123 @@
+# Operation
+
+## Running the board
+
+Run `U64BBS.PRG` and leave the C64 Ultimate on. The board needs no keyboard once it runs: callers reach it through
+the relay. The Ultimate's own screen shows the **status screen** (one row per node, the clock, the log) and
+the keys below work on the Ultimate's keyboard or on a USB keyboard attached to it.
+
+To stop the board press RUN/STOP + RESTORE; you are back at BASIC. Pressing RUN/STOP alone never stops the board.
+
+## Console keys
+
+| Key | Action |
+| --- | --- |
+| F1 | status screen on or off |
+| F2 | watch a caller: the next caller on each press, then back to the status screen |
+| F3 | setup menu (see chapter *Configuration*) |
+| F5 | reload the screens from disk; with callers online the override screens and PFiles are reloaded live |
+| F6 | set yourself Avail or Away: is the sysop interested in chat |
+| F7 | local logon on node 0, like any caller |
+| F8 | local logon as the sysop, with no questions asked |
+| RUN/STOP | end the local call (the board keeps running) |
+| RUN/STOP + RESTORE | quit the board and return to BASIC |
+
+### Watching a caller (F2)
+
+F2 shows what the caller sees, as it goes out. Two rows at the bottom show the node, the user and the keys.
+What you type goes to the caller as if they had typed it.
+
+| Key while watching | Action |
+| --- | --- |
+| F2 | the next caller; after the last one the status screen |
+| F1 | back to the status screen |
+| F3 | lock or unlock the caller's keyboard (what they type is dropped) |
+| F5 | chat mode on or off: the caller's keys are echoed back to them and what you type is shown on their screen |
+| F7, then Y | log the caller off (goodbye screen, then hang up) |
+
+There is no history: the screen starts empty. A PETSCII caller is shown as it is; an ASCII or ANSI caller is shown
+without colours and cursor moves. A caller inside a PFile (a game) is not shown and gets none of your keys.
+
+## The first logon
+
+The first account that is created becomes the sysop. A new caller types `NEW` at the logon prompt and answers the
+sign-up questions (handle, password, real name, a security question for a forgotten password). Press F8 on the
+console to log on as the sysop without any of this.
+
+## Sysop commands
+
+Commands are typed at the menu prompt. Every command has a minimum access level: 0 new user, 1 user,
+2 assistant sysop, 3 sysop.
+
+| Command | Level | What it does |
+| --- | --- | --- |
+| `EA` | 3 | the account editor: find an account, change its level, handle, password, profile fields; delete it |
+| `UL` | 1 | the user list (sysops see more columns) |
+| `WHO` | 0 | who is online, with the module each caller is in |
+| `OLM` | 1 | send a one-line message to a caller who is online |
+| `C`, `CHAT` | 1 | a caller pages the sysop (see *Chat*) |
+| `MAINT`, `NIGHT` | 3 | run the nightly maintenance now (see *Maintenance*) |
+| `P` | 1 | the P-Files menu (games and other programs); the area editor lives there for the sysop |
+| `EU` | 0 | edit your own profile |
+| `PW`, `SQ` | 0 | change your password or your security question |
+| `HI`, `MUF` | 1 | hide yourself from WHO, or muffle messages |
+| `MS`, `MR` | 1 | write and read mail |
+| `F` | 1 | feedback to the sysop |
+| `O`, `Q` | 0 | log off (`O!` logs off without asking) |
+
+The list of commands is data: it lives in `MAIN.MEN` and `GLOBAL.MEN` (see *Configuration*), so a board can rename
+them, change the level they need or add areas.
+
+## Chat
+
+Callers page the sysop with `C`; the sysop does not page callers. F6 on the console sets you Avail or Away, which
+tells callers whether you are interested in chat. To talk to a caller, or to step into any session at any time, press
+F2 until you are watching that caller, then F5 for chat mode: what you type is shown on their screen and their
+keys are echoed back to them. F3 locks their keyboard if you need to, and F7 then Y logs them off.
+
+## Accounts
+
+`EA` opens the account editor. Search by handle or number, then pick the item to change. Field 1 (the handle) is
+shown in grey and cannot be changed from the editor; fields 2 to 4 (real name, location, email) must not be empty.
+Changes take effect at once and are saved to the account's own folder under `LOCAL/DATA/USERS`.
+
+Access levels: 0 new (waiting for the sysop), 1 user, 2 assistant sysop, 3 sysop. What each level may do is set
+by the level numbers in the `.MEN` files.
+
+**To promote a user** (to assistant sysop, or any level): type `EA` and the account's number or handle, choose item **6 (Level)**, and enter the new level (0 to 3). You cannot change your own level. Level 2 (assistant sysop) has no fixed powers: it is up to you which features to give it, by setting the minimum level of each command in `MAIN.MEN` and `GLOBAL.MEN` (see *Customising*). A future version of the user list will let you pick out level 0 users for promotion.
+
+## Mail and messages
+
+Mail is private, from one account to another, written in the full-screen editor (`MS`) and read with `MR`. A caller
+gets a notice at the prompt when mail arrives while they are online. Mail is never deleted by the board.
+
+## P-Files (games and programs)
+
+A P-File is a program written for the board (see the PFile SDK in the repository, `docs/pfile-sdk.md`). Install one
+by copying its files into `LOCAL/MODULES/PFILES/` and adding an entry with the area editor (`A` in the P-Files menu).
+Only one caller at a time can be inside a P-File marked single-player. After adding or changing a P-File press F5.
+
+## Maintenance
+
+Once a day (default 04:00) the board deletes daily log files older than `LOGDAYS` (default 30, never less than 7).
+Settings are in `LOCAL/DATA/MAINT.CFG` (see *Configuration*). The `MAINT` command runs it now. The log gets the
+line `MAINT OLD LOGS DELETED` when files were deleted. Mail, accounts and messages are never deleted.
+
+## Logs
+
+The board writes one text file per day to `LOCAL/DATA/LOG/YYYYMMDD.TXT`: logons, logoffs, failed passwords,
+sysop actions. Read them on a PC by copying them off the Ultimate (FTP).
+
+## Routine
+
+- **Daily:** read the day's log (`LOCAL/DATA/LOG/`) for failed logons and errors.
+- **Regularly:** back up `LOCAL` and the settings file (see *Backup*).
+- **Occasionally:** check the free space on the flash, SD card or USB drive that holds the board.
+
+## Backup
+
+Back up regularly, and always before you make any change to the board, the relay or the PC they run on.
+
+Everything of yours is under `LOCAL` and the settings file `/FLASH/CONFIG/U64BBSCFG.SEQ`. Copy those two to a PC
+(FTP is enough; do it regularly) and you can restore the board on a fresh Ultimate. `SYSTEM` and `U64BBS.PRG` come back from the
+release zip.

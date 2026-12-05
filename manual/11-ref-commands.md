@@ -1,0 +1,44 @@
+# Reference: commands
+
+Commands are typed at the menu prompt. The access level is the lowest that may use the command: 0 new, 1 user, 2 assistant
+sysop, 3 sysop. Commands come from `MAIN.MEN` (the main menu only) and `GLOBAL.MEN` (every prompt); see *Customising*
+to rename them, change the level, or switch one off.
+
+## Everywhere (GLOBAL.MEN)
+
+| Command | Level | What it does |
+| --- | --- | --- |
+| `?`, `H`, `HELP` | 0 | help screen |
+| `C`, `CHAT` | 1 | page the sysop |
+| `CC`, `CONF` | 1 | currently an alias of `J` (join a conference); this may change in a later release, for example to chat directly from user to user |
+| `EU` | 0 | edit your profile (edited in place; the handle is read-only; real name, location and email are required) |
+| `F`, `FEEDBACK` | 1 | send feedback to the sysop |
+| `HI`, `HIDE` | 1 | hide yourself from WHO |
+| `MR` | 1 | read mail |
+| `MS` | 1 | write mail (takes a name or number) |
+| `MUF`, `MUFFLE` | 1 | muffle messages |
+| `O`, `OFF`, `Q` | 0 | log off (`O!` logs off without asking) |
+| `OLM` | 1 | send a one-line message to someone online |
+| `PW`, `PASSWORD` | 0 | change your password |
+| `SQ` | 0 | set or change your security question |
+| `WHO` | 0 | who is online |
+| `MAINT`, `NIGHT` | 3 | run the nightly maintenance now |
+
+## Main menu only (MAIN.MEN)
+
+| Command | Level | What it does |
+| --- | --- | --- |
+| `P`, `PFILES` | 1 | the P-Files area (games and programs) |
+| `UL` | 1 | the user list (`UL 2` shows page 2; at the prompt `>` `<` `Q` and a number for details) |
+| `EA` | 3 | the account editor (`EA n` opens account n; `D` deletes) |
+| `J` | 1 | join a conference |
+| `B`, `G`, `L`, `N`, `U`, `V` | 1 | message bases, G-files, lists, news, uploads, voting: shown as "under construction" in this release. `G`, `L` and `N` are planned for the next release, followed by `B`, `U` and `V` |
+
+## Editing screens
+
+`EU`, `EA` and the area editor look alike: a title, numbered items, then "Enter the # of the item to change, or press ENTER
+to continue." Choosing a number edits the value in place (Enter keeps it; a required item cannot be left empty).
+
+## The area editor (sysop, inside an area)
+
+`A` adds an entry, `AL`, `AT`, `K`, `ML` and `X` change, move and remove entries; the lists are written for you.

@@ -134,7 +134,12 @@ def main():
     for need in ("SETUP", "SHA", "INIT"):
         assert "U64BBS/SYSTEM/OVERLAYS/%s.OVL" % need in names, "no %s overlay in the zip" % need
 
-    files = [zp]
+    # the sysop manual (PDF) beside the zip; skipped when pandoc or WeasyPrint is missing, unless REQUIRE_MANUAL=1
+    pdf = os.path.join(REL, "U64BBS-%s-manual.pdf" % ver)
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "mkmanual.py"), ver, "--out", pdf])
+    if r.returncode and os.environ.get("REQUIRE_MANUAL") == "1":
+        sys.exit("the manual could not be built (REQUIRE_MANUAL=1)")
+    files = [zp] + ([pdf] if r.returncode == 0 and os.path.exists(pdf) else [])
 
     sums = []
     for p in files:

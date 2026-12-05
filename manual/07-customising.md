@@ -1,0 +1,131 @@
+# Customising the board
+
+## The rule: SYSTEM ships, LOCAL is yours
+
+Everything that comes in the release lives in `U64BBS/SYSTEM`. Everything you change lives in `U64BBS/LOCAL`. A file in
+`LOCAL` wins over the same file in `SYSTEM`, so an upgrade can replace `SYSTEM` without touching your work. **Never
+edit files in `SYSTEM`**: copy the file into `LOCAL` (same module folder, same name) and edit the copy.
+
+| What | Put your version in | Falls back to |
+| --- | --- | --- |
+| Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `LOCAL/MODULES/<module>/` | `SYSTEM/MODULES/<module>/` |
+| Text sections of `MODULE.TXT` | `LOCAL/MODULES/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
+| Command lists | `LOCAL/MODULES/MAIN/MAIN.MEN` and `GLOBAL.MEN` (only your lines; the shipped file is read behind yours) | the shipped lists |
+| P-Files | `LOCAL/MODULES/PFILES/<NAME>/` | `SYSTEM/MODULES/PFILES/<NAME>/` |
+| Overlays | `LOCAL` (only for the same build) | `SYSTEM/OVERLAYS` |
+
+`LOCAL/DATA` (accounts, logs, mail, P-File stores) is data, not an override, and is always used.
+
+After a change, press **F5** on the console: the screens are read again at once, even with callers online. The command
+lists (`.MEN` files) are read when the board starts.
+
+### Use LOCAL: Y, N or P
+
+Setup (F3) has **Use LOCAL**: `Y` uses everything in LOCAL; `N` shows the stock board and ignores LOCAL (handy to see
+what a new caller would see without your changes); `P` shows the stock look but still uses your P-Files, command lists
+and overlays. Restart after changing it.
+
+## Screens
+
+A screen is a text file for one terminal type. For a caller the board picks, in order: `NAME.ANS` (ANSI callers),
+`NAME.P80` then `NAME.P40` (PETSCII at 80 or 40 columns; at 40 columns only `.P40`), then `NAME.ASC` (plain text,
+which may contain MCI codes). ANSI, P80 and P40 files are shown as they are, so they are the place for art. Make art
+with any ANSI editor (PabloDraw, Moebius) for `.ANS`; the logon art is `LOGON/LOGON.ANS`, the welcome screen
+`LOGON/WELCOME.ANS`, and an area's banner is `<AREA>.ANS` in its module folder.
+
+## MODULE.TXT: the words and colours
+
+Prompts, messages, lists and menus are sections in each module's `MODULE.TXT`:
+
+```
+[SECTIONNAME]
+text with codes
+```
+
+A section name has at most nine letters or digits. The modules that have one: `MAIN` (menus, prompts, lists, mail,
+chat, the editor), `NEWUSER` (what a new caller sees, the security question), `LOGOFF`, `CONSOLE`, `TERMTYPE` (the
+terminal detection notices). Copy the stock file into `LOCAL/MODULES/<module>/` and change what you want, or carry
+just the sections you change.
+
+**Two limits:**
+
+- A board with its own look must override **every** section a caller can see (logon, new user, prompts, errors,
+  lists, help, account editor, logoff). A section you do not carry still shows in the stock colours.
+- The shipped and your `MODULE.TXT` of a module are read into a 9,216-byte buffer. Each file alone must stay under
+  9,216 bytes; if both together are longer, the end of the shipped file is not used (yours always wins).
+
+### Codes in the text
+
+In the files, a command starts with the control character Ctrl-Y (a longer one with Ctrl-Q), followed by a letter and one character. Because control characters are awkward to type, a `MODULE.TXT` section also accepts a stand-in: a backslash instead of Ctrl-Y, and braces for Ctrl-Q. This manual writes them that way: `\c6` sets the colour to cyan, `\z2` selects a background, `{v117}` prints the string variable 117; write `\\` or `{{` for the characters themselves. (The backslash is byte `$5C`: on a Commodore 64 it shows as the pound sign £, on an Amiga or PC as `\`.) The full list is in *Reference: screen codes*. The board's text files are made with these and the
+sections are normal text otherwise, so copy a stock section and change the words. Colours (`\c<n>`):
+
+| Code | Colour | The stock board uses it for |
+| --- | --- | --- |
+| `c6` | cyan | prompt and label text |
+| `c7` | white | emphasis and what the caller types |
+| `c5` | magenta (PETSCII purple) | the `:` or `?` ending a prompt, separators |
+| `c1` | red | errors and refusals |
+| `c2` | green | notices to the caller |
+| `c3` | yellow | a place or module name in a list |
+
+The numbers are the ANSI colours (0 to 7, 8 to 15 bright); PETSCII callers get the same 16 numbers mapped to the
+C64 palette. A prompt is cyan text, a purple colon, then the white input: `\c6Password\c5: \c7`. Decide your
+own colour standard and write it down next to your files, so every screen follows the same one.
+
+## Menus and commands
+
+The commands at the main menu are the lines of `MAIN.MEN`; the ones that work at every prompt are in `GLOBAL.MEN`.
+One line per command: names (comma separated), the lowest access level (0 new, 1 user, 2 assistant sysop, 3 sysop),
+the action, and the operand:
+
+```
+UL     1   entry UL
+P, PFILES  1  area PFILES
+```
+
+Actions are `screen NAME` (show a screen), `entry NAME` (run a board function), `area NAME` (open a menu of its own),
+`item` (an entry in an area), `hangup`. In `LOCAL` write only your lines: a name in your file replaces the shipped
+command of that name, and `SQ  0  off` switches a shipped command off.
+
+How a command appears in the `?` list is the section `[ZM<name>]` (main menu) or `[ZH<name>]` (global help): a data
+row `NAME|Title|Description` is drawn through the one section `[ROW]`, so one edit restyles every list. A command
+without a section is not listed (that is how sysop-only commands stay hidden). Callers at 80 columns get the rows
+two to a line; the section `[COLS]` holds one digit (1 to 4) to change that.
+
+## Areas
+
+An **area** is a menu of its own: a numbered list of entries (games, other areas), its own prompt, and `Q` to go
+back. **P-Files** is the first one (`P` at the main menu). An area is a `<NAME>.MEN` file in its module's folder; the
+area editor (`A` to add, and others, inside the area, for the sysop) writes the entries for you. See `docs/areas.md`
+in the repository for the file formats.
+
+## P-Files
+
+A P-File is a program for the board, in its own folder `LOCAL/MODULES/PFILES/<NAME>/` with a `PFILE.INF` and the
+program parts. Copy the folder in, add it to an area with the area editor, then press F5. Developers: the PFile SDK
+is `docs/pfile-sdk.md` in the repository, and the chapter *Advanced: the P-File SDK* explains it. How the board's own code is split into overlays is in *Advanced: overlays*.
+
+## The user list
+
+At the user list prompt: `>` (or Enter, space) next page, `<` the page before, `Q` leaves, a number and Enter shows that
+user (number, handle, level, calls, From and Banner; never the real name or email). The page layout is the section
+`[ULIST]`, which draws each of the twenty rows from three parts so that each can have its own colour.
+
+## The security question
+
+A caller can set a security question and answer at sign-up or later (`SQ`, or item 6 of `EU`). After a wrong password
+the board shows the question; the right answer lets the caller set a new password. The answer is stored only as a
+salted SHA-256 hash, so you cannot read it; deleting `LOCAL/DATA/USERS/<number>/SECQ.SEQ` removes an account's question.
+
+## Changing a screen safely
+
+Ideally keep a second instance of the board, on a second Ultimate, to test on. (Testing in another folder on the same Ultimate means taking the live board down while you test, which costs you downtime.) Make and try your change there. When it looks right, send the file to your live board over FTP, into `LOCAL/MODULES/<module>/`, and press F5 on the console to reload it. Keep a copy of the file you are replacing, and back up `LOCAL` first.
+
+## A checklist for a board with its own look
+
+1. Set **Use LOCAL** to `N` once and note every screen a caller sees.
+2. Copy the `MODULE.TXT` of MAIN, NEWUSER, LOGOFF, CONSOLE and TERMTYPE into `LOCAL/MODULES/<module>/`.
+3. Edit words and colours; keep each file under 9,216 bytes.
+4. Add logon, welcome and banner art for ANSI and PETSCII.
+5. Set **Use LOCAL** to `Y`, press F5, and walk through as a new caller on ANSI and on PETSCII.
+6. Back up `LOCAL`.

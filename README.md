@@ -35,7 +35,7 @@ edits and reloads without rebuilding anything.
 
 Unzip `U64BBS-<version>.zip` onto the Ultimate's flash or SD card, so that `U64BBS.PRG` and the
 `U64BBS` folder sit side by side, then run `U64BBS.PRG`. The first run opens the setup menu.
-Details and settings: [docs/install.md](docs/install.md).
+Details and settings: [docs/install.md](docs/install.md). The sysop manual (`U64BBS-<version>-manual.pdf`, source in `manual/`, built by `scripts/mkmanual.py` with pandoc and WeasyPrint) is released beside the zip.
 
 ## Keys (on the C64U)
 

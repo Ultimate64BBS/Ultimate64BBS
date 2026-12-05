@@ -1,0 +1,36 @@
+# System requirements
+
+## Hardware
+
+| Item | Requirement |
+| --- | --- |
+| Computer | A Commodore 64 Ultimate (C64U) with **firmware 1.2.1**, which is the version the board is promised to work with. Other firmware versions and the Ultimate 64 are not tested. |
+| REU | An REU of **1 MB or more**, enabled in the Ultimate's menu; 1 MB is needed for the board's DMA file transfers, and the board refuses to start without one. There is no reason to hold back: set the REU to the full **16 MB**. |
+| Command Interface | Enabled, with its **network target** (the Ultimate Command Interface, UCI). The board talks to the network and to its drive through it. |
+| Storage | The Ultimate's flash, an SD card or a USB drive. The board runs from one data path (the BBS folder in setup), and all of them work. Flash is said to be faster but this has not been benchmarked, and since all are fast you are unlikely to notice a difference; flash is the default. All file names are FAT32 safe and there are no REL files, so put it wherever you like and move it later if needed. Back it up regularly. It needs room for the board's folder (the program and its overlays take well under 1 MB; accounts, mail and logs grow with use). |
+| Network | The Ultimate connected to a network that can reach the relay. |
+
+## Software
+
+- The **telnet relay** (a separate program, [github.com/chrpai/relay](https://github.com/chrpai/relay)) running on a PC,
+  server or router that your callers can reach and the Ultimate can connect to. It listens for callers and for the board.
+- Callers need only a **telnet or SSH client**. Terminal programs that show ANSI colour (such as SyncTERM) give the best
+  result. Every terminal type has been tested. Use all of them to check the experience your callers get, then use the one you like best yourself (SyncTERM in ANSI and in
+  PETSCII mode, a real C64 terminal, PuTTY or any SSH client). A Commodore terminal program connecting at 40 or 80 columns gets PETSCII screens.
+
+**Emulator (untested).** The board may be compatible with the [UE2-C64U-Emulator](https://github.com/Jondalar/UE2-C64U-Emulator), but this has not been tested yet. The supported platform is a real C64 Ultimate.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Callers at once | 4, plus the local console (node 0) |
+| Accounts | up to 255 |
+| PFiles | up to 16 loaded at once (a PFile of several parts counts every part) |
+| Area commands | 8 areas |
+| Terminal types | ANSI, ASCII, and PETSCII at 40 or 80 columns |
+
+## What the board does not need
+
+- No disk drive or IEC device: files live on the Ultimate's flash or SD card.
+- No KERNAL or BASIC: the board switches the ROMs out and uses its own console and interrupt code.

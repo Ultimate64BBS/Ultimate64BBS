@@ -1,0 +1,77 @@
+# Installation
+
+## What a release contains
+
+A release has these files:
+
+| File | What it is |
+| --- | --- |
+| `U64BBS-<version>.zip` | the board: unzip it onto the Ultimate's drive |
+| `U64BBS-<version>-manual.pdf` | this manual |
+| `SHA256SUMS.txt` | the checksums of the release files |
+
+The zip holds `U64BBS.PRG` (the program) and the folder `U64BBS/SYSTEM` (shipped screens, menus, overlays and the area
+editor). It holds no `LOCAL` folder: that is yours.
+
+## Installing
+
+1. **Prepare the Ultimate.** In its menu enable the **Command Interface** with its network target, and enable a **REU of
+   1 MB or more** (set the full 16 MB). Make sure the Ultimate has a network address.
+2. **Unzip the release** onto the Ultimate's flash (`/flash`) or SD card (`/sd`) so that `U64BBS.PRG` and the `U64BBS`
+   folder sit side by side: `/flash/U64BBS.PRG` and `/flash/U64BBS/SYSTEM/...`. Any way of getting the files there works:
+   FTP, USB, or the SD card in a PC. A C64 file system expects upper case names.
+3. **Run the program.** Start `U64BBS.PRG` from the Ultimate's file browser (or `LOAD"U64BBS",8,1` and `RUN`).
+4. **Set it up.** The first run has no settings file and opens the setup menu on the C64's own screen. Fill it in (see
+   *Configuration*), save, and the board starts.
+5. **Start the relay** and connect with a terminal program. The first account to register becomes the sysop.
+
+The board creates its own `LOCAL` and `LOCAL/DATA` folders (accounts, each account's profile, mail and security question,
+the PFiles' stores, the daily log) the first time they are needed.
+
+## The first caller is the sysop
+
+At the logon prompt type `NEW`. The first account created gets level 3 (sysop); every later account starts at level 0 (new,
+not yet validated) until you raise it (see *Accounts and security*). You can also log on at the console with F8, which logs
+on as the sysop without questions once an account exists.
+
+## Updating to a new release
+
+**Back up first.** Back up your machine regularly, and always before you make any change, an upgrade included (at least `LOCAL` and the settings file; see *Backup* in the chapter *Operation*).
+
+Then replace `U64BBS.PRG` and the `SYSTEM` folder with those of the new release. Your settings (`/FLASH/CONFIG`), the accounts
+and logs (`LOCAL/DATA`) and everything of yours (`LOCAL`) are not in the release and stay as they are. F5 on the console
+reloads the screens without restarting; a new program or overlay needs a restart. Never edit files in `SYSTEM`: put your
+version in the same place under `LOCAL/MODULES`, so an upgrade can replace `SYSTEM` safely.
+
+**The one migration step:** before you replace `SYSTEM`, keep a copy of the old one. After the upgrade, compare the old `SYSTEM` with the new `SYSTEM` (a file comparison tool such as WinMerge or `diff` is enough) and look for new keys: sections added to a `MODULE.TXT`, new screens and new menu lines. A new section shows in the stock style until you write your own version of it in `LOCAL`, so a board with its own look should style each new one to match. Nothing else needs converting: accounts and data are not changed by an upgrade.
+
+Always replace the program and **all** the overlays together from the same release: an overlay is made for one build of the
+board and is refused by another.
+
+## Power and unattended running
+
+A board is most useful when it is up all the time, so plan for power cuts and reboots.
+
+- **Use a UPS if you can.** Put the Ultimate, the PC that runs the relay, and your router and modem on an uninterruptible
+  power supply. A short outage then does not drop callers or the board, and a long one gives you time to shut down
+  cleanly.
+- **Auto power on.** Configure the Ultimate's firmware to power on by itself after power is restored, so the board
+  comes back after an outage without you being there. (The setting is in the Ultimate's power menu.)
+- **Start the board automatically.** After power-on the Ultimate shows its menu, so something has to start `U64BBS.PRG`.
+  The recommended way is a **custom KERNAL** that autoboots the board: the KERNAL ROM image the Ultimate uses at reset is
+  replaced by one that loads and runs the board at start, with no one at the keyboard. Any KERNAL can be used for this: the board switches the KERNAL and BASIC ROMs off as soon as it starts, to get more free memory, so it does not depend on which one is installed. A custom KERNAL cannot be supplied with the board, because KERNAL ROM images are copyrighted, and this manual has no step-by-step instructions for making one: you patch a KERNAL you are entitled to use so that it autoloads and runs `U64BBS.PRG` at reset (the author of the board makes theirs with an AI assistant's help).
+- **Do not use a cartridge (`.crt`) image for this.** A cartridge image takes over the machine in a way that blocks the
+  Ultimate Command Interface (UCI), and the board needs UCI for the network and the file system. A custom KERNAL does not
+  have that problem.
+- Run the relay as a service (it is, by default) so it also comes back by itself, and give the PC power-on-after-failure
+  in its own firmware.
+- Test the whole chain once: pull the power, restore it, and watch the board come up and a caller connect.
+
+## Quitting and restarting
+
+The board does not write to any file while nobody is logged on, so in practice a hard reboot (power off and on, or a reset of the Ultimate) is safe at those times. If callers are online, wait until they have left, or accept that you will cut them off, and the file a caller was in the middle of saving may be lost.
+
+**Avoid rebooting during the maintenance hour** (04:00 unless you changed `HOUR` in `MAINT.CFG`; see *Operation*): the nightly maintenance deletes old log files then, and a reboot in the middle of it is best avoided.
+
+RUN/STOP + RESTORE quits the board and returns to BASIC. RUN/STOP alone does not stop the board (during a local call it ends
+the call).

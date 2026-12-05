@@ -74,32 +74,15 @@ _r      rts
 ovl_preload:
         lda #0
         sta ovl_nodisk          ; reading files is allowed now (nobody is in a command)
-        lda #OVL_SETUP
-        jsr ovl_try2            ; (a missing setup overlay is only told; the first run needs it, nothing else)
-        lda #OVL_USERS
-        jsr ovl_try2            ; (also only told when missing)
-        lda #OVL_REG
-        jsr ovl_try2            ; (the same: registering and PW say they are not available)
-        lda #OVL_TALK
-        jsr ovl_try2            ; (a missing one is only told: paging is not available)
-        lda #OVL_ED
-        jsr ovl_try2            ; (a missing one is only told: no editor)
-        lda #OVL_MAIL
+        ldx #pl_n-1             ; (a missing one is only told: setup, users, registering and PW, paging, editor, mail, the
+_pl     txa                     ;  conference, the maintenance, the lists of the menu and help, the paging sound)
+        pha
+        lda pl_tab,x
         jsr ovl_try2
-        lda #OVL_ED2
-        jsr ovl_try2
-        lda #OVL_ED3
-        jsr ovl_try2
-        lda #OVL_ED4
-        jsr ovl_try2
-        lda #OVL_CC
-        jsr ovl_try2
-        lda #OVL_MAINT
-        jsr ovl_try2
-        lda #OVL_MENU
-        jsr ovl_try2            ; (the lists of the menu and the help need it: without it they are empty)
-        lda #OVL_SOUND
-        jsr ovl_try2            ; (a missing one is only told: no paging sound)
+        pla
+        tax
+        dex
+        bpl _pl
         lda #OVL_INIT
         jsr ovl_try2
         bcs _bad                ; (the board cannot run without it)
@@ -109,6 +92,9 @@ _bad    php
         sta ovl_nodisk          ; from here on a caller's command never reads an overlay file (see ovl_ensure)
         plp
         rts
+
+pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_ED4, OVL_CC, OVL_MAINT, OVL_MENU, OVL_SOUND
+pl_n = * - pl_tab
 
 ; sha_load: SHA.OVL from SYSTEM to SHA_BASE (it stays there). C=1: missing, or made for another build
 sha_load:

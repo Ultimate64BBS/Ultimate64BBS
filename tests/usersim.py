@@ -37,10 +37,10 @@ def scenario(prg, fs):
         return (cond, act)
     def tbl(send):
         """the EU/EA table is waiting for an item number"""
-        return (lambda r: (lambda t: t.endswith(b": ") and re.search(rb"to\s+continue\.", t[-90:]) is not None)(re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))), lambda r, mc: r.send(0, 1, send))
+        return (lambda r: (lambda t: t.endswith(b": ") and re.search(rb"to\s+continue\.", t[-90:]) is not None)(re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))), lambda r, mc: (print("  tbl sending %r" % send, flush=True) if os.environ.get("VERBOSE") else None, r.send(0, 1, send)))
     def prm(send):
         """an EU item is waiting for its new value"""
-        return (lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).endswith(b"clears it): "), lambda r, mc: r.send(0, 1, send))
+        return (lambda r: re.search(rb"\n(From|Banner|Real name|Email): [^\n]*$", re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))) is not None, lambda r, mc: (print("  prm sending %r" % send[-20:], flush=True) if os.environ.get("VERBOSE") else None, r.send(0, 1, send)))
     def ends(text, node=1):
         return lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(node)).endswith(text)
     def connect(k):
@@ -57,8 +57,8 @@ def scenario(prg, fs):
         after(b"Where are you from", b"bonn\r\n"), after(b"Is this correct", b"n"),      # the review: N goes through the question, the answer and where from again
         after(b"go through it again", b"Mother's name?\r\nRex\r\nRex\r\n"),
         after(b"Where are you from", b"austin, tx\r\n"), after(b"Is this correct", b"y"),
-        after(b"Main: ", b"eu\r\n"), tbl(b"3\r\n"), prm(b"Round Rock, TX\r\n"), tbl(b"5\r\n"), prm(b"Hello there from Amy, a banner of 44 chars!\r\n"), tbl(b"2\r\n"), prm(b"Amy Smith\r\n"), tbl(b"4\r\n"), prm(b"amy@example.org\r\n"), tbl(b"\r\n"),   # EU: the caller edits his profile
-        after(b"Main: ", b"eu\r\n"), tbl(b"3\r\n"), prm(b"\r\n"), tbl(b"5\r\n"), prm(b"-\r\n"), tbl(b"2\r\n"), prm(b"\r\n"), tbl(b"4\r\n"), prm(b"-\r\n"), tbl(b"\r\n"),   # Enter keeps, a minus clears
+        after(b"Main: ", b"eu\r\n"), tbl(b"3\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fRound Rock, TX\r\n"), tbl(b"5\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fHello there from Amy, a banner of 44 chars!\r\n"), tbl(b"2\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fAmy Smith\r\n"), tbl(b"4\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7famy@example.org\r\n"), tbl(b"\r\n"),   # EU: the caller edits his profile
+        after(b"Main: ", b"eu\r\n"), tbl(b"3\r\n"), prm(b"\r\n"), tbl(b"5\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\r\n"), tbl(b"2\r\n"), prm(b"\r\n"), tbl(b"4\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\r\n"), tbl(b"\r\n"),   # Enter keeps, an emptied banner is cleared, an emptied email is kept
         after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 1 and r.count(3, 1) == 2, lambda r, mc: None),
     ] + connect(2) + [
@@ -124,11 +124,11 @@ def scenario(prg, fs):
     ok &= check("three wrong passwords hang up (no fourth try)", plain.count(b"Invalid ") == 10 and relay.count(2, 1) == 8, "calls ended: %d" % relay.count(2, 1))
     ok &= check("the security question is offered only after the third wrong password, once", plain.count(b"Forgot your Password") == 1 and plain.find(b"Forgot your Password") > plain.rfind(b"Invalid password", 0, plain.find(b"Forgot your Password")) > 0)
     prof = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/002/PROFILE.TXT", b""))
-    ok &= check("where the new user is from is kept in the profile file of account 2 (lines: from, banner, real name, email)", prof == b"Round Rock, TX\r\n\r\nAmy Smith\r\n\r\n", repr(prof))
+    ok &= check("where the new user is from is kept in the profile file of account 2 (lines: from, banner, real name, email)", prof == b"Round Rock, TX\r\n\r\nAmy Smith\r\namy@example.org\r\n", repr(prof))
     ok &= check("EA on his own account: the handle changes at once", b"Handle changed." in plain)
     p1 = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/001/PROFILE.TXT", b""))
     ok &= check("EA on his own account edits his real name (line 3 of his profile file)", p1 == b"\r\n\r\nSys Op\r\n\r\n" and re.search(rb"2\) Name +: +Sys Op", plain) is not None, repr(p1))
-    ok &= check("EU: the table shows the current values (Name, From, Email, Banner), Enter keeps one, a minus clears one", re.search(rb"3\) From +: +Austin, tx", plain) is not None and re.search(rb"5\) Banner +: +Hello there from Amy, a banner of 44 chars!", plain) is not None and re.search(rb"4\) Email +: +amy@example\.org", plain) is not None and re.search(rb"2\) Name +: +Amy Smith", plain) is not None)
+    ok &= check("EU: the table shows the current values (Name, From, Email, Banner), Enter keeps one, an emptied banner is cleared, an emptied required line is kept", re.search(rb"3\) From +: +Austin, tx", plain) is not None and re.search(rb"5\) Banner +: +Hello there from Amy, a banner of 44 chars!", plain) is not None and re.search(rb"4\) Email +: +amy@example\.org", plain) is not None and re.search(rb"2\) Name +: +Amy Smith", plain) is not None)
     ok &= check("the account is made after the review: the question and where from come first, then 'You are registered.' and the welcome", plain.find(b"Where are you from") < plain.find(b"Is this correct") < plain.find(b"You are registered.") < plain.find(b"WELCOMEFILE"))
     q = snap.get("q", b"")
     ok &= check("the security question: the question as typed, its own salt, and a hash of salt + ?ANSWER (not the answer)", len(q) == 64 and q[:4] == b"Pet\x00" and q[4:40] == bytes(36) and q[48:64] == hashlib.sha256(q[40:48] + b"?TOM").digest()[:16] and b"Tom" not in q and b"TOM" not in q, q.hex())

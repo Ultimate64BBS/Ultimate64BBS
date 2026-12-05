@@ -73,7 +73,7 @@ A|Add|Add an entry.
 AL|Add list|Add a subdirectory.
 
 [ZMAT]
-AT|Attribute|Change text or level.
+AT|Attribute|Change entry attributes.
 
 [ZMK]
 K|Kill|Remove an entry (K n).
@@ -92,6 +92,9 @@ J|Join conf|Join the chat.
 
 [ZMG]
 G|Gfiles|General text files.
+
+[ZMLST]
+L|List|List entries.
 
 [ZMLIST]
 L|List|List of other BBS's.
@@ -142,7 +145,7 @@ V|Vote|Vote on topics.
 5666
 
 [ALH]
-n1c6z5#    Description.39}z0n1
+n1c6z5#    Title.39}z0n1
 
 [AL1]
 c7
@@ -152,6 +155,9 @@ V|Vote|Vote on topics.
 
 [ALD]
 c5 (dir)
+
+[ALN]
+n1c2There are no entries.c7n1
 
 [AL3]
 n1
@@ -178,6 +184,14 @@ V|Vote|Vote on topics.
 n1c6Message from c7v123}c6 at c7v126}c5:n2c7v124}v125}n2c6Press c7Yc6 to reply or c7Enterc6 to continuec5: c7
 [EUASK]
 n2c6v108}c6 (Enter keeps it, - clears it)c5: c7
+[EUASK1]
+n2c6Fromc5: c7v112}
+[EUASK2]
+n2c6Bannerc5: c7v113}v116}
+[EUASK3]
+n2c6Real namec5: c7v114}
+[EUASK4]
+n2c6Emailc5: c7v115}
 [BADUSER]
 n1n1c1Invalid handle.n1
 [BADLOGIN]
@@ -192,7 +206,7 @@ V|Vote|Vote on topics.
 [IDLEOUT]
 n1c2You have been logged off for being idle.n1
 [ULIST]
-f1c6z5Num Handle           Lv Calls.39}z0n1c7v107}n1c7v108}n1c7v109}n1c7v110}n1c7v111}n1c7v112}n1c7v113}n1c7v114}n1c7v115}n1c7v116}n1c7v117}n1c7v118}n1c7v119}n1c7v120}n1c7v121}n1c7v122}n1c7v123}n1c7v124}n1c7v125}n1c7v126}n1c6Page c7v90} c6of c7v91}c6  c7<c6prev c7>c6next c7#c6user c7Qc6uitc5: c7
+f1c6z5Num Handle           Lv Calls.39}z0n1c7v130}c6v150}c7v170}n1c7v131}c6v151}c7v171}n1c7v132}c6v152}c7v172}n1c7v133}c6v153}c7v173}n1c7v134}c6v154}c7v174}n1c7v135}c6v155}c7v175}n1c7v136}c6v156}c7v176}n1c7v137}c6v157}c7v177}n1c7v138}c6v158}c7v178}n1c7v139}c6v159}c7v179}n1c7v140}c6v160}c7v180}n1c7v141}c6v161}c7v181}n1c7v142}c6v162}c7v182}n1c7v143}c6v163}c7v183}n1c7v144}c6v164}c7v184}n1c7v145}c6v165}c7v185}n1c7v146}c6v166}c7v186}n1c7v147}c6v167}c7v187}n1c7v148}c6v168}c7v188}n1c7v149}c6v169}c7v189}n1c6Page c7v90} c6of c7v91}c6  c7<c6prev c7>c6next c7#c6user c7Qc6uitc5: c7
 [ULDET]
 f1c6z5User details.39}z0n2c6Number.12}c5:c7 v110}n1c6Handle.12}c5:c7 v108}n1c6Level.12}c5:c7 v109}n1c6Calls.12}c5:c7 v111}n1c6From.12}c5:c7 v112}n1c6Banner.12}c5:c7 v113}v116}n2c7<c6prev c7>c6next c7#c6user c7Qc6uitc5: c7
 
@@ -201,9 +215,9 @@ V|Vote|Vote on topics.
 [EAUSER8]
 f1c6z5Edit account v110}.39}z0n2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Level.14}c5:c7 v109}.41}c7 7) c6Password.55}c5:c7 ********n1c7 D) c6Delete this accountn1n1c2v119}c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
 [EUTAB]
-f1c6z5User Info.39}z0n2c7 1) c6Handle.14}c5:c7 v108}n1c7 2) c6Name.14}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}n1c7 4) c6Email.14}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Question.14}c5:c7 v117}n1c7 7) c6Answer.14}c5:c7 v118}n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+f1c6z5User Info.39}z0n2c8 1) Handle.14}c8:c8 v108}n1c7 2) c6Name.14}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}n1c7 4) c6Email.14}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Question.14}c5:c7 v117}n1c7 7) c6Answer.14}c5:c7 v118}n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
 [EUTAB8]
-f1c6z5User Info.39}z0n2c7 1) c6Handle.14}c5:c7 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Question.14}c5:c7 v117}n1c7 7) c6Answer.14}c5:c7 v118}n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
+f1c6z5User Info.39}z0n2c8 1) Handle.14}c8:c8 v108}.41}c7 2) c6Name.55}c5:c7 v114}n1c7 3) c6From.14}c5:c7 v112}.41}c7 4) c6Email.55}c5:c7 v115}n1c7 5) c6Banner.14}c5:c7 v113}v116}n1c7 6) c6Question.14}c5:c7 v117}n1c7 7) c6Answer.14}c5:c7 v118}n1n1c1v111}c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7
 
 [EAWHO]
 n1c6Edit accountc5: c6Enter a user handle or number.n1c5: c7
@@ -377,7 +391,7 @@ That account is online.
 [ENCHOOSE]
 Choose 1-7 or D.
 [ENCHOOSE5]
-Choose 1-7.
+Choose 2-7.
 [ENPWSHORT]
 At least 4 characters.
 [ENPWDONE]

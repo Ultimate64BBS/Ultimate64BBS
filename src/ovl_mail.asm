@@ -251,6 +251,8 @@ _ca     lda cmd_arg,x
         bcc _ca
 _cd     stx e_len
         jsr m_stout
+        lda #13                 ; (a blank line: the command line has ended its own)
+        jsr m_pc
         jmp ml_to
 _ask    lda #2
         sta m_mode

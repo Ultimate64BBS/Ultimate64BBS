@@ -1487,17 +1487,17 @@ iph     .fill MAXI+2
 linebuf .fill 84
 
 p_name  .text 25, "n1", 25, "c6", "Add-on folder", 25, "c5", ": ", 25, "c7", 0
-p_desc  .text 25, "n1", 25, "c6", "Description", 25, "c5", ": ", 25, "c7", 0
+p_desc  .text 25, "n1", 25, "c6", "Title", 25, "c5", ": ", 25, "c7", 0
 p_lvl   .text 25, "n1", 25, "c6", "Level (0-3) [1]", 25, "c5", ": ", 25, "c7", 0
 p_dir   .text 25, "n1", 25, "c6", "Directory name", 25, "c5", ": ", 25, "c7", 0
 p_dtitle .text 25, "n1", 25, "c6", "Title", 25, "c5", ": ", 25, "c7", 0
 t_at1   .text 25, "f1", 25, "c6", "Edit entry ", 25, "c7", 0
 t_at2f  .text 25, "n2", 25, "c7", " 1) ", 25, "c6", "Folder", 17, ".16}", 25, "c5", ":", 25, "c7", " ", 0
-t_at2   .text 25, "n1", 25, "c7", " 2) ", 25, "c6", "Description", 17, ".16}", 25, "c5", ":", 25, "c7", " ", 0
+t_at2   .text 25, "n1", 25, "c7", " 2) ", 25, "c6", "Title", 17, ".16}", 25, "c5", ":", 25, "c7", " ", 0
 t_at3   .text 25, "n1", 25, "c7", " 3) ", 25, "c6", "Level (0-3)", 17, ".16}", 25, "c5", ":", 25, "c7", " ", 0
 t_at5   .text 25, "n2", 25, "c6", "Enter the # of the item to change, or press ENTER to continue.", 25, "n1", 25, "c5", ": ", 25, "c7", 0
 p_atf   .text 25, "n1", 25, "c6", "Folder", 25, "c5", " (Enter keeps it): ", 25, "c7", 0
-p_atd   .text 25, "n1", 25, "c6", "Description", 25, "c5", " (Enter keeps it): ", 25, "c7", 0
+p_atd   .text 25, "n1", 25, "c6", "Title", 25, "c5", " (Enter keeps it): ", 25, "c7", 0
 p_atl   .text 25, "n1", 25, "c6", "Level (0-3)", 25, "c5", " (Enter keeps it): ", 25, "c7", 0
 m_pick  .text 25, "n1", 25, "c1", "Choose 1, 2 or 3.", 25, "n1", 0
 m_unk   .text 25, "n1", 25, "c1", "Unknown edit command.", 25, "n1", 0

@@ -2070,10 +2070,21 @@ mc_glob:
         lda bi_gnum+1,x
         sta argv+1
         jmp mc_putnum
-_gs     cmp #127
+_gs     ldx #0                  ; x = which part of the slot (offset gp_off)
+        cmp #130                ; v130-v189: a part of the user list row v107-v126: number, handle, level+calls (offsets 0, 5, 22)
+        bcc _g1
+        sbc #130
+_g2     cmp #20
+        bcc _g3
+        sbc #20
+        inx
+        bne _g2
+_g3     adc #107-100            ; (carry is clear here)
+        bcc _g6
+_g1     cmp #127
         bcs _gx
-        sec
-        sbc #100
+        adc #-100               ; (carry is clear here too)
+_g6
         sta ZP_RG               ; * 32, 16 bit (v108 and up are past 256)
         lda #0
         sta ZP_RG+1
@@ -2089,7 +2100,7 @@ _gm     asl ZP_RG
         lda ZP_RG+1
         adc #>bi_gstr
         sta ZP_RG+1
-        ldy #0
+        ldy gp_off,x
 _gl     lda (ZP_RG),y
         beq _gx
         tya
@@ -2102,6 +2113,7 @@ _gl     lda (ZP_RG),y
         cpy #32
         bcc _gl
 _gx     rts
+gp_off  .byte 0, 5, 22
 
 ; RAM outside the program file (start clears both): the zero blocks no longer sit in the image
 bi_gnum = $CF80                 ; v90-v95, 16 bits each (12 bytes)

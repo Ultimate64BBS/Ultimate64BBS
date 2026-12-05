@@ -1940,6 +1940,7 @@ AL_1 = MENU_BUF + 48
 AL_2 = MENU_BUF + 96
 AL_D = MENU_BUF + 144
 AL_3 = MENU_BUF + 192
+AL_N = MENU_BUF + 240         ; the section ALN: the note when an area has no entries
 MENU_BUF = $A860                ; ($A500-$A85F: the MCI string variables, bi_gstr)
 menu_build:
         lda #3
@@ -3467,6 +3468,7 @@ _show   lda #B_MAIN             ; the prompt follows
 area_list:
         lda #0
         sta al_side
+        sta al_h
         ldx cur
         lda ncols,x             ; 80 columns: two entries to a line
         cmp #60
@@ -3604,7 +3606,12 @@ _done   lda al_side             ; a left column without a right one: end the lin
         lda #<AL_3
         ldy #>AL_3
         jmp ob_str
-_dx     rts
+_dx     lda al_h                ; no entry shown at all: the note (the section ALN, blank in LOCAL: none)
+        bne _dy
+        lda #<AL_N
+        ldy #>AL_N
+        jmp ob_str
+_dy     rts
 s_t40       .byte $11, '.', '4', '0', '}', 0
 s_t45       .byte $11, '.', '4', '5', '}', 0
 al_two      .byte 0

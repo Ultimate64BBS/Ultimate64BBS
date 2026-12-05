@@ -1,7 +1,7 @@
 TITLE  9  title P-Files
 ?, H, HELP  0  entry MENU
 Q, BACK  0  back
-L, S, LIST  0  list
+L, S, LST   0  list
 #  0  select
 A, ADD  3  pfile PFADM A
 AL  3  pfile PFADM AL

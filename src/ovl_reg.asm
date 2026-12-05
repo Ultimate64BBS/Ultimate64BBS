@@ -871,39 +871,26 @@ _hc     lda bi_handle,x
         bne _hc
         rts
 
-; eu_save: EU: the value typed for field n_ea. Empty keeps the line, a minus clears it.
+; eu_save: EU: the value typed for field n_ea (in omsg, ASCII, the text he edited in place). Empty clears the banner; the other lines are required: an empty line keeps them.
 eu_save:
-        ldx cur
-        lda n_ea,x
-        cmp #2
-        bcs _bn
-        jsr ascii_from_lbuf     ; where he is from: lbuf as ASCII in ur_pw (letters as typed)
-        lda #<ur_pw
-        sta ZP_STR
-        lda #>ur_pw
-        sta ZP_STR+1
-        jmp _go
-_bn     jsr om_base             ; the banner: omsg, ASCII and zero ended
+        jsr om_base             ; the line: omsg, zero ended
         clc
         adc #<omsg
         sta ZP_STR
         lda #>omsg
         adc #0
         sta ZP_STR+1
-_go     ldy #0
+        ldy #0
         lda (ZP_STR),y
-        beq _keep               ; Enter: nothing changes
-        cmp #'-'
         bne _set
-        iny
-        lda (ZP_STR),y
-        bne _set0               ; "-" alone clears, "-x" is a text
+        ldx cur                 ; an empty line: the banner is cleared, the other lines are required (kept)
+        lda n_ea,x
+        cmp #2
+        bne _keep
         lda #<s_empty
         sta ZP_STR
         lda #>s_empty
         sta ZP_STR+1
-        bne _set
-_set0   dey
 _set    ldx cur
         lda n_ea,x
         sec

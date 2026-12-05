@@ -354,13 +354,29 @@ _c      lda ul_d,x
         jmp _put
 _blank  lda #0
         sta ul_ln
-_put    ldy #0
-_cp     lda ul_ln,y
+        sta ul_ln+4
+        sta ul_ln+20
+        ; the row goes into its slot in three zero-terminated parts, so the text can colour each: v130-v149 the number
+        ; (offset 0), v150-v169 the handle (offset 5), v170-v189 level and calls (offset 22), 20 rows each (mci.asm)
+_put    ldx #2
+_pp     lda pt_len,x
+        sta ul_t
+        lda pt_src,x
+        sta ul_y
+        ldy pt_dst,x
+_cp     stx ul_u2
+        ldx ul_y
+        lda ul_ln,x
+        inc ul_y
+        ldx ul_u2
         sta (ZP_RG),y
-        beq _nx
         iny
-        cpy #31
-        bcc _cp
+        dec ul_t
+        bne _cp
+        lda #0
+        sta (ZP_RG),y
+        dex
+        bpl _pp
 _nx     lda ZP_RG
         clc
         adc #32
@@ -446,7 +462,11 @@ ul_k    .byte 0
 ul_lo   .byte 0
 ul_hi   .byte 0
 ul_d    .fill 6, 0
-ul_ln   .fill 32, 0
+pt_src  .byte 0, 4, 20
+pt_dst  .byte 0, 5, 22
+pt_len  .byte 4, 16, 8
+ul_u2   .byte 0
+ul_ln  .fill 32, 0
 
 ; ---- EA n: edit account n (the table of fields: 1 handle, 2 level, D delete) -------------------------------------
 ; Every op leaves its result in the core variables: ea_res = 1 means a message is in v108, else the op worked.
@@ -968,8 +988,12 @@ _t      jsr lb_base
         tax
         lda lbuf,x
         cmp #'1'
+        bne _n1x
+        ldx cur
+        ldy n_eum,x
+        bne _bad                ; (the caller's own table: the handle is read only)
         beq _f1
-        cmp #'2'
+_n1x    cmp #'2'
         bcc _bad
         cmp #'6'
         bcs _lp
@@ -977,7 +1001,7 @@ _t      jsr lb_base
         sbc #'2'
         tay
         lda gf_map,y
-        jmp ea_profile
+        jmp eu_edit
 _lp     ldx cur
         ldy n_eum,x
         beq _ea
@@ -1061,6 +1085,76 @@ _no     jmp g_after
 gs_choose .null "ENCHOOSE"
 gs_choose5 .null "ENCHOOSE5"
 gs_sq      .null "SQASKU"
+gf_slot .byte 12, 13, 14, 15    ; the string variable of field 1-4 (from, banner, real name, email): v112-v115 (banner goes on in v116)
+gs_eu   .null "EUASK1"
+eu_f    .byte 0
+eu_s    .byte 0
+
+; eu_edit: A = the profile field (1 from, 2 banner, 3 real name, 4 email) of the account in n_ea (EU: his own, EA: the one being
+; edited): the line is shown after its label and waits in the typing line, to be edited in place. Empty removes it.
+; (v112-v116 hold the lines of the table that was just shown.)
+eu_edit
+        pha
+        ldx cur
+        lda n_ea,x
+        sta n_eup,x
+        lda #1
+        sta n_eaf,x
+        pla
+        sta n_ea,x
+        sta eu_f
+        ora #'0'
+        sta gs_eu+5
+        lda #<gs_eu
+        ldy #>gs_eu
+        jsr msg_say             ; (EUASK1-4: the label, a colon and the line: v112-v115)
+        ldy eu_f
+        lda gf_slot-1,y
+        pha
+        lsr a
+        lsr a
+        lsr a
+        clc
+        adc #>bi_gstr
+        sta ZP_RG+1
+        pla
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        sta ZP_RG
+        jsr om_base
+        sta eu_s
+        tax
+        ldy #0
+_c1     lda (ZP_RG),y
+        beq _c2
+        sta omsg,x
+        inx
+        iny
+        cpy #31
+        bcc _c1
+_c2     lda eu_f
+        cmp #2
+        bne _cd
+        ldy #0                  ; the banner goes on in v116
+_c3     lda bi_gstr + 16 * 32,y
+        beq _cd
+        sta omsg,x
+        inx
+        iny
+        cpy #16
+        bcc _c3
+_cd     txa
+        sec
+        sbc eu_s
+        ldx cur
+        sta llen,x
+        lda #B_EUB
+        sta bstate,x
+        clc                     ; (the caller takes a set carry for a failed overlay)
+        rts
 msg_flush  rts
         .include "msg.inc"
 

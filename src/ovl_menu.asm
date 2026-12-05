@@ -806,7 +806,7 @@ ab_n    .byte 0
 ab_x    .byte 0
 ab_s    .byte '.', 'A', 'N', 'S', 0, '.', 'P', '8', '0', 0, '.', 'P', '4', '0', 0
 
-; al_run (op 22): the strings of an area's list: the sections ALH, AL1, AL2, ALD, AL3 of MODULE.TXT, 48 bytes each at AL_H ...
+; al_run (op 22): the strings of an area's list: the sections ALH, AL1, AL2, ALD, AL3, ALN of MODULE.TXT, 48 bytes each at AL_H ...
 al_run:
         jsr mp_fb
         ldx #0
@@ -868,11 +868,11 @@ _pz     lda mp_o
         sta (ZP_RG),y
 _nx     ldx mp_x
         inx
-        cpx #5
+        cpx #6
         bcc _k
         clc
         rts
-al_ltr  .byte 'H', '1', '2', 'D', '3'
+al_ltr  .byte 'H', '1', '2', 'D', '3', 'N'
 
 ; --- the WHO list: v108-v112 the name or what the port does, v113-v117 the logon time, v118-v122 the module ---
 fw_run:

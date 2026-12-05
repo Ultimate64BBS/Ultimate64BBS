@@ -103,7 +103,7 @@ def main():
     ok &= check("DOWN sent for both nodes", relay.count(4, 1) >= 1 and relay.count(4, 2) >= 1)
     ok &= check("first socket closed, a new one opened", uci.sockets[1].get("closed") and len(uci.sockets) >= 2, str({k: v.get("closed") for k, v in uci.sockets.items()}))
 
-    print("scenario 4b: F3 twice: the setup overlay is read from the disk once, the second time it comes from the REU")
+    print("scenario 4b: F3 twice: the setup overlay is read from the disk at start (REU check, preload), F3 comes from the REU")
     script = [
         (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: mc.keys.extend(b"\x86" + b"q")),
         (lambda r: len(r.uci.sockets) >= 2, lambda r, mc: mc.keys.extend(b"\x86" + b"q")),
@@ -111,7 +111,7 @@ def main():
     ]
     mc, done, relay, uci, finished = muxsim.run(prg, script, vfs={b"BBS.CFG": CFG})
     reads = [o for o in mc.file_opens if o.endswith(b"SETUP.OVL")]
-    ok &= check("both setups ran (three sockets) and the overlay file was opened once", done and finished and len(reads) == 1, f"{len(reads)} opens, {len(uci.sockets)} sockets, finished={finished}")
+    ok &= check("both setups ran (three sockets) and the overlay file was opened twice only (the REU check at start, the preload), not for F3", done and finished and len(reads) == 2, f"{len(reads)} opens, {len(uci.sockets)} sockets, finished={finished}")
 
     print("scenario 5: F3 while a caller is online is refused")
     script = [

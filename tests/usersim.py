@@ -72,8 +72,8 @@ def scenario(prg, fs):
         after(b"Handle", b"amy\r\n"), after(b"Password", b"wrong\r\n"), after(b"Invalid ", b""),
         after(b"Handle", b"amy\r\n"), after(b"Password", b"wrong\r\n"), after(b"Invalid ", b""),
         after(b"Handle", b"amy\r\n"), after(b"Password", b"wrong\r\n"),         # the third wrong try: the offer
-        after(b"Forgot your Password", b"y"), after(b"Enter gives up", b"cat\r\n"),        # a wrong answer: the question again
-        after(b"Enter gives up", b"rex\r\n"),                                  # the right answer (capitals do not matter): a new password
+        after(b"Forgot your Password", b"y"), after(b"Enter to cancel", b"cat\r\n"),        # a wrong answer: the question again
+        after(b"Enter to cancel", b"rex\r\n"),                                  # the right answer (capitals do not matter): a new password
         after(b"New password", b"newpw1\r\n"), after(b"Again", b"newpw1\r\n"),
         after(b"Welcome, Amy", b""), after(b"Main: ", b"o!\r"),                  # (and he is logged on)
         (lambda r: r.count(2, 1) == 3 and r.count(3, 1) == 4, lambda r, mc: None),

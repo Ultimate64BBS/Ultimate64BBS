@@ -528,7 +528,7 @@ _hq     lda #<n_review
         sta n_ask,x
         jmp ky_set
 
-; rg_key (OP_KEY): one key (lc) while a Y/N question is open (ky_set). n_ask 4: the review (Y, N or Q, other keys are
+; rg_key (OP_KEY): one key (lc) while a Y/N question is open (ky_set). n_ask 4: the review (Y or Enter, N or Q, other keys are
 ; ignored); 5: the offer of the security question at logon (Y asks it, any other key is No)
 rg_key:
         lda lc                  ; the LF that follows a CR from a telnet client is not an answer
@@ -551,6 +551,8 @@ rg_key:
 _fno    jsr ky_say_no
         jmp fy_no
 _rv     lda lc
+        cmp #$0D                ; Enter: the capital Y of "(Y/n/q)"
+        beq rv_commit
         and #$5f
         cmp #'Y'
         beq rv_commit

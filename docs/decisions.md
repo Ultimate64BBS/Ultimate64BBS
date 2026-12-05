@@ -116,15 +116,24 @@ Newest first inside each section. Dates are the day the decision was made.
 - **Newlines.** `line_key` echoes Enter (CR LF) for every typed line except `B_LUSER`, `B_LPASS`, `B_PF`, `B_CC`, `B_PGR`; so every
   screen starts with `^Yn1` (a blank line after the echo) and a single-key state ends its own line. A prompt that follows an
   empty Enter must not add another `dc_nl`.
-- **Prompts.** Yes/no questions say `(Y/n)` when Enter means yes (`?` help, main menu question: `sure_key` takes Enter as Yes for an odd
-  `n_ask`). "Enter a handle or number" style prompts put the `:` on its own line; the edit prompts (EA handle, level; EU lines) show the
-  current value after the colon, in `lbuf`/`llen` and variable `v108`, so Backspace edits and Enter keeps it.
+- **Yes/no prompts (2026-12-05):** `Question? (Y/n) ` or `(y/N) `, one key, no colon. The capital letter is the default and Enter takes it.
+  Destructive or irreversible questions default to No (log off, delete, forgot password); questions that confirm what the caller
+  just typed or ask for more help default to Yes (the `?` and help "Want to see more?", the registration review). `/q` is added only
+  where quitting is a real third choice: `(Y/n/q)` on the review (Enter = Yes, Q leaves). The question is yellow/cyan text, the
+  parenthesis and letters white; the key typed is echoed as `Yes` or `No`.
+- **Other prompts.** "Enter a handle or number" style prompts put the `:` on its own line; the edit prompts (EA handle, level; EU
+  lines) show the current value after the colon, in `lbuf`/`llen` and variable `v108`, so Backspace edits and Enter keeps it. The
+  colon has the same colour as the prompt text, never its own. Backing out is worded one way: "(Enter to cancel)" for an
+  action, "Enter skips" for an optional field.
+- **Colours (GT and stock alike).** Red = error or refusal (one red: `c9` in GT), green = notice or good news (saved, deleted,
+  registered, locked, idle), yellow/cyan = prompt text, white = what the caller types, grey = cannot be changed. The `<` `>` `#` `Q`
+  footer of lists uses the key in the key colour and the label in the prompt colour on every list. Table headers are `^Yz2`.
 - **Real name** is asked at registration (`B_RREAL`, at least one character, not masked: `line_key` masks states from `B_RA` up, so a state
   in that range needs an exception) and shown on the review screen.
 - **Account 1 is the special sysop account:** its level cannot be changed (`ENSYS`, the Level row is grey in `EAOWN`); another sysop may
   demote themselves. A rename does not print "Handle changed".
 - **Module size.** `MODULE.TXT` is read into the 9,216-byte buffer: a longer stock MAIN cut off its last sections ("SCREEN FILE MISSING"
-  at login). Check the byte count of each `MODULE.TXT` after an edit (stock MAIN 8,798). A new screen needs `SCR_*`, `SCR_COUNT`, the
+  at login). Check the byte count of each `MODULE.TXT` after an edit (stock MAIN is about 7,100 now; GT MAIN 7,892). A new screen needs `SCR_*`, `SCR_COUNT`, the
   `#scrname` entry, `mod_tab` and `scr_where` to grow together; if the module is nearly full, put it in another module (the EAOWN
   screens are in NEWUSER, `mod_tab` 4).
 

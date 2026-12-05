@@ -38,9 +38,9 @@
 [SQNONE]
 n1c6No change.c7n1q1
 [FORGOT]
-n1c6Forgot your Password? Would you like to answer your security question to set a new one? (y/N)n1c5: c7
+n1c6Forgot your Password? Would you like to answer your security question to set a new one? c7(y/N) 
 [FORGOTQ]
-n1c6Answer your security questionn1(Enter gives up)n2c7v108}n1c5: c7
+n1c6Answer your security question (Enter to cancel)n2c7v108}n1c5: c7
 [NEWAA]
 n1c6Answer againn1c5: c7
 [NEWADIFF]
@@ -48,7 +48,7 @@
 [NEWREDO]
 n1c6Let's go through it again.n1
 [NEWREVIEW]
-f1c6z5Your account.39}z0n2c6Handle.12}c5:c7 v108}n1c6Real name.12}c5:c7 v111}n1c6From.12}c5:c7 v109}n1c6Question.12}c5:c7 v110}n2c6Is this correct? (Y/N, Q to quit)n1c5: c7
+f1c6z5Your account.39}z0n2c6Handle.12}c5:c7 v108}n1c6Real name.12}c5:c7 v111}n1c6From.12}c5:c7 v109}n1c6Question.12}c5:c7 v110}n2c6Is this correct? c7(Y/n/q) 
 [BADANS]
 n1c1Invalid answer.c7
 [FYNO]

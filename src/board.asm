@@ -2542,10 +2542,7 @@ _n7
 _n11    cmp #B_RFROM
         bne _n12
         jmp from_enter
-_n12    cmp #B_EUV
-        bne _npf
-        jmp eu_enter
-_npf    cmp #B_PF
+_n12    cmp #B_PF
         bne _dcm
         lda #PF_INPUT
         jmp pf_event
@@ -2732,25 +2729,7 @@ eu_start:
 _no     lda #SCR_UNK
         ldx #B_UNK
         jmp start_screen
-eu_ask:                         ; the overlay puts the field name in v108 and its value in v109
-        lda #OP_EUASK
-        sta ovl_op
-        lda #OVL_REG
-        jsr ovl_call
-        bcs _na
-        ldx cur
-        lda #B_EUV
-        ldy n_ea,x
-        cpy #2
-        bcc _st
-        lda #B_EUB
-_st     sta n_ean,x
-        lda #SCR_EUASK
-        ldx #B_EAS
-        jmp start_screen
-_na     jsr ovl_unavail
-        jmp ea_show_msg
-; eu_enter: the value typed (B_EUV in lbuf, B_EUB in omsg): the overlay changes the line; then the next field, or done
+; eu_enter: the value typed (B_EUB, in omsg): the overlay changes the line; then the next field, or done
 eu_enter:
         ldx cur
         lda bstate,x
@@ -2783,20 +2762,6 @@ ea_back:
         bne _bx
         jmp ea_table
 _bx     jmp ea_show_msg
-; ea_profile: A = 1-4 (From, Banner, Real name, Email): that profile line of the account in n_ea. Tail call.
-ea_profile:
-        pha
-        ldx cur
-        lda n_ea,x
-        sta n_eup,x
-        lda #1
-        sta n_eaf,x
-        pla
-        sta n_ea,x
-        jsr eu_ask
-        clc
-        rts
-
 ; main_top: the caller is at the main menu (after his logon, or back from a command or an area): the MAIN screen
 ; (MAIN.ANS, .P40, .P80, .ASC or [MAIN] of the MAIN module; skipped when there is none), then the prompt.
 main_top:

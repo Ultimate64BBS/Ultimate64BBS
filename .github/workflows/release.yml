@@ -63,9 +63,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y 64tass
 
-      - name: Build the zip
+      - name: Install the manual tools (pandoc, WeasyPrint)
+        run: |
+          sudo apt-get install -y pandoc libpango-1.0-0 libpangoft2-1.0-0
+          python3 -m pip install weasyprint
+
+      - name: Build the zip and the manual
         env:
           BUILD_NUMBER: ${{ github.run_number }}
+          REQUIRE_MANUAL: "1"
         run: python3 scripts/release.py "${{ steps.ver.outputs.version }}"
 
       - name: Tag and publish
@@ -81,5 +87,5 @@ jobs:
           git push origin "v$V"
           FLAGS=""
           [ "$PRE" = "true" ] && FLAGS="--prerelease"
-          gh release create "v$V" release/U64BBS-$V.zip release/SHA256SUMS.txt \
+          gh release create "v$V" release/U64BBS-$V.zip release/U64BBS-$V-manual.pdf release/SHA256SUMS.txt \
             --title "Ultimate64 BBS $V" --notes "" $FLAGS

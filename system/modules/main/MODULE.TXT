@@ -357,8 +357,8 @@ Could not save.n1
 c1That account is deleted.c7n1q1
 [ENNOACC]
 No such account.
-[ENSYS]
-The sysop account's level cannot be changed.
+[ENLVL1]
+Its level cannot be changed.
 [ENLVL03]
 The level must be 0 to 3.
 [ENDELD]

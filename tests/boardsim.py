@@ -920,7 +920,7 @@ def ea_scenario(prg, fs):
         if level == 3:
             ok &= check("EA 2: the table shows Bob (an old level byte 8) as level ? with the fields 1, 2 and D", b"Edit Account 2" in d and re.search(rb"1\) Handle +: +Bob", d) is not None and re.search(rb"5\) Level +: +\?", d) is not None and re.search(rb"D\) Delete", d) is not None, d[:900])
             ok &= check("a bad level is refused with the table again; 0 is taken", b"The level must be 0 to 3." in d and b"Level changed." in d and re.search(rb"5\) Level +: +0", d) is not None, d[-900:])
-            ok &= check("the sysop account's level is refused (the rest of the account opens), an unknown account is refused", b"The sysop account's level cannot be changed." in d and b"No such account." in d, d[-300:])
+            ok &= check("the sysop account's level is refused (the rest of the account opens), an unknown account is refused", b"Its level cannot be changed." in d and b"No such account." in d, d[-300:])
             ok &= check("UL shows Bob at level 0 now", re.search(rb"  2 Bob +0 +", d) is not None, d[-300:])
             ok &= check("a taken handle and an all-digit handle are refused", b"That handle is taken." in d and b"That handle is not allowed." in d, d[-900:])
             ok &= check("the handle is changed (first letter a capital) and shown", b"Handle changed." not in d and re.search(rb"1\) Handle +: +Robert", d) is not None, d[-900:])

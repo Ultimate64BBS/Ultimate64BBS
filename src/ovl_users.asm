@@ -879,7 +879,7 @@ ud_ml   .null "MAIL"
 ud_np   .word 0
 
 ea_mn    .null "ENNOACC"
-ea_m1    .null "ENSYS"
+ea_m1    .null "ENLVL1"
 ea_ml    .null "ENLVL03"
 ea_md    .null "ENDELD"
 ea_dl    .null "ENLVLOK"

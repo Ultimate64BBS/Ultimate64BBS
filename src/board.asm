@@ -125,8 +125,11 @@ _found  lda #7                  ; a REU of 1 MB or more is required (SETUP.OVL o
         lda reu_k
         cmp #REU_MIN_K
         bcs _reu
-_nr     #print s_noreu
-        jmp restore
+_nr     lda ovl_cur             ; $FF: SETUP.OVL itself failed to load (ovl_say has told which file is missing and where it looked):
+        cmp #$FF                ; the REU was never checked, so it is not blamed
+        beq _nrx
+        #print s_noreu
+_nrx    jmp restore
 _reu    jsr reu_header
         lda #1
         sta reu_ready

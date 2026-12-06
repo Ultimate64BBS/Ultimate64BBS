@@ -201,3 +201,28 @@ The colour is a profile setting, `COLOR=` (a C64 colour number 0-15, in `BBS.CFG
 
 Not planned for now: a profile description line, a last-caller date in the selector, remote switching from a caller's terminal (it would drop everyone online).
 - **Mux v2 and the relay:** each profile registers itself with the relay (name, telnet and SSH ports, its Busy and Offline texts, from its `BBS.CFG`); see `mux-protocol.md`, "Version 2". Needs a relay change (`chrpai/relay`).
+
+## First run and start-up checks (added 2026-12-06)
+
+The "Christmas morning" case: a new C64 Ultimate, `U64BBS.PRG` copied to `/FLASH`, the board's Kernal ROM picked in the C64U settings, nothing else (no `/FLASH/CONFIG`).
+Found by reading the code: today the board stops with an overlay-missing message and then a **wrong** "No REU" message and is back in BASIC (the second part is fixed, see below). The
+supported install is the `U64BBS.d81` installer, which unpacks `SYSTEM`, the screens and the overlays; the PRG alone can never be enough.
+
+**Rule: every prerequisite is checked in order at start-up, and a missing one says what is missing and where to fix it. Nothing is blamed on the wrong thing.**
+
+| Order | Prerequisite | How it is found | If missing |
+|---|---|---|---|
+| 1 | Ultimate command interface (UCI) | `uci_detect` | Fatal: say what it is and that the "Command Interface" setting of the C64U must be on |
+| 2 | The shipped files (`SYSDIR`, `SYSTEM/OVERLAYS`, the screens) | the first overlay read | Fatal: "Shipped files not found in <SYSDIR>. Run the installer (U64BBS.d81) or set SYSDIR." The file and the places looked in are named (as `ovl_say` does today) |
+| 3 | The overlays belong to this build | the build number in each overlay header | Fatal for INIT and SHA, a message for the others; "reinstall the whole release" |
+| 4 | REU of 1 MB or more | `reu_detect` (`SETUP.OVL` op 7) | Fatal: "enable the RAM expansion unit (1 MB or more) in the C64 settings" (the message exists) |
+| 5 | The profile folder and its `BBS.CFG` | the machine file's `DEFAULT` path | Not fatal: the "create a new BBS?" prompt (see the boot selector) |
+| 6 | The folder can be written (flash or SD not read-only, card present) | the first `mkdir` or file create | Fatal: name the folder and say it must be writable |
+| 7 | The clock | `clock_tick` (`NOCLOCK.TXT`) | Soft: "Clock not available" on the status screen, as now; logs get no date |
+| 8 | Relay reachable (only when Relay is Y) | the mux hello answer | Soft: the board runs for the console (sysop only); the status screen shows "relay: not linked" and the reason, and it retries |
+| 9 | SwiftLink present (only when SwiftLink is Y) | read the 6551 status register at the set address | Soft: "no SwiftLink at $DE00: enable it in the C64U settings or set the address"; the node stays down |
+
+- **A board with no relay is a valid setup.** Relay N (or a relay that is not there) is not an error: the console, local calls (F7, F8) and any SwiftLink node still work. The sysop-only board is a normal use.
+- Each fatal message ends with the one-line fix, never with a bare "failed". The first screen after a fresh copy tells the sysop to run the installer.
+- Checks 1 to 4 run before anything is written; check 6 comes before the profile is made.
+- **Done now:** the wrong "No REU" message after a missing `SETUP.OVL` (`board.asm`, `_nr`): when the overlay itself failed to load, `ovl_say` has already named the file and the REU is not blamed. Checks 2, 3 and 6 are not done: with several fatal messages possible, the first-run flow needs one short "what to do" text.

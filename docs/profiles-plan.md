@@ -76,6 +76,8 @@ A missing key takes its default; an empty `BBS.CFG` still starts. `MAINT.CFG` (`
 
 ## Boot selector
 
+> **Superseded (owner, 2026-12-06):** there is no boot selector and no countdown. The board starts every active board at once; see "The final F3 flow" at the end. The text below is kept as history.
+
 After the program loads, before the board starts:
 
 ```
@@ -95,6 +97,8 @@ After the program loads, before the board starts:
   account becomes the sysop).
 
 ## F3 setup (the C64U's own screen, 40 columns)
+
+> **Superseded** by "The final F3 flow" at the end.
 
 Settings of the running profile (`S` writes them to that profile's `BBS.CFG`; the title names the profile being edited):
 
@@ -131,15 +135,12 @@ Settings of the running profile (`S` writes them to that profile's `BBS.CFG`; th
 - `R` only removes the registration line; the folder and its data are never touched.
 - As today, setup, switching and removing wait until no caller is online. `BBSDIR` and `Use LOCAL` are gone from setup.
 
-## SwiftLink (part of the same design)
+## SwiftLink and the user port: parked (owner, 2026-12-06)
 
-The relay and the emulated SwiftLink are two transports; a sysop can run either or both.
-
-- Relay: Y/N (N: the UCI socket is never opened, Host and Port are hidden). SwiftLink: Y/N, address (`$DE00`, `$DF00` or `$D700`, it must match the C64U's own setting), baud 1200 / 2400 / 9600 / 19200.
-- One SwiftLink is one node, numbered after the relay's nodes; relay nodes keep their numbers.
-- The driver is an overlay with a small transport hook in the core (the core has 75 bytes free). It polls the 6551 from the node scheduler rather than relying on NMI.
-- The F1 status screen should show carrier for the SwiftLink node.
-- **User port: not in this plan** (bit-banged RS-232 on CIA 2, needs a level converter, 2400 baud at best).
+Out of scope for now. The settings, screens and stages below that mention a SwiftLink (the `SWIFT=`, `SWADDR=`, `SWBAUD=` keys, the SwiftLink rows of F3 and of the board editor, the "Modem: answers the SwiftLink" setting, start-up check 9, stage 6) are kept as notes only and are not built.
+What was worked out is kept for later: the emulated 6551 at `$DE00`/`$DF00`/`$D700`, one serial line is one node numbered after the relay's nodes, polled from the scheduler (not NMI), an overlay with a small transport hook in the core, and only one board may answer the modem.
+The user port (bit-banged RS-232 on CIA 2, 2400 baud at best, level converter needed) is planned for the future too, not now. F3 shows both as read-only "future use" lines.
+A board whose callers come by relay "off" is then a sysop-only board (console and local calls).
 
 ## What changes in the code
 
@@ -298,3 +299,111 @@ Measured and counted: the UCI is not the limit (one socket for all nodes: a read
 64 bytes of MCI registers per node (`$CE00-$CF7F`, six slots), about 147 bytes of typing buffers and about 50 small arrays of 6 entries: roughly **500 bytes per node**, estimated from the source. `BOARD_NODES` only sets the number in the hello.
 4 nodes now; 5 needs one ring moved; 8 means about 2 KB more than the core has (544 bytes of headroom), so the per-node state would have to live in the REU and be swapped in when a node runs: a project of its own, after the boards work.
 Boards share the host's nodes (see mux-protocol.md, "Version 2").
+
+## The final F3 flow (owner, 2026-12-06; replaces every earlier F3 sketch)
+
+**Boot.** No selector, no countdown. The host starts every board marked active, with no key prompt. A board whose folder or `BBS.CFG` is missing does not stop the boot: it shows `failed: <reason>` and the others run. The start-up checks still run first. With no board defined, the "new board" prompt runs (the first-run setup).
+The console shows the **default board** first; F4 steps through the active boards. Changes made in F3 (active flag, ports) take effect at the next reboot in the first version.
+
+**Summary** (F3):
+
+```
+Ultimate 64 BBS Setup
+
+HOST
+  Program   : /FLASH/U64BBS.PRG          (read only)
+  Host file : /FLASH/CONFIG/U64BBS.CFG   (read only)
+F System fldr: /FLASH/U64BBS
+D Default brd: PROD        (console + local logon)
+R Telnet Relay: Enabled   >
+  Nodes      : 4 shared by all boards
+
+BOARDS
+  #  Name     Folder      State
+* 1  PROD     /SD/PROD    active
+  2  DEV      /SD/DEV     active
+  3  EMPTY    /SD/EMPTY   off
+  4  TEST     /SD/TEST    failed: no BBS.CFG
+  (* = default board)
+
+1-4 edit board   N new board
+S save   Q quit
+```
+
+- **Default board** is one host setting: it is the board the console shows first and the only board F7 and F8 log on to (so local logon cannot multiply nodes). `D` steps through the active and off boards, skipping failed ones. The default must be active.
+- State is `active`, `off` or `failed: <reason>`. Nodes are shared by all boards (no per-board column).
+
+**Host Telnet Relay screen** (`R`). The relay link and the shared menu ports live in the machine file, `U64BBS.CFG`:
+
+```
+TELNET RELAY  (host)
+
+E Enabled     : yes
+H Relay host  : 192.168.1.10
+P Relay port  : 6400
+
+Menu ports (shared board chooser)
+T Telnet port : 23
+S SSH port    : 22
+
+E on/off  H host  P port  T telnet  S ssh
+V save    Q back
+```
+
+The hello (mux v2) carries the menu ports first, then each board's name, own ports and texts; the relay opens and closes its listeners to match and `appsettings.json` holds no ports. Only one host may own a menu port (a second registration of the same port is refused). The menu lists boards in registration order.
+
+**Board editor** (a number on the summary):
+
+```
+BOARD 2  DEV     active
+
+1 List name   : DEV
+2 Folder      : /SD/DEV
+  Config      : /SD/DEV/BBS.CFG
+3 BBS name    : The Golden Temple (DEV)
+4 Telnet Relay: Enabled   >
+  SwiftLink   : future use
+  User port   : future use
+5 Colour      : green
+
+A active
+C clone    R remove
+S save     Q back, no save
+```
+
+- Items 1 and 2 are the registration (machine file); 3 to 5 and the Telnet Relay screen are the board's own `BBS.CFG`. `Config` is read only.
+- `A` is refused for the default board; `R` is refused for the default board and for a running board, and never touches the folder. To change the default, use `D` on the host group first.
+- SwiftLink and User port are read-only "future use" lines with no number (both planned, neither built).
+- `C` (clone) shows the command line of the PC script: the UCI cannot copy a folder.
+
+**Board Telnet Relay screen** (item 4):
+
+```
+BOARD 2  DEV   TELNET RELAY
+
+E Enabled    : yes
+V Callers via: own ports      (menu / own ports)
+T Telnet port: 6401
+H SSH port   : -
+
+  Relay      : on, linked (host setting)
+
+E on/off   V via   T telnet   H ssh
+S save     Q back
+```
+
+- Enabled no is a sysop-only board (console and local calls). A board is either in the menu or has own ports, not both. The ports show only for "own ports".
+- The Relay line is the host's state, read only; with the host relay off it reads `relay off: set on the HOST screen`.
+
+**New board** (`N`):
+
+```
+NEW BOARD
+
+Folder : /SD/____
+Name   : ________
+
+Folder does not exist: create it? (Y/N)
+```
+
+**Stage 3** is now: the summary and board editor, the host Relay screen, board registration with the relay (mux v2), active/default in the machine file, and starting all active boards. It no longer includes a boot selector. Stage 2 (single-profile screen) is already built.

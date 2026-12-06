@@ -90,7 +90,35 @@ def main():
     mc, done = run_scenario(prg, uci, b"\x86" + b"q", steps=8_000_000, vfs={b"BBS.CFG": CFG}, on_step=stop_when_dialled(uci))
     hosts = [(s["host"], s["port"]) for s in uci.sockets.values()]
     ok &= check("menu opened and left, file untouched, board connected", done and mc.vfs[b"BBS.CFG"] == CFG and hosts[:1] == [("10.0.0.5", 6401)], str(hosts))
-    ok &= check("the menu was on screen", "3 BBS name : My BBS" in plain(screen_text(mc)), plain(screen_text(mc))[:200])
+    ok &= check("the boards summary was on screen: the list holds the one board", "Default board" in plain(screen_text(mc)) and "1 " in plain(screen_text(mc)), plain(screen_text(mc))[:300])
+
+    print("scenario 3b: F3, E: the settings menu of the running board")
+    uci = Uci()
+    mc, done = run_scenario(prg, uci, b"\x86" + b"e" + b"q", steps=8_000_000, vfs={b"BBS.CFG": CFG}, on_step=stop_when_dialled(uci))
+    ok &= check("the settings menu opened and was left without saving", done and mc.vfs[b"BBS.CFG"] == CFG and "3 BBS name : My BBS" in plain(screen_text(mc)), plain(screen_text(mc))[:200])
+
+    print("scenario 3c: F3, N: a second board is added and saved to BOARDS.CFG; its folder is made")
+    uci = Uci()
+    mc, done = run_scenario(prg, uci, b"\x86" + b"n" + pet("dev") + b"\r" + pet("/SD/DEV") + b"\r" + b"s", steps=8_000_000, vfs={b"BBS.CFG": CFG}, on_step=stop_when_dialled(uci))
+    bc = mc.vfs.get(b"BOARDS.CFG", b"")
+    ok &= check("BOARDS.CFG lists both boards, the first is the default and active, the new one is off", done and bc.startswith(b"DEFAULT=") and b"BOARD=DEV,/SD/DEV,N" in bc and b",Y" in bc, repr(bc) + " keys=" + str(sorted(mc.vfs)))
+
+    ok &= check("its folder and DATA were made", "/SD/DEV" in uci.dirs and "/SD/DEV/DATA" in uci.dirs, str(sorted(uci.dirs)))
+
+    print("scenario 3d: two boards in BOARDS.CFG: A 2 turns DEV on, D 2 makes it the default, S saves both files")
+    two = b"DEFAULT=PROD\r\nBOARD=PROD,/SD/PROD,Y\r\nBOARD=DEV,/SD/DEV,N\r\n"
+    uci = Uci()
+    mc, done = run_scenario(prg, uci, b"\x86" + b"a2d2s", steps=8_000_000, vfs={b"BBS.CFG": CFG, b"BOARDS.CFG": two}, on_step=stop_when_dialled(uci))
+    bc = mc.vfs.get(b"BOARDS.CFG", b"")
+    ok &= check("DEV is active and the default", done and bc.startswith(b"DEFAULT=DEV") and b"BOARD=DEV,/SD/DEV,Y" in bc and b"BOARD=PROD,/SD/PROD,Y" in bc, repr(bc))
+    ok &= check("the machine file names the default's folder; the running board's own BBS.CFG is untouched", mc.vfs[b"U64BBS.CFG"] == b"SYSDIR=/FLASH/U64BBS\r\nPROFILE=/SD/DEV\r\n" and mc.vfs[b"BBS.CFG"] == CFG, repr(mc.vfs.get(b"U64BBS.CFG")))
+
+    print("scenario 3e: R 1 refuses the default; R 2 removes DEV; the default cannot be switched off")
+    uci = Uci()
+    mc, done = run_scenario(prg, uci, b"\x86" + b"r1" + b"a1" + b"r2s", steps=8_000_000, vfs={b"BBS.CFG": CFG, b"BOARDS.CFG": two}, on_step=stop_when_dialled(uci))
+    bc = mc.vfs.get(b"BOARDS.CFG", b"")
+    ok &= check("only PROD is left, still the default", done and bc == b"DEFAULT=PROD\r\nBOARD=PROD,/SD/PROD,Y\r\n", repr(bc))
+    ok &= check("the refusals were shown", "cannot be removed" in plain(screen_text(mc)) and "stays active" in plain(screen_text(mc)), plain(screen_text(mc))[:300])
 
     print("scenario 4: F3 while the board runs: nodes go down, link closes, menu, reconnect")
     seq = []

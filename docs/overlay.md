@@ -59,7 +59,9 @@ of the board, an overlay included, can therefore hash a password at any time wit
 | 13 | `MENU.OVL` | `OVL_MENU` | the command lists of the main menu and the global help (`ovl_menu.asm`, called by `menu_build`): the section of every command the caller's level reaches, as text or as a data row `cmd|name|description` made with the `[ROW]` section |
 | 14 | `SOUND.OVL` | `OVL_SOUND` | the paging sound: one frame of the tune (a `.SEQ` held in REU bank 10) for every call; `pg_tick` in `board.asm` calls it once a jiffy (`ovl_sound.asm`) |
 
-Slot 15 is free. Slots 16-31 hold the parts of PFiles (REU bank 14, `pfile.asm`).
+| 15 | `BOARDS.OVL` | `OVL_BOARDS` | F3 opens it first: the host and its boards (`ovl_boards.asm`). The list is `/FLASH/CONFIG/BOARDS.CFG` (`DEFAULT=`, `BOARD=name,folder,Y/N`; made from the machine file's `PROFILE=` when there is none); keys D default, A active, N new (makes the folder and its DATA), R remove, E settings of the running board (it returns `ovl_op` 1 and the core runs SETUP.OVL), S save, Q leave (`ovl_op` 2 = done). The default's folder is also written to the machine file (`PROFILE=`), used from the next start. At most 4 boards; the active flags have no effect yet (only the default runs) |
+
+No slot is free now (0-15 are used). Slots 16-31 hold the parts of PFiles (REU bank 14, `pfile.asm`).
 
 Adding one: write `src/ovl_<name>.asm` (start it like `ovl_setup.asm`), add its name to `ovl_names` and a
 `OVL_<NAME>` slot number in `src/ovl.asm`, and a line in `build.sh` and `scripts/release.py`.

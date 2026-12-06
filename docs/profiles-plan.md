@@ -436,3 +436,8 @@ F4 board view   F2 view node   PAGE: none
 - The board rows show state, nodes in use, callers today and the last caller; the node rows run across all boards, each with its board name.
 - F4 steps into one board's own status screen (today's flowerbox, titled with the board); each further F4 moves to the next active board and the one after the last returns to the host view. The default board's view is the first step.
 - A page or logon shows on its node row and on the status line (`PAGE: DEV node 3`). Open: with the host view, logon switching of the console may be unnecessary; a page switch (only with no sysop logged on) may be all that is left.
+
+## Stage 3 progress (2026-12-06)
+
+- **3a, built:** F3 opens `BOARDS.OVL` (slot 15, the last free slot) first: host line, the boards, the default; D, A, N, R, S, Q, and E for the settings menu of the running board. The list is `/FLASH/CONFIG/BOARDS.CFG`; the default's folder goes to `PROFILE=` in the machine file. `cfgsave.inc` (the file writing) is shared with SETUP.OVL. Tests: cfgsim scenarios 3 to 3e.
+- **Not yet:** the board editor (items 1 to 5), the host Telnet Relay screen and the board's relay screen, the F1 host view, board registration with the relay (mux v2), and running more than the default board.

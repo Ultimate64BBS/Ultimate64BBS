@@ -1049,6 +1049,15 @@ _c      lda node_state,x
         jsr mux_close
         jsr dir_sum
         sta sum_old
+        lda #0                  ; F3: the summary of the boards first (ovl_op 2: done, 1: E = the settings menu of this board)
+        sta ovl_op
+        lda #OVL_BOARDS
+        jsr ovl_call
+        lda ovl_op
+        cmp #2
+        beq _saved
+        lda #0
+        sta ovl_op
         lda #OVL_SETUP
         jsr ovl_call
         bcc _saved

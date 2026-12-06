@@ -1,0 +1,203 @@
+# Plan: profiles (several BBSs on one board, data apart from the program)
+
+Status: **design only, nothing built** (agreed with the owner, 2026-12-06). Open points are at the end.
+
+## Why
+
+Today `LOCAL` is a yes/no/P switch and one fixed folder below the board's folder. The sysop wants:
+
+- A live board (**PROD**: all customisations, users, PFiles, message bases) and a copy (**DEV**) to try things on, picked at start-up.
+- An **EMPTY** board with no customisations and one account (the sysop) for testing the stock board.
+- The program on `/FLASH` and the BBS's own data somewhere else (for example `/SD/PROD`): update the program without going near the data, back up or swap the data by copying one folder.
+
+So `LOCAL` stops being a switch and becomes a **profile**: a folder, given by a path, that holds everything that is the sysop's.
+The `P` mode of the old `Use LOCAL (Y/N/P)` goes away. `LOCAL=Y` becomes a profile called LOCAL, `N` is an empty profile.
+
+## Layout
+
+```
+/FLASH/
+  U64BBS.PRG                      the program (the boot ROM loads this)
+  CONFIG/
+    U64BBS.CFG                    the machine file: SYSDIR, DEFAULT, the registered profiles
+  U64BBS/                         SYSDIR: the shipped part, replaced on an update
+    SYSTEM/
+      MODULES/  (PFILES/)         shipped screens, menus, MODULE.TXT, PFiles
+      OVERLAYS/                   shipped overlays
+
+/SD/PROD/                         a profile: everything of the sysop's
+    BBS.CFG                       this BBS's settings
+    MODULES/  (PFILES/)           own screens, menus, command lists, PFiles
+    OVERLAYS/                     an overlay of the sysop's
+    DATA/
+      USERS.SEQ                   the accounts
+      USERS/NNN/                  per account: PROFILE.TXT, SECQ.SEQ, MAIL/
+      PFILES/<NAME>/              the PFiles' stores
+      LOG/                        the daily logs
+      SOUNDS/                     own sound files, the paging tune
+/SD/DEV/                          a clone of PROD (a copy of the folder on the PC)
+/SD/EMPTY/                        the same layout, one account
+```
+
+- `SYSDIR` is the only place shipped files live; every profile reads them from there. `SYSTEM` is never edited.
+- A profile is the only place anything of the sysop's lives. A backup is that folder plus the small machine file.
+- `LOCAL/` as a fixed name disappears; `DATA/` sits directly in the profile (this replaces the earlier idea of moving `LOCAL/DATA` to `/DATA`).
+- A path is absolute (`/SD/PROD`) or relative to `SYSDIR` (`PROD`).
+
+## The machine file: `/FLASH/CONFIG/U64BBS.CFG`
+
+Renamed from `U64BBSCFG.SEQ`. It holds only what the board needs before it can open a profile: where the shipped files are, which
+profile is the default, and every registered profile (`NAME=path`, one per line, names of up to 8 upper case characters, not `SYSDIR` or `DEFAULT`).
+
+```
+SYSDIR=/FLASH/U64BBS
+DEFAULT=PROD
+PROD=/SD/PROD
+DEV=/SD/DEV
+EMPTY=/SD/EMPTY
+```
+
+## The profile's file: `<profile>/BBS.CFG`
+
+Everything else is in the profile, so a profile is complete in itself (copy it to another C64U and its settings come along), and DEV can
+use another relay port than PROD.
+
+```
+NAME=The Golden Temple
+COLOR=2
+HOST=192.168.1.2
+PORT=6400
+SWIFT=Y
+SWADDR=DE00
+SWBAUD=19200
+```
+
+A missing key takes its default; an empty `BBS.CFG` still starts. `MAINT.CFG` (`HOUR`, `LOGDAYS`) stays its own file in `DATA`.
+
+## Boot selector
+
+After the program loads, before the board starts:
+
+```
+ ULTIMATE64 BBS  build 142
+
+ Starting PROD in 5...   press any key to choose
+```
+
+- **No key in 5 seconds: the default starts.** An unattended restart (power cut) brings the live board up by itself.
+- **Any key opens the list** (`1 PROD /SD/PROD (default)`, `2 DEV`, ...; `N` new BBS, `Q` quit to BASIC; Enter = the default).
+  A number starts that profile **for this run only**; `DEFAULT` is not changed, so a visit to DEV cannot leave PROD down after the next
+  power cut. `D` before starting writes `DEFAULT=`.
+- With one registered profile there is no countdown and no selector (a fresh install behaves as it does today).
+- If the default's folder is missing, the list opens straight away with that entry marked `(missing)`.
+- **Create a BBS** (`N`, and the prompt for a missing folder): asks for a name and a path, makes the folder, registers it in
+  `U64BBS.CFG`, can make it the default. A profile without `DATA/USERS.SEQ` starts the existing first-time registration (the first
+  account becomes the sysop).
+
+## F3 setup (the C64U's own screen, 40 columns)
+
+Settings of the running profile (`S` writes them to that profile's `BBS.CFG`; the title names the profile being edited):
+
+```
+ SETUP - PROD (/SD/PROD)
+
+ 1 BBS name   The Golden Temple
+ 2 Relay      Y
+ 3  Host      192.168.1.2
+ 4  Port      6400
+ 5 SwiftLink  Y
+ 6  Address   $DE00
+ 7  Baud      19200
+
+ NODES: 1-4 relay, 5 SwiftLink
+
+ P profiles   S save   Esc leave
+```
+
+`P`, the profiles:
+
+```
+ PROFILES                 default: PROD
+
+ 1 PROD   /SD/PROD        running
+ 2 DEV    /SD/DEV
+ 3 EMPTY  /SD/EMPTY
+
+ Number to switch (restarts the board)
+ D default  N new  R remove  Esc back
+```
+
+- Host and Port are hidden when Relay is N; Address and Baud when SwiftLink is N. The NODES line is read-only.
+- `R` only removes the registration line; the folder and its data are never touched.
+- As today, setup, switching and removing wait until no caller is online. `BBSDIR` and `Use LOCAL` are gone from setup.
+
+## SwiftLink (part of the same design)
+
+The relay and the emulated SwiftLink are two transports; a sysop can run either or both.
+
+- Relay: Y/N (N: the UCI socket is never opened, Host and Port are hidden). SwiftLink: Y/N, address (`$DE00`, `$DF00` or `$D700`, it must match the C64U's own setting), baud 1200 / 2400 / 9600 / 19200.
+- One SwiftLink is one node, numbered after the relay's nodes; relay nodes keep their numbers.
+- The driver is an overlay with a small transport hook in the core (the core has 75 bytes free). It polls the 6551 from the node scheduler rather than relying on NMI.
+- The F1 status screen should show carrier for the SwiftLink node.
+- **User port: not in this plan** (bit-banged RS-232 on CIA 2, needs a level converter, 2400 baud at best).
+
+## What changes in the code
+
+- `LOCAL` is hard-coded in about 15 path strings (core and overlays: `log.asm`, `users.asm`, `pfile.asm`, `screen.asm`'s places table, `ovl_ed*`, `ovl_mail`,
+  `ovl_maint`, `ovl_menu`, `ovl_reg`, `ovl_users`, `ovl_init`) and `LOCAL/DATA/...` in the tests.
+- Every file access must say whether it is under `SYSDIR` (places 1, 4, 6: shipped) or the profile (places 0, 2, 3, 5: the sysop's). Paths get
+  longer, so the 32-byte slots of the places table need to grow (or a limit of about 24 characters).
+- The overlays' fixed strings (`DATA/USERS/000`, ...) are built from the profile root, set once at start-up, instead of fixed text.
+- The setup (F3) and the install code (`install.asm`, `config.asm`, `ovl_setup.asm`) move from one `BBSDIR`/`LOCAL` pair to the machine file plus the profile's `BBS.CFG`.
+- The selector and the create prompt are used only at start-up: put them in an overlay.
+- **Migration** of an existing board: read the old `U64BBSCFG.SEQ` once, write `U64BBS.CFG` (SYSDIR = the old `BBSDIR`, one profile for `LOCAL`, default it) and a
+  `BBS.CFG` in `LOCAL`; `LOCAL/DATA` moves to `LOCAL/DATA` unchanged (it already is below the profile). `LOCAL=N` becomes an empty profile.
+
+## Open points
+
+- Check on the real board that the UCI changes freely between `/FLASH` and `/SD` while running (`BBSDIR=/SD/...` suggests yes; two roots at once is untested).
+- Name of the profile config file (`BBS.CFG` assumed), and whether an old config is migrated or a clean break.
+- Path length limit and the places-table slot size.
+- Where the selector's code lives (an overlay slot: only slot 15 is free) and what the core hook costs.
+- Whether the BBS name shown on the F3 title and in screens reads from the profile only (yes, agreed).
+
+## Later stage (idea, 2026-12-06): two profiles at once
+
+The owner's idea: run PROD and DEV (or a second sysop's board) on the same C64U at the same time; the relay asks the caller, or its port says, which one to visit.
+Not planned to be built now, but **design rule: the profile root is a per-node value from the start** (every node holds the running profile's root; the
+"under SYSDIR or under the profile" choice of every file access reads it). Then two at once is an addition, not a rewrite.
+
+What it would add:
+
+- **The mux call frame carries a board number**; the relay picks it (a menu, or one relay port per profile: 6400 PROD, 6401 DEV, which needs the least relay work).
+- **Loaded state per profile:** the command lists, screens, menus, `MODULE.TXT` overrides and PFiles that INIT puts into the REU are different per profile, so two sets; the user table, mail, PFile stores and logs are
+  addressed through the node's profile. The REU has room; the loading and lookup code is the work.
+- **Nodes:** shared (any caller takes any free node) or split per profile (PROD 1-3, DEV 4): to decide.
+- **Overlays of a profile's own `OVERLAYS`** would have to coexist with another profile's in the same slots: to decide (probably: shipped overlays only when two profiles run).
+- **Core RAM:** the per-node lookup must cost almost nothing in the core (75 bytes free).
+- Main use: DEV with real callers beside PROD; hosting a second board.
+
+**Console keys (checked in `board.asm`, 2026-12-06):** F1 status screen, F2 watch a caller, F3 setup, F5 reload, F6 Avail/Away, F7 local logon, F8 sysop logon,
+RUN/STOP + RESTORE quit. **F4 is the only free function key**: it would cycle the console between the running profiles (two at once); with one profile at a time a profile is switched in F3, `P`.
+
+**The status screen names the board it shows** (owner, 2026-12-06). It is drawn from the `[STATUS]` section of `CONSOLE/MODULE.TXT` (built-in fallback), so the profile
+name is one more field on it: always in the title line, and with two profiles at once a `BOARD: PROD  /SD/PROD   (F4: DEV)` line, listing the nodes of the profile
+the console watches. A colour per profile (for example red for PROD) on the title line of the status screen and of F3 makes a mix-up hard. The same name shows in the
+F1 peek during a local call. A sysop's own `[STATUS]` section gets a new code for the name; one without it still works.
+The colour is a profile setting, `COLOR=` (a C64 colour number 0-15, in `BBS.CFG`, also set in F3; default light grey). Decided 2026-12-06.
+
+## Safety rules (added 2026-12-06)
+
+- **Cloning.** A copied profile carries the relay port, the SwiftLink settings and every real account of the original. F3 gets a *Clone* item
+  (copy the folder, then ask for a new name and relay port; an option to leave the accounts out). Whether the board can copy a folder through the UCI is **not
+  checked**; if not, the clone is a PC script in `scripts/`.
+- **Port clash.** Two registered profiles with the same relay `PORT` (or the same SwiftLink address) would steal each other's callers. The selector and F3 flag a clash
+  when they see one.
+- **Build mismatch.** `BBS.CFG` records the build that last ran the profile (`BUILD=`); the selector warns when a profile's own `MODULES` or `OVERLAYS` were last used with
+  another build ("PROD last ran on build 138").
+- **Missing folder at the countdown.** A default whose folder is missing (SD card out or failed) never falls back to another profile by itself: the list opens with a clear
+  message. A power cut with a bad card must not start DEV in place of PROD.
+- **R (remove)** is refused for the default and for the running profile.
+
+Not planned for now: a profile description line, a last-caller date in the selector, remote switching from a caller's terminal (it would drop everyone online).
+- **Mux v2 and the relay:** each profile registers itself with the relay (name, telnet and SSH ports, its Busy and Offline texts, from its `BBS.CFG`); see `mux-protocol.md`, "Version 2". Needs a relay change (`chrpai/relay`).

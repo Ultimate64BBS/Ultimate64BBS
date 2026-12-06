@@ -221,3 +221,4 @@ Newest first inside each section. Dates are the day the decision was made.
 - Hand-test `.C .$ .J .K .M .> .O .Q` and the conference on the real board.
 - Relay link detection, the WHO redesign, the Etch-A-Sketch case issue.
 - Wheel of Fortune: the faithful rebuild (see the Golden Temple repo, `src/WOF/PLAN.md`).
+- Profiles (several BBSs, data apart from the program, boot selector, new F3): designed 2026-12-06, not built; see `docs/profiles-plan.md`.

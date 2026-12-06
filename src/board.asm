@@ -136,6 +136,11 @@ _nr     lda ovl_cur             ; $FF: SETUP.OVL itself failed to load (ovl_say 
         cmp #$FF                ; the REU was never checked, so it is not blamed
         beq _nrx
         #print s_noreu
+_nk     jsr GETIN               ; no REU: the board does not quit (the boot ROM would only start it again, and again):
+        bne _nk                 ; it asks the sysop to enable the REU on the host and tries again on any key
+_nw     jsr GETIN
+        beq _nw
+        jmp go
 _nrx    jmp restore
 _reu    jsr reu_header
         lda #1
@@ -1058,13 +1063,10 @@ _bl     lda #0                  ; (ovl_op back: 2 done, 1 E = the settings menu 
         jsr ovl_call
         lda ovl_op
         cmp #3
-        bne _b4
-        lda #0
-        beq _bo
-_b4     cmp #4
-        bne _b2
-        lda #1
-_bo     sta ovl_op
+        bcc _b2
+        sec                     ; 3: a board's editor, 5: a new board: BEDIT.OVL with ovl_op 0 and 2
+        sbc #3
+        sta ovl_op
         lda #OVL_BEDIT
         jsr ovl_call
         jmp _bl
@@ -4692,7 +4694,7 @@ s_bov       .text "Overlays ", 0
 s_banner    .text "Ultimate64 BBS v", 0
 s_bver      .text BBSVER, 0
 s_bbuild    .text " build ", 0
-s_noreu     .text 13, "No REU of 1 MB or more: enable the", 13, "RAM expansion unit in the C64 settings.", 13, 0
+s_noreu     .text 13, "No REU of 1 MB or more: enable the", 13, "REU on the host, then press a key.", 13, 0
 s_nouci     .text "No Ultimate command interface", 13, 0
 s_fail      .text "Mux open failed err $", 0
 s_noclk     .text "Clock not available    ", 0

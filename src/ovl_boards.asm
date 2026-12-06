@@ -23,6 +23,7 @@ OVL_BASE = $E000
 boards_entry
         lda #0
         sta bd_msg
+        sta mn_cur
         lda bd_loaded
         bne _show
         jsr bd_load
@@ -32,7 +33,16 @@ _show   lda #$0E
         lda #$93
         jsr CHROUT
         jsr bd_draw
-_key    jsr ed_key
+        lda #<sm_rows
+        ldy #>sm_rows
+        lda bd_n
+        clc
+        adc #4
+        tax
+        lda #<sm_rows
+        ldy #>sm_rows
+        jsr mn_set
+_key    jsr mn_key
         cmp #'q'
         beq _quit
         cmp #'s'
@@ -47,6 +57,8 @@ _key    jsr ed_key
         beq _relay
         cmp #'h'
         beq _hname
+        cmp #'c'
+        beq _cyc
         sec
         sbc #'1'
         cmp bd_n
@@ -54,6 +66,25 @@ _key    jsr ed_key
         sta bd_sel
         lda #3
         bne _go
+_cyc    ldx bd_def              ; Enter on the default board: the next active board
+        stx bd_x
+_cy1    inx
+        cpx bd_n
+        bcc _cy2
+        ldx #0
+_cy2    cpx bd_x
+        beq _cy3                ; (no other one)
+        stx bd_i
+        txa
+        jsr bd_ptr
+        ldy #BD_FLG
+        lda (ZP_PTR),y
+        and #1
+        beq _cy1
+        lda bd_i
+        sta bd_def
+        inc bd_dirty
+_cy3    jmp _show
 _hname  lda #<cf_hn             ; the host's name
         sta ZP_PTR
         lda #>cf_hn
@@ -64,7 +95,8 @@ _hname  lda #<cf_hn             ; the host's name
         bcc _hn
         inc bd_dirty
 _hn     jmp _show
-_relay  lda #4
+_relay  jsr host_screen
+        jmp _show
 _go     sta ovl_op
         lda #$93
         jsr CHROUT
@@ -118,8 +150,8 @@ _new    lda bd_n
         lda #2
         sta bd_msg
         jmp _show
-_nn     jsr bd_add
-        jmp _show
+_nn     lda #5                  ; the new board's questions are in BEDIT.OVL (ovl_op 2)
+        bne _go
 
 ; ---- the screen ----
 bd_draw
@@ -129,14 +161,14 @@ bd_draw
         lda #<s_host
         ldy #>s_host
         jsr cf_ps
-        lda #<cf_dir
-        ldy #>cf_dir
+        lda #<cf_hn
+        ldy #>cf_hn
         jsr cf_ps
         lda #<s_hostn
         ldy #>s_hostn
         jsr cf_ps
-        lda #<cf_hn
-        ldy #>cf_hn
+        lda #<cf_dir
+        ldy #>cf_dir
         jsr cf_ps
         lda #<s_defl
         ldy #>s_defl
@@ -146,6 +178,17 @@ bd_draw
         lda ZP_PTR
         ldy ZP_PTR+1
         jsr cf_ps
+        lda #<s_iprl
+        ldy #>s_iprl
+        jsr cf_ps
+        lda #<s_enabled
+        ldy #>s_enabled
+        ldx cf_rel
+        cpx #'N'
+        bne _ie
+        lda #<s_disabled
+        ldy #>s_disabled
+_ie     jsr cf_ps
         lda #<s_boards
         ldy #>s_boards
         jsr cf_ps
@@ -255,66 +298,6 @@ _k      jsr GETIN
         rts                     ; (below '1')
 _ok0    cmp bd_n
         rts                     ; C=1 when it is not a board
-
-; bd_add: ask for a name and a folder, append the board (inactive, new)
-bd_add  lda #<s_qname
-        ldy #>s_qname
-        jsr cf_ps
-        lda #8
-        ldx #0
-        jsr ed_in
-        lda cf_n
-        beq _x
-        lda bd_n
-        jsr bd_ptr
-        ldy #0
-_n1     lda cf_in,y
-        cmp #'a'
-        bcc _u
-        cmp #'z'+1
-        bcs _u
-        and #$DF                ; the list name in capitals
-_u      sta (ZP_PTR),y
-        iny
-        cpy cf_n
-        bcc _n1
-        lda #0
-        sta (ZP_PTR),y
-        lda #<s_qdir
-        ldy #>s_qdir
-        jsr cf_ps
-        lda #40
-        ldx #0
-        jsr ed_in
-        lda cf_n
-        beq _x
-        lda cf_in
-        cmp #'/'
-        bne _x                  ; a full path: /SD/NAME
-        lda bd_n
-        jsr bd_ptr
-        clc
-        lda ZP_PTR
-        adc #BD_PATH
-        sta ZP_PTR
-        bcc _p
-        inc ZP_PTR+1
-_p      ldy #0
-_n2     lda cf_in,y
-        sta (ZP_PTR),y
-        iny
-        cpy cf_n
-        bcc _n2
-        lda #0
-        sta (ZP_PTR),y
-        lda bd_n
-        jsr bd_ptr
-        ldy #BD_FLG
-        lda #2                  ; new, not active (the owner turns it on)
-        sta (ZP_PTR),y
-        inc bd_n
-        inc bd_dirty
-_x      rts
 
 ; ---- BOARDS.CFG ----
 ; bd_load: read the list (or make it from the machine file's PROFILE=)
@@ -727,25 +710,166 @@ _go     lda #<cf_buf
         jsr dos_str
         jmp dos_send
 
+; ---------------------------------------------------------------- the host's IP-Relay screen
+host_screen
+        lda #0
+        sta mn_cur
+_show   lda #$0E
+        jsr CHROUT
+        lda #$93
+        jsr CHROUT
+        lda #<s_hhead
+        ldy #>s_hhead
+        jsr cf_ps
+        lda #<s_yes
+        ldy #>s_yes
+        ldx cf_rel
+        cpx #'N'
+        bne _y
+        lda #<s_no
+        ldy #>s_no
+_y      jsr cf_ps
+        lda #<s_h2
+        ldy #>s_h2
+        jsr cf_ps
+        lda #<cf_host
+        ldy #>cf_host
+        jsr cf_ps
+        lda #<s_h3
+        ldy #>s_h3
+        jsr cf_ps
+        lda #<cf_port
+        ldy #>cf_port
+        jsr cf_ps
+        lda #<s_h4
+        ldy #>s_h4
+        jsr cf_ps
+        lda #<cf_mtel
+        ldy #>cf_mtel
+        jsr cf_ps
+        lda #<s_h5
+        ldy #>s_h5
+        jsr cf_ps
+        lda #<cf_mssh
+        ldy #>cf_mssh
+        jsr cf_ps
+        lda #<s_hkeys
+        ldy #>s_hkeys
+        jsr cf_ps
+        lda #<hs_rows
+        ldy #>hs_rows
+        ldx #5
+        jsr mn_set
+_key    jsr mn_key
+        cmp #'q'
+        beq _out
+        cmp #'v'
+        beq _sv
+        cmp #'e'
+        beq _ke
+        cmp #'h'
+        beq _kh
+        cmp #'p'
+        beq _kp
+        cmp #'t'
+        beq _kt
+        cmp #'s'
+        beq _ks
+        bne _key
+_out    lda #$93
+        jsr CHROUT
+        sec
+        rts
+_ke     lda cf_rel
+        cmp #'N'
+        bne _en
+        lda #'Y'
+        bne _se
+_en     lda #'N'
+_se     sta cf_rel
+        jmp _show
+_kh     lda #<cf_host
+        ldx #>cf_host
+        ldy #40
+        bne _ed
+_kp     lda #<cf_port
+        ldx #>cf_port
+        ldy #5
+        bne _ed
+_kt     lda #<cf_mtel
+        ldx #>cf_mtel
+        ldy #5
+        bne _ed
+_ks     lda #<cf_mssh
+        ldx #>cf_mssh
+        ldy #5
+_ed     sta ZP_PTR
+        stx ZP_PTR+1
+        tya
+        ldx #0
+        cmp #5
+        bne _t
+        ldx #1                  ; the ports take digits only
+_t      jsr ed_edit
+        jmp _show
+_sv     jsr dos_dir_root        ; the machine file: only the host's relay keys change
+        bcs _bad
+        lda #<n_cfg
+        ldy #>n_cfg
+        jsr kv_load
+        ldy #0
+_m      sty kv_x
+        ldx hs_ord,y
+        bmi _md
+        jsr kv_field
+        bcs _bad
+        ldy kv_x
+        iny
+        bne _m
+_md     lda #<n_cfg
+        ldy #>n_cfg
+        jsr cf_wr
+        bcs _bad
+        lda #$93
+        jsr CHROUT
+        clc
+        rts
+_bad    lda #<s_mwr
+        ldy #>s_mwr
+        jsr cf_ps
+        jsr wait_key
+        jmp _show
+
+
         .include "cfgsave.inc"
         .include "uiutil.inc"
 
+s_hhead .text $9E, "IP-RELAY  (host)", 13, 13, $9C, "E", $9F, " Enabled     : ", $05, 0
+s_h2    .text 13, $9C, "H", $9F, " Relay host  : ", $05, 0
+s_h3    .text 13, $9C, "P", $9F, " Relay port  : ", $05, 0
+s_h4    .text 13, 13, $9E, "Menu ports (shared board chooser)", 13, $9C, "T", $9F, " Telnet port : ", $05, 0
+s_h5    .text 13, $9C, "S", $9F, " SSH port    : ", $05, 0
+s_hkeys .text 13, 13, $9C, "E", $9F, " on/off ", $9C, "H", $9F, " host ", $9C, "P", $9F, " port ", $9C, "T", $9F, " telnet ", $9C, "S", $9F, " ssh", 13, $9C, "V", $9F, " save   ", $9C, "Q", $9F, " back", 13, 0
+hs_ord  .byte 1, 2, 6, 7, 8, 9, $FF
+hs_rows .byte 2, 'e', 3, 'h', 4, 'p', 7, 't', 8, 's'
+sm_rows .byte 3, 'h', 4, 'e', 5, 'c', 6, 'r', 10, '1', 11, '2', 12, '3', 13, '4'
 n_boards .text "BOARDS.CFG", 0
 s_kprof  .text "PROFILE", 0
 s_cdef   .text "DEFAULT=", 0
 s_cbrd   .text "BOARD=", 0
 s_data   .text "/DATA", 0
-s_title  .text $9E, "Ultimate 64 BBS Setup", 13, 13, 0
-s_host   .text $9E, "HOST", 13, $9F, "  System folder : ", $05, 0
-s_hostn  .text 13, $9F, "  Hostname      : ", $05, 0
+s_title  .text $9E, "         Ultimate 64 BBS Setup", 13, 13, 0
+s_host   .text $9E, "HOST", 13, $9F, "  Name          : ", $05, 0
+s_hostn  .text 13, $9F, "  System folder : ", $05, 0
+s_iprl   .text 13, $9F, "  IP-Relay      : ", $05, 0
+s_enabled .text "Enabled   >", 0
+s_disabled .text "Disabled  >", 0
 s_defl   .text 13, $9F, "  Default board : ", $05, 0
 s_boards .text 13, 13, $9E, "BOARDS", 13, $9F, "  # Name     Folder               State", 13, 0
 s_on     .text $1E, "on", 0
 s_off    .text $1C, "off", 0
-s_keys   .text 13, $9C, "1-4", $9F, " edit a board  ", $9C, "N", $9F, " new board", 13, $9C, "D", $9F, " default  ", $9C, "H", $9F, " hostname  ", $9C, "R", $9F, " relay", 13, $9C, "E", $9F, " this board's settings", 13, $9C, "S", $9F, " save   ", $9C, "Q", $9F, " leave", 13, 0
+s_keys   .text 13, $9C, "1-4", $9F, " edit a board  ", $9C, "N", $9F, " new board", 13, $9C, "D", $9F, " default  ", $9C, "H", $9F, " host name  ", $9C, "R", $9F, " relay", 13, $9C, "E", $9F, " this board's settings", 13, $9C, "S", $9F, " save   ", $9C, "Q", $9F, " leave", 13, 0
 s_num    .text 13, $9F, "Board number? ", $05, 0
-s_qname  .text 13, 13, $9F, "List name (8 letters): ", $05, 0
-s_qdir   .text 13, $9F, "Folder (/SD/NAME): ", $05, 0
 s_mdef   .text 13, $1C, "An off board cannot be the default.", 13, 0
 s_mwr    .text 13, $1C, "Could not write the list. Press a key.", 13, 0
 s_mfull  .text 13, $1C, "No room for another board.", 13, 0

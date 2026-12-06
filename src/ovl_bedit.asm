@@ -3,7 +3,7 @@
 ; ovl_op 0: the editor of board bd_sel (the table is in the core: bd_tab). The board's own settings are the keys of its BBS.CFG:
 ;           NAME, RELAY (Y/N), VIA (M = the menu, O = own ports), TPORT, SPORT, COLOR. The list name, the folder and the active flag are
 ;           the registration (BOARDS.CFG, written by BOARDS.OVL on its S). The editor works on a copy: S keeps it, Q drops it.
-; ovl_op 1: the host's Telnet relay screen: RELAY, HOST, PORT, TELNET and SSH of the machine file (U64BBS.CFG), saved with V.
+; (the host's IP-Relay screen is in BOARDS.OVL)
 ; Keys: <- and RUN/STOP are Q everywhere.
 
         .enc "none"
@@ -15,20 +15,26 @@ OVL_BASE = $E000
 
 be_entry
         lda ovl_op
-        cmp #1
-        beq host_screen
-        jmp editor
+        cmp #2
+        bne _ed
+        jmp bd_add              ; ovl_op 2: a new board (name and folder)
+_ed     jmp editor
 
 ; ---------------------------------------------------------------- the board editor
 editor  lda #0
         sta ed_done
+        sta mn_cur
         jsr e_load
 _show   lda #$0E
         jsr CHROUT
         lda #$93
         jsr CHROUT
         jsr e_draw
-_key    jsr ed_key
+        lda #<ed_rows
+        ldy #>ed_rows
+        ldx #5
+        jsr mn_set
+_key    jsr mn_key
         cmp #'q'
         beq _back
         cmp #'s'
@@ -140,11 +146,6 @@ _rd     lda bd_sel
 _save   jsr e_save
         bcs _show
         jmp _back
-
-wait_key
-_w      jsr GETIN
-        beq _w
-        rts
 
 ; bd_remove: A = index: the later records move up
 bd_remove
@@ -336,6 +337,69 @@ _n      lda e_name,x
         bcc _n
 _x      rts
 
+ed_rows .byte 2, '1', 3, '2', 5, '3', 6, '4', 9, '5'     ; the rows of the editor
+rl_rows .byte 3, 'e', 4, 'v', 5, 't', 6, 'h'
+; bd_add: ask for a name and a folder, append the board (inactive, new)
+bd_add  lda #<s_qname
+        ldy #>s_qname
+        jsr cf_ps
+        lda #8
+        ldx #0
+        jsr ed_in
+        lda cf_n
+        beq _x
+        lda bd_n
+        jsr bd_ptr
+        ldy #0
+_n1     lda cf_in,y
+        cmp #'a'
+        bcc _u
+        cmp #'z'+1
+        bcs _u
+        and #$DF                ; the list name in capitals
+_u      sta (ZP_PTR),y
+        iny
+        cpy cf_n
+        bcc _n1
+        lda #0
+        sta (ZP_PTR),y
+        lda #<s_qdir
+        ldy #>s_qdir
+        jsr cf_ps
+        lda #40
+        ldx #0
+        jsr ed_in
+        lda cf_n
+        beq _x
+        lda cf_in
+        cmp #'/'
+        bne _x                  ; a full path: /SD/NAME
+        lda bd_n
+        jsr bd_ptr
+        clc
+        lda ZP_PTR
+        adc #BD_PATH
+        sta ZP_PTR
+        bcc _p
+        inc ZP_PTR+1
+_p      ldy #0
+_n2     lda cf_in,y
+        sta (ZP_PTR),y
+        iny
+        cpy cf_n
+        bcc _n2
+        lda #0
+        sta (ZP_PTR),y
+        lda bd_n
+        jsr bd_ptr
+        ldy #BD_FLG
+        lda #2                  ; new, not active (the owner turns it on)
+        sta (ZP_PTR),y
+        inc bd_n
+        inc bd_dirty
+_x      rts
+
+
 ; ---- the screen of the editor
 e_draw  lda #<s_bhead
         ldy #>s_bhead
@@ -411,8 +475,10 @@ _p4     jsr cf_ps
         ldy #>s_ekeys
         jmp cf_ps
 
-; ---- the board's Telnet relay screen
+; ---- the board's IP-Relay screen
 relay_screen
+        lda #0
+        sta mn_cur
 _show   lda #$93
         jsr CHROUT
         lda #<s_rhead
@@ -499,7 +565,11 @@ _hp     jsr cf_ps
         lda #<s_rkeys
         ldy #>s_rkeys
         jsr cf_ps
-_key    jsr ed_key
+        lda #<rl_rows
+        ldy #>rl_rows
+        ldx #4
+        jsr mn_set
+_key    jsr mn_key
         cmp #'q'
         beq _out
         cmp #'s'
@@ -555,130 +625,6 @@ _kh     lda e_via
         jsr ed_edit
         jmp _show
 
-; ---------------------------------------------------------------- the host's Telnet relay screen
-host_screen
-_show   lda #$0E
-        jsr CHROUT
-        lda #$93
-        jsr CHROUT
-        lda #<s_hhead
-        ldy #>s_hhead
-        jsr cf_ps
-        lda #<s_yes
-        ldy #>s_yes
-        ldx cf_rel
-        cpx #'N'
-        bne _y
-        lda #<s_no
-        ldy #>s_no
-_y      jsr cf_ps
-        lda #<s_h2
-        ldy #>s_h2
-        jsr cf_ps
-        lda #<cf_host
-        ldy #>cf_host
-        jsr cf_ps
-        lda #<s_h3
-        ldy #>s_h3
-        jsr cf_ps
-        lda #<cf_port
-        ldy #>cf_port
-        jsr cf_ps
-        lda #<s_h4
-        ldy #>s_h4
-        jsr cf_ps
-        lda #<cf_mtel
-        ldy #>cf_mtel
-        jsr cf_ps
-        lda #<s_h5
-        ldy #>s_h5
-        jsr cf_ps
-        lda #<cf_mssh
-        ldy #>cf_mssh
-        jsr cf_ps
-        lda #<s_hkeys
-        ldy #>s_hkeys
-        jsr cf_ps
-_key    jsr ed_key
-        cmp #'q'
-        beq _out
-        cmp #'v'
-        beq _sv
-        cmp #'e'
-        beq _ke
-        cmp #'h'
-        beq _kh
-        cmp #'p'
-        beq _kp
-        cmp #'t'
-        beq _kt
-        cmp #'s'
-        beq _ks
-        bne _key
-_out    lda #$93
-        jsr CHROUT
-        sec
-        rts
-_ke     lda cf_rel
-        cmp #'N'
-        bne _en
-        lda #'Y'
-        bne _se
-_en     lda #'N'
-_se     sta cf_rel
-        jmp _show
-_kh     lda #<cf_host
-        ldx #>cf_host
-        ldy #40
-        bne _ed
-_kp     lda #<cf_port
-        ldx #>cf_port
-        ldy #5
-        bne _ed
-_kt     lda #<cf_mtel
-        ldx #>cf_mtel
-        ldy #5
-        bne _ed
-_ks     lda #<cf_mssh
-        ldx #>cf_mssh
-        ldy #5
-_ed     sta ZP_PTR
-        stx ZP_PTR+1
-        tya
-        ldx #0
-        cmp #5
-        bne _t
-        ldx #1                  ; the ports take digits only
-_t      jsr ed_edit
-        jmp _show
-_sv     jsr dos_dir_root        ; the machine file: only the host's relay keys change
-        bcs _bad
-        lda #<n_cfg
-        ldy #>n_cfg
-        jsr kv_load
-        ldy #0
-_m      sty kv_x
-        ldx hs_ord,y
-        bmi _md
-        jsr kv_field
-        bcs _bad
-        ldy kv_x
-        iny
-        bne _m
-_md     lda #<n_cfg
-        ldy #>n_cfg
-        jsr cf_wr
-        bcs _bad
-        lda #$93
-        jsr CHROUT
-        clc
-        rts
-_bad    lda #<s_mwr
-        ldy #>s_mwr
-        jsr cf_ps
-        jsr wait_key
-        jmp _show
-
         .include "cfgsave.inc"
         .include "uiutil.inc"
 
@@ -693,7 +639,6 @@ sk_lo   .byte <k_name, <k_rel, <k_via, <k_tp, <k_sp, <k_col
 sk_hi   .byte >k_name, >k_rel, >k_via, >k_tp, >k_sp, >k_col
 sv_lo   .byte <e_name, <e_rel, <e_via, <e_tp, <e_sp, <e_col
 sv_hi   .byte >e_name, >e_rel, >e_via, >e_tp, >e_sp, >e_col
-hs_ord  .byte 1, 2, 6, 7, 8, $FF
 
 s_bhead .text $9E, "BOARD ", 0
 s_sp2   .text "  ", $05, 0
@@ -705,18 +650,20 @@ s_l2    .text 13, $9C, "2", $9F, " Folder      : ", $05, 0
 s_lc    .text 13, $9F, "  Config      : ", $05, 0
 s_cfgname .text "/BBS.CFG", 0
 s_l3    .text 13, $9C, "3", $9F, " BBS name    : ", $05, 0
-s_l4    .text 13, $9C, "4", $9F, " Telnet Relay: ", $05, 0
+s_l4    .text 13, $9C, "4", $9F, " IP-Relay    : ", $05, 0
 s_enabled .text "Enabled   >", 0
 s_disabled .text "Disabled  >", 0
 s_l5    .text 13, $9F, "  SwiftLink   : future use", 13, "  User port   : future use", 13, $9C, "5", $9F, " Colour      : ", $05, 0
 s_ekeys .text 13, 13, $9C, "A", $9F, " active  ", $9C, "C", $9F, " clone  ", $9C, "R", $9F, " remove", 13, $9C, "S", $9F, " keep    ", $9C, "Q", $9F, " back, drop changes", 13, 0
+s_qname  .text 13, 13, $9F, "List name (8 letters): ", $05, 0
+s_qdir   .text 13, $9F, "Folder (/SD/NAME): ", $05, 0
 s_mact  .text 13, $1C, "The default board stays active.", 13, 0
 s_mrem  .text 13, $1C, "The default board cannot be removed.", 13, 0
 s_mwr   .text 13, $1C, "Could not write the file. Press a key.", 13, 0
 s_clone .text 13, $9F, "Clone runs on a PC: the UCI cannot copy a folder.", 13, "See profiles-plan.md. Press a key.", 13, 0
 s_rask  .text 13, $1C, "Remove this board from the list? (Y/N) ", 0
 s_rhead .text $9E, "BOARD ", 0
-s_r1    .text 13, $9E, "TELNET RELAY", 13, 13, $9C, "E", $9F, " Enabled    : ", $05, 0
+s_r1    .text 13, $9E, "IP-RELAY", 13, 13, $9C, "E", $9F, " Enabled    : ", $05, 0
 s_r2    .text 13, $9C, "V", $9F, " Callers via: ", $05, 0
 s_r3    .text 13, $9C, "T", $9F, " Telnet port: ", $05, 0
 s_r3m   .text 13, $9F, "  Telnet port: ", $05, 0
@@ -731,16 +678,9 @@ s_hoff  .text "off: set on the HOST screen", 0
 s_hlink .text "on, linked (host setting)", 0
 s_hdown .text "on, link down (host setting)", 0
 s_rkeys .text 13, 13, $9C, "E", $9F, " on/off  ", $9C, "V", $9F, " via  ", $9C, "T", $9F, " telnet  ", $9C, "H", $9F, " ssh", 13, $9C, "S", $9F, " or ", $9C, "Q", $9F, " back (S in the editor keeps it)", 13, 0
-s_hhead .text $9E, "TELNET RELAY  (host)", 13, 13, $9C, "E", $9F, " Enabled     : ", $05, 0
-s_h2    .text 13, $9C, "H", $9F, " Relay host  : ", $05, 0
-s_h3    .text 13, $9C, "P", $9F, " Relay port  : ", $05, 0
-s_h4    .text 13, 13, $9E, "Menu ports (shared board chooser)", 13, $9C, "T", $9F, " Telnet port : ", $05, 0
-s_h5    .text 13, $9C, "S", $9F, " SSH port    : ", $05, 0
-s_hkeys .text 13, 13, $9C, "E", $9F, " on/off ", $9C, "H", $9F, " host ", $9C, "P", $9F, " port ", $9C, "T", $9F, " telnet ", $9C, "S", $9F, " ssh", 13, $9C, "V", $9F, " save   ", $9C, "Q", $9F, " back", 13, 0
 
 ed_done .byte 0
 kv_m    .byte 0
-kv_x    .byte 0
 bd_x    .byte 0
 e_name  .fill 25
 e_rel   .byte 'Y', 0

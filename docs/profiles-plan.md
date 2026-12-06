@@ -216,7 +216,7 @@ supported install is the `U64BBS.d81` installer, which unpacks `SYSTEM`, the scr
 | 1 | Ultimate command interface (UCI) | `uci_detect` | Fatal: say what it is and that the "Command Interface" setting of the C64U must be on |
 | 2 | The shipped files (`SYSDIR`, `SYSTEM/OVERLAYS`, the screens) | the first overlay read | Fatal: "Shipped files not found in <SYSDIR>. Run the installer (U64BBS.d81) or set SYSDIR." The file and the places looked in are named (as `ovl_say` does today) |
 | 3 | The overlays belong to this build | the build number in each overlay header | Fatal for INIT and SHA, a message for the others; "reinstall the whole release" |
-| 4 | REU of 1 MB or more | `reu_detect` (`SETUP.OVL` op 7) | Fatal: "enable the RAM expansion unit (1 MB or more) in the C64 settings" (the message exists) |
+| 4 | REU of 1 MB or more | `reu_detect` (`SETUP.OVL` op 7) | Fatal, but the board waits: "Enable the REU on the host (C64 Ultimate settings), then press any key to try again" and tries again (it used to quit, and the boot ROM started it again in a loop) |
 | 5 | The profile folder and its `BBS.CFG` | the machine file's `DEFAULT` path | Not fatal: the "create a new BBS?" prompt (see the boot selector) |
 | 6 | The folder can be written (flash or SD not read-only, card present) | the first `mkdir` or file create | Fatal: name the folder and say it must be writable |
 | 7 | The clock | `clock_tick` (`NOCLOCK.TXT`) | Soft: "Clock not available" on the status screen, as now; logs get no date |
@@ -441,3 +441,7 @@ F4 board view   F2 view node   PAGE: none
 
 - **3a, built:** F3 opens `BOARDS.OVL` (slot 15, the last free slot) first: host line, the boards, the default; D, A, N, R, S, Q, and E for the settings menu of the running board. The list is `/FLASH/CONFIG/BOARDS.CFG`; the default's folder goes to `PROFILE=` in the machine file. `cfgsave.inc` (the file writing) is shared with SETUP.OVL. Tests: cfgsim scenarios 3 to 3e.
 - **Not yet:** the board editor (items 1 to 5), the host Telnet Relay screen and the board's relay screen, the F1 host view, board registration with the relay (mux v2), and running more than the default board.
+
+- **Host name (2026-12-06):** the HOST group of the summary starts with `Name` (the machine file's `HOSTNAME=`, default `U64BBS`; `H` edits it), then the system folder, then the default board. It says which C64U this is when there are several; it is meant for the relay hello (mux v2) and the F1 host view.
+
+- **Rename (2026-12-06):** "Telnet Relay" is **IP-Relay** on every F3 screen (the board editor item 4, the board's screen and the host's screen); the keys in the files (`RELAY`, `VIA`, `TELNET`, `SSH`) stay.

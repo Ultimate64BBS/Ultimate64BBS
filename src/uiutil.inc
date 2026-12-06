@@ -27,6 +27,12 @@ _n      dex
 _d      rts
 bd_p    .byte 0
 
+wait_key
+_w      jsr GETIN
+        beq _w
+        rts
+kv_x    .byte 0
+
 ; ed_key: a key from the console, letters in lower case; <- and RUN/STOP are Q
 ed_key  jsr GETIN
         beq ed_key
@@ -39,6 +45,102 @@ ed_key  jsr GETIN
         rts
 _q      lda #'q'
         rts
+
+; ---- the cursor bar: rows of a screen can be walked with the cursor keys; Enter answers with that row's own key
+; mn_set: A/Y = a table of (screen row, key) pairs, X = how many; the bar goes on the row mn_cur (set it to 0 when a screen is entered)
+mn_set  sta mn_rd+1             ; (the table's address goes into the read below)
+        sty mn_rd+2
+        stx mn_n
+        lda mn_cur
+        cmp mn_n
+        bcc mn_bar
+        lda #0
+        sta mn_cur
+mn_bar  lda mn_cur              ; the bar on or off: the 40 characters of the row in reverse
+        asl a
+        tay
+        jsr mn_rd
+        sta mn_lo
+        lda #0
+        sta mn_hi
+        asl mn_lo
+        rol mn_hi
+        asl mn_lo
+        rol mn_hi
+        asl mn_lo
+        rol mn_hi               ; row * 8
+        lda mn_lo
+        sta mn_t
+        lda mn_hi
+        sta mn_t+1
+        asl mn_lo
+        rol mn_hi
+        asl mn_lo
+        rol mn_hi               ; row * 32
+        clc
+        lda mn_lo
+        adc mn_t
+        sta ZP_STR
+        lda mn_hi
+        adc mn_t+1
+        clc
+        adc #4                  ; + $0400
+        sta ZP_STR+1
+        ldy #39
+_b      lda (ZP_STR),y
+        eor #$80
+        sta (ZP_STR),y
+        dey
+        bpl _b
+        rts
+
+; mn_key: a key; the cursor keys move the bar, Enter answers with the key of the row, <- and RUN/STOP are Q
+mn_key  jsr GETIN
+        beq mn_key
+        cmp #$11
+        beq _dn
+        cmp #$91
+        beq _up
+        cmp #13
+        beq _en
+        cmp #$03
+        beq _q
+        cmp #$5F
+        beq _q
+        and #$7F
+        ora #$20
+        rts
+_q      lda #'q'
+        rts
+_dn     jsr mn_bar
+        ldx mn_cur
+        inx
+        cpx mn_n
+        bcc _s
+        ldx #0
+_s      stx mn_cur
+        jsr mn_bar
+        jmp mn_key
+_up     jsr mn_bar
+        ldx mn_cur
+        bne _u1
+        ldx mn_n
+_u1     dex
+        stx mn_cur
+        jsr mn_bar
+        jmp mn_key
+_en     lda mn_cur
+        asl a
+        tay
+        iny
+        jmp mn_rd
+mn_rd   lda $FFFF,y
+        rts
+mn_cur  .byte 0
+mn_n    .byte 0
+mn_lo   .byte 0
+mn_hi   .byte 0
+mn_t    .word 0
 
 ; ed_in: A = the longest text, X = 1: digits only. Typed text (ASCII) in cf_in, its length in cf_n
 ed_in   sta cf_max

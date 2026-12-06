@@ -392,7 +392,7 @@ _o      sty cf_x
         bne _p
 _e      rts
 
-cf_stitle     .text $9E, "Ultimate 64 BBS Setup", 13, 0
+cf_stitle     .text $9E, "         Ultimate 64 BBS Setup", 13, 0
 cf_shost      .text $9E, "HOST", 0
 cf_sprof      .text $9E, "PROFILE (", 0
 cf_sopen      .text 13, $9F, "   (", 0

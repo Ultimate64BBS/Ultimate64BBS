@@ -151,6 +151,15 @@ def main():
     mf = mc.vfs.get(b"U64BBS.CFG", b"")
     ok &= check("U64BBS.CFG has HOSTNAME=alpha and the rest", done and b"HOSTNAME=alpha\r\n" in mf and b"SYSDIR=" in mf and b"RELAY=" in mf, repr(mf))
 
+    print("scenario 3j: the cursor bar: down x3 + Enter opens the IP-Relay screen; down x4 + Enter (row 'board 1') opens its editor; Enter on Name edits it")
+    uci = Uci()
+    keys = b"\x86" + b"\x11\x11\x11\r" + b"q" + b"\x11\x11\x11\x11\x11\r" + b"q" + b"\x91\x91\x91\x91\x91\x91\x91\x91\r" + pet("beta") + b"\r" + b"s"
+    mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs={b"BBS.CFG": CFG}, on_step=stop_when_dialled(uci))
+    t = plain(screen_text(mc))
+    mf = mc.vfs.get(b"U64BBS.CFG", b"")
+    ok &= check("the IP-Relay screen and the board editor opened by Enter on their rows", done and "IP-RELAY  (host)" in t and "BOARD 1" in t, t[:300])
+    ok &= check("Enter on the Name row edited it: HOSTNAME=beta saved", b"HOSTNAME=beta" in mf, repr(mf))
+
     print("scenario 4: F3 while the board runs: nodes go down, link closes, menu, reconnect")
     seq = []
     script = [

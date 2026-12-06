@@ -226,3 +226,16 @@ supported install is the `U64BBS.d81` installer, which unpacks `SYSTEM`, the scr
 - Each fatal message ends with the one-line fix, never with a bare "failed". The first screen after a fresh copy tells the sysop to run the installer.
 - Checks 1 to 4 run before anything is written; check 6 comes before the profile is made.
 - **Done now:** the wrong "No REU" message after a missing `SETUP.OVL` (`board.asm`, `_nr`): when the overlay itself failed to load, `ovl_say` has already named the file and the REU is not blamed. Checks 2, 3 and 6 are not done: with several fatal messages possible, the first-run flow needs one short "what to do" text.
+
+## Stage 0 spike results (real board, 2026-12-06)
+
+A test program (UCI DOS target, run in place of `U64BBS.PRG` for a minute, then removed) went to and fro between the two roots:
+
+- **Two roots at once: works.** `CD /SD/SPIKE`, create and write a file, close, `CD /FLASH/SPIKE`, create and write another, close, then back and forth three times reading both: every read returned
+  the right bytes (`SD`, `FL`, `SD`) and every status was `00`. So the board's existing way of working (a full path in every `CD`, one open file at a time) already supports a system folder on `/FLASH` and a profile on `/SD`.
+  Making a folder on either root with a full path works as well.
+- **Folder copy by the UCI: not usable.** `COPY` (`$01 $0B`, source, zero byte, destination) answered `FILE EXISTS` for a file (to a new name, to a folder, and across roots) even though the destination was not there,
+  made an **empty** folder when given a folder, and one form made the firmware stop answering (no time-out in the test). The exact format is not known. **Decision: Clone is a PC script** (`scripts/`), not a board feature, until someone finds the right call.
+- **Delete by the UCI:** `$09` on a file that an earlier copy attempt had touched answered `LOCKED`, and on its folder `ACCESS DENIED`. FTP refuses `DELE` and `RMD` on this board (the Ultimate FTP server has no delete).
+  A 2 byte test file and folder are left on the card: `/SD/SPIKE/A.TXT`; delete it by hand.
+- **For test programs:** the board's own Kernal ROM has no `CHROUT` and no clock (`RDTIM` at `$FFDE`): a test program that needs either must carry its own (the spike wrote its text into memory and read it back through the REST API `readmem`).

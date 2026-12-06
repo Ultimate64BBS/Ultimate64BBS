@@ -407,3 +407,32 @@ Folder does not exist: create it? (Y/N)
 ```
 
 **Stage 3** is now: the summary and board editor, the host Relay screen, board registration with the relay (mux v2), active/default in the machine file, and starting all active boards. It no longer includes a boot selector. Stage 2 (single-profile screen) is already built.
+
+**Page switches the console (owner, 2026-12-06).** When a caller pages the sysop, the console switches to that caller's board (as F4 would) so the page, the chat and F2 view all act on the right board. The console stays on that board after the page ends (no switch back); F4 moves it on. Rules: **only when no sysop is logged on** (no F7/F8 local session, no chat, not in F3). With a sysop logged on the console never moves: the status line shows `PAGE: DEV node 3` and the sysop switches with F4 when ready. Several pages while idle: the console follows the newest.
+
+**A user logon switches the console too (owner, 2026-12-06),** under the same rule: only when no sysop is logged on, and the console then stays on that board. Logons and pages are one kind of event: the newest one wins. With a sysop logged on, a logon changes nothing (the status line shows `LOGON: DEV node 2 Fred`).
+
+**F1 is the host view (owner, 2026-12-06).** The status screen's top level shows the whole host, all boards and all nodes:
+
+```
+ULTIMATE 64 BBS  build 160          12:41
+HOST  Relay: linked   Nodes: 3 of 4 in use
+
+BOARD   STATE   NODES  CALLERS TODAY  LAST
+* PROD  active  2/4        14         Fred 12:38
+  DEV   active  1/4         2         Sue  11:05
+  EMPTY off     -           -         -
+  TEST  failed: no BBS.CFG
+
+NODE  BOARD  USER        DOING
+ 1    PROD   Fred        Message bases
+ 2    PROD   Anne        Door: WOF
+ 3    DEV    Sue         Main menu
+ 4    -      (free)
+
+F4 board view   F2 view node   PAGE: none
+```
+
+- The board rows show state, nodes in use, callers today and the last caller; the node rows run across all boards, each with its board name.
+- F4 steps into one board's own status screen (today's flowerbox, titled with the board); each further F4 moves to the next active board and the one after the last returns to the host view. The default board's view is the first step.
+- A page or logon shows on its node row and on the status line (`PAGE: DEV node 3`). Open: with the host view, logon switching of the console may be unnecessary; a page switch (only with no sysop logged on) may be all that is left.

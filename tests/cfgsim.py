@@ -35,7 +35,7 @@ def screen_text(mc):
 
 CFG = b"NAME=My BBS\r\nHOST=10.0.0.5\r\nPORT=6401\r\n"
 USERS = boardsim.users_file(boardsim.user_rec(b"Sysop", b"letmein", 3, 255), boardsim.user_rec(b"Joe", b"x"))
-CFG_SAVED = CFG + b"BBSDIR=/FLASH/U64BBS\r\nLOCAL=Y\r\n"     # what a save writes: every setting
+MACHINE = b"SYSDIR=/FLASH/U64BBS\r\nPROFILE=LOCAL\r\n"     # what a save writes to the machine file (the profile's own file is CFG)
 
 
 def stop_when_dialled(uci, after=400_000):
@@ -64,15 +64,16 @@ def main():
     prg = boardsim.build(2)
 
     print("scenario 1: first run (no BBS.CFG): the menu opens by itself, edits are saved")
-    keys = (b"1" + pet("My BBS") + b"\r" + b"3" + b"6401" + b"\r" + b"2" + pet("10.0.0.5") + b"\r"
+    keys = (b"3" + pet("My BBS") + b"\r" + b"5" + b"6401" + b"\r" + b"4" + pet("10.0.0.5") + b"\r"
             + b"s")
     uci = Uci()
     mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs={}, on_step=stop_when_dialled(uci))
     ok &= check("finished", done)
-    ok &= check("BBS.CFG written at the root as text", mc.vfs.get(b"BBS.CFG") == CFG_SAVED, str(mc.vfs.get(b"BBS.CFG")))
+    ok &= check("the machine file U64BBS.CFG holds SYSDIR and PROFILE", mc.vfs.get(b"U64BBS.CFG") == MACHINE, str(mc.vfs.get(b"U64BBS.CFG")))
+    ok &= check("the profile's BBS.CFG holds NAME, HOST and PORT", mc.vfs.get(b"PROFILE/BBS.CFG") == CFG, str(mc.vfs.get(b"PROFILE/BBS.CFG")))
     hosts = [(s["host"], s["port"]) for s in uci.sockets.values()]
     ok &= check("the board then connected to the new host and port", hosts[:1] == [("10.0.0.5", 6401)], str(hosts))
-    ok &= check("menu shows the settings", "Ultimate64 BBS setup" in plain(screen_text(mc)) and "3 Relay port : 6401" in plain(screen_text(mc)), plain(screen_text(mc))[:200])
+    ok &= check("menu shows the settings", "Ultimate 64 BBS Setup" in plain(screen_text(mc)) and "5 Relay port : 6401" in plain(screen_text(mc)), plain(screen_text(mc))[:200])
 
     print("scenario 2: BBS.CFG exists: no menu, its host and port are used; an old THEME line is ignored")
     cfg2 = b"id=XY1\r\nname=Test\r\nsysop=Chris\r\nhost=relay.example.org\r\nport=7000\r\ntheme=Retro\r\n"
@@ -89,7 +90,7 @@ def main():
     mc, done = run_scenario(prg, uci, b"\x86" + b"q", steps=8_000_000, vfs={b"BBS.CFG": CFG}, on_step=stop_when_dialled(uci))
     hosts = [(s["host"], s["port"]) for s in uci.sockets.values()]
     ok &= check("menu opened and left, file untouched, board connected", done and mc.vfs[b"BBS.CFG"] == CFG and hosts[:1] == [("10.0.0.5", 6401)], str(hosts))
-    ok &= check("the menu was on screen", "1 BBS name : My BBS" in plain(screen_text(mc)), plain(screen_text(mc))[:200])
+    ok &= check("the menu was on screen", "3 BBS name : My BBS" in plain(screen_text(mc)), plain(screen_text(mc))[:200])
 
     print("scenario 4: F3 while the board runs: nodes go down, link closes, menu, reconnect")
     seq = []

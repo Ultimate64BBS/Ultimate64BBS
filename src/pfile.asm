@@ -909,13 +909,13 @@ _p4     lda #<pm_dir
 _ok     rts
 pm_px   .word 0
 pm_ck    .word 0
-n_mods   .text "LOCAL/MODULES/PFILES/"
+n_mods   .text "PROF/MODULES/PFILES/"
 n_binext .null ".BIN"
-n_dmods  .null "LOCAL/DATA/PFILES"
-n_local  .null "LOCAL"
+n_dmods  .null "PROF/DATA/PFILES"
+n_local  .null "PROF"
 n_menu   .null "MAIN"
 pm_dir   .fill 32
-n_lomod  .null "LOCAL/MODULES"
+n_lomod  .null "PROF/MODULES"
 
 ; --- the services of the area editor (17-20) ---
 pa_area ldx cur

@@ -59,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sim: [cfgsim, boardsim]
+        sim: [cfgsim, boardsim, profsim]
     steps:
       - uses: actions/checkout@v4
       - name: Install 64tass and py65

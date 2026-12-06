@@ -482,7 +482,7 @@ def run_scenario(prg, uci, keys, steps=150_000_000, on_step=None, vfs=None):
         if not (_ & 1023):                              # the KERNAL's jiffy clock ($A0-$A2)
             j = mc.jiffies()
             mc.mem[0xA0], mc.mem[0xA1], mc.mem[0xA2] = (j >> 16) & 255, (j >> 8) & 255, j & 255
-    for key, path in ((b"BBS.CFG", "/FLASH/CONFIG/U64BBSCFG.SEQ"), (b"LOCAL/DATA/USERS", "/FLASH/U64BBS/LOCAL/DATA/USERS.SEQ")):
+    for key, path in ((b"BBS.CFG", "/FLASH/CONFIG/U64BBSCFG.SEQ"), (b"U64BBS.CFG", "/FLASH/CONFIG/U64BBS.CFG"), (b"PROFILE/BBS.CFG", "/FLASH/U64BBS/LOCAL/BBS.CFG"), (b"LOCAL/DATA/USERS", "/FLASH/U64BBS/LOCAL/DATA/USERS.SEQ")):
         if path in uci.files:
             mc.vfs[key] = bytes(uci.files[path])
     return mc, done

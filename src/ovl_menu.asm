@@ -1123,7 +1123,7 @@ _d1     adc #100
         txa
         clc
         adc #'0'
-        sta fb_dir+17
+        sta fb_dir+16
         pla
         ldx #0
 _d2     sec
@@ -1136,11 +1136,11 @@ _d3     adc #10
         txa
         clc
         adc #'0'
-        sta fb_dir+18
+        sta fb_dir+17
         pla
         clc
         adc #'0'
-        sta fb_dir+19
+        sta fb_dir+18
         lda #<fb_dir
         ldy #>fb_dir
         jsr dos_dir
@@ -1208,7 +1208,7 @@ _cl     jsr dos_close
 _x      rts
 fb_p    .byte 0
 fb_has  .byte 0
-fb_dir  .null "LOCAL/DATA/USERS/000"
+fb_dir  .null "PROF/DATA/USERS/000"
 fb_pf   .null "PROFILE.TXT"
 
 ; who_copy: the zero terminated string at (ZP_STR) to (ZP_RG), at most 31 characters

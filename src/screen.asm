@@ -497,18 +497,18 @@ _ok     lda sc_dlen2
 _out    rts
 
 ; the places below the board's folder (32 bytes each): see docs/layout.md
-n_places   .null "LOCAL/MODULES"             ; 0
-           .fill 32-14, 0
+n_places   .null "PROF/MODULES"             ; 0
+           .fill 32-13, 0
            .null "SYSTEM/MODULES"            ; 1
            .fill 32-15, 0
-           .null "LOCAL/MODULES/PFILES"      ; 2
-           .fill 32-21, 0
-           .null "LOCAL/DATA"                ; 3 (the data of the board: <folder>/<file> below it)
-           .fill 32-11, 0
+           .null "PROF/MODULES/PFILES"      ; 2
+           .fill 32-20, 0
+           .null "PROF/DATA"                ; 3 (the data of the board: <folder>/<file> below it)
+           .fill 32-10, 0
            .null "SYSTEM/MODULES/PFILES"     ; 4
            .fill 32-22, 0
-           .null "LOCAL/OVERLAYS"            ; 5 (an overlay of yours)
-           .fill 32-15, 0
+           .null "PROF/OVERLAYS"            ; 5 (an overlay of yours)
+           .fill 32-14, 0
            .null "SYSTEM/OVERLAYS"           ; 6 (the shipped overlays)
            .fill 32-16, 0
 sc_pre     .byte 0         ; the place scr_enter goes to (see n_places)

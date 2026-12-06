@@ -59,8 +59,8 @@ ur_t       .byte 0
 ur_st      .byte 0
 ur_x       .byte 0
 n_usr      .text "USERS.SEQ", 0
-n_sysdata  .text "LOCAL/DATA", 0
-n_syslocal .text "LOCAL", 0
+n_sysdata  .text "PROF/DATA", 0
+n_syslocal .text "PROF", 0
 ur_s       .byte 0
 
 ; ur_seek: A = record number -> the transfer registers for ur_rec

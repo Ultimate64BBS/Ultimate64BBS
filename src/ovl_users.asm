@@ -785,7 +785,7 @@ _b      adc #100
         txa
         clc
         adc #'0'
-        sta ud_dir+17
+        sta ud_dir+16
         pla
         ldx #0
 _c      sec
@@ -798,11 +798,11 @@ _d      adc #10
         txa
         clc
         adc #'0'
-        sta ud_dir+18
+        sta ud_dir+17
         pla
         clc
         adc #'0'
-        sta ud_dir+19
+        sta ud_dir+18
         ldx #0                  ; the mail folder: every file in it
 _p      lda ud_dir,x
         sta PF_SCRATCH,x
@@ -840,7 +840,7 @@ _f      lda ZP_CT               ; the name is deleted
         jsr ud_del
         jmp _n
 _top    lda #0                  ; the folder of the account
-        sta ud_dir+20
+        sta ud_dir+19
         lda #<ud_dir
         ldy #>ud_dir
         jsr pf_cd
@@ -856,11 +856,11 @@ _top    lda #0                  ; the folder of the account
         lda #<ud_usr
         ldy #>ud_usr
         jsr pf_cd
-        lda #<(ud_dir+17)
-        ldy #>(ud_dir+17)
+        lda #<(ud_dir+16)
+        ldy #>(ud_dir+16)
         jsr ud_dn               ; (the empty folder of the account)
         lda #'/'
-        sta ud_dir+20
+        sta ud_dir+19
         rts
 ud_dn   sta ZP_STR
         sty ZP_STR+1
@@ -871,8 +871,8 @@ ud_del  lda #1
         ldx #2
         jsr dos_str
         jmp dos_send
-ud_dir  .null "LOCAL/DATA/USERS/000/MAIL"
-ud_usr  .null "LOCAL/DATA/USERS"
+ud_dir  .null "PROF/DATA/USERS/000/MAIL"
+ud_usr  .null "PROF/DATA/USERS"
 ud_pf   .null "PROFILE.TXT"
 ud_sf   .null "SECQ.SEQ"
 ud_ml   .null "MAIL"

@@ -107,10 +107,17 @@ _zn     sta $CF80,x
         jsr scr_init
         jsr dos_init            ; where the board's folder is on the SD card
         jsr log_init
-        jsr cfg_load            ; BBS.CFG in the board's folder
-        bcc _applied
+        jsr cfg_load            ; the machine file, then the profile's BBS.CFG
+        bcc _ld
         lda #OVL_SETUP
-        jsr ovl_call            ; first run: no U64BBSCFG.SEQ yet, so ask
+        jsr ovl_call            ; first run: no settings yet, so ask
+        jmp _applied
+_ld     lda cf_old              ; read from the old file (U64BBSCFG.SEQ): write the two new files now
+        beq _applied
+        lda #8
+        sta ovl_op
+        lda #OVL_SETUP
+        jsr ovl_call
 _applied jsr cfg_apply          ; relay host and port
         jsr banner
 go:     jsr uci_detect          ; (setup comes back here after it restarts the link)

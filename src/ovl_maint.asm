@@ -484,9 +484,9 @@ mt_c    sta dos_hdr+1
 mt_txt  .text ".TXT"
 mt_cum  .word 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334
 
-n_mcd   .text "LOCAL/DATA", 0
+n_mcd   .text "PROF/DATA", 0
 n_mcf   .text "MAINT.CFG", 0
-n_mlog  .text "LOCAL/DATA/LOG", 0
+n_mlog  .text "PROF/DATA/LOG", 0
 ev_mt   .text "MAINT OLD LOGS DELETED", 0
 m_del   .text "Old logs deleted.", 0
 m_none  .text "No old logs to delete.", 0

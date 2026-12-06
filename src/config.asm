@@ -19,12 +19,14 @@
 ; ---------------------------------------------------------------------------
 
 K_CKOUT   = $FFC9
-CF_FIELDS = 5
+CF_FIELDS = 5            ; the settings shown in the menu
+CF_KEYS   = 6            ; and the keys of the files: BBSDIR is the old name of SYSDIR
 
 cf_name     .fill 25
 ; cf_host: 41 bytes at $B39B, see bss.inc
 cf_port     .fill 6
-cf_local    .fill 4         ; Y: the sysop's own files in LOCAL are used (the default); N: a stock board (SYSTEM only)
+cf_prof     .fill 41        ; the profile folder: a full path, or a name below the system folder (LOCAL)
+cf_old      .byte 0         ; 1: the settings came from the old file (U64BBSCFG.SEQ): the new ones are written at start
 ; cf_dir: 41 bytes at $B372, see bss.inc
 ; cf_buf: 256 bytes at $FE60, see bss.inc
 cf_key      .fill 9
@@ -42,29 +44,33 @@ cf_in       .fill 41
 cf_v        .word 0
 cf_t        .word 0
 
-fl_lo       .byte <cf_name, <cf_host, <cf_port, <cf_dir, <cf_local
-fl_hi       .byte >cf_name, >cf_host, >cf_port, >cf_dir, >cf_local
-fl_max      .byte 24, 40, 5, 40, 3
-dd_lo       .byte <d_name, <d_host, <d_port, <d_dir, <d_local
-dd_hi       .byte >d_name, >d_host, >d_port, >d_dir, >d_local
+fl_lo       .byte <cf_name, <cf_host, <cf_port, <cf_dir, <cf_prof, <cf_dir
+fl_hi       .byte >cf_name, >cf_host, >cf_port, >cf_dir, >cf_prof, >cf_dir
+fl_max      .byte 24, 40, 5, 40, 40, 40
+dd_lo       .byte <d_name, <d_host, <d_port, <d_dir, <d_prof
+dd_hi       .byte >d_name, >d_host, >d_port, >d_dir, >d_prof
 d_name      .text "Ultimate64 BBS", 0
 d_host      .text "192.168.1.2", 0
 d_port      .text "6400", 0
-d_local     .text "Y", 0
+d_prof      .text "LOCAL", 0
 d_dir       .text 0                 ; (cfg_defaults fills in the folder the board was found in)
 fkeys       .text "NAME", 0, 0, 0, 0
             .text "HOST", 0, 0, 0, 0
             .text "PORT", 0, 0, 0, 0
+            .text "SYSDIR", 0, 0
+            .text "PROFILE", 0
             .text "BBSDIR", 0, 0
-            .text "LOCAL", 0, 0, 0
 flabel      .text "BBS name", 0
             .text "Relay host", 0
             .text "Relay port", 0
-            .text "BBS folder", 0
-            .text "Use LOCAL (Y/N/P)", 0
-flab_off    .byte 0, 9, 20, 31, 42
-n_cfg       .text "U64BBSCFG.SEQ", 0
-n_cfgdir    .text "/FLASH/CONFIG", 0    ; the config file is always /FLASH/CONFIG/U64BBSCFG.SEQ
+            .text "System folder", 0
+            .text "Profile folder", 0
+flab_off    .byte 0, 9, 20, 31, 44
+n_cfg       .text "U64BBS.CFG", 0       ; the machine file: SYSDIR= and PROFILE=, always /FLASH/CONFIG/U64BBS.CFG
+n_cfgold    .text "U64BBSCFG.SEQ", 0    ; what it was called before profiles: read once, then written as the two new files
+n_pcfg      .text "BBS.CFG", 0          ; the profile's own file: NAME=, HOST=, PORT= (in the profile folder)
+n_prof      .text "PROF", 0             ; (dos_mkpath: the profile folder)
+n_cfgdir    .text "/FLASH/CONFIG", 0
 
 ; X = field -> ZP_PTR = its buffer
 cf_fp
@@ -135,11 +141,51 @@ cfg_load1
         lda #0
         sta cf_named
         sta cf_read
+        sta cf_old
         jsr dos_dir_root
         bcs _no
-        lda #DA_READ
-        ldx #<n_cfg
+        lda #<n_cfg             ; the machine file
         ldy #>n_cfg
+        jsr cf_rd
+        bcc _mach
+        lda cf_read
+        bne _no                 ; it is there but could not be used
+        lda #<n_cfgold          ; none: the old file holds everything (the first start after an update)
+        ldy #>n_cfgold
+        jsr cf_rd
+        bcs _no
+        inc cf_old              ; (the board writes the two new files at start)
+        jsr cf_roots
+        lda cf_named
+        beq _bad2
+        clc
+        rts
+_mach   jsr cf_roots            ; SYSDIR and PROFILE: now the paths are known
+        lda #0
+        sta cf_named
+        lda #<n_prof            ; the profile's BBS.CFG
+        ldy #>n_prof
+        jsr dos_dir
+        bcs _bad2               ; (no profile folder yet: the first-run menu makes it)
+        lda #<n_pcfg
+        ldy #>n_pcfg
+        jsr cf_rd
+        lda cf_named
+        beq _bad2               ; no NAME: the first-run menu still runs
+        clc
+        rts
+_bad2   sec
+        rts
+_no     jsr cfg_defaults
+        sec
+        rts
+
+; cf_rd: A/Y = a file name in the current folder -> read, parse. C=1: not there (cf_read = 1: it was there but empty)
+cf_rd   sta cf_a
+        sty cf_a+1
+        lda #DA_READ
+        ldx cf_a
+        ldy cf_a+1
         jsr dos_open
         bcs _no
         lda #255
@@ -160,15 +206,50 @@ _c      lda uci_resp,x
         inc cf_read             ; the file was read
         jsr dos_close
         jsr cf_parse
-        lda cf_named
-        beq _bad2               ; no NAME: the first-run menu still runs
         clc
         rts
-_bad2   sec
-        rts
 _bad    jsr dos_close
-_no     jsr cfg_defaults
-        sec
+_no     sec
+        rts
+
+; cf_roots: the folders from the settings: SYSDIR (empty: the one the board was found in) and the profile folder (a full path, or
+; a name below the system folder)
+cf_roots
+        lda cf_dir
+        beq _nd
+        ldx #0
+_dr     lda cf_dir,x
+        sta dos_root,x
+        beq _nd
+        inx
+        cpx #47
+        bcc _dr
+        lda #0
+        sta dos_root,x
+_nd     ldx #0
+        lda cf_prof
+        cmp #'/'
+        beq _pa
+_rr     lda dos_root,x          ; a name: below the system folder
+        beq _rs
+        sta dos_prof,x
+        inx
+        cpx #20
+        bcc _rr
+_rs     lda #'/'
+        sta dos_prof,x
+        inx
+_pa     ldy #0
+_pc     lda cf_prof,y
+        beq _pe
+        cpx #46
+        bcs _pe
+        sta dos_prof,x
+        inx
+        iny
+        bne _pc
+_pe     lda #0
+        sta dos_prof,x
         rts
 
 ; into /FLASH/CONFIG (made when it is not there yet); C=1 failed
@@ -252,7 +333,7 @@ _cm     lda cf_key,x
         bcc _cm
 _nf     ldx cf_f
         inx
-        cpx #CF_FIELDS
+        cpx #CF_KEYS
         bcc _f
         ldx cf_x                ; unknown key: skip its line
 _sk     lda cf_buf,x
@@ -293,29 +374,8 @@ _done   rts
 
 ; ---- apply: relay host and port ----
 cfg_apply
-        lda cf_local            ; N: the board ignores LOCAL (screens, overlays, PFiles, LOCAL .MEN menus): a stock board
-        and #$7F
-        ora #$20
-        ldx #1
-        cmp #'n'
-        beq _lc
-        inx                     ; P: the look is the stock one, the content (PFiles, LOCAL .MEN lists, overlays) is LOCAL's
-        cmp #'p'
-        beq _lc
-        ldx #0
-_lc     stx cf_nolocal
-        lda cf_dir              ; the board's folder (empty: keep the one found at start)
-        beq _nodir
-        ldx #0
-_dr     lda cf_dir,x
-        sta dos_root,x
-        beq _nodir
-        inx
-        cpx #47
-        bcc _dr
-        lda #0
-        sta dos_root,x
-_nodir
+        lda #0                  ; (there is no LOCAL Y/N/P any more: the profile folder is the sysop's own files)
+        sta cf_nolocal
         lda #<cf_host
         sta ZP_HOST
         lda #>cf_host

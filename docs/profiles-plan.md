@@ -239,3 +239,62 @@ A test program (UCI DOS target, run in place of `U64BBS.PRG` for a minute, then 
 - **Delete by the UCI:** `$09` on a file that an earlier copy attempt had touched answered `LOCKED`, and on its folder `ACCESS DENIED`. FTP refuses `DELE` and `RMD` on this board (the Ultimate FTP server has no delete).
   A 2 byte test file and folder are left on the card: `/SD/SPIKE/A.TXT`; delete it by hand.
 - **For test programs:** the board's own Kernal ROM has no `CHROUT` and no clock (`RDTIM` at `$FFDE`): a test program that needs either must carry its own (the spike wrote its text into memory and read it back through the REST API `readmem`).
+
+## Decision (owner, 2026-12-06): the default profile and active profiles
+
+- **DEFAULT** is the profile the console shows first (status screen, F7, F8, F3). It is not "the only one that runs".
+- **Several profiles can be active at once**, the default among them. A registered profile is either active (the board runs it, with its own nodes and relay registration) or only registered (its folder is known, nothing runs).
+- The machine file says which: `DEFAULT=PROD`, `ACTIVE=PROD,DEV` and one `NAME=path` line per registered profile. The boot selector (stage 3) becomes "which profiles to run": the countdown starts the saved active set; any key opens the list, where a number
+  toggles a profile in or out of the set for this run, and `D` saves the set and the default.
+- F4 cycles the console through the active profiles (it was planned as the later "two at once" key). So the second-profile work (per-node profile root, a set of loaded state per profile, per-board relay registration, a node attached to a board for each call (no node ranges, no ceilings: the host's nodes are shared)) moves from "later" to a real stage after the selector.
+- Stage 1 and 2 are unchanged: one profile is active, `PROFILE=` in the machine file names it and is the default.
+
+## F3 setup: the summary and the profile editor (owner, 2026-12-06; replaces the two F3 screens above)
+
+The machine is the **HOST**, the BBSs it runs are its **BOARDS** (the headings on the screen; the files and code still say profile).
+
+```
+Ultimate 64 BBS Setup
+
+HOST
+1 System folder : /FLASH/U64BBS
+
+BOARDS               ACTIVE  NODES
+* 2 PROD  /SD/PROD     yes   1-3
+  3 DEV   /SD/DEV      yes   4
+  4 EMPTY /SD/EMPTY    no
+
+* = default (the console shows it first)
+
+2-4 edit a board   N new board
+S save and go on   Q leave
+```
+
+```
+BOARD  PROD   default, active
+
+1 List name   : PROD
+2 Folder      : /SD/PROD
+3 BBS name    : The Golden Temple
+4 Relay host  : 192.168.1.2
+5 Relay port  : 6400
+6 Telnet port : 23
+7 SSH port    : 2222
+8 SwiftLink   : yes  $DE00  19200
+9 Colour      : red
+
+A active   D make default
+C clone    R remove (unregister)
+S save     Q back, no save
+```
+
+- Items 1 and 2 are the registration (the machine file); 3 to 9 are the board's own `BBS.CFG`. Several boards can be active; `D` is refused for one that is not active; `R` is refused for the default and for a running board and never touches the folder.
+- `C` (clone) shows the command line of the PC script: the UCI cannot copy a folder.
+- Settings that do not apply (the relay host with Relay off) are hidden. Built with the boot selector in stage 3; stage 2 has the single-profile screen (HOST: system folder and profile folder; PROFILE: name, host, port).
+
+## How many nodes (checked 2026-12-06)
+
+Measured and counted: the UCI is not the limit (one socket for all nodes: a read with data waits 1.6 ms, 158 KB/s; writes 1,000 to 2,000 a second). The limit is **RAM**: `MUX_MAXNODES = 4`, a 256 byte input ring per node (`$C800-$CBFF`, then the PFile state block),
+64 bytes of MCI registers per node (`$CE00-$CF7F`, six slots), about 147 bytes of typing buffers and about 50 small arrays of 6 entries: roughly **500 bytes per node**, estimated from the source. `BOARD_NODES` only sets the number in the hello.
+4 nodes now; 5 needs one ring moved; 8 means about 2 KB more than the core has (544 bytes of headroom), so the per-node state would have to live in the REU and be swapped in when a node runs: a project of its own, after the boards work.
+Boards share the host's nodes (see mux-protocol.md, "Version 2").

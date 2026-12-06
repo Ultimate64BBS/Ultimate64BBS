@@ -78,7 +78,7 @@ _b      adc #100
         txa
         clc
         adc #'0'
-        sta q_dir+17
+        sta q_dir+16
         pla
         ldx #0
 _c      sec
@@ -91,11 +91,11 @@ _d      adc #10
         txa
         clc
         adc #'0'
-        sta q_dir+18
+        sta q_dir+17
         pla
         clc
         adc #'0'
-        sta q_dir+19
+        sta q_dir+18
         rts
 
 ; q_rd: A/X = a file name in the current folder: read it to TR_BASE (q_rp = the end, q_rl = its length). C=1: not there
@@ -348,7 +348,7 @@ q_y     .byte 0
 q_t     .byte 0
 q_pb    .byte 0
 q_fn    .fill 14, 0
-q_dir   .null "LOCAL/DATA/USERS/000/MAIL"
+q_dir   .null "PROF/DATA/USERS/000/MAIL"
 q_ptr   .null "PTR"
 q_ext   .null ".TXT"
 q_wrote .null " wrote:"

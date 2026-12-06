@@ -291,8 +291,8 @@ _w      sta rg_pw,x
 ; when he changes it with EU; read only when something shows it, so none of it stays in RAM. Disk space is not a
 ; concern, RAM is. pr_l holds the four lines while the overlay works (48 bytes each, zero ended); it lives in the overlay
 ; window, which every other overlay shares.
-n_usr       .null "LOCAL/DATA/USERS"
-n_udir      .null "LOCAL/DATA/USERS/000"
+n_usr       .null "PROF/DATA/USERS"
+n_udir      .null "PROF/DATA/USERS/000"
 n_pfile     .null "PROFILE.TXT"
 n_sfile     .null "SECQ.SEQ"
 pr_off      .byte 0, 48, 96, 144
@@ -317,16 +317,16 @@ _d      cmp #100
         sbc #100
         inx
         bne _d
-_d1     stx n_udir+17
+_d1     stx n_udir+16
         ldx #'0'
 _d2     cmp #10
         bcc _d3
         sbc #10
         inx
         bne _d2
-_d3     stx n_udir+18
+_d3     stx n_udir+17
         adc #'0'                ; (carry is clear here)
-        sta n_udir+19
+        sta n_udir+18
         rts
 
 ; ud_enter: A = the account number -> into LOCAL/DATA/USERS/NNN, the folder of the account (made when it is not there). C=1: no folder

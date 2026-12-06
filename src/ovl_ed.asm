@@ -849,7 +849,7 @@ _o      sta ov_ns
         sta ov_no
         rts
 
-n_dir   .null "LOCAL/DATA"
+n_dir   .null "PROF/DATA"
 n_file  .null "EDITOR.TXT"
 
 m_head

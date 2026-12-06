@@ -23,6 +23,9 @@ DA_CREATE  = $0A            ; write, and make the file new even if it is there
 ; dos_root: 48 bytes at $C4AF, see bss.inc
 ; dos_path: 60 bytes at $C473, see bss.inc
 ; dos_hdr: 64 bytes at $F962, see bss.inc
+; dos_prof: 48 bytes at $FBC0 (bss.inc): the profile folder, a full path ("/SD/PROD"); it is dos_root/LOCAL until the settings name another one
+; (dos_setprof). A folder name that starts with PROF (PROF, PROF/DATA, ...) is made below it by dos_mkpath, so every path of the board
+; (docs/profiles-plan.md, stage 1) goes through the one place.
 dos_hl     .byte 0
 dos_dn     .word 0
 dos_dp     .word 0
@@ -33,6 +36,7 @@ dos_sp     .word 0
 dos_auto   .byte 0          ; 1: dos_root was found, 0: the default
 dos_to     .byte 0
 n_dflt     .text "/FLASH/U64BBS", 0
+n_lcl      .text "PROF"
 
 ; dos_send: the command in dos_hdr (dos_hl bytes) and dos_dn bytes from dos_dp
 dos_send:
@@ -109,7 +113,39 @@ dos_cd:
 dos_mkpath:                     ; A/Y = a folder below dos_root (or both 0) -> dos_path
         sta dos_sp
         sty dos_sp+1
+        sta ZP_STR
+        sty ZP_STR+1
         ldx #0
+        lda dos_sp
+        ora dos_sp+1
+        beq _r                  ; no folder: dos_root itself
+        ldy #3
+_lc     lda (ZP_STR),y          ; a folder that starts with PROF is below the profile folder (dos_prof) instead:
+        cmp n_lcl,y             ; PROF, PROF/DATA/USERS, ... -> <profile>, <profile>/DATA/USERS, ...
+        bne _r
+        dey
+        bpl _lc
+        ldy #4
+        lda (ZP_STR),y
+        beq _pf                 ; just PROF
+        cmp #'/'
+        bne _r                  ; (PROFILES, a different name)
+_pf     ldx #0
+_pc     lda dos_prof,x
+        beq _pd
+        sta dos_path,x
+        inx
+        bne _pc
+_pd     ldy #4                  ; what follows PROF
+        lda (ZP_STR),y
+        beq _z                  ; nothing: the profile folder itself
+        lda ZP_STR              ; step over "PROF/" and carry on as below
+        clc
+        adc #5
+        sta ZP_STR
+        bcc _sl
+        inc ZP_STR+1
+        bne _sl
 _r      lda dos_root,x
         beq _s
         sta dos_path,x
@@ -118,13 +154,13 @@ _r      lda dos_root,x
 _s      lda dos_sp
         ora dos_sp+1
         beq _z
-        lda #'/'
-        sta dos_path,x
-        inx
         lda dos_sp
         sta ZP_STR
         lda dos_sp+1
         sta ZP_STR+1
+_sl     lda #'/'
+        sta dos_path,x
+        inx
         ldy #0
 _c      lda (ZP_STR),y
         beq _z
@@ -243,8 +279,27 @@ _df     lda n_dflt,x
         beq _dd
         inx
         bne _df
-_dd     sec                     ; (the default, not found out)
+_dd     jsr dos_setprof
+        sec                     ; (the default, not found out)
         rts
+
+; dos_setprof: the profile folder is dos_root/LOCAL (until the settings name another one)
+dos_setprof:
+        ldx #0
+_sr     lda dos_root,x
+        beq _se
+        sta dos_prof,x
+        inx
+        bne _sr
+_se     ldy #0
+_sl2    lda n_lcdir,y
+        sta dos_prof,x
+        beq _sd
+        inx
+        iny
+        bne _sl2
+_sd     rts
+n_lcdir    .text "/LOCAL", 0
 
 ; dos_info: the size of the open file: 4 bytes at uci_resp (then date, time, ...)
 dos_info:

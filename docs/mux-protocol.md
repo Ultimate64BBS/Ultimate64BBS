@@ -93,25 +93,29 @@ READY on a node that is in a call is ignored.
 - Character set: the relay passes bytes through. PETSCII to ASCII translation
   for telnet callers would be a CALL flag.
 
-## Version 2 (design, 2026-12-06, not built): several boards on one connection
+## Version 2 (design, 2026-12-06, not built): several boards share the nodes
 
-With profiles (see `profiles-plan.md`) two boards can run at once. A node belongs to one board for the whole connection, so `CALL`, `DATA`, `HANGUP` and the
-other frames stay as they are; the hello says which nodes belong to which board, and the board **registers itself with the relay**, which opens its listeners.
+With profiles (see `profiles-plan.md`) several boards can run at once on one C64 Ultimate. **The nodes belong to the host, not to a board**: any free node can take a call for any board, and a board has no node count or ceiling of its own.
+A node is attached to a board for the length of one call. The board registers itself with the relay, which opens its listeners.
 
     BBS to relay:  FF 03 02 <nodes> <boards>
                    then, for each board:
-                   <first node> <count> <telnet port: 2 bytes, high first> <ssh port: 2 bytes, 0 = none>
+                   <telnet port: 2 bytes, high first> <ssh port: 2 bytes, 0 = none>
                    <name length> <name> <busy length> <busy text> <offline length> <offline text>
     relay to BBS:  FF 03 02 <nodes> <boards>
                    then one status byte per board: 0 registered, 1 a port is in use, 2 the name is in use
 
+- `nodes` is how many nodes the host runs (the physical ones, up to 4 now); `boards` is how many boards are registered, in the order of the table (board 0, 1, ...).
+- **CALL gets the board.** Its payload byte 0 stays the flags; byte 1 is the board number (the index in the hello's table), then the caller's address as text. The BBS attaches the node to that board's profile (folder, accounts, screens, mail) until the HANGUP.
+- **Routing by availability.** A caller on a board's port goes to the lowest READY node, whichever board that node served before. No READY node: that board's Busy text, then disconnect. Nothing limits how many nodes one board may hold.
+  A board that is registered but whose listener could not open (status 1 or 2) takes no calls.
 - A length of 0 for the busy or offline text means the relay's own default (`appsettings.json`, `Messages`).
-- The relay opens a telnet and an SSH listener for each registered board and closes them when the connection ends. A caller on a board's port goes to the lowest READY node of
-  **that board**; Busy and Offline are per board. When the BBS drops, the relay keeps the last registered ports open for `ReconnectGraceSeconds` (a longer value is a
-  relay setting) so a caller still sees the Offline text instead of a refused connection.
+- The relay opens a telnet and an SSH listener for each registered board and closes them when the connection ends. When the BBS drops, the relay keeps the last registered ports open for `ReconnectGraceSeconds` (a longer value is a
+  relay setting) so a caller still sees the board's Offline text instead of a refused connection.
 - A status byte other than 0 for a board: that board gets no listener and the BBS shows the reason on the console and in the log; the other boards still run.
-- A relay that answers `version` 1 does not know v2: the BBS then runs only its first board on the old hello. A BBS with one profile can send the v1 hello unchanged.
+- A relay that answers `version` 1 does not know v2: the BBS then runs only its default board, on the old hello. A BBS with one board can send the v1 hello unchanged.
 - What stays in the relay's `appsettings.json`: `BbsPort`, the timeouts, tracing, logging, the default `Messages` and the SSH host key and login settings. The port numbers, names and
-  messages of the boards come from each profile's `BBS.CFG` (`TELNET=`, `SSH=`, `BUSY=`, `OFFLINE=`). No port allow-list or shared secret: the link is behind the sysop's firewall (owner, 2026-12-06).
-- The 4-bit node field allows 15 nodes in all, shared by the boards.
-- Optional later: one shared port with a prompt listing the boards (a relay setting; not planned for now).
+  messages of the boards come from each board's `BBS.CFG` (`TELNET=`, `SSH=`, `BUSY=`, `OFFLINE=`). No port allow-list or shared secret: the link is behind the sysop's firewall (owner, 2026-12-06).
+- The 4-bit node field allows 15 nodes in all; the RAM of the board allows 4 for now (see profiles-plan.md, "How many nodes").
+- **WHO, chat and mail stay inside one board**: a node shows only the callers attached to the same board.
+- Not planned: a ceiling per board (owner), a node count per board, a reserve of nodes for a board (a busy DEV could then crowd PROD out: if that happens, a `RESERVE=` is the first thing to add), a shared port with a prompt.

@@ -8,7 +8,7 @@ mkdir -p "$SNAP/results" || exit 1
 for d in src tests scripts system tools docs sdk examples; do [ -e "$d" ] && cp -r "$d" "$SNAP/"; done
 cp build.sh "$SNAP/"; mkdir -p "$SNAP/build"
 cd "$SNAP" || exit 1
-for t in usersim boardsim cfgsim mcisim cmdsim pfadmsim muxsim maintsim sim sha lz4sim bootsim; do
+for t in profsim usersim boardsim cfgsim mcisim cmdsim pfadmsim muxsim maintsim sim sha lz4sim bootsim; do
     python3 tests/$t.py > "results/$t.log" 2>&1
     echo "$t exit $?" >> results/summary.log
 done

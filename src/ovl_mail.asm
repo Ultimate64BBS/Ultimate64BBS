@@ -506,7 +506,7 @@ _m      stx m_i                 ; each folder on the way: the name is cut short 
         ldy #>n_mail
         jmp pf_cd
 _r      rts
-m_cut   .byte 5, 10, 16, 20, 25
+m_cut   .byte 4, 9, 15, 19, 24
 m_i     .byte 0
 m_sv    .byte 0
 
@@ -523,7 +523,7 @@ _b      adc #100
         txa
         clc
         adc #'0'
-        sta n_mail+17
+        sta n_mail+16
         pla
         ldx #0
 _c      sec
@@ -536,11 +536,11 @@ _d      adc #10
         txa
         clc
         adc #'0'
-        sta n_mail+18
+        sta n_mail+17
         pla
         clc
         adc #'0'
-        sta n_mail+19
+        sta n_mail+18
         rts
 
 ; m_next: m_seq = the number in NEXT (1 when there is no such file)
@@ -898,7 +898,7 @@ m_fmt5  lda m_seq+2
         sta m_wp+1
         rts
 
-n_mail  .null "LOCAL/DATA/USERS/000/MAIL"
+n_mail  .null "PROF/DATA/USERS/000/MAIL"
 m_dirn  .null "MAIL"
 m_nx    .null "NEXT"
 m_ext   .null ".TXT"

@@ -250,6 +250,8 @@ _l      stx cf_p
         lda #<cf_shost
         ldy #>cf_shost
         jsr cf_ps
+        lda #13
+        jsr CHROUT
         jmp _row
 _h2     cpx #2
         bne _row
@@ -264,9 +266,9 @@ _h2     cpx #2
         lda #<cf_sclose
         ldy #>cf_sclose
         jsr cf_ps
-_row    lda #13
+        lda #13
         jsr CHROUT
-        lda #$9C                ; the number in purple, the label in cyan, the value in white
+_row    lda #$9C                ; the number in purple, the label in cyan, the value in white
         jsr CHROUT
         lda cf_p
         clc
@@ -461,7 +463,7 @@ _o      sty cf_x
 _e      rts
 
 cf_stitle     .text $9E, "Ultimate 64 BBS Setup", 13, 0
-cf_shost      .text $9E, "BBS HOST", 0
+cf_shost      .text $9E, "HOST", 0
 cf_sprof      .text $9E, "PROFILE (", 0
 cf_sopen      .text 13, $9F, "   (", 0
 cf_sclose     .text ")", 0

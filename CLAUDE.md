@@ -6,7 +6,7 @@ slots and limits), `docs/memory-map.md`, `docs/maintenance.md`, `docs/pfile-sdk.
 
 ## Standing instructions from the owner
 - Choose the order of work and go as far as possible without asking; deploy, restart and test at will.
-- **Commit to git only when told.** Never push unless asked. Commit as the author already in the history.
+- **Commit to git only when told, and push every commit** (owner, 2026-12-06). Commit as the author already in the history.
 - Keep file names stable when rebuilding (the build number is printed inside the program).
 - RAM is the constraint: keep the core small and put features in overlays. Check free core bytes before adding a hook.
 - The board is not production yet (owner, 2026-12-03): deploy without waiting for the test suite (run it alongside and fix

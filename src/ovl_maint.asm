@@ -4,6 +4,7 @@
 ;   1  a new minute began (clock_tick in board.asm): at the hour set in LOCAL/DATA/MAINT.CFG (HOUR=4, default) the
 ;      log files older than LOGDAYS (default 30, at least 7) are deleted, a few at a time (mt_more says that some may be left)
 ;   2  the sysop typed MAINT: the same now; the answer is left in v108 (put_v108)
+;   3  the paging sound: one frame of the tune for every jiffy (pg_tick in board.asm); see sd_entry below
 ; Nothing else is touched. No caller is sent away: deleting a few files takes a moment.
 ; LOCAL/DATA/MAINT.CFG: lines HOUR=n and LOGDAYS=n (other lines are ignored).
 
@@ -20,6 +21,8 @@ MT_MAX   = 10                   ; files deleted in one go
 
 mt_entry
         lda ovl_op
+        cmp #3
+        beq sd_entry            ; 3: the paging sound (below, it was SOUND.OVL)
         sta mt_op
         jsr mt_main
         clc
@@ -509,3 +512,67 @@ mt_del  .byte 0
 mt_len  .byte 0
 mt_at   .byte 0
 mt_x    .byte 0
+
+; ---- the paging sound: one frame of the tune for every call (pg_tick). The tune is LOCAL/DATA/STORE/PAGE.SEQ, read into REU bank 10
+; at start-up by INIT.OVL (sd_load); a frame: N, then N pairs (SID register, value); $FF ends the tune. sd_ptr (core) is where the next frame is.
+SD_BANK  = 10
+sd_entry
+        lda sd_ptr              ; the frame (51 bytes at most) from the REU
+        sta reu_off
+        lda sd_ptr+1
+        cmp #$FF
+        beq _done               ; (played twice: silent until the next page)
+        and #$7F                ; (bit 7 = the second time through)
+        sta reu_off+1
+        lda #SD_BANK
+        sta reu_bank
+        lda #<sd_buf
+        sta reu_c64
+        lda #>sd_buf
+        sta reu_c64+1
+        lda #51
+        sta reu_len
+        lda #0
+        sta reu_len+1
+        lda #RC_FETCH
+        jsr reu_do
+        lda sd_buf
+        cmp #$FF
+        beq _end
+        cmp #26
+        bcs _end                ; (not a frame: from the start again)
+        sta sd_n
+        ldy #1
+_w      lda sd_n
+        beq _adv
+        dec sd_n
+        ldx sd_buf,y            ; the register
+        lda sd_buf+1,y          ; and its value
+        sta $D400,x
+        iny
+        iny
+        bne _w
+_adv    tya                     ; the next frame follows this one
+        clc
+        adc sd_ptr
+        sta sd_ptr
+        bcc _d
+        inc sd_ptr+1
+_d      clc
+        rts
+_end    lda #0
+        sta sd_ptr
+        lda sd_ptr+1
+        bmi _stop
+        lda #$80                ; the tune starts again, once
+        sta sd_ptr+1
+        clc
+        rts
+_stop   lda #0                  ; the second time ends it: about 12 seconds in all
+        sta $D418
+        lda #$FF
+        sta sd_ptr+1
+_done   clc
+        rts
+sd_n    .byte 0
+sd_buf  .fill 52, 0

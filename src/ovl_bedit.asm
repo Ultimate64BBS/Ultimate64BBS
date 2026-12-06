@@ -1,0 +1,751 @@
+; ovl_bedit.asm - F3: the editor of one board and the relay screens (an overlay, see overlay.md and profiles-plan.md)
+;
+; ovl_op 0: the editor of board bd_sel (the table is in the core: bd_tab). The board's own settings are the keys of its BBS.CFG:
+;           NAME, RELAY (Y/N), VIA (M = the menu, O = own ports), TPORT, SPORT, COLOR. The list name, the folder and the active flag are
+;           the registration (BOARDS.CFG, written by BOARDS.OVL on its S). The editor works on a copy: S keeps it, Q drops it.
+; ovl_op 1: the host's Telnet relay screen: RELAY, HOST, PORT, TELNET and SSH of the machine file (U64BBS.CFG), saved with V.
+; Keys: <- and RUN/STOP are Q everywhere.
+
+        .enc "none"
+OVL_BASE = $E000
+        * = OVL_BASE
+        .text "OV"
+        .word BUILD
+        jmp be_entry
+
+be_entry
+        lda ovl_op
+        cmp #1
+        beq host_screen
+        jmp editor
+
+; ---------------------------------------------------------------- the board editor
+editor  lda #0
+        sta ed_done
+        jsr e_load
+_show   lda #$0E
+        jsr CHROUT
+        lda #$93
+        jsr CHROUT
+        jsr e_draw
+_key    jsr ed_key
+        cmp #'q'
+        beq _back
+        cmp #'s'
+        beq _save
+        cmp #'1'
+        beq _k1
+        cmp #'2'
+        beq _k2
+        cmp #'3'
+        beq _k3
+        cmp #'4'
+        beq _k4
+        cmp #'5'
+        beq _k5
+        cmp #'a'
+        beq _ka
+        cmp #'c'
+        beq _kc
+        cmp #'r'
+        beq _kr
+        bne _key
+_back   lda #$93
+        jsr CHROUT
+        clc
+        rts
+_k1     lda #<e_rec
+        sta ZP_PTR
+        lda #>e_rec
+        sta ZP_PTR+1
+        lda #8
+        ldx #0
+        jsr ed_edit
+        bcc _show
+        ldx #0                  ; the list name in capitals
+_up     lda e_rec,x
+        beq _show
+        cmp #'a'
+        bcc _un
+        cmp #'z'+1
+        bcs _un
+        and #$DF
+        sta e_rec,x
+_un     inx
+        bne _up
+_k2     lda #<(e_rec+BD_PATH)
+        sta ZP_PTR
+        lda #>(e_rec+BD_PATH)
+        sta ZP_PTR+1
+        lda #40
+        ldx #0
+        jsr ed_edit
+        jmp _show
+_k3     lda #<e_name
+        sta ZP_PTR
+        lda #>e_name
+        sta ZP_PTR+1
+        lda #24
+        ldx #0
+        jsr ed_edit
+        jmp _show
+_k4     jsr relay_screen
+        jmp _show
+_k5     lda #<e_col
+        sta ZP_PTR
+        lda #>e_col
+        sta ZP_PTR+1
+        lda #8
+        ldx #0
+        jsr ed_edit
+        jmp _show
+_ka     lda bd_sel              ; active on and off; the default board stays active
+        cmp bd_def
+        beq _isd
+        lda e_rec+BD_FLG
+        eor #1
+        sta e_rec+BD_FLG
+        jmp _show
+_isd    lda #<s_mact
+        ldy #>s_mact
+        jsr cf_ps
+        jsr wait_key
+        jmp _show
+_kc     lda #<s_clone
+        ldy #>s_clone
+        jsr cf_ps
+        jsr wait_key
+        jmp _show
+_kr     lda bd_sel              ; remove: not the default
+        cmp bd_def
+        bne _rm
+        lda #<s_mrem
+        ldy #>s_mrem
+        jsr cf_ps
+        jsr wait_key
+        jmp _show
+_rm     lda #<s_rask
+        ldy #>s_rask
+        jsr cf_ps
+_ry     jsr ed_key
+        cmp #'y'
+        beq _rd
+        cmp #'n'
+        bne _ry
+        jmp _show
+_rd     lda bd_sel
+        jsr bd_remove
+        inc bd_dirty
+        jmp _back
+_save   jsr e_save
+        bcs _show
+        jmp _back
+
+wait_key
+_w      jsr GETIN
+        beq _w
+        rts
+
+; bd_remove: A = index: the later records move up
+bd_remove
+        sta bd_x
+        cmp bd_def
+        bcs _nd
+        dec bd_def              ; the default was after it: its index moves with it
+_nd     dec bd_n
+_m      lda bd_x
+        cmp bd_n
+        bcs _z
+        jsr bd_ptr
+        clc
+        lda ZP_PTR
+        adc #BD_REC
+        sta ZP_STR
+        lda ZP_PTR+1
+        adc #0
+        sta ZP_STR+1
+        ldy #0
+_b      lda (ZP_STR),y
+        sta (ZP_PTR),y
+        iny
+        cpy #BD_REC
+        bcc _b
+        inc bd_x
+        jmp _m
+_z      rts
+
+; e_load: the board's record and its BBS.CFG into the editor
+e_load  lda bd_sel
+        jsr bd_ptr
+        ldy #BD_REC-1
+_c      lda (ZP_PTR),y
+        sta e_rec,y
+        dey
+        bpl _c
+        lda #0
+        sta e_name
+        sta e_tp
+        sta e_sp
+        sta e_col
+        lda #'Y'
+        sta e_rel
+        lda #'M'
+        sta e_via
+        lda #<(e_rec+BD_PATH)
+        ldy #>(e_rec+BD_PATH)
+        jsr dos_cd              ; the board's folder (it may not exist yet: a new board)
+        bcs _x
+        lda #<n_pcfg
+        ldy #>n_pcfg
+        jsr kv_load
+        #getk k_name, e_name, 24
+        #getk k_rel, e_rel, 1
+        #getk k_via, e_via, 1
+        #getk k_tp, e_tp, 5
+        #getk k_sp, e_sp, 5
+        #getk k_col, e_col, 8
+_x      rts
+
+getk    .macro
+        lda #<\1
+        sta ZP_STR
+        lda #>\1
+        sta ZP_STR+1
+        lda #<\2
+        sta ZP_PTR
+        lda #>\2
+        sta ZP_PTR+1
+        lda #\3
+        sta kv_m
+        jsr kv_get
+.endm
+
+; kv_get: ZP_STR = the key, ZP_PTR = where the value goes (kv_m characters at most; it stays as it is when the key is not there)
+kv_get  ldx #0
+_ln     lda cf_buf,x
+        beq _no
+        stx kv_s
+        ldy #0
+_cm     lda (ZP_STR),y
+        beq _eq
+        sta kv_c
+        lda cf_buf,x
+        cmp #'a'
+        bcc _u
+        cmp #'z'+1
+        bcs _u
+        and #$DF
+_u      cmp kv_c
+        bne _next
+        inx
+        iny
+        bne _cm
+_eq     lda cf_buf,x
+        cmp #'='
+        bne _next
+        inx
+        ldy #0
+_v      lda cf_buf,x
+        beq _vd
+        cmp #13
+        beq _vd
+        cmp #10
+        beq _vd
+        cpy kv_m
+        bcs _vn
+        sta (ZP_PTR),y
+        iny
+_vn     inx
+        bne _v
+_vd     lda #0
+        sta (ZP_PTR),y
+_no     rts
+_next   ldx kv_s
+_nl     lda cf_buf,x
+        beq _no
+        inx
+        cmp #10
+        bne _nl
+        beq _ln
+
+; e_save: the registration into the table, the board's keys into its BBS.CFG. C=1: could not write
+e_save  ldy #BD_REC-1
+        lda bd_sel
+        jsr bd_ptr
+_c      lda e_rec,y
+        sta (ZP_PTR),y
+        dey
+        bpl _c
+        inc bd_dirty
+        lda e_rec+BD_FLG
+        and #2
+        bne _ok                 ; a new board: its folder is made when the list is saved; its keys can wait
+        lda #<(e_rec+BD_PATH)
+        ldy #>(e_rec+BD_PATH)
+        jsr dos_cd
+        bcs _bad
+        lda #<n_pcfg
+        ldy #>n_pcfg
+        jsr kv_load
+        ldx #0
+_k      lda sk_lo,x
+        sta ZP_STR
+        lda sk_hi,x
+        sta ZP_STR+1
+        lda sv_lo,x
+        sta ZP_PTR
+        lda sv_hi,x
+        sta ZP_PTR+1
+        stx kv_x
+        jsr kv_set
+        bcs _bad
+        ldx kv_x
+        inx
+        cpx #6
+        bcc _k
+        lda #<n_pcfg
+        ldy #>n_pcfg
+        jsr cf_wr
+        bcs _bad
+        jsr e_run               ; the running board: its name now
+_ok     clc
+        rts
+_bad    lda #<s_mwr
+        ldy #>s_mwr
+        jsr cf_ps
+        jsr wait_key
+        sec
+        rts
+
+; e_run: when this is the board that runs now, its new name is the board's name from now on
+e_run   ldx #0
+_c      lda e_rec+BD_PATH,x
+        cmp dos_prof,x
+        bne _x
+        cmp #0
+        beq _y
+        inx
+        cpx #41
+        bcc _c
+_y      ldx #0
+_n      lda e_name,x
+        sta cf_name,x
+        beq _x
+        inx
+        cpx #24
+        bcc _n
+_x      rts
+
+; ---- the screen of the editor
+e_draw  lda #<s_bhead
+        ldy #>s_bhead
+        jsr cf_ps
+        lda bd_sel
+        clc
+        adc #'1'
+        jsr cf_pc
+        lda #<s_sp2
+        ldy #>s_sp2
+        jsr cf_ps
+        lda #<e_rec
+        ldy #>e_rec
+        jsr cf_ps
+        lda #<s_sp5
+        ldy #>s_sp5
+        jsr cf_ps
+        lda e_rec+BD_FLG
+        and #1
+        beq _of
+        lda #<s_active
+        ldy #>s_active
+        bne _ps
+_of     lda #<s_off
+        ldy #>s_off
+_ps     jsr cf_ps
+        lda #<s_l1
+        ldy #>s_l1
+        jsr cf_ps
+        lda #<e_rec
+        ldy #>e_rec
+        jsr cf_ps
+        lda #<s_l2
+        ldy #>s_l2
+        jsr cf_ps
+        lda #<(e_rec+BD_PATH)
+        ldy #>(e_rec+BD_PATH)
+        jsr cf_ps
+        lda #<s_lc
+        ldy #>s_lc
+        jsr cf_ps
+        lda #<(e_rec+BD_PATH)
+        ldy #>(e_rec+BD_PATH)
+        jsr cf_ps
+        lda #<s_cfgname
+        ldy #>s_cfgname
+        jsr cf_ps
+        lda #<s_l3
+        ldy #>s_l3
+        jsr cf_ps
+        lda #<e_name
+        ldy #>e_name
+        jsr cf_ps
+        lda #<s_l4
+        ldy #>s_l4
+        jsr cf_ps
+        lda e_rel
+        cmp #'N'
+        beq _dis
+        lda #<s_enabled
+        ldy #>s_enabled
+        bne _p4
+_dis    lda #<s_disabled
+        ldy #>s_disabled
+_p4     jsr cf_ps
+        lda #<s_l5
+        ldy #>s_l5
+        jsr cf_ps
+        lda #<e_col
+        ldy #>e_col
+        jsr cf_ps
+        lda #<s_ekeys
+        ldy #>s_ekeys
+        jmp cf_ps
+
+; ---- the board's Telnet relay screen
+relay_screen
+_show   lda #$93
+        jsr CHROUT
+        lda #<s_rhead
+        ldy #>s_rhead
+        jsr cf_ps
+        lda bd_sel
+        clc
+        adc #'1'
+        jsr cf_pc
+        lda #<s_sp2
+        ldy #>s_sp2
+        jsr cf_ps
+        lda #<e_rec
+        ldy #>e_rec
+        jsr cf_ps
+        lda #<s_r1
+        ldy #>s_r1
+        jsr cf_ps
+        lda #<s_yes
+        ldy #>s_yes
+        ldx e_rel
+        cpx #'N'
+        bne _y
+        lda #<s_no
+        ldy #>s_no
+_y      jsr cf_ps
+        lda #<s_r2
+        ldy #>s_r2
+        jsr cf_ps
+        lda #<s_menu
+        ldy #>s_menu
+        ldx e_via
+        cpx #'O'
+        bne _v
+        lda #<s_own
+        ldy #>s_own
+_v      jsr cf_ps
+        lda e_via               ; menu: the host's menu ports take the calls (read only); own ports: this board's
+        cmp #'O'
+        beq _own
+        lda #<s_r3m
+        ldy #>s_r3m
+        jsr cf_ps
+        lda #<cf_mtel
+        ldy #>cf_mtel
+        jsr cf_ps
+        lda #<s_r4m
+        ldy #>s_r4m
+        jsr cf_ps
+        lda #<cf_mssh
+        ldy #>cf_mssh
+        jsr cf_ps
+        jmp _pd
+_own    lda #<s_r3
+        ldy #>s_r3
+        jsr cf_ps
+        lda #<e_tp
+        ldy #>e_tp
+        jsr cf_ps
+        lda #<s_r4
+        ldy #>s_r4
+        jsr cf_ps
+        lda #<e_sp
+        ldy #>e_sp
+        jsr cf_ps
+_pd
+        lda #<s_r5
+        ldy #>s_r5
+        jsr cf_ps
+        lda cf_rel              ; the host's relay: its state, read only
+        cmp #'N'
+        bne _on
+        lda #<s_hoff
+        ldy #>s_hoff
+        bne _hp
+_on     lda link_up
+        beq _ld
+        lda #<s_hlink
+        ldy #>s_hlink
+        bne _hp
+_ld     lda #<s_hdown
+        ldy #>s_hdown
+_hp     jsr cf_ps
+        lda #<s_rkeys
+        ldy #>s_rkeys
+        jsr cf_ps
+_key    jsr ed_key
+        cmp #'q'
+        beq _out
+        cmp #'s'
+        beq _out
+        cmp #'e'
+        beq _ke
+        cmp #'v'
+        beq _kv
+        cmp #'t'
+        beq _kt
+        cmp #'h'
+        beq _kh
+        bne _key
+_out    lda #$93
+        jsr CHROUT
+        rts
+_ke     lda e_rel
+        cmp #'N'
+        bne _en
+        lda #'Y'
+        bne _se
+_en     lda #'N'
+_se     sta e_rel
+        jmp _show
+_kv     lda e_via
+        cmp #'O'
+        bne _vo
+        lda #'M'
+        bne _sv
+_vo     lda #'O'
+_sv     sta e_via
+        jmp _show
+_kt     lda e_via               ; (the ports are the host's while the board is in the menu)
+        cmp #'O'
+        bne _kx
+        lda #<e_tp
+        sta ZP_PTR
+        lda #>e_tp
+        sta ZP_PTR+1
+        lda #5
+        ldx #1
+        jsr ed_edit
+_kx     jmp _show
+_kh     lda e_via
+        cmp #'O'
+        bne _kx
+        lda #<e_sp
+        sta ZP_PTR
+        lda #>e_sp
+        sta ZP_PTR+1
+        lda #5
+        ldx #1
+        jsr ed_edit
+        jmp _show
+
+; ---------------------------------------------------------------- the host's Telnet relay screen
+host_screen
+_show   lda #$0E
+        jsr CHROUT
+        lda #$93
+        jsr CHROUT
+        lda #<s_hhead
+        ldy #>s_hhead
+        jsr cf_ps
+        lda #<s_yes
+        ldy #>s_yes
+        ldx cf_rel
+        cpx #'N'
+        bne _y
+        lda #<s_no
+        ldy #>s_no
+_y      jsr cf_ps
+        lda #<s_h2
+        ldy #>s_h2
+        jsr cf_ps
+        lda #<cf_host
+        ldy #>cf_host
+        jsr cf_ps
+        lda #<s_h3
+        ldy #>s_h3
+        jsr cf_ps
+        lda #<cf_port
+        ldy #>cf_port
+        jsr cf_ps
+        lda #<s_h4
+        ldy #>s_h4
+        jsr cf_ps
+        lda #<cf_mtel
+        ldy #>cf_mtel
+        jsr cf_ps
+        lda #<s_h5
+        ldy #>s_h5
+        jsr cf_ps
+        lda #<cf_mssh
+        ldy #>cf_mssh
+        jsr cf_ps
+        lda #<s_hkeys
+        ldy #>s_hkeys
+        jsr cf_ps
+_key    jsr ed_key
+        cmp #'q'
+        beq _out
+        cmp #'v'
+        beq _sv
+        cmp #'e'
+        beq _ke
+        cmp #'h'
+        beq _kh
+        cmp #'p'
+        beq _kp
+        cmp #'t'
+        beq _kt
+        cmp #'s'
+        beq _ks
+        bne _key
+_out    lda #$93
+        jsr CHROUT
+        sec
+        rts
+_ke     lda cf_rel
+        cmp #'N'
+        bne _en
+        lda #'Y'
+        bne _se
+_en     lda #'N'
+_se     sta cf_rel
+        jmp _show
+_kh     lda #<cf_host
+        ldx #>cf_host
+        ldy #40
+        bne _ed
+_kp     lda #<cf_port
+        ldx #>cf_port
+        ldy #5
+        bne _ed
+_kt     lda #<cf_mtel
+        ldx #>cf_mtel
+        ldy #5
+        bne _ed
+_ks     lda #<cf_mssh
+        ldx #>cf_mssh
+        ldy #5
+_ed     sta ZP_PTR
+        stx ZP_PTR+1
+        tya
+        ldx #0
+        cmp #5
+        bne _t
+        ldx #1                  ; the ports take digits only
+_t      jsr ed_edit
+        jmp _show
+_sv     jsr dos_dir_root        ; the machine file: only the host's relay keys change
+        bcs _bad
+        lda #<n_cfg
+        ldy #>n_cfg
+        jsr kv_load
+        ldy #0
+_m      sty kv_x
+        ldx hs_ord,y
+        bmi _md
+        jsr kv_field
+        bcs _bad
+        ldy kv_x
+        iny
+        bne _m
+_md     lda #<n_cfg
+        ldy #>n_cfg
+        jsr cf_wr
+        bcs _bad
+        lda #$93
+        jsr CHROUT
+        clc
+        rts
+_bad    lda #<s_mwr
+        ldy #>s_mwr
+        jsr cf_ps
+        jsr wait_key
+        jmp _show
+
+        .include "cfgsave.inc"
+        .include "uiutil.inc"
+
+; ---------------------------------------------------------------- data
+k_name  .text "NAME", 0
+k_rel   .text "RELAY", 0
+k_via   .text "VIA", 0
+k_tp    .text "TPORT", 0
+k_sp    .text "SPORT", 0
+k_col   .text "COLOR", 0
+sk_lo   .byte <k_name, <k_rel, <k_via, <k_tp, <k_sp, <k_col
+sk_hi   .byte >k_name, >k_rel, >k_via, >k_tp, >k_sp, >k_col
+sv_lo   .byte <e_name, <e_rel, <e_via, <e_tp, <e_sp, <e_col
+sv_hi   .byte >e_name, >e_rel, >e_via, >e_tp, >e_sp, >e_col
+hs_ord  .byte 1, 2, 6, 7, 8, $FF
+
+s_bhead .text $9E, "BOARD ", 0
+s_sp2   .text "  ", $05, 0
+s_sp5   .text "    ", $9F, 0
+s_active .text $1E, "active", 0
+s_off   .text $1C, "off", 0
+s_l1    .text 13, 13, $9C, "1", $9F, " List name   : ", $05, 0
+s_l2    .text 13, $9C, "2", $9F, " Folder      : ", $05, 0
+s_lc    .text 13, $9F, "  Config      : ", $05, 0
+s_cfgname .text "/BBS.CFG", 0
+s_l3    .text 13, $9C, "3", $9F, " BBS name    : ", $05, 0
+s_l4    .text 13, $9C, "4", $9F, " Telnet Relay: ", $05, 0
+s_enabled .text "Enabled   >", 0
+s_disabled .text "Disabled  >", 0
+s_l5    .text 13, $9F, "  SwiftLink   : future use", 13, "  User port   : future use", 13, $9C, "5", $9F, " Colour      : ", $05, 0
+s_ekeys .text 13, 13, $9C, "A", $9F, " active  ", $9C, "C", $9F, " clone  ", $9C, "R", $9F, " remove", 13, $9C, "S", $9F, " keep    ", $9C, "Q", $9F, " back, drop changes", 13, 0
+s_mact  .text 13, $1C, "The default board stays active.", 13, 0
+s_mrem  .text 13, $1C, "The default board cannot be removed.", 13, 0
+s_mwr   .text 13, $1C, "Could not write the file. Press a key.", 13, 0
+s_clone .text 13, $9F, "Clone runs on a PC: the UCI cannot copy a folder.", 13, "See profiles-plan.md. Press a key.", 13, 0
+s_rask  .text 13, $1C, "Remove this board from the list? (Y/N) ", 0
+s_rhead .text $9E, "BOARD ", 0
+s_r1    .text 13, $9E, "TELNET RELAY", 13, 13, $9C, "E", $9F, " Enabled    : ", $05, 0
+s_r2    .text 13, $9C, "V", $9F, " Callers via: ", $05, 0
+s_r3    .text 13, $9C, "T", $9F, " Telnet port: ", $05, 0
+s_r3m   .text 13, $9F, "  Telnet port: ", $05, 0
+s_r4m   .text 13, $9F, "  SSH port   : ", $05, 0
+s_r4    .text 13, $9C, "H", $9F, " SSH port   : ", $05, 0
+s_r5    .text 13, 13, $9F, "  Relay      : ", $05, 0
+s_menu  .text "menu (the board chooser)", 0
+s_own   .text "own ports", 0
+s_yes   .text "yes", 0
+s_no    .text "no", 0
+s_hoff  .text "off: set on the HOST screen", 0
+s_hlink .text "on, linked (host setting)", 0
+s_hdown .text "on, link down (host setting)", 0
+s_rkeys .text 13, 13, $9C, "E", $9F, " on/off  ", $9C, "V", $9F, " via  ", $9C, "T", $9F, " telnet  ", $9C, "H", $9F, " ssh", 13, $9C, "S", $9F, " or ", $9C, "Q", $9F, " back (S in the editor keeps it)", 13, 0
+s_hhead .text $9E, "TELNET RELAY  (host)", 13, 13, $9C, "E", $9F, " Enabled     : ", $05, 0
+s_h2    .text 13, $9C, "H", $9F, " Relay host  : ", $05, 0
+s_h3    .text 13, $9C, "P", $9F, " Relay port  : ", $05, 0
+s_h4    .text 13, 13, $9E, "Menu ports (shared board chooser)", 13, $9C, "T", $9F, " Telnet port : ", $05, 0
+s_h5    .text 13, $9C, "S", $9F, " SSH port    : ", $05, 0
+s_hkeys .text 13, 13, $9C, "E", $9F, " on/off ", $9C, "H", $9F, " host ", $9C, "P", $9F, " port ", $9C, "T", $9F, " telnet ", $9C, "S", $9F, " ssh", 13, $9C, "V", $9F, " save   ", $9C, "Q", $9F, " back", 13, 0
+
+ed_done .byte 0
+kv_m    .byte 0
+kv_x    .byte 0
+bd_x    .byte 0
+e_name  .fill 25
+e_rel   .byte 'Y', 0
+e_via   .byte 'M', 0
+e_tp    .fill 6
+e_sp    .fill 6
+e_col   .fill 9
+e_rec   .fill BD_REC

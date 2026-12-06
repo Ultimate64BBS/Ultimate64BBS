@@ -1,51 +1,160 @@
-; cfgsave.inc - writing the settings files, shared by SETUP.OVL and BOARDS.OVL (cf_put, cf_build, cf_wr)
+; cfgsave.inc - writing the settings files, shared by SETUP.OVL, BOARDS.OVL and BEDIT.OVL
+;
+; A settings file is read whole into cf_buf (kv_load), single KEY=value lines are set (kv_set: the old line is removed, the new one
+; is added at the end), and the text is written back (cf_wr). Every program therefore changes only its own keys and keeps the others.
+
 cf_put                          ; A onto the text being built
         ldx cf_o
         sta cf_buf,x
         inc cf_o
         rts
 
-; cf_build: A = the first field, X = the end: the lines KEY=value for those fields in cf_buf
-cf_build
-        stx cf_hi
-        sta cf_f
+; kv_load: A/Y = a file name in the current folder -> cf_buf and cf_o (empty when the file is not there)
+kv_load sta cf_a
+        sty cf_a+1
         lda #0
         sta cf_o
-_f      lda cf_f
+        sta cf_buf
+        lda #DA_READ
+        ldx cf_a
+        ldy cf_a+1
+        jsr dos_open
+        bcs _no
+        lda #255
+        ldx #0
+        jsr dos_read
+        ldx uci_resp_len
+        beq _bad
+        stx cf_o
+        ldx #0
+_c      lda uci_resp,x
+        sta cf_buf,x
+        inx
+        cpx cf_o
+        bcc _c
+        lda #0
+        sta cf_buf,x
+        jsr dos_close
+        clc
+        rts
+_bad    jsr dos_close
+_no     sec
+        rts
+
+; kv_field: X = a setting of the core (fl_lo..): its key and its value are set
+kv_field
+        jsr cf_fp               ; ZP_PTR = the value
+        txa
         asl a
         asl a
         asl a
-        tay
-_key    lda fkeys,y
-        beq _eq
-        sty cf_x
-        jsr cf_put
-        ldy cf_x
-        iny
-        bne _key
-_eq     lda #'='
-        jsr cf_put
-        ldx cf_f
-        jsr cf_fp
+        asl a
+        clc
+        adc #<fkeys
+        sta ZP_STR
+        lda #>fkeys
+        adc #0
+        sta ZP_STR+1
+; kv_set: ZP_STR = the key (ASCII, 0 at the end), ZP_PTR = the value. C=1: no room
+kv_set  ldx #0
+_ln     lda cf_buf,x
+        beq _app
+        stx kv_s
         ldy #0
-_val    lda (ZP_PTR),y
-        beq _ln
-        sty cf_x
-        jsr cf_put
-        ldy cf_x
+_cm     lda (ZP_STR),y
+        beq _eq
+        sta kv_c
+        lda cf_buf,x
+        cmp #'a'
+        bcc _u
+        cmp #'z'+1
+        bcs _u
+        and #$DF
+_u      cmp kv_c
+        bne _next
+        inx
         iny
-        bne _val
-_ln     lda #13
+        bne _cm
+_eq     lda cf_buf,x
+        cmp #'='
+        bne _next
+        ldx kv_s                ; the key is there: that line goes
+        stx kv_d
+_e      lda cf_buf,x
+        beq _del
+        inx
+        cmp #10
+        beq _del
+        cmp #13
+        bne _e
+        lda cf_buf,x
+        cmp #10
+        bne _del
+        inx
+_del    ldy kv_d
+_cp     lda cf_buf,x
+        sta cf_buf,y
+        beq _cd
+        inx
+        iny
+        bne _cp
+_cd     sty cf_o
+        jmp kv_set              ; (again: the key may have been there twice)
+_next   ldx kv_s
+_nl     lda cf_buf,x
+        beq _app
+        inx
+        cmp #10
+        bne _nl
+        beq _ln
+_app    ldx cf_o
+        cpx #190
+        bcs _full
+        cpx #0
+        beq _w
+        lda cf_buf-1,x
+        cmp #10
+        beq _w
+        lda #13
         jsr cf_put
         lda #10
         jsr cf_put
-        inc cf_f
-        lda cf_f
-        cmp cf_hi
-        bcc _f
+_w      ldy #0
+_k      lda (ZP_STR),y
+        beq _es
+        sty kv_y
+        jsr cf_put
+        ldy kv_y
+        iny
+        bne _k
+_es     lda #'='
+        jsr cf_put
+        ldy #0
+_v      lda (ZP_PTR),y
+        beq _le
+        sty kv_y
+        jsr cf_put
+        ldy kv_y
+        iny
+        bne _v
+_le     lda #13
+        jsr cf_put
+        lda #10
+        jsr cf_put
+        ldx cf_o
+        lda #0
+        sta cf_buf,x
+        clc
+        rts
+_full   sec
         rts
 
-; cf_wr: A/Y = the file name in the current folder: write cf_buf there and read a byte back. C=1 failed
+kv_s    .byte 0
+kv_d    .byte 0
+kv_c    .byte 0
+kv_y    .byte 0
+
+; cf_wr: A/Y = the file name in the current folder: write cf_buf (cf_o bytes) there and read a byte back. C=1 failed
 cf_wr   sta cf_a
         sty cf_a+1
         lda #DA_CREATE
@@ -83,6 +192,3 @@ cf_wr   sta cf_a
         rts
 _fail   sec
         rts
-
-cf_hi   .byte 0
-

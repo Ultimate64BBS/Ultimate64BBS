@@ -112,7 +112,7 @@ def main():
     build = assemble(tass, "board.asm", os.path.join(WORK, "U64BBS.prg"), ver)
 
     ovls = []                                    # the overlays, made against this core build
-    for name in ("setup", "sha", "users", "init", "reg", "talk", "ed", "mail", "ed2", "ed3", "ed4", "cc", "maint", "menu", "sound", "boards"):
+    for name in ("setup", "sha", "users", "init", "reg", "talk", "ed", "mail", "ed2", "ed3", "ed4", "cc", "maint", "menu", "boards", "bedit"):
         o = os.path.join(WORK, "%s.OVL" % name.upper())
         run(os.path.join("scripts", "ovl.py"), name, os.path.join(WORK, "U64BBS.lab"), o, str(build))
         ovls.append((o, "SYSTEM/OVERLAYS/%s.OVL" % name.upper()))

@@ -1049,12 +1049,26 @@ _c      lda node_state,x
         jsr mux_close
         jsr dir_sum
         sta sum_old
-        lda #0                  ; F3: the summary of the boards first (ovl_op 2: done, 1: E = the settings menu of this board)
+        lda #0                  ; F3: the summary of the boards first
+        sta bd_loaded
+        sta bd_dirty
+_bl     lda #0                  ; (ovl_op back: 2 done, 1 E = the settings menu of this board, 3 a board's editor, 4 the host's relay screen)
         sta ovl_op
         lda #OVL_BOARDS
         jsr ovl_call
         lda ovl_op
-        cmp #2
+        cmp #3
+        bne _b4
+        lda #0
+        beq _bo
+_b4     cmp #4
+        bne _b2
+        lda #1
+_bo     sta ovl_op
+        lda #OVL_BEDIT
+        jsr ovl_call
+        jmp _bl
+_b2     cmp #2
         beq _saved
         lda #0
         sta ovl_op
@@ -4056,10 +4070,19 @@ _s      lda JIFFY               ; the paging sound: one frame of the tune for ev
         sta sd_last
         dec sd_last
 _i      inc sd_last
-        lda #OVL_SOUND
+        lda #3                  ; MAINT.OVL op 3: the paging sound
+        sta ovl_op
+        lda #OVL_MAINT
         jsr ovl_call
         jmp _s
 _r      rts
+; the boards of F3 (BOARDS.OVL and BEDIT.OVL: their table has to stay while the other one is loaded)
+bd_tab  .fill 204               ; 4 boards of 51 bytes: list name, folder, flags (uiutil.inc)
+bd_n    .byte 0
+bd_def  .byte 0
+bd_dirty .byte 0
+bd_sel  .byte 0
+bd_loaded .byte 0
 sd_ptr  .word 0                 ; where the next frame is in the REU (bank 10); ovl_talk starts it from 0
 sd_last .byte 0
 ; pg_clear: X = node: it no longer pages (it hung up, or the sysop is talking to it)

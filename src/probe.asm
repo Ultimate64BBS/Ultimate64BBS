@@ -35,6 +35,7 @@ sc_cwdok .byte 0            ; dos.asm expects the screen loader's flag
 dos_path = $C473            ; the buffers dos.asm uses (the board has them in bss.inc)
 dos_root = $C4AF
 dos_hdr  = $F962
+dos_prof = $FBC0            ; (dos_setprof fills it: the profile folder)
         .include "dos.asm"
 
 t0      .word 0

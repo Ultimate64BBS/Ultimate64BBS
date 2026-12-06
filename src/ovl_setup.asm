@@ -110,12 +110,21 @@ _x      lda #0
         .include "cfgsave.inc"
 
 cfg_save
-        lda #3                  ; the machine file: SYSDIR and PROFILE
-        ldx #5
-        jsr cf_build
-        jsr dos_dir_root
+        jsr dos_dir_root        ; the machine file: SYSDIR, PROFILE, HOST, PORT, RELAY, TELNET, SSH (other lines stay)
         bcs _fail
         lda #<n_cfg
+        ldy #>n_cfg
+        jsr kv_load
+        ldy #0
+_m      sty cf_y
+        ldx ms_ord,y
+        bmi _md
+        jsr kv_field
+        bcs _fail
+        ldy cf_y
+        iny
+        bne _m
+_md     lda #<n_cfg
         ldy #>n_cfg
         jsr cf_wr
         bcs _fail
@@ -131,9 +140,12 @@ cfg_save
         ldy #>n_prof
         jsr dos_dir
         bcs _fail
-_in     lda #0                  ; NAME, HOST, PORT
-        ldx #3
-        jsr cf_build
+_in     lda #<n_pcfg            ; NAME (the board's other keys stay)
+        ldy #>n_pcfg
+        jsr kv_load
+        ldx #0
+        jsr kv_field
+        bcs _fail
         lda #<n_pcfg
         ldy #>n_pcfg
         jsr cf_wr
@@ -144,6 +156,9 @@ _in     lda #0                  ; NAME, HOST, PORT
         rts
 _fail   sec
         rts
+
+ms_ord  .byte 3, 4, 1, 2, 6, 7, 8, 9, $FF
+cf_y    .byte 0
 
 ; ---- the console menu ----
 cfg_menu

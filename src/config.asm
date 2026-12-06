@@ -20,12 +20,18 @@
 
 K_CKOUT   = $FFC9
 CF_FIELDS = 5            ; the settings shown in the menu
-CF_KEYS   = 6            ; and the keys of the files: BBSDIR is the old name of SYSDIR
+CF_KEYS   = 10           ; and the keys of the files: BBSDIR is the old name of SYSDIR; 6-9 are host settings (RELAY, TELNET, SSH, HOSTNAME)
 
 cf_name     .fill 25
 ; cf_host: 41 bytes at $B39B, see bss.inc
 cf_port     .fill 6
 cf_prof     .fill 41        ; the profile folder: a full path, or a name below the system folder (LOCAL)
+cf_rel      .fill 2         ; the Telnet relay: Y or N (host setting, the machine file)
+cf_mtel     .fill 6         ; the menu's Telnet port (host setting)
+cf_mssh     .fill 6         ; the menu's SSH port (host setting)
+cf_hn       .fill 25        ; the host's name (HOSTNAME=): which C64U this is, when there are several
+cf_pass     .byte 0         ; 0: the machine file is being read, 1: the profile's file
+cf_mh       .byte 0         ; 1: the machine file has HOST/PORT (the profile's own are old and ignored)
 cf_old      .byte 0         ; 1: the settings came from the old file (U64BBSCFG.SEQ): the new ones are written at start
 ; cf_dir: 41 bytes at $B372, see bss.inc
 ; cf_buf: 256 bytes at $FE60, see bss.inc
@@ -44,22 +50,30 @@ cf_in       .fill 41
 cf_v        .word 0
 cf_t        .word 0
 
-fl_lo       .byte <cf_name, <cf_host, <cf_port, <cf_dir, <cf_prof, <cf_dir
-fl_hi       .byte >cf_name, >cf_host, >cf_port, >cf_dir, >cf_prof, >cf_dir
-fl_max      .byte 24, 40, 5, 40, 40, 40
-dd_lo       .byte <d_name, <d_host, <d_port, <d_dir, <d_prof
-dd_hi       .byte >d_name, >d_host, >d_port, >d_dir, >d_prof
+fl_lo       .byte <cf_name, <cf_host, <cf_port, <cf_dir, <cf_prof, <cf_dir, <cf_rel, <cf_mtel, <cf_mssh, <cf_hn
+fl_hi       .byte >cf_name, >cf_host, >cf_port, >cf_dir, >cf_prof, >cf_dir, >cf_rel, >cf_mtel, >cf_mssh, >cf_hn
+fl_max      .byte 24, 40, 5, 40, 40, 40, 1, 5, 5, 24
+dd_lo       .byte <d_name, <d_host, <d_port, <d_dir, <d_prof, <d_dir, <d_rel, <d_mtel, <d_mssh, <d_hn
+dd_hi       .byte >d_name, >d_host, >d_port, >d_dir, >d_prof, >d_dir, >d_rel, >d_mtel, >d_mssh, >d_hn
 d_name      .text "Ultimate64 BBS", 0
 d_host      .text "192.168.1.2", 0
 d_port      .text "6400", 0
 d_prof      .text "LOCAL", 0
+d_rel       .text "Y", 0
+d_mtel      .text "23", 0
+d_mssh      .text "22", 0
+d_hn        .text "U64BBS", 0
 d_dir       .text 0                 ; (cfg_defaults fills in the folder the board was found in)
-fkeys       .text "NAME", 0, 0, 0, 0
-            .text "HOST", 0, 0, 0, 0
-            .text "PORT", 0, 0, 0, 0
-            .text "SYSDIR", 0, 0
-            .text "PROFILE", 0
-            .text "BBSDIR", 0, 0
+fkeys       .text "NAME", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+            .text "HOST", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+            .text "PORT", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+            .text "SYSDIR", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+            .text "PROFILE", 0, 0, 0, 0, 0, 0, 0, 0, 0
+            .text "BBSDIR", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+            .text "RELAY", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+            .text "TELNET", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+            .text "SSH", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+            .text "HOSTNAME", 0, 0, 0, 0, 0, 0, 0, 0
 flabel      .text "BBS name", 0
             .text "Relay host", 0
             .text "Relay port", 0
@@ -97,7 +111,7 @@ _c      lda (ZP_STR),y
         bne _c
 _n      ldx cf_f
         inx
-        cpx #CF_FIELDS
+        cpx #CF_KEYS
         bcc _d
         ldx #0                  ; the folder: where the board was found
 _df     cpx #40
@@ -142,6 +156,8 @@ cfg_load1
         sta cf_named
         sta cf_read
         sta cf_old
+        sta cf_pass
+        sta cf_mh
         jsr dos_dir_root
         bcs _no
         lda #<n_cfg             ; the machine file
@@ -163,6 +179,7 @@ cfg_load1
 _mach   jsr cf_roots            ; SYSDIR and PROFILE: now the paths are known
         lda #0
         sta cf_named
+        inc cf_pass             ; now the profile's own file (its HOST and PORT are old: ignored when the machine file has them)
         lda #<n_prof            ; the profile's BBS.CFG
         ldy #>n_prof
         jsr dos_dir
@@ -320,6 +337,7 @@ _f      stx cf_f
         asl a
         asl a
         asl a
+        asl a
         tay
         ldx #0
 _cm     lda cf_key,x
@@ -349,6 +367,19 @@ _got    lda cf_f                ; was NAME there? (a file with only BBSDIR= is n
         bne _gn
         inc cf_named
 _gn     ldx cf_f
+        cpx #1
+        beq _hp
+        cpx #2
+        bne _gs
+_hp     lda cf_pass
+        bne _pp
+        inc cf_mh               ; the machine file has HOST/PORT
+        bne _gs
+_pp     lda cf_mh
+        beq _gs
+        ldx cf_x                ; the profile's own HOST/PORT: old, ignored
+        jmp _sk
+_gs     ldx cf_f
         jsr cf_fp
         ldx cf_f
         lda fl_max,x

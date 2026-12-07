@@ -353,7 +353,7 @@ def main():
         row = bytes(mc.mem[LINK_ROW:LINK_ROW + len(LINK_TEXT)])
         if st["phase"] == 0 and row == LINK_TEXT:
             st["seen_msg"] = True
-            mc.keys += b"\x88"                             # F7: local logon while the link is down
+            mc.keys += b"\x85\x88"                         # F1 (host view -> the board), F7: local logon while the link is down
             st["phase"] = 1
         elif st["phase"] == 1 and "Handle" in plain(screen_text(mc)):
             mc.keys += b"joe\r"
@@ -400,7 +400,7 @@ def main():
         if st["n"] % 20_000 and st["n"] != 200_000 and st["n"] != 300_000:
             return                                           # (screen_text is slow: look now and then)
         if st["phase"] == 0 and st["n"] == 200_000:
-            mc.keys += b"\x8c"                             # F8
+            mc.keys += b"\x85\x8c"                         # F1 (host view -> the board), F8
             st["phase"] = 1
         elif st["phase"] == 1 and "Welcome, Sysop" in plain(screen_text(mc)):
             hint_seen.append(bytes(mc.mem[0x07C0:0x07C0 + 15]) != bytes(ord(c) | 0x80 for c in "RUN/STOP=LOGOFF"))
@@ -433,7 +433,7 @@ def main():
         if st["n"] % 20_000 and st["n"] != 200_000 and st["n"] != 300_000:
             return
         if st["phase"] == 0 and st["n"] == 200_000:
-            mc.keys += b"\x88"                             # F7
+            mc.keys += b"\x85\x88"                         # F1 (host view -> the board), F7
             st["phase"] = 1
         elif st["phase"] == 1 and "Handle" in plain(screen_text(mc)):
             mc.keys += b"joe\r"
@@ -494,7 +494,7 @@ def main():
         if st["phase"] == 0 and st["n"] == 400_000:
             st["first"] = plain(screen_text(mc))
             st["raw"] = bytes(mc.out)
-            mc.keys += b"\x85"                             # F1: off
+            mc.keys += b"\x85\x85"                         # F1 twice: host -> the board -> blank screen (off)
             st["phase"] = 1
         elif st["phase"] == 1 and st["n"] == 700_000:
             st["off"] = plain(screen_text(mc))

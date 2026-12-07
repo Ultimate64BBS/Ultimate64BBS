@@ -938,11 +938,18 @@ ml_notice
         jsr m_msg
         jmp ml_leave
 ; m_flag: the nodes that are logged on as the recipient get n_newm; feedback to the sysop makes the border flash
-m_flag  ldx #0                  ; (node 0, the sysop's console, too)
+m_flag  ldx cur
+        jsr mf_bd
+        sta mf_c
+        ldx #0                  ; (node 0, the sysop's console, too)
 _n      lda bstate,x
         beq _nx
         lda n_uidx,x
         cmp e_to
+        bne _nx
+        jsr mf_bd               ; (a user of the same number on another board is not the one)
+        ldx mf_x
+        cmp mf_c
         bne _nx
         lda #1
         sta n_newm,x
@@ -961,6 +968,19 @@ _nx     inx
         lda #1
         sta fb_new
 _r      rts
+; mf_bd: X = a node -> A = its board (the console's board for node 0); mf_x keeps the node
+mf_bd   stx mf_x
+        cpx #0
+        bne _n
+        lda con_bd
+        rts
+_n      lda node_board,x
+        cmp bd_na
+        bcc _r
+        lda #0
+_r      rts
+mf_x    .byte 0
+mf_c    .byte 0
 m_newm
         #named "MAILNEW"
 

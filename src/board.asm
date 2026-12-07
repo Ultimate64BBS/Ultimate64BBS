@@ -507,10 +507,7 @@ link:   jsr link_try            ; (also the way back after setup restarts the li
 _up     jsr link_ok
 
 ; --- main loop ---
-loop:   inc pass_n              ; passes of this loop (SETUP.OVL op 9 shows them per second on the status screen)
-        bne _pc
-        inc pass_n+1
-_pc     lda busy_flag           ; a reload is waiting for the last caller to leave
+loop:   lda busy_flag           ; a reload is waiting for the last caller to leave
         cmp #2
         bne _rq
         jsr rl_free
@@ -4338,7 +4335,6 @@ status_tick:
 _r      rts
 _full   jmp status_now
 tick_s      .byte 0
-pass_n      .word 0
 st_row      .byte 0
 st_goto     .byte 0
 st_gcol     .byte 0

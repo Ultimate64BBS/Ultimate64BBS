@@ -164,7 +164,7 @@ Starting in 05
 A "module" here is what you think of as a feature: a folder under `MODULES` with its screens and menu text and, perhaps, a
 PFile program. For example PFADM, the shipped PFile admin tool, is a module in `system/modules/pfiles/PFADM`.
 
-The length of the wait is set when the program is built (`BOOTSECS`, default 5); it cannot be changed in a menu.
+The length of the wait is set when the program is built (`BOOTSECS`, default 0: no wait; a build with 5 shows the countdown); it cannot be changed in a menu.
 
 ## How callers choose a board
 

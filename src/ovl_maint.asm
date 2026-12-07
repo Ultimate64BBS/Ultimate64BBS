@@ -633,10 +633,20 @@ _an     ldx bb_x
         bcc _a
         lda bd_na
         beq _no
+        jsr bb_fit              ; (a board whose banks are not in the REU is left out)
         clc
         rts
 _no     sec
         rts
+
+; bb_fit: board number p needs the banks 16 * p up to 16 * p + 14, so the REU (reu_mb MB, measured at start) holds as many boards as it has
+; megabytes; the last boards of the list that do not fit are dropped from bd_na
+bb_fit  lda reu_mb
+        beq _ok                 ; (not measured: leave the list as it is)
+        cmp bd_na
+        bcs _ok
+        sta bd_na
+_ok     rts
 
 ; bb_rd: A/Y = a file name in the current folder -> cf_buf (zero ended). C=1: not there or empty
 bb_rd   tax

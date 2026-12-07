@@ -17,33 +17,71 @@ init_entry:
         lda ovl_op              ; 2: read the USERS file (start-up)
         cmp #2
         bne _n2
-        lda #<s_lusr
-        ldy #>s_lusr
-        jsr print_str
-        jsr ur_load
-        ldx ur_n
-        lda #0
-        jsr LINPRT
-        lda #13
-        jmp CHROUT
+        jmp ur_load
 _n2     cmp #4                  ; 4: the PFiles only (F5 with callers online)
         bne _n4
         jmp pf_load
-_n4     cmp #1                  ; 1: the lists only (the sysop changed an area), the screens stay as they are
-        beq _lists
-        lda #<s_lscr            ; (3 is the start-up: every step is told on the console, like a system starting)
-        ldy #>s_lscr
-        jsr bt_say
-        jsr preload
-        jsr bt_ok
-_lists
-        lda #<s_lmen
-        ldy #>s_lmen
-        jsr bt_say
-        jsr cmd_load            ; (pf_load goes on with what cmd_load left: nothing may print between them)
+_n4     cmp #6                  ; 6: the PFiles of a board at start-up, then the paging sound
+        bne _n6
         jsr pf_load
-        jsr sd_load
-        jmp bt_ok
+        jmp sd_load
+_n6     cmp #9                  ; 9: the system's line on the boot console (what the first board loaded from the system folder)
+        beq rp_sys
+        cmp #10                 ; 10: a board's lines (what it has of its own: counted while its screens, menus and PFiles were read)
+        beq rp_board
+        cmp #1                  ; 1: the lists only (the sysop changed an area), the screens stay as they are
+        beq _lists
+        jsr preload             ; 3: the screens of the modules (start-up: counted for the boot console)
+_lists  jsr cmd_load
+        lda ovl_op
+        cmp #1
+        bne _ok
+        jsr pf_load             ; (1: the lists only: the PFiles go on from the lists)
+        jmp sd_load
+_ok     rts
+
+; the boot console's report. Counts are in the core: c_scn (module screens of the system), c_pfs (PFiles of the system folder),
+; ovr_scr (screens of the board's own), ovr_men (its menu files), c_pfl (its own PFiles), ar_cnt (menu areas)
+rp_sys  lda #<s_rov
+        ldy #>s_rov
+        ldx #pl_n+1             ; (every overlay of the list, and INIT)
+        jsr rp_x
+        lda c_scn
+        clc
+        adc c_pfs
+        tax
+        lda #<s_rmd
+        ldy #>s_rmd
+        jsr rp_x
+        ldx ar_cnt
+        lda #<s_rmn
+        ldy #>s_rmn
+        jsr rp_x
+        lda #13
+        jmp CHROUT
+rp_board
+        lda #<s_rch
+        ldy #>s_rch
+        ldx #0                  ; (no overlay overrides yet)
+        jsr rp_x
+        ldx ovr_scr
+        lda #<s_rmd
+        ldy #>s_rmd
+        jsr rp_x
+        ldx ovr_men
+        lda #<s_rmn
+        ldy #>s_rmn
+        jsr rp_x
+        lda #<s_rad
+        ldy #>s_rad
+        ldx c_pfl
+        jsr rp_x
+        lda #13
+        jmp CHROUT
+; rp_x: the text AY, then the number X
+rp_x    jsr print_str           ; (print_str and CHROUT keep X)
+        lda #0
+        jmp LINPRT
 
 ; sd_load: the paging tune, LOCAL/DATA/SOUNDS/PAGE/PAGE.SEQ, into REU bank 10 (SOUND.OVL plays it); without it a short bell
 SD_BANK = 10
@@ -88,35 +126,17 @@ pf_pfx  .text "PFILES/"          ; the folder below LOCAL/DATA, and the extensio
 pf_exts .null ".BIN"
         .fill 2, 0
         .null ".SEQ"
-s_bell  .byte 4, 24, 15, 5, $09, 6, 0, 1, $30          ; a bell: volume and sound, then the gate every second
-        .byte 1, 4, $11
-        .fill 29, 0
-        .byte 1, 4, $10
-        .fill 29, 0
-        .byte $FF
-s_bell_end
+; (s_bell, the short bell, is in the core: board.asm)
 
-; bt_say: AY = a text on the console, at start-up only (ovl_op 3); bt_ok: the end of the line
-bt_say  ldx ovl_op
-        cpx #3
-        bne _x
-        jmp print_str
-_x      rts
-bt_ok   lda ovl_op
-        cmp #3
-        bne _y
-        lda #<s_ok
-        ldy #>s_ok
-        jmp print_str
-_y      rts
         .enc "pet"              ; console text: the mixed case character set (as in board.asm)
         .cdef " @", $20
         .cdef "az", $41
         .cdef "AZ", $C1
-s_lscr  .null "Screens "
-s_lmen  .null "Menus, PFiles "
-s_ok    .text "ok", 13, 0
-s_lusr  .null "Accounts "
+s_rov   .null "  Overlays "
+s_rmd   .null " Modules "
+s_rmn   .null " Menus "
+s_rch   .null "  Changed Overlays "
+s_rad   .null 13, "  Added   Modules "
         .enc "none"
 
 ; --- read the MODULE.TXT of every module at start-up (and for R) ---
@@ -136,6 +156,7 @@ _pl     lda mod
         sta sc_mods
         plp
         bcs _nl
+        inc ovr_scr             ; (the board has its own file of this module)
         lda ms_len_lo           ; a line break after it, so the next file starts on a line of its own
         clc
         adc #<TR_BASE
@@ -187,6 +208,7 @@ _nl     lda mod
         sta bund_llo,x
         lda #>TR_LEN
 _fit    sta bund_lhi,x
+        inc c_scn
         lda #1
         sta bund_ok,x
         jsr bund_reu
@@ -555,7 +577,8 @@ cl_stock:
         ldx cl_loc
         bne _s
         rts
-_s      sta cl_fp
+_s      inc ovr_men             ; (the file came from the board's own folder: counted for the boot console)
+        sta cl_fp
         sty cl_fp+1
         lda ar_end              ; the end mark is where the shipped records start
         sec
@@ -979,7 +1002,19 @@ _rd     lda pf_sl
         beq _main
         inc pf_ok               ; a part is in
         rts
-_main   lda ovl_op
+_main   lda pf_gm               ; counted for the boot console: from the system folder (c_pfs); from the board's own and not in
+        cmp #4                  ; the system folder too (c_pfl, added); or in both (the system supplies it, the board changed it)
+        beq _cs
+        lda #4
+        sta pf_gm
+        jsr pf_get
+        bcs _ca
+        inc ovr_scr
+        bne _cs
+_ca     inc c_pfl
+        bne _cd
+_cs     inc c_pfs
+_cd     lda ovl_op
         cmp #4
         bne _st
         jmp _fin                ; (4: never read the store file over the live one)

@@ -205,6 +205,28 @@ _l      lda (ZP_STR),y
         bne _l
 _r      rts
 
+; cc_same: X = a port: Z=1 when it is on the board of the caller in node cur (X is kept)
+cc_same stx cc_sx
+        jsr cc_bd
+        sta cc_sb
+        ldx cur
+        jsr cc_bd
+        ldx cc_sx
+        cmp cc_sb
+        rts
+cc_bd   cpx #0
+        bne _r
+        lda con_bd
+        rts
+_r      lda node_board,x
+        cmp bd_na
+        bcc _k
+        lda #0
+_k      tay
+        lda bd_ai,y
+        rts
+cc_sx   .byte 0
+cc_sb   .byte 0
 ; cc_bcast: CCB (cc_p bytes) goes to the inbox of every other caller in the conference
 cc_bcast
         ldx #5
@@ -213,6 +235,8 @@ _n      stx cc_x
         beq _s
         lda bstate,x
         cmp #B_CC
+        bne _s
+        jsr cc_same             ; only callers of the same board
         bne _s
         lda cc_len,x            ; room? (240 bytes at most)
         clc
@@ -261,6 +285,8 @@ cc_who  lda #0
 _w      stx cc_x
         lda bstate,x
         cmp #B_CC
+        bne _nx
+        jsr cc_same
         bne _nx
         lda cc_k
         beq _first

@@ -877,6 +877,32 @@ _nx     ldx mp_x
         rts
 al_ltr  .byte 'H', '1', '2', 'D', '3', 'N'
 
+; hid_chk: X = a port: A is not 0 when the caller is hidden (HIDE) or is on another board than the one asking (node cur): X is kept
+hid_chk lda n_hide,x
+        bne _h
+        stx wh_x
+        jsr wh_bd
+        sta wh_b
+        ldx cur
+        jsr wh_bd
+        eor wh_b
+        ldx wh_x
+        cmp #0
+_h      rts
+wh_bd   cpx #0                  ; the board of a port: the console's for the local call
+        bne _r
+        lda con_bd
+        rts
+_r      lda node_board,x
+        cmp bd_na
+        bcc _k
+        lda #0
+_k      tay
+        lda bd_ai,y
+        rts
+wh_x    .byte 0
+wh_b    .byte 0
+
 ; --- the WHO list: v108-v112 the name or what the port does, v113-v117 the logon time, v118-v122 the module ---
 fw_run:
         ldx #0
@@ -915,8 +941,10 @@ _fix    sta ZP_STR
         jsr who_copy
         jmp _time
 _user   ldy tmp_a
-        lda n_hide,y            ; HIDE: listed as waiting
+        ldx tmp_a               ; HIDE, or a caller of another board: listed as waiting
+        jsr hid_chk
         bne _wait
+        ldy tmp_a
         lda n_in,y
         bne _hnd
         lda #<s_who_on          ; the password has not been given yet: no name
@@ -952,7 +980,7 @@ _time   lda tmp_a               ; the time slot: bi_gstr + 416 + port * 32
         lda node_state,x
         cmp #2
         bne _none
-        lda n_hide,x            ; hidden: no time
+        jsr hid_chk             ; hidden: no time
         bne _none
         lda tmp_a               ; logon_t + port * 6
         asl a
@@ -990,7 +1018,7 @@ _mod    lda tmp_a               ; the module slot: bi_gstr + 576 + port * 32
         lda node_state,x
         cmp #2
         bne _next
-        lda n_hide,x            ; hidden: no module
+        jsr hid_chk             ; hidden: no module
         bne _next
         lda bstate,x            ; in a PFile or an area: its name instead of "Main"
         cmp #B_PF
@@ -1014,7 +1042,7 @@ _next   ldx tmp_a
         lda node_state,x
         cmp #2
         bne _nx
-        lda n_hide,x
+        jsr hid_chk
         bne _nx
         lda n_muf,x
         beq _nx
@@ -1068,7 +1096,7 @@ _bn     jsr fb_ptr
         lda node_state,x
         cmp #2
         bne _fn
-        lda n_hide,x
+        jsr hid_chk
         bne _fn
         lda n_in,x
         beq _fn

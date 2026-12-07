@@ -12,18 +12,18 @@ edit files in `SYSTEM`**: copy the file into `LOCAL` (same module folder, same n
 | Text sections of `MODULE.TXT` | `LOCAL/MODULES/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
 | Command lists | `LOCAL/MODULES/MAIN/MAIN.MEN` and `GLOBAL.MEN` (only your lines; the shipped file is read behind yours) | the shipped lists |
 | P-Files | `LOCAL/MODULES/PFILES/<NAME>/` | `SYSTEM/MODULES/PFILES/<NAME>/` |
-| Overlays | `LOCAL` (only for the same build) | `SYSTEM/OVERLAYS` |
+| Overlays | `LOCAL` (only for the same build; the overlays are loaded once and shared by all boards, so not one board's own) | `SYSTEM/OVERLAYS` |
 
 `LOCAL/DATA` (accounts, logs, mail, P-File stores) is data, not an override, and is always used.
 
 After a change, press **F5** on the console: the screens are read again at once, even with callers online. The command
 lists (`.MEN` files) are read when the board starts.
 
-### Use LOCAL: Y, N or P
+### One folder for each board
 
-Setup (F3) has **Use LOCAL**: `Y` uses everything in LOCAL; `N` shows the stock board and ignores LOCAL (handy to see
-what a new caller would see without your changes); `P` shows the stock look but still uses your P-Files, command lists
-and overlays. Restart after changing it.
+There is no longer a Use LOCAL switch. A board's folder (`LOCAL` on a board with one folder) holds everything that is
+yours; to see the stock board, start a board whose folder is empty. With several boards each has its own folder and so its
+own look: see *Running several boards*.
 
 ## Screens
 
@@ -123,9 +123,9 @@ Ideally keep a second instance of the board, on a second Ultimate, to test on. (
 
 ## A checklist for a board with its own look
 
-1. Set **Use LOCAL** to `N` once and note every screen a caller sees.
+1. Start a board with an empty folder once and note every screen a caller sees.
 2. Copy the `MODULE.TXT` of MAIN, NEWUSER, LOGOFF, CONSOLE and TERMTYPE into `LOCAL/MODULES/<module>/`.
 3. Edit words and colours; keep each file under 9,216 bytes.
 4. Add logon, welcome and banner art for ANSI and PETSCII.
-5. Set **Use LOCAL** to `Y`, press F5, and walk through as a new caller on ANSI and on PETSCII.
+5. Start the board with your folder, press F5, and walk through as a new caller on ANSI and on PETSCII.
 6. Back up `LOCAL`.

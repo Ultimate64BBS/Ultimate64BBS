@@ -1,7 +1,7 @@
 # Ultimate64 BBS
 
 A multinode BBS for the Commodore 64 Ultimate: several callers at once on one machine, written in
-6502 assembly (64tass). Callers reach it through the [telnet relay](https://github.com/chrpai/relay)
+6502 assembly (64tass). Callers reach it through the [telnet relay](https://github.com/chrpai/Ultimate64BBSRelay)
 (telnet, raw or SSH), because the Ultimate's UCI network interface can only dial out. The BBS opens
 one socket to the relay and all nodes share it.
 
@@ -11,6 +11,12 @@ edits and reloads without rebuilding anything.
 ## What it does
 
 - Four caller nodes on one socket, plus node 0, the local console (F7 or F8).
+- **Several boards on one C64U.** The machine file `/FLASH/CONFIG/U64BBS.CFG` lists the boards (`BOARD=folder,flags`, up to 4);
+  every board has its own folder with `BBS.CFG` (name, colour, relay ports), its own accounts, mail, logs, screens, menus and
+  PFiles. A caller picks the board at the relay (a menu, when there is more than one). Callers of one board never see or
+  reach those of another (WHO, online messages and the conference are per board). The overlays, the nodes and the relay
+  link are shared. Each board uses its own REU banks: 2 MB serves two boards, 4 MB four. See [docs/install.md](docs/install.md)
+  and the sysop manual chapter *Running several boards*.
 - If the relay is unreachable the board keeps running: the status frame says "Link down: incoming calls not
   working", local logon still works, and the link is retried every 5 seconds (not during a local call).
 - Logon with a handle and password (`NEW` at the prompt registers; the first account is the sysop).
@@ -18,8 +24,10 @@ edits and reloads without rebuilding anything.
   the idle warning and idle logoff are off for now (a caller idle in a PFile for 300 seconds goes back to the main menu).
 - Terminal detection per call: ANSI first, else ASCII or Commodore graphics, then 40 or 80 columns.
 - Screens from `SYSTEM/MODULES/<module>/` (see [system/README.md](system/README.md)), cached per module,
-  with per-terminal overrides.
-- A dated text log in `LOCAL/DATA/LOG/YYYYMMDD.TXT`.
+  with per-terminal overrides, and a board's own versions in its folder (`LOCAL/MODULES/...` for a single board).
+- A dated text log in the board's `DATA/LOG/YYYYMMDD.TXT`.
+- A boot console that shows what was loaded (the system folder, then each board's own and added modules) with a short
+  countdown (`BOOTSECS`, 5 seconds; Enter starts at once, Space pauses).
 - It runs with the KERNAL and BASIC ROMs banked out: its own console, keyboard, clock and interrupt
   (`src/kfree.asm`), which frees about 16 KB.
 
@@ -28,28 +36,35 @@ edits and reloads without rebuilding anything.
 - A Commodore 64 Ultimate (C64U), firmware 1.2.1 (the version it is promised to work with), with the **Command Interface** (UCI) and its network target enabled.
 - A **REU of 1 MB or more** (needed for DMA file transfers; there is no fallback without one). Set the full 16 MB.
 - The relay running where the C64U can reach it (default `192.168.1.2:6400`, set in setup).
+- With several boards: a REU of 2 MB for two boards, 4 MB for four (the full 16 MB is simplest).
 
 **Emulator (untested).** The board may be compatible with the [UE2-C64U-Emulator](https://github.com/Jondalar/UE2-C64U-Emulator), but this has not been tested yet. The supported platform is a real C64 Ultimate.
 
 ## Install
 
 Unzip `U64BBS-<version>.zip` onto the Ultimate's flash or SD card, so that `U64BBS.PRG` and the
-`U64BBS` folder sit side by side, then run `U64BBS.PRG`. The first run opens the setup menu.
+`U64BBS` folder sit side by side, then run `U64BBS.PRG`. The first run opens the setup menu (F3): set the host and add a board.
 Details and settings: [docs/install.md](docs/install.md). The sysop manual (`U64BBS-<version>-manual.pdf`, source in `manual/`, built by `scripts/mkmanual.py` with pandoc and WeasyPrint) is released beside the zip.
 
 ## Keys (on the C64U)
 
 | Key | Action |
 | --- | --- |
-| F1 | status screen on or off |
+| F1 | the views of the status screen: Host view, Board 1, Board 2 (and so on), a blank screen, then the Host view again. The board starts in the Host view |
 | F2 | watch a caller (next caller on each press, then back to the status screen) |
-| F3 | setup |
+| F3 | setup (the host and its boards) |
+| F4 | not used (shown as Resv, dark grey) |
 | F5 | reload the screens from disk (with callers online: the override screens and PFiles, live) |
 | F6 | sysop Avail or Away (is the sysop interested in chat) |
-| F7 | local logon (node 0), like any caller |
-| F8 | local logon as the sysop, no questions |
+| F7 | local logon (node 0), like any caller, on the board in view |
+| F8 | local logon as the sysop, no questions, on the board in view |
 | RUN/STOP | end the local call (it does not stop the board) |
 | RUN/STOP + RESTORE | quit the board and return to BASIC |
+
+The **Host view** shows the title "Ultimate64 BBS", all four nodes, and each caller's row in the colour of his board (`COLOR=` in
+the board's `BBS.CFG`); F7 and F8 are greyed out there. A **board view** shows the board's name and colour and names only that
+board's callers (a caller of another board shows only his state). A node not yet logged on is called Guest. F2, F3, F5, F6, F7 and
+F8 act on the board in view.
 
 While a local call is on, F1 peeks at the status screen and back.
 
@@ -97,6 +112,6 @@ the board and zips `U64BBS.PRG` with the `U64BBS/SYSTEM/...` folders; it never t
 | `system/modules/` | The shipped modules: screens, menus and PFiles (the board's `SYSTEM/MODULES` folder). |
 | `sdk/`, `examples/` | The PFile SDK (`u64bbs.inc`, `pfbuild.py`) and example PFiles (`hello.asm`, `pfadm.asm`: the area editor, shipped in `system/modules/pfiles/PFADM/`). |
 | `scripts/` | Build and release tools: `ovl.py` (overlays), `release.py`, `memmap.py` (the memory map), the `migrate_*.py` data migrations. |
-| `tests/` | 6502 simulator tests (`pip install py65`): `python3 tests/boardsim.py`, `cfgsim.py`, `mcisim.py`, `muxsim.py`, `sim.py`, `sha.py`, `lz4sim.py`, `cmdsim.py`, `maintsim.py`, `pfadmsim.py`, `usersim.py`. `boardsim.py` takes about 6 minutes; CI runs sha, lz4sim, cmdsim, mcisim, muxsim, sim, cfgsim and boardsim. |
-| `docs/` | `install.md`, `design.md`, `mux-protocol.md`, `measurements.md`, `memory-map.md`, `overlay.md`, `areas.md`, `layout.md`, `pfile-sdk.md`, `socket-test.md`, `backlog.md`, `maintenance.md`, `decisions.md` (decisions and lessons learned). |
+| `tests/` | 6502 simulator tests (`pip install py65`): `python3 tests/boardsim.py`, `cfgsim.py`, `mcisim.py`, `muxsim.py`, `sim.py`, `sha.py`, `lz4sim.py`, `cmdsim.py`, `maintsim.py`, `pfadmsim.py`, `usersim.py`, `profsim.py`, `twoboard.py` (two boards at once). `boardsim.py` takes about 6 minutes; run everything with `sh scripts/rolling_tests.sh <dir>` (a snapshot, results in `<dir>/results/summary.log`). CI runs sha, lz4sim, cmdsim, mcisim, muxsim, sim, cfgsim, boardsim, profsim and twoboard. The simulators build with `BOOTSECS=0` (no boot countdown). |
+| `docs/` | `profiles-plan.md` (the boards and the multi-board runtime), `install.md`, `design.md`, `mux-protocol.md`, `measurements.md`, `memory-map.md`, `overlay.md`, `areas.md`, `layout.md`, `pfile-sdk.md`, `socket-test.md`, `backlog.md`, `maintenance.md`, `decisions.md` (decisions and lessons learned). |
 | `release/`, `build/`, `dist/` | Output; ignored by git. |

@@ -21,3 +21,5 @@ a few files takes a moment.
 - **Not done (on purpose):** mail, users and messages are never deleted. More jobs (and a hook for PFiles) can be
   added to the overlay later.
 - **Tests:** `python3 tests/maintsim.py`.
+
+- **Several boards (2026-12-07):** the maintenance reads and deletes in the board that is in the core when the tick runs (`MAINT.CFG` and `LOG/` of that board). It is **not yet run for every board**: an open item (decisions.md, backlog.md).

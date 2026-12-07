@@ -132,8 +132,6 @@ _f      pha
 ; mid-copy, or the drive busy for a moment). C=1 if it failed twice.
 ovl_try2:
         pha
-        lda #'.'                ; (the boot log: a dot for every overlay)
-        jsr CHROUT
         lda #1
         sta ovl_mute            ; the first failure is not told: only the second one is (once, not twice)
         pla

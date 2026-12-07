@@ -381,7 +381,7 @@ class Machine:
 
 
 def build(version, prompt="0"):
-    env = dict(os.environ, VERSION=version, PROMPT=prompt)
+    env = dict(os.environ, VERSION=version, PROMPT=prompt, BOOTSECS="0")   # no wait at the end of the boot text
     subprocess.check_call(["sh", os.path.join(ROOT, "build.sh")], env=env, stdout=subprocess.DEVNULL)
     return os.path.join(ROOT, "build", f"socktest-{version}.prg")
 

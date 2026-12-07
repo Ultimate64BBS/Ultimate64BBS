@@ -21,12 +21,12 @@ editor). It holds no `LOCAL` folder: that is yours.
    folder sit side by side: `/flash/U64BBS.PRG` and `/flash/U64BBS/SYSTEM/...`. Any way of getting the files there works:
    FTP, USB, or the SD card in a PC. A C64 file system expects upper case names.
 3. **Run the program.** Start `U64BBS.PRG` from the Ultimate's file browser (or `LOAD"U64BBS",8,1` and `RUN`).
-4. **Set it up.** The first run has no settings file and opens the setup menu on the C64's own screen. Fill it in (see
-   *Configuration*), save, and the board starts.
+4. **Set it up.** The first run has no machine file and opens the setup menu on the C64's own screen. Set the relay, add your
+   first board (its folder, name and colour) and choose RUN (see *Configuration*). The board starts after a short countdown.
 5. **Start the relay** and connect with a terminal program. The first account to register becomes the sysop.
 
-The board creates its own `LOCAL` and `LOCAL/DATA` folders (accounts, each account's profile, mail and security question,
-the PFiles' stores, the daily log) the first time they are needed.
+Each board creates its own `DATA` folder (accounts, each account's profile, mail and security question,
+the PFiles' stores, the daily log) in its folder the first time it is needed.
 
 ## The first caller is the sysop
 
@@ -36,7 +36,7 @@ on as the sysop without questions once an account exists.
 
 ## Updating to a new release
 
-**Back up first.** Back up your machine regularly, and always before you make any change, an upgrade included (at least `LOCAL` and the settings file; see *Backup* in the chapter *Operation*).
+**Back up first.** Back up your machine regularly, and always before you make any change, an upgrade included (at least `LOCAL`, every board's folder, and the machine file; see *Backup* in the chapter *Operation*).
 
 Then replace `U64BBS.PRG` and the `SYSTEM` folder with those of the new release. Your settings (`/FLASH/CONFIG`), the accounts
 and logs (`LOCAL/DATA`) and everything of yours (`LOCAL`) are not in the release and stay as they are. F5 on the console

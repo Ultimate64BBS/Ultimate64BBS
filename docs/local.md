@@ -63,7 +63,7 @@ as it is.
 
 ## Seeing the stock board
 
-Setup (F3) **Use LOCAL (Y/N/P)**: `Y` everything in LOCAL is used; `N` a stock board; `P` the stock look (no LOCAL `MODULE.TXT`, screens or banners of the other modules) with your PFiles, the LOCAL command lists, overlays and the PFILES module's own files (lists, banners) from LOCAL. Restart after a change; F5 on the console reads the screens again at once (even with callers online) but not the menus.
+**Removed (2026-12-07):** the Use LOCAL switch no longer exists (the board's folder is always used; a board with an empty folder shows the stock look). The old text follows for history. Setup (F3) **Use LOCAL (Y/N/P)**: `Y` everything in LOCAL is used; `N` a stock board; `P` the stock look (no LOCAL `MODULE.TXT`, screens or banners of the other modules) with your PFiles, the LOCAL command lists, overlays and the PFILES module's own files (lists, banners) from LOCAL. Restart after a change; F5 on the console reads the screens again at once (even with callers online) but not the menus.
 
 
 ## The command lists: `[ROW]`

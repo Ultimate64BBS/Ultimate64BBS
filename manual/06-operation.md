@@ -4,7 +4,8 @@
 
 Run `U64BBS.PRG` and leave the C64 Ultimate on. The board needs no keyboard once it runs: callers reach it through
 the relay. The Ultimate's own screen shows the **status screen** (one row per node, the clock, the log) and
-the keys below work on the Ultimate's keyboard or on a USB keyboard attached to it.
+the keys below work on the Ultimate's keyboard or on a USB keyboard attached to it. With several boards the status screen
+shows one board at a time (see *Running several boards*).
 
 To stop the board press RUN/STOP + RESTORE; you are back at BASIC. Pressing RUN/STOP alone never stops the board.
 
@@ -12,15 +13,21 @@ To stop the board press RUN/STOP + RESTORE; you are back at BASIC. Pressing RUN/
 
 | Key | Action |
 | --- | --- |
-| F1 | status screen on or off |
+| F1 | the views of the status screen, one after the other: Host view, Board 1, Board 2, a blank screen, then the Host view again |
 | F2 | watch a caller: the next caller on each press, then back to the status screen |
 | F3 | setup menu (see chapter *Configuration*) |
+| F4 | not used (shown as Resv) |
 | F5 | reload the screens from disk; with callers online the override screens and PFiles are reloaded live |
 | F6 | set yourself Avail or Away: is the sysop interested in chat |
-| F7 | local logon on node 0, like any caller |
-| F8 | local logon as the sysop, with no questions asked |
+| F7 | local logon on node 0, like any caller (on the board in view) |
+| F8 | local logon as the sysop, with no questions asked (on the board in view) |
 | RUN/STOP | end the local call (the board keeps running) |
 | RUN/STOP + RESTORE | quit the board and return to BASIC |
+
+The board starts in the **Host view**: the title, all four nodes, each caller's row in the colour of his board. F7 and F8
+are greyed out there, because there is no board to log on to. Press F1 to go to a board's view: F2, F3, F5, F6, F7 and F8
+then act on that board. A caller who is not logged on yet is called Guest. During a local call F1 still peeks at the status
+screen and back.
 
 ### Watching a caller (F2)
 
@@ -100,7 +107,7 @@ Only one caller at a time can be inside a P-File marked single-player. After add
 ## Maintenance
 
 Once a day (default 04:00) the board deletes daily log files older than `LOGDAYS` (default 30, never less than 7).
-Settings are in `LOCAL/DATA/MAINT.CFG` (see *Configuration*). The `MAINT` command runs it now. The log gets the
+Settings are in `LOCAL/DATA/MAINT.CFG` (see *Configuration*). With several boards the maintenance does not yet run for every board (see *Running several boards*). The `MAINT` command runs it now. The log gets the
 line `MAINT OLD LOGS DELETED` when files were deleted. Mail, accounts and messages are never deleted.
 
 ## Logs
@@ -111,13 +118,13 @@ sysop actions. Read them on a PC by copying them off the Ultimate (FTP).
 ## Routine
 
 - **Daily:** read the day's log (`LOCAL/DATA/LOG/`) for failed logons and errors.
-- **Regularly:** back up `LOCAL` and the settings file (see *Backup*).
+- **Regularly:** back up `LOCAL` (each board's folder) and the machine file (see *Backup*).
 - **Occasionally:** check the free space on the flash, SD card or USB drive that holds the board.
 
 ## Backup
 
 Back up regularly, and always before you make any change to the board, the relay or the PC they run on.
 
-Everything of yours is under `LOCAL` and the settings file `/FLASH/CONFIG/U64BBSCFG.SEQ`. Copy those two to a PC
+Everything of yours is under `LOCAL` (with several boards, each board's folder) and the machine file `/FLASH/CONFIG/U64BBS.CFG`. Copy those to a PC
 (FTP is enough; do it regularly) and you can restore the board on a fresh Ultimate. `SYSTEM` and `U64BBS.PRG` come back from the
 release zip.

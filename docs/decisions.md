@@ -5,6 +5,17 @@ Newest first inside each section. Dates are the day the decision was made.
 
 ## Decisions
 
+### Several boards on one C64U (2026-12-06/07)
+- **One host, several boards, shared nodes.** One machine file (`/FLASH/CONFIG/U64BBS.CFG`: `SYSDIR`, `PROFILE`, `HOST`, `PORT`, `RELAY`, `HOSTNAME`, one `BOARD=folder,flags` per board, flags Y/N active and D default). Each board folder has its own `BBS.CFG` (NAME, VIA, TPORT, SPORT, COLOR), `DATA` (users, logs, PFile stores) and `MODULES`. A board is chosen by the caller at the relay (a lower case menu; none with one board). The relay hello (mux v2) lists every active board and each CALL carries the board number in payload byte 1 (`node_board`, mux.asm).
+- **REU: a bank offset per board** (16 x its list position), so 2 MB serves two boards and 4 MB four; banks 1, 2, 9, 11-14 shift, banks 0, 3-8, 10 and 15 do not (see `memory-map.md`). The core's per-board caches are switched by `ctx_go`/`ctx_leave` with the table `ctx_tab` (14 ranges, bank 9). The main loop switches to a node's board with `node_ctx`; the console's board is `con_bd`.
+- **Isolation is paramount** (owner): callers of one board never see or reach another board's callers. WHO (`hid_chk` in ovl_menu), online messages (`olm_same` in ovl_talk) and the conference (`cc_same` in ovl_cc) are filtered by board; a caller of another board shows as "Waiting" in WHO. Accounts, mail and logs are separate files. Not yet checked for leaks: paging the sysop (F6), F2 View, the mail-waiting notice.
+- **A link between boards** (a `LINK=` line in the machine file, per feature WHO/messages/chat, symmetrical, off by default) is only a "maybe some day" idea: not built, not planned.
+- **Console (supersedes the F4 plan):** F1 cycles Host view -> Board 1 -> Board 2 -> blank screen -> Host view; the start is the Host view; F4 is unused again ("Resv"). The Host view has a neutral title, all four nodes, each caller's row in his board's colour (`bd_cc`), and F7 and F8 disabled and greyed out. A board view shows that board's name and colour and only its own callers. F2, F3, F5, F6, F7 and F8 act on the board in view. Not logged on = "Guest".
+- **Boot console:** banner, `Host Settings`, `System Folder` with the system's counts (`Overlays 15 Modules 6 Menus 2`), then for each board `Board N Folder` with `Changed Overlays/Modules/Menus` and `Added Modules`. Changed means what the board overrides of the system's; Added means PFiles of its own that the system does not ship. The overlay override count is a fixed 0 until per-board overlays exist. A `Loading` line gets one dot per step. `Enter skips, Space pauses` and `Starting in 05`: the wait is the build constant `BOOTSECS` (default 5; the simulators build with 0). A "module" is what the sysop thinks of as a feature (a folder under `MODULES`, with screens and menu text and perhaps a PFile); "PFile" stays the developer's word for the program inside.
+- **Per-board overlay overrides: design only** (agreed, not built): a board may put its own copy of a content overlay in `<board>/OVERLAYS/NAME.OVL`, read at boot and on F5 only; a refused file (old build number, too large) falls back to the shared overlay and says so on the boot screen. Overridable: REG, TALK, ED+ED2+ED3+ED4 (one unit), MAIL, CC, MENU. Never: INIT, MAINT, SETUP, BOARDS, BEDIT, and SHA (resident at `$F000`, not a slot). Today one set of overlays is read once into REU bank 15 (not shifted) and shared by all boards.
+- **Tests:** `tests/twoboard.py` (two boards, hello with both boards, node 1 on board 1, node 2 on board 0) joined the suite (`sh scripts/rolling_tests.sh <dir>`; CI runs sha, lz4sim, cmdsim, mcisim, muxsim, sim, cfgsim, boardsim, profsim and twoboard). The simulators build with `BOOTSECS=0`.
+- **Ops now:** INIT.OVL 1 lists only, 2 users file, 3 screens + menus (counts, silent), 4 PFiles only (F5 live), 6 a board's PFiles then the paging sound, 9 the system line, 10 a board's lines. MAINT.OVL 1 nightly tick, 2 MAINT command, 3 paging sound, 4 boards list, 5 a board's settings into the core (`bd_sel`), 6 the relay hello for every board, 7 F1 peek during a local call, 8 the boot console's board line. SETUP.OVL 1 frame, 2 built-in status, 3 show file, 9 clock and uptime tick. INIT.OVL is 3,577 of 3,584 bytes, core headroom 43 bytes (`python3 scripts/memmap.py`).
+
 ### Nightly maintenance (2026-12-02)
 - The board cleans up by itself once a day, like C-Net's auto-maintenance. **Version 1 deletes only old log files**
   (`LOCAL/DATA/LOG/YYYYMMDD.TXT`). Sysop's rule: "logs can be pruned but nothing else": no mail, user or message is
@@ -213,6 +224,14 @@ Newest first inside each section. Dates are the day the decision was made.
 - Deploy without MCP: FTP to the C64U (anonymous) works for the PRG, the overlays and PFile files.
 
 
+### Several boards (2026-12-07)
+- **Do not print from boot-only memory.** Text printed during start from boot-only memory (the `boot_log` strings) is overwritten later: do not print from them in `boot_boards`. Print from strings in the core or the overlay.
+- **CHROUT keeps A and X.** INIT's report code relies on it; do not change CHROUT without checking that.
+- **Per-board state in the core must be in `ctx_tab`, or it leaks between boards.** The area table (`ar_cnt`, `ar_tab`) was missing from it: the default board's PFiles list was empty until it was added. Add every new per-board variable (and test with `tests/twoboard.py`).
+- **A new boot wait must not run in the simulators.** The countdown uses the jiffy clock, which the simulator ticks slowly: keep it behind `BOOTSECS` and build the simulators with 0.
+- **INIT.OVL size: every byte counts.** It is 3,577 of 3,584; data (the short bell, `s_bell`) was moved into the core. The core has only 43 bytes of headroom, so move code to an overlay before adding to either.
+- **The status screen must put everything it shows into `status_sig`** or it shows stale text: the module a node is in (`node_where`) was missing, so a module change did not redraw.
+
 ### Boards model (2026-12-06)
 - Init-section code (cfg_load, cf_roots, log_init, boot_log, cf_parse: `$78AD-$7BFF`) lives in the transient screen-buffer area: **never call it after boot** (calling cfg_load from F3 crashed the board).
 - The machine file must stay under 255 bytes and is written key by key (`cfgsave.inc`: `kv_load` with retries, no overwrite when it could not be read); a first-run path without PROFILE must not loop in that guard.
@@ -220,7 +239,7 @@ Newest first inside each section. Dates are the day the decision was made.
 - Write end-of-text `$9B` after coloured messages or the colour bleeds into the next field; messages that are not errors are not red.
 - Only keys typed after the screen was checked: stray keys went into HOSTNAME and toggled IP-Relay Enabled.
 - The F1 screen flashed because the seconds were part of `status_sig`; now only `status_tick` rewrites the clock and uptime cells.
-- F3 saves board flags, but the runtime serves only the `PROFILE=` board until the multi-board runtime is built.
+- (Superseded 2026-12-07: all active boards run side by side now, see "Several boards on one C64U".)
 
 ## Open items
 - Ctrl-key line editing in the editor (Ctrl-B/N/D/K/T/U/W/R/V/X from the CNet/5 editor help: needs a cursor inside
@@ -231,4 +250,5 @@ Newest first inside each section. Dates are the day the decision was made.
 - Hand-test `.C .$ .J .K .M .> .O .Q` and the conference on the real board.
 - Relay link detection, the WHO redesign, the Etch-A-Sketch case issue.
 - Wheel of Fortune: the faithful rebuild (see the Golden Temple repo, `src/WOF/PLAN.md`).
-- Profiles (several BBSs, data apart from the program, boot selector, new F3): designed 2026-12-06, not built; see `docs/profiles-plan.md`.
+- Several boards, still to do: **the REU size check** (a board needs its bank offset + 15 to exist; today a REU that is too small is not detected); **per-board overlay overrides** (design agreed, not built); **F5 and the nightly maintenance for every board** (both act on the board in the core, not on all); **isolation checks** for paging the sysop (F6), F2 View and the mail-waiting notice; **the boot console's `Changed Overlays` count** (always 0) and the MENU overrides count; **the board colour in the F1 frame per node** (the host view colours rows, the frame follows the console's board); the console following pages and logons (not built); the explicit link between boards (idea only); the paging tune (bank 10) is shared by all boards.
+- Profiles: built (the boot selector was dropped); see `docs/profiles-plan.md`.

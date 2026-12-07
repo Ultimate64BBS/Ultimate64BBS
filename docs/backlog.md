@@ -48,7 +48,20 @@ Done and deployed: folder safety check, Folder-first add screen, BBS.CFG fill, l
 Next, in this order:
 1. cfgsim: scenarios 1b (first run flow: port field must be cleared first; the board must dial after RUN), then add scenarios for the folder check (system folder, another board's folder, nesting, below the system folder is allowed) and for the add screen with a BBS.CFG fill, and the BBS name on the list. Run one scenario at a time: `python3 /tmp/runsc.py <scenario> <next>` style helper (regenerate it: it copies main()'s header and the scenario's lines into tests/_one.py), tests/_probe.py prints a screen for a key string (use MSYS_NO_PATHCONV=1 in git bash).
 2. The other sims (sim, boardsim, usersim, muxsim, maintsim, pfadmsim, cmdsim, mcisim): they start the board without a machine file (U64BBS.CFG), so it stops in F3. Give the shared helpers (tests/sim.py seed_dos / muxsim.run) a default machine file: SYSDIR=/FLASH/U64BBS, PROFILE=/FLASH/U64BBS/LOCAL, BOARD=/FLASH/U64BBS/LOCAL,YD, HOST/PORT from the old BBS.CFG key. Then run the whole suite with `sh scripts/rolling_tests.sh /tmp/rtN` and fix what it finds (usersim already failed before today's work).
-3. Docs: mux-protocol.md and profiles-plan.md still show `BOARD=name,folder,flags` (now `BOARD=folder,flags`); document COLOR in the status frame.
-4. The multi-board runtime: plan is in profiles-plan.md; do NOT start coding it before the owner says go.
+3. Docs: done 2026-12-07.
+4. The multi-board runtime: built 2026-12-07 (see below).
 
 Rules: commit and push only when the owner says so; deploy the PRG and all overlays from one build; build with `PROG=board bash build.sh`.
+
+## Multi-board runtime (built 2026-12-07) and what is left
+
+Built: several boards at once (machine file `BOARD=` lines, per-board `BBS.CFG`, DATA and MODULES), board chosen at the relay, mux v2 hello for every board, per-board REU banks, `ctx_go` switching of the core caches, WHO/OLM/CC isolation, console views (F1: Host view, each board, blank), boot console with the counts, the two-board test. See `docs/profiles-plan.md`, `docs/decisions.md` and the manual chapter *Running several boards*.
+
+Left, roughly in this order:
+1. **REU size check**: refuse (or warn about) a board whose banks do not exist (2 MB = 2 boards, 4 MB = 4).
+2. **F5 and the nightly maintenance for every board** (today they act on the board in the core).
+3. **Isolation checks**: paging the sysop (F6), F2 View, the mail-waiting notice; the paging tune (bank 10) is shared.
+4. **Per-board overlay overrides** (design in `profiles-plan.md`: content overlays only, boot and F5, fall back to the shared one) and the boot console's `Changed Overlays` and MENU counts.
+5. **The board colour in the F1 frame of each node.**
+6. Maybe some day: an opt-in link between boards (`LINK=`); not planned.
+7. Test on the real board: the host view, the boot countdown, two boards with callers at once, the relay board menu.

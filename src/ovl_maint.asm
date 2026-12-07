@@ -31,6 +31,8 @@ mt_entry
         lda ovl_op
         cmp #3
         beq sd_entry            ; 3: the paging sound (below, it was SOUND.OVL)
+        cmp #8
+        beq bs_say8             ; 8: the boot console tells board bd_sel's number and folder
         cmp #7
         beq pk_toggle           ; 7: F1 during a local call (the status peek on and off)
         cmp #6
@@ -749,6 +751,53 @@ bb_x    .byte 0
 bb_f    .byte 0
 
 ; ---- op 5: the settings of board bd_sel into the core (the part of cfg_load that is not in the start-up code any more)
+; bs_say: op 5, then the boot console tells the board's folder (start-up, for every board but the first)
+bs_say8 php
+        ldy #0
+_t      lda s_bfd,y
+        beq _p
+        jsr CHROUT
+        iny
+        bne _t
+_p      lda bd_sel
+        clc
+        adc #'1'
+        jsr CHROUT
+        ldy #0
+_u      lda s_bfe,y
+        beq _v
+        jsr CHROUT
+        iny
+        bne _u
+_v      ldy #0
+_l      lda dos_prof,y
+        beq _e
+        cmp #'A'
+        bcc _c
+        cmp #'Z'+1
+        bcs _lo
+        ora #$80
+        bne _c
+_lo     cmp #'a'
+        bcc _c
+        cmp #'z'+1
+        bcs _c
+        and #$DF
+_c      jsr CHROUT
+        iny
+        bne _l
+_e      lda #13
+        jsr CHROUT
+        plp
+        rts
+        .enc "pet"
+        .cdef " @", $20
+        .cdef "az", $41
+        .cdef "AZ", $C1
+s_bfd   .text 13, $9F, "Board ", 0
+s_bfe   .text " Folder:", $05, " ", 0
+        .enc "none"
+
 bs_entry
         lda bd_sel
         jsr bb_ptr

@@ -1,6 +1,6 @@
 # Plan: profiles (several BBSs on one board, data apart from the program)
 
-Status: **design only, nothing built** (agreed with the owner, 2026-12-06). Open points are at the end.
+Status (2026-12-07): **built**: the machine file and board folders, F3 (host, boards, board editor, IP-Relay screens), mux v2 and the multi-board runtime (several boards at once, isolation, console views). **Not built:** the boot selector (dropped), SwiftLink and user port (parked), per-board overlay overrides, the REU size check, per-board F5 and nightly maintenance. This file keeps the history of the design; where an older section disagrees with the end of the file ("Multi-board runtime: what is built", "Per-board overrides and the boot screen", "Isolation between boards", "Console views"), the end of the file and the code win. Open points are at the end.
 
 ## Why
 
@@ -181,6 +181,8 @@ What it would add:
 **Console keys (checked in `board.asm`, 2026-12-06):** F1 status screen, F2 watch a caller, F3 setup, F5 reload, F6 Avail/Away, F7 local logon, F8 sysop logon,
 RUN/STOP + RESTORE quit. **F4 is the only free function key**: it would cycle the console between the running profiles (two at once); with one profile at a time a profile is switched in F3, `P`.
 
+> **Superseded (2026-12-07):** F1 now cycles the views (Host view, each board, a blank screen) and F4 is unused again ("Resv"). See "Console views" at the end.
+
 **The status screen names the board it shows** (owner, 2026-12-06). It is drawn from the `[STATUS]` section of `CONSOLE/MODULE.TXT` (built-in fallback), so the profile
 name is one more field on it: always in the title line, and with two profiles at once a `BOARD: PROD  /SD/PROD   (F4: DEV)` line, listing the nodes of the profile
 the console watches. A colour per profile (for example red for PROD) on the title line of the status screen and of F3 makes a mix-up hard. The same name shows in the
@@ -201,7 +203,7 @@ The colour is a profile setting, `COLOR=` (a C64 colour number 0-15, in `BBS.CFG
 - **R (remove)** is refused for the default and for the running profile.
 
 Not planned for now: a profile description line, a last-caller date in the selector, remote switching from a caller's terminal (it would drop everyone online).
-- **Mux v2 and the relay:** each profile registers itself with the relay (name, telnet and SSH ports, its Busy and Offline texts, from its `BBS.CFG`); see `mux-protocol.md`, "Version 2". Needs a relay change (`chrpai/relay`).
+- **Mux v2 and the relay:** each profile registers itself with the relay (name, telnet and SSH ports, its Busy and Offline texts, from its `BBS.CFG`); see `mux-protocol.md`, "Version 2". Needs a relay change (`chrpai/Ultimate64BBSRelay`).
 
 ## First run and start-up checks (added 2026-12-06)
 
@@ -303,7 +305,7 @@ Boards share the host's nodes (see mux-protocol.md, "Version 2").
 ## The final F3 flow (owner, 2026-12-06; replaces every earlier F3 sketch)
 
 **Boot.** No selector, no countdown. The host starts every board marked active, with no key prompt. A board whose folder or `BBS.CFG` is missing does not stop the boot: it shows `failed: <reason>` and the others run. The start-up checks still run first. With no board defined, the "new board" prompt runs (the first-run setup).
-The console shows the **default board** first; F4 steps through the active boards. Changes made in F3 (active flag, ports) take effect at the next reboot in the first version.
+The console shows the host view first, then F1 steps through the active boards (originally planned as F4; see "Console views" at the end). Changes made in F3 (active flag, ports) take effect at the next reboot in the first version.
 
 **Summary** (F3):
 
@@ -408,9 +410,13 @@ Folder does not exist: create it? (Y/N)
 
 **Stage 3** is now: the summary and board editor, the host Relay screen, board registration with the relay (mux v2), active/default in the machine file, and starting all active boards. It no longer includes a boot selector. Stage 2 (single-profile screen) is already built.
 
+> **Not built (2026-12-07):** the console does not follow pages or logons; the sysop moves between boards with F1.
+
 **Page switches the console (owner, 2026-12-06).** When a caller pages the sysop, the console switches to that caller's board (as F4 would) so the page, the chat and F2 view all act on the right board. The console stays on that board after the page ends (no switch back); F4 moves it on. Rules: **only when no sysop is logged on** (no F7/F8 local session, no chat, not in F3). With a sysop logged on the console never moves: the status line shows `PAGE: DEV node 3` and the sysop switches with F4 when ready. Several pages while idle: the console follows the newest.
 
 **A user logon switches the console too (owner, 2026-12-06),** under the same rule: only when no sysop is logged on, and the console then stays on that board. Logons and pages are one kind of event: the newest one wins. With a sysop logged on, a logon changes nothing (the status line shows `LOGON: DEV node 2 Fred`).
+
+> **Built differently (2026-12-07):** see "Console views" at the end: F1 steps through the views, the host view shows the four nodes with the colour of each caller's board, and there is no board table with counts.
 
 **F1 is the host view (owner, 2026-12-06).** The status screen's top level shows the whole host, all boards and all nodes:
 
@@ -440,7 +446,7 @@ F4 board view   F2 view node   PAGE: none
 ## Stage 3 progress (2026-12-06)
 
 - **3a, built:** F3 opens `BOARDS.OVL` (slot 15, the last free slot) first: host line, the boards, the default; D, A, N, R, S, Q, and E for the settings menu of the running board. The list is `/FLASH/CONFIG/BOARDS.CFG`; the default's folder goes to `PROFILE=` in the machine file. `cfgsave.inc` (the file writing) is shared with SETUP.OVL. Tests: cfgsim scenarios 3 to 3e.
-- **Not yet:** the board editor (items 1 to 5), the host Telnet Relay screen and the board's relay screen, the F1 host view, board registration with the relay (mux v2), and running more than the default board.
+- **Not yet (as of that day; all built by 2026-12-07):** the board editor (items 1 to 5), the host Telnet Relay screen and the board's relay screen, the F1 host view, board registration with the relay (mux v2), and running more than the default board.
 
 - **Host name (2026-12-06):** the HOST group of the summary starts with `Name` (the machine file's `HOSTNAME=`, default `U64BBS`; `H` edits it), then the system folder, then the default board. It says which C64U this is when there are several; it is meant for the relay hello (mux v2) and the F1 host view.
 
@@ -467,4 +473,39 @@ Stages: (1) the board context: a node-to-board table; a switch sets `dos_prof`, 
 - `boot_boards`: after the console's board is up, every other active board is set up the same way (MAINT.OVL op 5: folder and BBS.CFG; INIT.OVL ops 2 and 3: users, screens, PFiles) and its caches stashed.
 - The hello (MAINT.OVL op 6, it was in board.asm) lists every active board (its own ports and name, taken from its caches); the relay's answer is 5 bytes plus one status byte per board.
 - Test: `tests/twoboard.py` (two boards, two nodes on different boards at the same time, each logs on with a name of its own board).
-- Not yet: the REU size limit (a board needs bank offset + 15 to exist), F5 and the nightly maintenance for every board, the status screen and the console showing the current board, a cycling key for the console.
+- Not yet (when written): the REU size limit (a board needs bank offset + 15 to exist), F5 and the nightly maintenance for every board. The status screen showing the console's board and the cycling key were built the same day (see "Console views").
+
+## Per-board overrides and the boot screen (design, 2026-12-07, owner agreed; the boot screen is built (see "Console views and the boot console"), the overlay overrides are not)
+
+- A **module** is a folder under `MODULES` (screens and menu text, plus an optional PFile program). To the sysop voting,
+  the BBS list, PFile admin and the message boards are modules like logon and main; "PFile" stays the developer's word
+  for the program inside one.
+- The **system folder** supplies the shipped modules, overlays and menus. A **board** may override or add its own.
+- Override files: a board's `<board>/OVERLAYS/NAME.OVL` (boot and F5 only, a refused file falls back to the shared one
+  and says so). Only the content overlays can be overridden: REG, TALK, ED+ED2+ED3+ED4 (one unit), MAIL, CC, MENU.
+  INIT, MAINT, SETUP, BOARDS, BEDIT stay shared; SHA is resident at $F000 and is not a slot.
+- Boot screen: System lists Overlays, Modules, Menus loaded (once); each board lists Users loaded and, with zeros shown,
+  Overlays overridden, Modules overridden / added, Menus overridden.
+- Built so far (build 496): System lines for Overlays, Screens, Menus; per board Users, Screens overridden (only when
+  above 0) and PFiles; INIT ops 3 (system screens and menus), 7 (the same, silent, other boards), 6 (PFiles).
+
+## Isolation between boards, and a possible link (owner, 2026-12-07)
+
+- **Isolation is paramount.** Boards share nothing a caller can see: WHO lists only the callers of the asker's own board
+  (other boards' callers show as Waiting), online messages (OLM) cannot be sent to a port of another board, and the
+  conference (CC) delivers only to callers of the same board. User lists, accounts and mail are separate per board.
+  Built in WHO (ovl_menu hid_chk), OLM (ovl_talk olm_same) and CC (ovl_cc cc_same). Not looked at yet: paging the sysop and F2 View.
+- **Maybe some day: an explicit link.** Sharing live interaction between boards would be opt-in only, in the machine file next
+  to the BOARD= lines (for example a LINK= line naming two boards and the features: WHO, messages, chat), symmetrical, off by
+  default, with the other board's name shown next to a linked caller. Accounts and mail would still never merge. Not built, not planned.
+
+
+## Console views and the boot console (built, 2026-12-07)
+
+- **F1 cycles the views:** Host view, Board 1, Board 2 (and so on), a blank screen (no text), Host view. The start is the Host view (`con_host`). **F4 is unused** again ("Resv", dark grey); it was planned as the board cycle, F1 took the job (`status_toggle`, `con_next` in board.asm).
+- **Host view:** a neutral "Ultimate64 BBS vVER" title, all four nodes, each caller's row in the colour of that caller's board (`COLOR=` of its `BBS.CFG`, kept per board in `bd_cc`); F7 and F8 are disabled and greyed out (no board to log on to).
+- **Board view:** the board's name and colour; only that board's callers are named (a caller of another board shows only his state). F2, F3, F5, F6, F7, F8 act on the board in view (`con_ctx`). A node not yet logged on is `Guest`. During a local call F1 still peeks at the status screen (MAINT.OVL op 7).
+- **Redraw:** `status_sig` includes `node_where`, so the screen redraws when a node's state or module changes (before, a module change left stale text); the clock and uptime tick in place (SETUP.OVL op 9).
+- **Boot console** (build ~510 onwards): the banner centred; `Host Settings: <path>`; `System Folder: <path>` and an indented `Overlays 15 Modules 6 Menus 2` (what the system folder supplied); for each board `Board N Folder: <path>` and indented `Changed Overlays 0 Modules 4 Menus 1` and `Added Modules 4`. Changed is what the board overrides of the system's (its own screen bundles, its own copy of a shipped PFile such as PFADM, its own menu files); Added is the PFiles of its own that the system does not ship; the overlay count is a fixed 0 (per-board overlay overrides are not built). A `Loading` line gets a dot for each finished step and is erased before the counts are shown. At the end `Enter skips, Space pauses` and `Starting in 05` (Space pauses, shows Paused, resumes; Enter starts now). The wait is the build constant `BOOTSECS` (default 5; `build.sh` passes `-D BOOTSECS`; the simulators build with 0 because the jiffy clock runs slowly in them). INIT.OVL ops 9 and 10 print the lines, MAINT.OVL op 8 the folder line.
+- A **module** is what the sysop thinks of as a feature (a folder under `MODULES`); "PFile" stays the developer's word for the program inside.
+- **What is left:** the REU size check, F5 and the nightly maintenance for every board, per-board overlays, the MENU overrides count, the board colour in the F1 frame of each node (the host view paints rows; the frame itself follows the console's board), and the isolation checks for paging the sysop, F2 View and the mail-waiting notice. Details in `decisions.md` and `backlog.md`.

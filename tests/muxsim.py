@@ -12,7 +12,7 @@ from sim import Uci, run_scenario, check, ROOT
 
 
 def build(nodes):
-    env = dict(os.environ, PROG="muxdemo", VERSION=f"sim{nodes}", DEMO_NODES=str(nodes))
+    env = dict(os.environ, PROG="muxdemo", VERSION=f"sim{nodes}", DEMO_NODES=str(nodes), BOOTSECS="0")
     subprocess.check_call(["sh", os.path.join(ROOT, "build.sh")], env=env, stdout=subprocess.DEVNULL)
     return os.path.join(ROOT, "build", f"muxdemo-sim{nodes}.prg")
 

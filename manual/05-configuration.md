@@ -1,28 +1,51 @@
 # Configuration
 
-There are three places to configure the board: the **setup menu** (settings of the board itself), the files in **`LOCAL`**
-(what callers see), and the **maintenance settings** file.
+There are three places to configure the board: the **setup menu** (the host and its boards), the files in the **board's folder**
+(`LOCAL` on a board with one folder; what callers see), and the **maintenance settings** file.
 
-## The setup menu
+## The setup menu (F3)
 
-The setup menu runs on the Ultimate's own screen. It opens at the first start, and with **F3** while the board runs (setup
-waits until no caller is online). It has five items and saves them to `/FLASH/CONFIG/U64BBSCFG.SEQ` (always that path).
-The file is plain text, one `KEY=value` line each, so you can also edit it on a PC.
+The setup menu runs on the Ultimate's own screen. It opens at the first start (when there is no machine file yet), and with
+**F3** while the board runs (setup waits until no caller is online). It is moved with the cursor keys: Enter acts on the
+row, the left arrow or RUN/STOP goes back, and every change is saved at once.
 
-| Key | Setup item | Default | Meaning |
-| --- | --- | --- | --- |
-| `NAME` | BBS name | Ultimate64 BBS | The name of the board, shown on screens. |
-| `HOST` | Relay host | 192.168.1.2 | The address of the machine running the relay. |
-| `PORT` | Relay port | 6400 | The relay's port for the board. |
-| `BBSDIR` | BBS folder | /FLASH/U64BBS | The folder that holds `SYSTEM` and `LOCAL`. If the board lives on the SD card, use `/SD/U64BBS` (or wherever you unzipped the `U64BBS` folder). |
-| `LOCAL` | Use LOCAL (Y, N or P) | Y | `Y`: everything in `LOCAL` is used. `N`: a stock board (the board ignores `LOCAL`; useful to see how it looks as shipped). `P`: the stock look, but your PFiles, command lists, overlays and the PFILES module's own files come from `LOCAL`. |
+The first screen has two parts:
 
-Saving restarts the link to the relay with the new host and port. A change to `LOCAL` needs a restart of the board.
+- **HOST**: the settings of this Ultimate, shared by all boards: the **Name** of the host, the **System folder** (the folder
+  that holds `SYSTEM`), and the **IP-Relay** screen (Enabled, the relay's host name or address, its registration port 6400
+  and the menu ports, with a Test button and the state of the link).
+- **BOARDS**: the list of boards, with **ADD A BOARD** and **RUN**. Choosing a board opens its editor (name, colour,
+  folder, default, its own relay settings, active). See the chapter *Running several boards*.
+
+The host settings are saved in the machine file `/FLASH/CONFIG/U64BBS.CFG` (always that path); each board's own settings
+are saved in `BBS.CFG` in the board's folder. Both are plain text, one `KEY=value` line each, so you can also edit them
+on a PC.
+
+| Key | Where | Setup item | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `SYSDIR` | machine file | System folder | where the board was found, `/FLASH/U64BBS` | The folder that holds `SYSTEM` (overlays and shipped modules). If the board lives on the SD card, use `/SD/U64BBS` (or wherever you unzipped the `U64BBS` folder) |
+| `PROFILE` | machine file | the default board | | The folder of the default board. A name without a leading `/` is a folder below the system folder |
+| `BOARD` | machine file | the list of boards | | One line `BOARD=folder,flags` for each board: `Y` active, `N` not active, `D` default |
+| `HOST` | machine file | IP-Relay: host | 192.168.1.2 | The address of the machine running the relay |
+| `PORT` | machine file | IP-Relay: registration port | 6400 | The relay's port for the board |
+| `RELAY` | machine file | IP-Relay: Enabled | N | `Y`: the board dials the relay. `N`: a sysop-only board (console and local calls) |
+| `HOSTNAME` | machine file | Name | Ultimate64 | The name of this Ultimate (sent to the relay) |
+| `TELNET`, `SSH` | machine file | IP-Relay: menu ports | | The ports of the relay's board menu |
+| `NAME` | `BBS.CFG` | BBS name | | The name of the board, shown on screens |
+| `COLOR` | `BBS.CFG` | Color (0-15) | | The board's colour on the console (a C64 colour number) |
+| `VIA`, `TPORT`, `SPORT` | `BBS.CFG` | the board's IP-Relay screen | M | How callers reach the board: through the relay's menu (`M`) or on its own telnet and SSH ports (`O`) |
+
+Saving restarts the link to the relay with the new host and port. The file must stay under 255 bytes.
+
+An older board (before the machine file existed) has `/FLASH/CONFIG/U64BBSCFG.SEQ`: the first start reads it once and writes
+the new files. The old `Use LOCAL (Y, N or P)` setting is gone; the folder of your files is simply the board's folder
+(`LOCAL` below the system folder on a board that was upgraded).
 
 ## Making the board your own: LOCAL
 
-Everything the sysop changes lives in `LOCAL`; `SYSTEM` holds what ships. A file in `LOCAL` hides the file of the same name
-in `SYSTEM`:
+Everything the sysop changes lives in the board's own folder, called `LOCAL` in this manual (on a board with its own folder
+such as `/SD/PROD` read `LOCAL` as that folder); `SYSTEM` holds what ships. A file in `LOCAL` hides the file of the same name
+in `SYSTEM`. With several boards each board has its own `LOCAL`, so one board can look different from another:
 
 | What | Put it in | Instead of |
 | --- | --- | --- |
@@ -31,8 +54,8 @@ in `SYSTEM`:
 | Command lists (`MAIN.MEN`, `GLOBAL.MEN`) | `LOCAL/MODULES/MAIN/` (only your lines: add a command, redefine one, or switch a shipped one off with `off`) | the shipped lists |
 | PFiles (games and tools) | `LOCAL/MODULES/PFILES/<NAME>/` | `SYSTEM/MODULES/PFILES/<NAME>/` |
 
-`LOCAL/DATA` (accounts, logs, mail, stores) is the board's data, not an override: it is always used. **Back up `LOCAL` and
-`/FLASH/CONFIG`** and you have your whole board.
+`LOCAL/DATA` (accounts, logs, mail, stores) is the board's data, not an override: it is always used. **Back up `LOCAL` (every
+board's folder) and `/FLASH/CONFIG`** and you have your whole board.
 
 The shipped screens are plain text with a few control codes. `^Y` (byte 0x19) starts a command such as a colour (`^Yc6` is
 cyan) and `^Q` (byte 0x11) starts a variable (`^Qv1}` is the caller's handle). Edit them with any text editor that keeps

@@ -1,8 +1,10 @@
-# Mux protocol (v1)
+# Mux protocol
+
+> **Version 2 is the one in use (the relay's version 1 is gone).** The hello, CALL and the list of boards are described under "Version 2" at the end; the first sections describe the frames, which did not change. In version 2 the hello is `FF 03 02 ...`, CALL byte 1 is the board number (`node_board` in `src/mux.asm`), and the relay answers with one status byte per board. With several boards the relay shows the caller a board menu (lower case: `select a board:`, `number:`) before the CALL; with one board there is no menu.
 
 One TCP connection between the BBS and the relay carries every node's traffic.
 Decisions agreed: 2 byte header, at most 4 nodes in v1, dial-out later.
-The BBS side is built (`src/mux.asm`: hello, frame parser, rings, PING/PONG, CALL, HANGUP, ERROR; `tests/muxsim.py` runs it); the relay side is in the relay repo.
+The BBS side is built (`src/mux.asm`: hello, frame parser, rings, PING/PONG, CALL, HANGUP, ERROR; `tests/muxsim.py` runs it); the relay side is in the Ultimate64BBSRelay repo.
 
 ## Why
 
@@ -86,14 +88,12 @@ READY on a node that is in a call is ignored.
 
 ## Open questions
 
-- Several BBS machines on one relay: each mux connection would have its own
-  nodes; callers go to the lowest free node across all of them. Not in v1; a
-  second connection replaces the first.
+- Several BBS machines on one relay: version 2 does it (each host registers its boards under its `HOSTNAME`; a second connection with the same host name replaces the first).
 - Dial out (Image Term, mail): a DIAL frame, relay to a host. Agreed to do later.
 - Character set: the relay passes bytes through. PETSCII to ASCII translation
   for telnet callers would be a CALL flag.
 
-## Version 2: a host registers its boards (relay side built 2026-12-06 in the relay repo, `chrpai/relay`; version 1 is gone)
+## Version 2: a host registers its boards (relay side built 2026-12-06 in the Ultimate64BBSRelay repo, `chrpai/Ultimate64BBSRelay`; version 1 is gone)
 
 With profiles (see `profiles-plan.md`) several boards can run at once on one C64 Ultimate (a "host"), and several hosts can share one relay. **The nodes belong to the host, not to a board**: any free node of the host can take a call for any of its boards. A node is attached to a board for the length of one call.
 
@@ -114,3 +114,5 @@ With profiles (see `profiles-plan.md`) several boards can run at once on one C64
 - What stays in the relay's `appsettings.json`: `BbsPort`, `CallerPort`, `SshPort`, the timeouts, tracing, logging, the default `Messages` and the SSH host key settings. The port numbers, names and messages of the boards come from each board's `BBS.CFG` (`TPORT=`, `SPORT=`, and later `BUSY=`, `OFFLINE=`). No shared secret: the link is behind the sysop's firewall (owner, 2026-12-06).
 - **WHO, chat and mail stay inside one board**: a node shows only the callers attached to the same board.
 - Not planned: a ceiling per board (owner), a node count per board, a reserve of nodes for a board.
+- **The BBS side (2026-12-07):** the hello is MAINT.OVL op 6 and lists every active board in the order of the machine file's `BOARD=` lines; the relay's board number n is the n-th active board (`bd_ai[n]`). The CALL's board byte goes to `node_board`, and the main loop switches the core to that board (`node_ctx`) before the node is served. A caller of one board never sees another board's callers.
+- **The relay's own texts** (Ultimate64BBSRelay repo, `appsettings.json`): the board menu and the default `Busy` and `Offline` texts are lower case; with no host connected the relay says `all systems are currently offline. please try again in a while.` and then `press any key to exit...` (`Messages.PressAnyKey`, `PressAnyKeySeconds`) so the terminal does not close before the text is read; `BoardListenerGraceSeconds` is 1800; `MenuTimeoutSeconds` 60.

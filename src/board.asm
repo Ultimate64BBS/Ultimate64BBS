@@ -311,15 +311,7 @@ boot_log
         jsr bl_str
         lda #<dos_root
         ldy #>dos_root
-        jsr bl_asc
-        lda #<s_bl3
-        ldy #>s_bl3
-        jsr bl_str
-        lda #<dos_prof
-        ldy #>dos_prof
-        jsr bl_asc
-        lda #13
-        jmp CHROUT
+        jmp bl_asc
 bl_str  sta ZP_STR
         sty ZP_STR+1
         ldy #0
@@ -351,9 +343,8 @@ _p      jsr CHROUT
 _x2     lda #13
         jmp CHROUT
         .enc "pet"
-s_bl1   .text 13, $9F, "Settings file found:", 13, $05, "  ", 0
-s_bl2   .text $9F, "System folder found:", 13, $05, "  ", 0
-s_bl3   .text $9F, "Board folder:", 13, $05, "  ", 0
+s_bl1   .text 13, $9F, "Host Settings:", $05, " ", 0
+s_bl2   .text 13, $9F, "System Folder:", $05, " ", 0
         .enc "none"
 n_cfgp  .text "/FLASH/CONFIG/U64BBS.CFG", 0
         .send
@@ -391,28 +382,98 @@ _kw     jsr GETIN
 reu_ok  jsr reu_header
         lda #1
         sta reu_ready
-        #print s_bov            ; (a dot for every overlay: ovl_try2)
+        jsr ld_start            ; (Loading, and a dot for every overlay and every step: ovl_try2, dot)
         jsr ovl_preload         ; the overlays into the REU now: a caller's command must never read a file for one
         bcc _ovok
         jmp failkey             ; (ovl_say has told which file is missing)
-_ovok   lda #13
-        jsr CHROUT
+_ovok   jsr dot                 ; (the overlays are in)
         jsr boot_list           ; the boards list (MAINT op 4): the console's board sets the REU bank offset before anything is read
-        lda #2
-        sta ovl_op              ; (INIT: read the USERS file)
-        lda #OVL_INIT
-        jsr ovl_call
-        lda #3                  ; (3: everything, and it tells what it reads: 0 is the reload, silent)
+        jsr cnt_clr             ; (INIT.OVL counts what the board loads and has of its own, for the boot console)
+        lda #3                  ; (3: the screens and the menus)
         sta ovl_op
         lda skip_load           ; coming back from setup with the same folder: the screens are still good
         bne _noscr
         jsr scr_reset
         lda #OVL_INIT           ; every screen is read now, before callers arrive, and the command files (INIT.OVL)
-        jsr ovl_call            ; (ovl_op is 3)
-_noscr  lda #0
+        jsr ovl_call
+        jsr dot
+_noscr  lda con_bd              ; (the default board's color, for the host view)
+        jsr cc_save
+        lda #2
+        sta ovl_op              ; (INIT: read the USERS file)
+        lda #OVL_INIT
+        jsr ovl_call
+        jsr dot
+        lda skip_load
+        bne _nopf
+        lda #6                  ; (INIT: the PFiles)
+        sta ovl_op
+        lda #OVL_INIT
+        jsr ovl_call
+        jsr dot
+_nopf   jsr ld_erase
+        lda #9                  ; the boot console: the system's counts, then the board's folder and counts
+        sta ovl_op
+        lda #OVL_INIT
+        jsr ovl_call
+        lda con_bd
+        jsr bd_rep
+        lda #0
         sta ovl_op
         sta skip_load
         jsr boot_boards         ; the other active boards: set up now, their caches kept in the REU
+.if BOOTSECS > 0
+        #print s_bpk            ; the boot text stays up for 5 seconds, counted down: Enter goes on, Space pauses (and resumes)
+        lda #BOOTSECS
+        sta bw_s
+_bwt    lda #'0'                ; the seconds, two digits
+        ldx bw_s
+        cpx #10
+        bcc _bw0
+        lda #'1'
+_bw0    jsr CHROUT
+        lda bw_s
+        cmp #10
+        bcc _bw1
+        sbc #10
+_bw1    clc
+        adc #'0'
+        jsr CHROUT
+        lda $A2
+        clc
+        adc #60
+        sta bw_t
+_bww    jsr GETIN
+        cmp #13
+        beq _bwd
+        cmp #' '
+        beq _bwp
+        lda $A2
+        cmp bw_t
+        bne _bww
+        dec bw_s
+        beq _bwd
+        lda #$9D                ; back over the two digits
+        jsr CHROUT
+        jsr CHROUT
+        jmp _bwt
+_bwp    #print s_bpz            ; paused: Space goes on counting, Enter starts the board now
+_bwk    jsr GETIN
+        cmp #13
+        beq _bwd
+        cmp #' '
+        bne _bwk
+        lda #7
+        sta rub_n
+        jsr rub                 ; (the word Paused is written over)
+        lda $A2
+        clc
+        adc #60
+        sta bw_t
+        jmp _bww
+_bwd
+.endif
+
         ldx #1                  ; what the screens may show for every node
 _bi     lda #1
         sta bi_area_lo,x
@@ -480,12 +541,10 @@ _nv2
         beq _f3
         cmp #$87                ; F5 = reload the systext screens
         beq _f5
-        cmp #$8A                ; F4 = the console's board: the next one
-        bne _n4
-        jsr con_next
-        jmp _nk
 _n4     cmp #$88                ; F7 = local logon (node 0), like any telnet user
         bne _n7
+        lda con_host            ; (the host view has no board to log on to)
+        bne _nf2
         jsr con_ctx
         lda #0
         sta sysop_auto
@@ -499,6 +558,8 @@ _n7     cmp #$8B                ; F6 = Avail / Away: is the sysop interested in 
         jmp _nk
 _n6     cmp #$8C                ; F8 = log on as the sysop, no questions
         bne _nf
+        lda con_host
+        bne _nf2
         jsr con_ctx
         lda #1
         ldx ur_n
@@ -506,6 +567,7 @@ _n6     cmp #$8C                ; F8 = log on as the sysop, no questions
         lda #0                  ; nobody has registered: no sysop to log on, F8 takes the F7 path (he registers)
 _s8     sta sysop_auto
         jmp local_start
+_nf2    jmp _nk
 _f1     jmp status_toggle
 _f3     jmp setup
 _f5     jmp reload
@@ -775,28 +837,39 @@ con_ctx:
         jmp ctx_go
 _r      rts
 ; con_next: F4: the console's board is the next active one (not during a local call)
-con_next:
-        lda bd_na
-        cmp #2
-        bcc _r
+con_next:                       ; the views: the host, then every board, then the host again
+        lda #1
+        sta stat_dirty
+        lda con_host
+        beq _in
+        lda #0                  ; from the host view to the first board
+        sta con_host
+        tax
+        beq _s
+_in     lda bd_na               ; (no list: one board)
+        bne _n1
+        lda #1
+_n1     sta bb_i
         ldx #0
 _f      lda bd_ai,x
         cmp con_bd
         beq _g
         inx
-        cpx bd_na
+        cpx bb_i
         bcc _f
         ldx #0
 _g      inx
-        cpx bd_na
+        cpx bb_i
         bcc _s
-        ldx #0
+        lda #1                  ; after the last board: a blank screen (no text at all); the host view is next
+        sta con_host
+        lda #0
+        sta stat_on
+        lda #$93
+        jmp CHROUT
 _s      lda bd_ai,x
         sta con_bd
-        jsr ctx_go
-        lda #1
-        sta stat_dirty
-_r      rts
+        jmp ctx_go
 ; boot_boards: the other active boards are set up one after the other (settings, users, screens, PFiles), then the console's board is
 ; in the core again
 boot_boards:
@@ -810,19 +883,33 @@ _l      stx bb_i
         beq _n
         jsr ctx_leave
         sta bd_sel
+        jsr ld_start
         lda #5                  ; (MAINT op 5: its folder and BBS.CFG)
         sta ovl_op
         lda #OVL_MAINT
         jsr ovl_call
+        jsr cnt_clr
+        lda bd_sel
+        jsr cc_save
         lda #2                  ; (INIT: the USERS file)
         sta ovl_op
         lda #OVL_INIT
         jsr ovl_call
-        lda #3                  ; (3: everything)
+        jsr dot
+        lda #3                  ; (3: the screens and the menus)
         sta ovl_op
         jsr scr_reset
         lda #OVL_INIT
         jsr ovl_call
+        jsr dot
+        lda #6                  ; (6: the PFiles)
+        sta ovl_op
+        lda #OVL_INIT
+        jsr ovl_call
+        jsr dot
+        jsr ld_erase
+        lda bd_sel
+        jsr bd_rep
         lda #0
         sta ovl_op
 _n      ldx bb_i
@@ -856,11 +943,64 @@ _no     lda #0
         sta bk_off
         sec
         rts
+bd_rep  sta bd_sel              ; the boot console: the board's number and folder (MAINT op 8), then its counts (INIT op 10)
+        lda #8
+        sta ovl_op
+        lda #OVL_MAINT
+        jsr ovl_call
+        lda #10
+        sta ovl_op
+        lda #OVL_INIT
+        jmp ovl_call
+cnt_clr lda #0                  ; the counts of the boot console (INIT.OVL fills them)
+        sta c_scn
+        sta c_pfs
+        sta c_pfl
+        sta ovr_scr
+        sta ovr_men
+        rts
 bb_i    .byte 0
+bd_cc   .fill 8, 0             ; the color characters of each board's BBS.CFG (the host view paints its callers with them)
+cc_save asl a                   ; A = the board: the colors of the board in the core are kept
+        tax
+        lda cf_col
+        sta bd_cc,x
+        lda cf_col+1
+        sta bd_cc+1,x
+        rts
+ld_n    .byte 0                 ; the dots of the Loading line
+ld_start lda #0                 ; a Loading line: it is written over with spaces when the board's counts are told
+        sta ld_n
+        #print s_bov
+        rts
+ld_erase lda ld_n
+        clc
+        adc #9
+        sta rub_n
+rub     lda #$9D                ; rub_n characters are written over with spaces (the cursor ends where they began)
+        jsr _er
+        lda #' '
+        jsr _er
+        lda #$9D
+_er     ldx rub_n
+_e1     jsr CHROUT
+        dex
+        bne _e1
+        rts
+dot     lda #'.'                ; one more dot on the Loading line: a step of the start is done
+        jsr CHROUT
+        inc ld_n
+        rts
+ovr_scr .byte 0                 ; what a board has of its own, and what the system supplied (the boot console's counts)
+ovr_men .byte 0
+c_scn   .byte 0
+c_pfl   .byte 0
+c_pfs   .byte 0
 ctx_c   .byte 0
 bctx    .byte 0                 ; the board whose caches are in the core
+con_host .byte 1                ; 1: the console shows the host view (F4: the host, then every board)
 con_bd  .byte 0                 ; the board of the local console
-CTX_N = 13
+CTX_N = 14
 ctx_tab .word cf_name, 25
         .word cf_prof, 41
         .word cf_via, 18
@@ -874,6 +1014,7 @@ ctx_tab .word cf_name, 25
         .word sc_dlen, 96       ; the screen cache directory
         .word $FC00, $0060      ; the PFile service table
         .word sc_dname, $0200   ; the names of the cached screens
+        .word ar_cnt, 17        ; the areas (ar_cnt, ar_tab): the lists of the PFiles and the menus of each board
 
 
 
@@ -1382,6 +1523,13 @@ banner: lda #1
         jsr CHROUT
         lda #$9B                ; light gray text again (the setup menu uses colors)
         jsr CHROUT
+BAN_DIG = 1 + (BUILD > 9) + (BUILD > 99) + (BUILD > 999)
+BAN_PAD = (40 - 23 - len(BBSVER) - BAN_DIG) / 2         ; the banner line is centred
+        ldx #BAN_PAD
+_sp     lda #' '
+        jsr CHROUT
+        dex
+        bne _sp
         #print s_banner
         #print s_bver
         #print s_bbuild
@@ -4141,16 +4289,15 @@ n_in        .fill 6, 0              ; 1: the password was right (or he registere
 ; --- status: node states, calls, last disk read ---
 ; --- the status screen: CONSOLE/MODULE.TXT [STATUS], or the built-in one (show) ---
 ; F1: status screen on/off
-status_toggle:
+status_toggle:                  ; F1: the views, one after the other: the host, every board, a blank screen, the host again
         lda stat_on
-        eor #1
+        bne _nx
+        lda #1                  ; from the blank screen: the host view
         sta stat_on
-        bne _on
-        lda #$93                ; off: a blank screen, no text at all
-        jsr CHROUT
-        jmp loop
-_on     lda #1
+        sta con_host
         sta stat_dirty
+        jmp loop
+_nx     jsr con_next
         jmp loop
 
 ; status_draw: draw the status screen when something on it changed (or the screen was cleared)
@@ -4269,6 +4416,11 @@ status_sig:
         rol a
         adc node_state+4
         rol a
+        ldx #4                  ; (the module of each node: the status screen names it)
+_w      adc node_where,x
+        rol a
+        dex
+        bne _w
         adc mux_calls
         rol a
         adc drop_cnt
@@ -5096,7 +5248,20 @@ ncols       .fill 6, 79
         .enc "pet"
 st_text     .text "Down    ", "Ready   ", "Call    "
         .byte 0
-s_bov       .text "Overlays ", 0
+s_bov       .text "  Loading", 0
+s_bpk       .text 13, "Enter skips, Space pauses", 13, "Starting in ", 0
+s_bpz       .text " Paused", 0
+bw_s        .byte 0
+rub_n       .byte 0
+bw_t        .byte 0
+
+s_bell      .byte 4, 24, 15, 5, $09, 6, 0, 1, $30          ; a bell: volume and sound, then the gate every second (INIT.OVL stores it for the paging sound)
+            .byte 1, 4, $11
+            .fill 29, 0
+            .byte 1, 4, $10
+            .fill 29, 0
+            .byte $FF
+s_bell_end
 s_banner    .text "Ultimate64 BBS v", 0
 s_bver      .text BBSVER, 0
 s_bbuild    .text " build ", 0

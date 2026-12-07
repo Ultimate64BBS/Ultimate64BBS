@@ -377,9 +377,31 @@ _nc     lda st_asc,y
         dec tmp_b
         bne _nc
         jmp _hz
-_call   ldy tmp_a
+_call   lda con_host            ; the host view: every caller, with the board; a board's view names only its own callers
+        bne _cl
+        ldy tmp_a
+        lda node_board,y
+        cmp bd_na
+        bcc _bk
+        lda #0
+_bk     tay
+        lda bd_ai,y
+        cmp con_bd
+        beq _cl
+        lda #2                  ; (a caller of another board: only the state)
+        bne _sok
+_cl     ldy tmp_a
         lda n_in,y
-        beq _hp                 ; not logged on yet: no name (the ten spaces)
+        bne _lo
+        ldy #0                  ; not logged on yet: Guest
+_gu     lda s_gst,y
+        sta bi_gstr,x
+        inx
+        iny
+        cpy #5
+        bcc _gu
+        bcs _hp
+_lo
         lda tmp_a               ; a caller is on: user name, module, logon time
         asl a
         asl a
@@ -494,6 +516,29 @@ _z      lda #0
 _x      rts
 
 ; --- online messages (OLM): the core keeps olm_pick, olm_send, olm_deliver and olmr_key as stubs for ops 5-8 ---
+; olm_same: Y = a port: Z=1 when it is on the board of the caller (node cur); Y is kept
+olm_same sty tb_y
+        ldx tb_y
+        jsr tb_bd
+        sta tb_t
+        ldx cur
+        jsr tb_bd
+        ldy tb_y
+        cmp tb_t
+        rts
+tb_bd   cpx #0                  ; the board of a port (the console's board for the local call)
+        bne _r
+        lda con_bd
+        rts
+_r      lda node_board,x
+        cmp bd_na
+        bcc _k
+        lda #0
+_k      tay
+        lda bd_ai,y
+        rts
+tb_y    .byte 0
+tb_t    .byte 0
 ; tk_pick: the port typed after "Send to port": must be another caller with no message waiting
 tk_pick:
         ldx cur
@@ -517,6 +562,8 @@ _ok     tay                     ; (yourself is fine too)
         lda n_wel,y
         bne olm_bad
         lda n_muf,y             ; muffled: the same answer as for a caller who is not there
+        bne olm_bad
+        jsr olm_same            ; a caller of another board is not there either
         bne olm_bad
         lda olm_from,y
         bne olm_bad
@@ -548,6 +595,8 @@ tk_send:
         lda n_wel,y
         bne olm_bad
         lda n_muf,y
+        bne olm_bad
+        jsr olm_same
         bne olm_bad
         lda olm_from,y
         bne olm_bad
@@ -721,3 +770,4 @@ tk_x    .byte 0
 tk_rts  rts
 msg_flush = tk_rts
         .include "msg.inc"
+s_gst   .byte 'G', 'u', 'e', 's', 't'

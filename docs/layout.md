@@ -1,5 +1,7 @@
 # Folder layout
 
+> **Several boards (2026-12-07):** `LOCAL` is the folder of one board. A board's folder can be anywhere (`/SD/PROD`) and holds `BBS.CFG`, `MODULES`, `DATA` (and `OVERLAYS`, see overlay.md); the system folder (`SYSDIR`) holds `SYSTEM`. Each board has its own `LOCAL`-style folder and reads it before `SYSTEM`. See install.md (the machine file) and profiles-plan.md.
+
 Everything below the board's folder (`/FLASH/U64BBS` by default, set in setup) is split by **who owns it**, so
 an upgrade replaces what is shipped and never touches what is yours. Inside each owner, every feature is a
 **module** with its own folder.
@@ -55,7 +57,7 @@ log) and the shipped one is used. Replace the overlays together with `U64BBS.PRG
 ## Upgrading and backing up
 
 - **Upgrade:** replace `U64BBS.PRG` and `SYSTEM/`. Nothing else changes; `LOCAL/` is not in a release.
-- **Back up:** copy `LOCAL/` and `/FLASH/CONFIG/U64BBSCFG.SEQ`. That is all the site's own data.
+- **Back up:** copy `LOCAL/` (with several boards: every board's folder) and the machine file `/FLASH/CONFIG/U64BBS.CFG`. That is all the site's own data.
 - **Share a PFile:** zip its `LOCAL/MODULES/PFILES/NAME/` folder. Its saved records are in
   `LOCAL/DATA/PFILES/NAME/NAME.BIN`, which stays with your board.
 

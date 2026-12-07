@@ -296,8 +296,11 @@ _nb     #print s_cmenu
 
 ; draw_box: a line-drawing frame around rows 0-6, all 40 columns, in cyan
 draw_box:
+        lda #3                  ; the host view: the neutral color, and the plain title
+        ldx con_host
+        bne _hc
         jsr bx_col
-        sta bx_c
+_hc     sta bx_c
         lda #$70
         sta $0400
         lda #$6E
@@ -327,6 +330,8 @@ _n      lda cf_name,x
         cpx #24
         bcc _n
 _nd     stx bx_n
+        lda con_host
+        bne _std
         txa
         beq _std
         lda #36                 ; cap, space, the name, space, cap: centered
@@ -370,6 +375,56 @@ _ti
         sta $D800+r*40
         sta $D800+r*40+39
         .next
+        lda con_host            ; the host view: the callers' lines in the color of their boards
+        beq _nhv
+        ldx #1
+_hn     stx bx_n
+        lda node_state,x
+        cmp #2
+        bne _hx
+        lda node_board,x
+        cmp bd_na
+        bcc _hb
+        lda #0
+_hb     tay
+        lda bd_ai,y
+        asl a
+        tay
+        lda bd_cc,y
+        ldx bd_cc+1,y
+        jsr bx_cn
+        sta bx_c
+        ldx bx_n
+        lda #<($D800+2*40)      ; row 2 for nodes 1 and 2, row 3 for 3 and 4
+        sta ZP_PTR
+        lda #>($D800+2*40)
+        sta ZP_PTR+1
+        cpx #3
+        bcc _hr
+        lda #40
+        sta ZP_PTR
+_hr     ldy #1                  ; left half: columns 1-19, right half: 20-38
+        lda #20
+        sta bx_e
+        txa
+        and #1
+        bne _hc2
+        ldy #20
+        lda #39
+        sta bx_e
+_hc2    lda bx_c
+        sta (ZP_PTR),y
+        iny
+        cpy bx_e
+        bcc _hc2
+_hx     ldx bx_n
+        inx
+        cpx #5
+        bcc _hn
+_nhv    lda #11                 ; F4 Resv is not used
+        .for c = 28, c < 35, c += 1
+        sta $D800+4*40+c
+        .next
         jsr rl_free             ; a caller is online: setup and reload are refused, show them dark gray
         bcs _no
         lda #15                 ; ... and F2 View (look at a caller) works: normal
@@ -389,7 +444,13 @@ _no     lda #11                 ; nobody to look at: F2 View is dark gray
         sta $D800+4*40+c
         .next
 loc_gray:
-        lda local_on            ; the sysop is on the console: the keys belong to his session, so F2 View, F7 and F8 are dark gray
+        lda con_host            ; the host view has no board to log on to: F7 Local and F8 Sysop are dark gray
+        beq _nh2
+        lda #11
+        .for c = 19, c < 36, c += 1
+        sta $D800+5*40+c
+        .next
+_nh2    lda local_on            ; the sysop is on the console: the keys belong to his session, so F2 View, F7 and F8 are dark gray
         beq _lg
         lda #11
         .for c = 11, c < 18, c += 1
@@ -403,16 +464,18 @@ _lg     jmp draw_up
 
 ; bx_col: A = the board's color for the frame (COLOR= of its BBS.CFG, 0-15), cyan when there is none or it is not a color
 bx_col  lda cf_col
+        ldx cf_col+1
+bx_cn   cmp #0                  ; (A, X = the two characters)
         beq _d
         sec
         sbc #'0'
         cmp #10
         bcs _d
-        ldx cf_col+1
+        cpx #0
         beq _ok
         cmp #1
         bne _d
-        lda cf_col+1
+        txa
         clc
         adc #(10-'0')&$FF
         cmp #16
@@ -427,6 +490,7 @@ bx_p    sta $0400,x             ; a character of the title and its color
         rts
 bx_c    .byte 3
 bx_n    .byte 0
+bx_e    .byte 0
 
         .include "viewui.asm"
         .include "ovl_reudet.inc"

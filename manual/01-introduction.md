@@ -16,6 +16,7 @@ to install it, how to set it up, how to run it day to day, and how to make it lo
 - **Main menu and areas**, with command lists you can change, and **PFiles** (small 6502 programs) for games and tools.
 - **Mail and feedback**, online messages, paging the sysop, a chat conference, and a line editor.
 - **Screens in plain text** that you can change: your own look goes in a folder called `LOCAL` that an upgrade never touches.
+- **Several boards on one Ultimate**, each with its own name, callers, accounts, mail and look (see *Running several boards*).
 - **Nightly maintenance** that deletes old log files.
 
 ## How the pieces fit together
@@ -36,5 +37,5 @@ still works, and the board retries every five seconds.
 ## Conventions in this manual
 
 - `Monospace` is something you type, a file name, or a setting.
-- `SYSTEM` is the folder of shipped files (an upgrade replaces it). `LOCAL` is yours (an upgrade never touches it).
+- `SYSTEM` is the folder of shipped files (an upgrade replaces it). `LOCAL` is yours (an upgrade never touches it): it is the folder of your board. With several boards each board has a folder of its own, and what this manual says of `LOCAL` is true of each of them.
 - Console keys are the keys on the C64 Ultimate's own keyboard (F1, F3, ...), not a caller's.

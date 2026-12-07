@@ -1,5 +1,7 @@
 # Ultimate64 BBS
 
+![Ultimate64 BBS: multiple boards with multiple nodes on one C64 Ultimate. The host and board screens on the C64U, the setup and boot screens, and what callers see.](docs/images/multiboard.png)
+
 A multinode BBS for the Commodore 64 Ultimate: several callers at once on one machine, written in
 6502 assembly (64tass). Callers reach it through the [telnet relay](https://github.com/Ultimate64BBS/Ultimate64BBSRelay)
 (telnet, raw or SSH), because the Ultimate's UCI network interface can only dial out. The BBS opens

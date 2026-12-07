@@ -275,6 +275,7 @@ _dd     lda NB,y
         bpl _dd
         ldy #11                 ; .TXT
 _ex     lda NB,y
+        ora #$20                ; any case: .TXT or .txt
         cmp mt_txt-8,y
         bne _next
         dey
@@ -502,7 +503,7 @@ mt_c    sta dos_hdr+1
         sta dos_dn+1
         jmp dos_send
 
-mt_txt  .text ".TXT"
+mt_txt  .text ".txt"                ; (compared in lower case)
 mt_cum  .word 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334
 
 n_mcd   .text "PROF/DATA", 0

@@ -34,12 +34,12 @@ def logs(uci):
 def main():
     prg = boardsim.build(2)
     ok = True
-    base = {L + n: b"x\r\n" for n in ("20261001.TXT", "20251231.TXT", "20260101.TXT", "20261110.TXT", "20261127.TXT", "NOTES.TXT", "20250101.BAK")}
+    base = {L + n: b"x\r\n" for n in ("20261001.TXT", "20251231.TXT", "20260101.TXT", "20261110.TXT", "20261127.TXT", "NOTES.TXT", "20250101.BAK", "20250102.txt")}
     print("maint 1: 04:00 on 2026/11/28: files older than 30 days go, the others stay")
     uci, mc, done = run(prg, b"Sat 2026/11/28 04:00:30", base)
     got = logs(uci)
     ok &= check("finished", done, "")
-    ok &= check("the old logs are deleted", all(n not in got for n in ("20261001.TXT", "20251231.TXT", "20260101.TXT")), got)
+    ok &= check("the old logs are deleted", all(n not in got for n in ("20261001.TXT", "20251231.TXT", "20260101.TXT", "20250102.txt")), got)
     ok &= check("the recent ones, today's and other files stay", all(n in got for n in ("20261110.TXT", "20261127.TXT", "NOTES.TXT", "20250101.BAK")), got)
     ok &= check("the event is in the log", any(b"MAINT OLD LOGS DELETED" in bytes(v) for k, v in uci.files.items() if "/LOG/" in k), got)
     print("maint 2: another hour: nothing is deleted")

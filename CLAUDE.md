@@ -27,9 +27,12 @@ slots and limits), `docs/memory-map.md`, `docs/maintenance.md`, `docs/pfile-sdk.
 - **Multi-board runtime is built.** One C64U serves several boards at once (tested with two: The Golden Temple "PROD" and "STOCK" Ultimate64): the machine file `/FLASH/CONFIG/U64BBS.CFG` lists them (`BOARD=folder,flags`), each folder has its own `BBS.CFG`, `DATA` and `MODULES`; the caller picks the board at the relay; mux v2 hello for every board; per-board REU bank offset (16 x list position; the REU size check is not built); core caches switched by `ctx_go` (`ctx_tab`, a variable that belongs to a board must be in it); WHO, OLM and CC are filtered by board. Console: F1 cycles Host view -> boards -> blank screen, F4 is unused, F7/F8 are off in the Host view. Boot console with counts and the `BOOTSECS` countdown (simulators build with 0). Read `docs/profiles-plan.md` (end), `docs/decisions.md` and the manual chapter `manual/07-multiple-boards.md`.
 - Slots 0-15 are used (MAINT is 12, MENU 13, BEDIT 14, BOARDS 15): none is free. **Core headroom is 43 bytes** (`python3 scripts/memmap.py`): new features go into overlays. INIT.OVL is 3,577 of 3,584 bytes. F5 reloads the PFiles live (no logoff needed) and reports failures; PFiles can have up to 7 parts (`api_part`).
 - Left to do for several boards: REU size check, per-board F5 and nightly maintenance, isolation checks for paging the sysop, F2 View and the mail notice, per-board overlay overrides (design only), the board colour in the F1 frame per node (list in `docs/backlog.md`).
-- **Unverified on real hardware:** the nightly maintenance (first run 04:00; look for "MAINT OLD LOGS DELETED" in
-  the log; it uses UCI DOS calls $13/$14/$09 for listing and delete), the idle new-mail notice for self-feedback, and
-  the multi-board runtime with real callers on both boards (the host view, the boot countdown, the relay's board menu).
+- **Unverified on real hardware:** only the 04:00 trigger of the nightly maintenance (look for "MAINT OLD LOGS DELETED" in
+  the log the morning after a log file has gone stale). On 2026-12-07 the owner ran the `MAINT` command on the real board (the folder
+  listing worked and an old `20251204.TXT` was deleted: UCI DOS calls $13/$14/$09 verified; the `.TXT` match ignores case) and saw the
+  idle new-mail notice for self-feedback ("you have new mail. Type MR to read it").
+  The multi-board runtime was tested on the real board by the owner on 2026-12-07 (F1 views, host view colours, F7/F8 off in the host view,
+  boot countdown pause and resume, isolation with two live callers, the relay board menu).
 - Open items are listed at the end of `docs/decisions.md`.
 - Related repo: GoldenTempleBBS (this board's own content, private). The Wheel of Fortune PFile (private) lives in its own repo, D:\GitHub\WheelOfFortune; the plan is in its
   `PLAN.md`; Dotoran must approve the quality before anything is published.

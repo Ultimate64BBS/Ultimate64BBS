@@ -27,9 +27,9 @@ Newest first inside each section. Dates are the day the decision was made.
   folder listing is read per slice (names sort oldest first).
 - Sysop command `MAINT` (also `NIGHT`, level 3) runs it now. Details: `docs/maintenance.md`.
 - The core only checks the clock once a minute and calls `MAINT.OVL` (slot 12). Everything else is in the overlay.
-- Unverified on real hardware: the UCI DOS command numbers used (`$09` delete file, `$13`/`$14` open and read a folder
-  listing) come from the Ultimate command interface description and the simulator, not from a run on the C64U.
-  The first real run is at 04:00; look for `MAINT OLD LOGS DELETED` in that day's log.
+- Verified on the real C64U (2026-12-07, the `MAINT` command): the UCI DOS command numbers used (`$09` delete file,
+  `$13`/`$14` open and read a folder listing) list the log folder and delete an old `YYYYMMDD.TXT`. The name may end in .TXT or .txt (the match ignores case). Before 2026-12-07 it had to end in
+  capital `.TXT`. Still unverified: the 04:00 trigger from the clock; look for `MAINT OLD LOGS DELETED` in that day's log.
 
 ### New mail while idle (2026-12-02)
 - A caller sitting at the main prompt is told about new mail at the **next idle moment** (nothing being typed),

@@ -418,6 +418,90 @@ _drop   dec bd_n
         clc
         rts
 
+; bd_chk: A/Y = a folder typed for a board. C=1 when it is the system folder, another board's folder, or inside or around one
+; of them (the board being edited, bd_sel, is skipped). A/Y come back as they went in.
+bd_chk  sta ZP_STR
+        sty ZP_STR+1
+        lda #<dos_root
+        sta ZP_PTR
+        lda #>dos_root
+        sta ZP_PTR+1
+        jsr bd_rel
+        bcc _bo
+        lda bd_cw               ; the system folder: a folder below it is fine (a board named by a short name lives there), the folder itself or above it is not
+        beq _x
+_bo     lda #<(bd_tab+25)
+        sta bd_cp
+        lda #>(bd_tab+25)
+        sta bd_cp+1
+        ldx #0
+_l      cpx bd_n
+        bcs _ok
+        cpx bd_sel
+        beq _nx
+        lda bd_cp
+        sta ZP_PTR
+        lda bd_cp+1
+        sta ZP_PTR+1
+        stx bd_cx
+        jsr bd_rel
+        ldx bd_cx
+        bcs _x
+_nx     clc
+        lda bd_cp
+        adc #67
+        sta bd_cp
+        bcc _n
+        inc bd_cp+1
+_n      inx
+        bne _l
+_ok     clc
+_x      lda ZP_STR
+        ldy ZP_STR+1
+        rts
+; bd_rel: (ZP_STR) and (ZP_PTR) are paths: C=1 when they are the same folder or one is inside the other (letters in either case)
+bd_rel  ldy #0
+        sty bd_cw
+_l      lda (ZP_STR),y
+        jsr bd_fold
+        sta bd_cc
+        lda (ZP_PTR),y
+        jsr bd_fold
+        ldx bd_cc
+        beq _ae
+        cmp #0
+        beq _be
+        cmp bd_cc
+        bne _no
+        iny
+        bne _l
+_no     clc
+        rts
+_ae     cmp #0                  ; the first path ended: the other one ends there too, or goes on below it
+        beq _yes
+        cmp #'/'
+        beq _yes
+        bne _pv
+_be     lda bd_cc
+        cmp #'/'
+        bne _pv
+        iny
+        lda (ZP_STR),y          ; the first path ended: is anything below it? (bd_cw)
+        sta bd_cw
+        dey
+        jmp _yes
+_pv     tya                     ; a path that ended with a slash: whatever follows is inside it
+        beq _no
+        dey
+        lda (ZP_STR),y
+        cmp #'/'
+        bne _no
+_yes    sec
+        rts
+bd_cp   .word 0
+bd_cw   .byte 0
+bd_cc   .byte 0
+
 ; e_bot: the cursor to the last line of the screen (the questions are asked there)
 e_bot   lda #$13
         jsr CHROUT
@@ -754,8 +838,8 @@ s_own   .text "own ports", 0
 s_yes   .text "yes", 0
 s_no    .text "no", 0
 s_hoff  .text "off (HOST screen)", 0
-s_hlink .text "on, linked (host setting)", 0
-s_hdown .text "on, link down (host setting)", 0
+s_hlink .text "on, linked (host)", 0
+s_hdown .text "on, link down (host)", 0
 
 ed_done .byte 0
 kv_m    .byte 0

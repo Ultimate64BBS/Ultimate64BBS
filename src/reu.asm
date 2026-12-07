@@ -47,8 +47,17 @@ reu_do:
         sta REU_ADDR
         lda reu_off+1
         sta REU_ADDR+1
-        lda reu_bank
-        sta REU_ADDR+2
+        lda reu_bank            ; the banks of a board (users 1, screens 2, override screens 11, PFiles 12-14) move up by bk_off
+        beq _sb                 ; (16 for each board after the first: board 0 is the map as it always was)
+        cmp #3
+        bcc _pb
+        cmp #11
+        bcc _sb
+        cmp #15
+        bcs _sb
+_pb     clc
+        adc bk_off
+_sb     sta REU_ADDR+2
         lda reu_len
         sta REU_LEN
         lda reu_len+1
@@ -128,6 +137,7 @@ REU_FORMAT = 1
 reu_c64    .word 0
 reu_off    .word 0
 reu_bank   .byte 0
+bk_off     .byte 0         ; the REU bank offset of the board being served: 16 * its number (docs/profiles-plan.md, multi-board)
 reu_len    .word 0
 reu_tmp    .byte 0
 reu_i      .byte 0

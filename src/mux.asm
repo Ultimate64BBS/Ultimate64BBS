@@ -65,6 +65,7 @@ ring_tail   .fill 6
         .virtual $C500
 frame_buf   .fill 256
 txbuf       .fill 260
+node_board  .fill 6         ; board number the relay routed the call to (CALL payload byte 1)
         .endv
 RING_HI = $C7               ; node n's ring is page $C7+n ($C8 to $CB)
 
@@ -457,11 +458,17 @@ _call   lda #ND_CALL
         sta ring_head,x
         sta ring_tail,x
         sta node_flags,x
+        sta node_board,x
         lda rx_len
         beq _cnt
         lda frame_buf
         and #1
         sta node_flags,x
+        lda rx_len
+        cmp #2
+        bcc _cnt
+        lda frame_buf+1
+        sta node_board,x
 _cnt    inc mux_calls
         rts
 _hung   lda node_state,x        ; the relay ended a call that was on: the board logs it (hup_pend)

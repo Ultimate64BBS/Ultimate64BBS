@@ -4512,86 +4512,6 @@ _i      inc sd_last
         jsr ovl_call
         jmp _s
 _r      rts
-; bd_chk: A/Y = a folder typed for a board. C=1 when it is the system folder, another board's folder, or inside or around one
-; of them (the board being edited, bd_sel, is skipped). A/Y come back as they went in.
-bd_chk  sta ZP_STR
-        sty ZP_STR+1
-        lda #<dos_root
-        sta ZP_PTR
-        lda #>dos_root
-        sta ZP_PTR+1
-        jsr bd_rel
-        bcc _bo
-        lda bd_cw               ; the system folder: a folder below it is fine (a board named by a short name lives there), the folder itself or above it is not
-        beq _x
-_bo     lda #<(bd_tab+25)
-        sta bd_cp
-        lda #>(bd_tab+25)
-        sta bd_cp+1
-        ldx #0
-_l      cpx bd_n
-        bcs _ok
-        cpx bd_sel
-        beq _nx
-        lda bd_cp
-        sta ZP_PTR
-        lda bd_cp+1
-        sta ZP_PTR+1
-        stx bd_cx
-        jsr bd_rel
-        ldx bd_cx
-        bcs _x
-_nx     clc
-        lda bd_cp
-        adc #67
-        sta bd_cp
-        bcc _n
-        inc bd_cp+1
-_n      inx
-        bne _l
-_ok     clc
-_x      lda ZP_STR
-        ldy ZP_STR+1
-        rts
-; bd_rel: (ZP_STR) and (ZP_PTR) are paths: C=1 when they are the same folder or one is inside the other (letters in either case)
-bd_rel  ldy #0
-        sty bd_cw
-_l      lda (ZP_STR),y
-        jsr bd_fold
-        sta bd_cc
-        lda (ZP_PTR),y
-        jsr bd_fold
-        ldx bd_cc
-        beq _ae
-        cmp #0
-        beq _be
-        cmp bd_cc
-        bne _no
-        iny
-        bne _l
-_no     clc
-        rts
-_ae     cmp #0                  ; the first path ended: the other one ends there too, or goes on below it
-        beq _yes
-        cmp #'/'
-        beq _yes
-        bne _pv
-_be     lda bd_cc
-        cmp #'/'
-        bne _pv
-        iny
-        lda (ZP_STR),y          ; the first path ended: is anything below it? (bd_cw)
-        sta bd_cw
-        dey
-        jmp _yes
-_pv     tya                     ; a path that ended with a slash: whatever follows is inside it
-        beq _no
-        dey
-        lda (ZP_STR),y
-        cmp #'/'
-        bne _no
-_yes    sec
-        rts
 bd_fold cmp #'a'
         bcc _f
         cmp #'{'
@@ -4685,10 +4605,7 @@ _nl     lda cf_buf,x
 
 kvg_s   .byte 0
 kvg_c   .byte 0
-bd_cp   .word 0
 bd_cx   .byte 0
-bd_cw   .byte 0
-bd_cc   .byte 0
 ; the boards of F3 (BOARDS.OVL and BEDIT.OVL: their table has to stay while the other one is loaded)
 bd_tab  .fill 268               ; 4 boards of 67 bytes: BBS name, folder, flags (uiutil.inc)
 bd_n    .byte 0

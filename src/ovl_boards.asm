@@ -776,7 +776,7 @@ s_enabled .text "Enabled   >", 0
 s_disabled .text "Disabled  >", 0
 s_add    .text 13, 13, 13, 13, "             ", $9B, $12, " ADD A BOARD ", $92, 13, 0
 s_run    .text 13, "                  ", $9B, $12, " RUN ", $92, 13, 0
-s_boards .text 13, 13, $9E, "BOARDS", 13, $9F, "  # Name     Folder               State", 13, 0
+s_boards .text 13, 13, $9E, "BOARDS", 13, $9F, "  # BBS name                 State", 13, 0
 s_on     .text $1E, "on", 0
 s_off    .text $1C, "off", 0
 s_mwr    .text 13, $1C, "Could not write the list. Press a key.", 13, $9B, 0

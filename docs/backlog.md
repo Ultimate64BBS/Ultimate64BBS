@@ -40,3 +40,15 @@ Render the screen as a hires bitmap with our own 4x8 font instead of the charact
 - Installer (`src/install.asm`): the 25 KB board no longer fits its packs (buffers at `$C400` collide); releases are a zip only. Fix or delete.
 - Tested on hardware: SSH remote caller (logon shows the handle at Main), setup save, three wrong passwords hanging up, lockout and idle on the console.
 - Not yet tested: remote "New" registration, lockout and idle on remote nodes, flash-only unit (no SD card), PAL timing, log at date rollover, F2 View, the nightly maintenance, the area "no entries" message and the account editors' edit in place.
+
+## Work queue (2026-12-06, written before the owner went to sleep)
+
+Done and deployed: folder safety check, Folder-first add screen, BBS.CFG fill, list shows the BBS name, F1 redraw guard, start text below the frame after F3 Run, status frame title = BBS name and frame color = COLOR (build after 390; check it on the board). Committed: 3a50495. Not committed: the tests and the frame color work.
+
+Next, in this order:
+1. cfgsim: scenarios 1b (first run flow: port field must be cleared first; the board must dial after RUN), then add scenarios for the folder check (system folder, another board's folder, nesting, below the system folder is allowed) and for the add screen with a BBS.CFG fill, and the BBS name on the list. Run one scenario at a time: `python3 /tmp/runsc.py <scenario> <next>` style helper (regenerate it: it copies main()'s header and the scenario's lines into tests/_one.py), tests/_probe.py prints a screen for a key string (use MSYS_NO_PATHCONV=1 in git bash).
+2. The other sims (sim, boardsim, usersim, muxsim, maintsim, pfadmsim, cmdsim, mcisim): they start the board without a machine file (U64BBS.CFG), so it stops in F3. Give the shared helpers (tests/sim.py seed_dos / muxsim.run) a default machine file: SYSDIR=/FLASH/U64BBS, PROFILE=/FLASH/U64BBS/LOCAL, BOARD=/FLASH/U64BBS/LOCAL,YD, HOST/PORT from the old BBS.CFG key. Then run the whole suite with `sh scripts/rolling_tests.sh /tmp/rtN` and fix what it finds (usersim already failed before today's work).
+3. Docs: mux-protocol.md and profiles-plan.md still show `BOARD=name,folder,flags` (now `BOARD=folder,flags`); document COLOR in the status frame.
+4. The multi-board runtime: plan is in profiles-plan.md; do NOT start coding it before the owner says go.
+
+Rules: commit and push only when the owner says so; deploy the PRG and all overlays from one build; build with `PROG=board bash build.sh`.

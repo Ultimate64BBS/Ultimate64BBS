@@ -294,6 +294,8 @@ _nb     #print s_cmenu
 
 ; draw_box: a line-drawing frame around rows 0-6, all 40 columns, in cyan
 draw_box:
+        jsr bx_col
+        sta bx_c
         lda #$70
         sta $0400
         lda #$6E
@@ -306,28 +308,63 @@ draw_box:
 _h      lda #$40
         sta $0400,x
         sta $0400+6*40,x
-        lda #3
+        lda bx_c
         sta $D800,x
         sta $D800+6*40,x
         dex
         bne _h
-        lda #3
+        lda bx_c
         sta $D800
         sta $D800+39
         sta $D800+6*40
         sta $D800+6*40+39
-        ldx #TTL_N-1            ; the title, centered in the top line
+        ldx #0                  ; the title: the BBS name of the board when it has one, else Ultimate64 BBS
+_n      lda cf_name,x
+        beq _nd
+        inx
+        cpx #24
+        bcc _n
+_nd     stx bx_n
+        txa
+        beq _std
+        lda #36                 ; cap, space, the name, space, cap: centered
+        sec
+        sbc bx_n
+        lsr
+        tax
+        lda #$73
+        jsr bx_p
+        lda #$20
+        jsr bx_p
+        ldy #0
+_l      lda cf_name,y
+        cmp #'a'
+        bcc _k
+        cmp #'{'
+        bcs _k
+        and #$1F
+_k      jsr bx_p
+        iny
+        cpy bx_n
+        bcc _l
+        lda #$20
+        jsr bx_p
+        lda #$6B
+        jsr bx_p
+        jmp _ti
+_std    ldx #TTL_N-1            ; the title, centered in the top line
 _t      lda ttl_chr,x
         sta $0400+TTL_COL,x
         lda ttl_col,x
         sta $D800+TTL_COL,x
         dex
         bpl _t
+_ti
         .for r = 1, r < 6, r += 1
         lda #$5D
         sta $0400+r*40
         sta $0400+r*40+39
-        lda #3
+        lda bx_c
         sta $D800+r*40
         sta $D800+r*40+39
         .next
@@ -364,6 +401,34 @@ loc_gray:
         sta $D800+5*40+c
         .next
 _lg     jmp draw_up
+
+
+; bx_col: A = the board's color for the frame (COLOR= of its BBS.CFG, 0-15), cyan when there is none or it is not a color
+bx_col  lda cf_col
+        beq _d
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _d
+        ldx cf_col+1
+        beq _ok
+        cmp #1
+        bne _d
+        lda cf_col+1
+        clc
+        adc #(10-'0')&$FF
+        cmp #16
+        bcs _d
+_ok     rts
+_d      lda #3
+        rts
+bx_p    sta $0400,x             ; a character of the title and its color
+        lda bx_c
+        sta $D800,x
+        inx
+        rts
+bx_c    .byte 3
+bx_n    .byte 0
 
         .include "viewui.asm"
         .include "ovl_reudet.inc"

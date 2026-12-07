@@ -35,6 +35,7 @@ def screen_text(mc):
 
 CFG = b"NAME=My BBS\r\nHOST=10.0.0.5\r\nPORT=6401\r\nRELAY=Y\r\nTELNET=23\r\nSSH=22\r\nHOSTNAME=U64BBS\r\n"
 USERS = boardsim.users_file(boardsim.user_rec(b"Sysop", b"letmein", 3, 255), boardsim.user_rec(b"Joe", b"x"))
+SEED1 = {b"U64BBS.CFG": b"SYSDIR=/FLASH/U64BBS\r\nPROFILE=/FLASH/U64BBS/LOCAL\r\nHOST=10.0.0.5\r\nPORT=6401\r\nRELAY=Y\r\nHOSTNAME=U64BBS\r\nBOARD=/FLASH/U64BBS/LOCAL,YD\r\n", b"LOCAL/BBS.CFG": b"NAME=My BBS\r\n"}
 MACHINE = b"SYSDIR=/FLASH/U64BBS\r\nPROFILE=LOCAL\r\nHOST=10.0.0.5\r\nPORT=6401\r\nRELAY=Y\r\nTELNET=23\r\nSSH=22\r\nHOSTNAME=U64BBS\r\n"     # what a save writes to the machine file (the profile's own file is CFG)
 
 
@@ -59,6 +60,16 @@ def plain(text):
     return "".join(c for c in text if c == "\n" or 0x20 <= ord(c) < 0x7F)
 
 
+def quit_at(n):
+    """RUN/STOP after n steps (for runs where nothing is dialled)"""
+    c = [0]
+    def st(mc):
+        c[0] += 1
+        if c[0] == n:
+            mc.keys += mc.quit_key
+    return st
+
+
 def main():
     ok = True
     prg = boardsim.build(2)
@@ -79,14 +90,14 @@ def main():
     ok &= check("no boards file, no sockets", b"BOARD=" not in mf and not uci.sockets)
 
     print("scenario 1b: first run: the relay is set up, a board is defined, the board starts and connects")
-    keys = D*2 + E + E + D + E + pet("10.0.0.5") + b"\r" + D + E + b"6401\r" + B + D + E + pet("main") + b"\r" + pet("/FLASH/U64BBS/MAIN") + b"\r" + B
+    keys = D*2 + E + E + D + E + pet("10.0.0.5") + b"\r" + D + E + b"\x14" * 5 + b"6401\r" + B + D + E + pet("main") + b"\r" + b"y" + D + E + pet("Main") + b"\r" + D + E + b"2\r" + D*3 + E + D + E + D + E
     uci = Uci()
     mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs={}, on_step=stop_when_dialled(uci))
     mf = mc.vfs.get(b"U64BBS.CFG", b"")
     ok &= check("finished", done)
-    ok &= check("the machine file holds the relay settings and the board's folder", all(k in mf for k in (b"SYSDIR=/FLASH/U64BBS", b"PROFILE=/FLASH/U64BBS/MAIN", b"HOST=10.0.0.5", b"PORT=6401", b"RELAY=Y", b"HOSTNAME=Ultimate64")), repr(mf))
+    ok &= check("the machine file holds the relay settings and the board's folder", all(k in mf for k in (b"SYSDIR=/FLASH/U64BBS", b"PROFILE=/FLASH/U64BBS/main", b"HOST=10.0.0.5", b"PORT=6401", b"RELAY=Y", b"HOSTNAME=Ultimate64")), repr(mf))
     bc = mc.vfs.get(b"U64BBS.CFG", b"")
-    ok &= check("the machine file lists the board", b"BOARD=MAIN,/FLASH/U64BBS/MAIN" in bc, repr(bc))
+    ok &= check("the machine file lists the board", b"BOARD=/FLASH/U64BBS/main,YD" in bc, repr(bc))
     hosts = [(s["host"], s["port"]) for s in uci.sockets.values()]
     ok &= check("the board then connected to the relay", hosts[:1] == [("10.0.0.5", 6401)], str(hosts))
 
@@ -116,78 +127,74 @@ def main():
 
     print("scenario 3: F3 at start-up opens the menu; <- leaves it unchanged")
     uci = Uci()
-    mc, done = run_scenario(prg, uci, b"\x86" + B, steps=8_000_000, vfs={b"BBS.CFG": CFG}, on_step=stop_when_dialled(uci))
+    mc, done = run_scenario(prg, uci, b"\x86" + B, steps=8_000_000, vfs=dict(SEED1), on_step=stop_when_dialled(uci))
     hosts = [(s["host"], s["port"]) for s in uci.sockets.values()]
-    ok &= check("menu opened and left, file untouched, board connected", done and mc.vfs[b"BBS.CFG"] == CFG and hosts[:1] == [("10.0.0.5", 6401)], str(hosts))
+    ok &= check("menu opened and left, file untouched, board connected", done and mc.vfs[b"U64BBS.CFG"] == SEED1[b"U64BBS.CFG"] and hosts[:1] == [("10.0.0.5", 6401)], str(hosts))
     ok &= check("the boards summary was on screen: the list holds the one board", "Add a board" in plain(screen_text(mc)), plain(screen_text(mc))[:300])
 
     print("scenario 3b: F3, Down+Enter: the system folder is changed on the summary and saved to the machine file")
     uci = Uci()
-    mc, done = run_scenario(prg, uci, b"\x86" + D + E + pet("/FLASH/ALT") + b"\r" + B, steps=8_000_000, vfs={b"BBS.CFG": CFG}, on_step=stop_when_dialled(uci))
-    ok &= check("SYSDIR=/FLASH/ALT saved", b"SYSDIR=/FLASH/ALT" in mc.vfs.get(b"U64BBS.CFG", b""), repr(mc.vfs.get(b"U64BBS.CFG")))
+    sd = stop_when_dialled(uci)
+    saved = []
+    def st(mc):
+        uci.dirs.add("/FLASH/ALT")      # the folder has to be there now
+        if b"SYSDIR=/FLASH/ALT" in bytes(uci.files.get("/FLASH/CONFIG/U64BBS.CFG", b"")) and not saved:
+            saved.append(bytes(uci.files["/FLASH/CONFIG/U64BBS.CFG"]))
+            mc.keys += mc.quit_key
+        sd(mc)
+    mc, done = run_scenario(prg, uci, b"\x86" + D + E + b"\x14" * 14 + pet("/FLASH/ALT") + b"\r" + B, steps=8_000_000, vfs=dict(SEED1), on_step=st)
+    ok &= check("SYSDIR=/FLASH/ALT saved", bool(saved), repr(mc.vfs.get(b"U64BBS.CFG")))
 
     print("scenario 3c: F3, the Add a board row: a second board is added and saved to the machine file; its folder is made")
     uci = Uci()
-    mc, done = run_scenario(prg, uci, b"\x86" + D*3 + E + pet("dev") + b"\r" + pet("/SD/DEV") + b"\r" + B, steps=8_000_000, vfs={b"BBS.CFG": CFG}, on_step=stop_when_dialled(uci))
+    keys = b"\x86" + D*4 + E + pet("dev") + b"\r" + b"y" + D + E + pet("Dev BBS") + b"\r" + D + E + b"3\r" + D*4 + E + B
+    mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs=dict(SEED1), on_step=stop_when_dialled(uci))
     bc = mc.vfs.get(b"U64BBS.CFG", b"")
-    ok &= check("the machine file lists both boards, the first is the default and active, the new one is off", done and b"PROFILE=" in bc and b"BOARD=DEV,/SD/DEV,N" in bc and b",Y" in bc, repr(bc) + " keys=" + str(sorted(mc.vfs)))
+    ok &= check("the machine file lists both boards: the first is the default and on, the new one is off", done and b"BOARD=/FLASH/U64BBS/LOCAL,YD" in bc and b"BOARD=/FLASH/U64BBS/dev,N" in bc, repr(bc))
+    ok &= check("its folder and DATA were made", "/FLASH/U64BBS/dev" in uci.dirs and "/FLASH/U64BBS/dev/DATA" in uci.dirs, str(sorted(uci.dirs)))
 
-    ok &= check("its folder and DATA were made", "/SD/DEV" in uci.dirs and "/SD/DEV/DATA" in uci.dirs, str(sorted(uci.dirs)))
-
-    print("scenario 3d: two boards: the editor of board 2 turns it on, makes it the default; everything is saved at once")
-    DEVD = b"NAME=Dev BBS\r\nRELAY=N\r\nCOLOR=blue\r\n"
-    two = b"SYSDIR=/FLASH/U64BBS\r\nPROFILE=/SD/PROD\r\nRELAY=Y\r\nHOSTNAME=Ultimate64\r\nBOARD=PROD,/SD/PROD,Y\r\nBOARD=DEV,/FLASH/U64BBS/DEV,N\r\n"
-    seed = {b"BBS.CFG": CFG, b"U64BBS.CFG": two, b"DEV/BBS.CFG": DEVD}
+    print("scenario 3d: two boards: the editor of board 2 makes it the default and turns it on; everything is saved at once")
+    DEVD = b"NAME=Dev BBS\r\nRELAY=N\r\nCOLOR=5\r\n"
+    PRODD = b"NAME=Prod BBS\r\nCOLOR=1\r\n"
+    two = b"SYSDIR=/FLASH/U64BBS\r\nPROFILE=/FLASH/U64BBS/PROD\r\nRELAY=Y\r\nHOSTNAME=Ultimate64\r\nBOARD=/FLASH/U64BBS/PROD,YD\r\nBOARD=/FLASH/U64BBS/DEV,N\r\n"
+    seed = {b"U64BBS.CFG": two, b"DEV/BBS.CFG": DEVD, b"PROD/BBS.CFG": PRODD}
     uci = Uci()
-    mc, done = run_scenario(prg, uci, b"\x86" + D*4 + E + D*4 + E + D + E + B + B, steps=8_000_000, vfs=dict(seed), on_step=stop_when_dialled(uci))
+    mc, done = run_scenario(prg, uci, b"\x86" + D*4 + E + D*3 + E + D*2 + E + B + B, steps=8_000_000, vfs=dict(seed), on_step=stop_when_dialled(uci))
     bc = mc.vfs.get(b"U64BBS.CFG", b"")
-    ok &= check("DEV is active and the default", done and b"PROFILE=/FLASH/U64BBS/DEV" in bc and b"BOARD=DEV,/FLASH/U64BBS/DEV,Y" in bc and b"BOARD=PROD,/SD/PROD,Y" in bc, repr(bc))
-    ok &= check("the machine file names the default's folder and keeps the relay settings", b"PROFILE=/FLASH/U64BBS/DEV\r\n" in mc.vfs[b"U64BBS.CFG"] and b"PROFILE=LOCAL" not in mc.vfs[b"U64BBS.CFG"] and b"RELAY=Y" in mc.vfs[b"U64BBS.CFG"], repr(mc.vfs.get(b"U64BBS.CFG")))
-    dv = mc.vfs.get(b"DEV/BBS.CFG", b"")
-    ok &= check("the board's own file keeps its keys; the running board's file is untouched", b"NAME=Dev BBS" in dv and b"RELAY=N" in dv and b"COLOR=blue" in dv and mc.vfs[b"BBS.CFG"] == CFG, repr(dv))
+    ok &= check("DEV is on and the default, PROD is still on", done and b"BOARD=/FLASH/U64BBS/DEV,YD" in bc and b"BOARD=/FLASH/U64BBS/PROD,Y\r\n" in bc, repr(bc))
+    ok &= check("the machine file names the default's folder and keeps the relay settings", b"PROFILE=/FLASH/U64BBS/DEV\r\n" in bc and b"RELAY=Y" in bc, repr(bc))
+    ok &= check("the boards' own files keep their name and color", b"NAME=Dev BBS" in mc.vfs.get(b"DEV/BBS.CFG", b"") and b"COLOR=5" in mc.vfs.get(b"DEV/BBS.CFG", b"") and mc.vfs.get(b"PROD/BBS.CFG", b"") == PRODD, repr(mc.vfs.get(b"DEV/BBS.CFG")))
 
-    print("scenario 3e: the default board is refused by Active and Remove; Remove then Y removes board 2")
+    print("scenario 3e: the default board can be removed (only its entry); with no board on, the board stays in F3")
     uci = Uci()
-    seen = set()
-    n = [0]
-    sd = stop_when_dialled(uci, after=3_000_000)
-    def step(mc):
-        sd(mc)
-        n[0] += 1
-        if n[0] % 1000 == 0:
-            x = plain(screen_text(mc))
-            for k in ("cannot be removed", "stays active"):
-                if k in x:
-                    seen.add(k)
-    keys = b"\x86" + D*3 + E + D*4 + E + b" " + D*3 + E + b" " + B + D*4 + E + D*7 + E + b"y" + B
-    mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs=dict(seed), on_step=step)
+    mc, done = run_scenario(prg, uci, b"\x86" + D*3 + E + D*6 + E + b"y" + B, steps=5_000_000, vfs=dict(seed), on_step=quit_at(4_000_000))
     bc = mc.vfs.get(b"U64BBS.CFG", b"")
-    ok &= check("only PROD is left, still the default", done and bc.count(b"BOARD=") == 1 and b"BOARD=PROD,/SD/PROD,Y\r\n" in bc and b"PROFILE=/SD/PROD" in bc, repr(bc))
-    ok &= check("the refusals were shown", seen == {"cannot be removed", "stays active"}, str(seen))
+    ok &= check("only DEV is left, off, and the default; no PROFILE", bc.count(b"BOARD=") == 1 and b"BOARD=/FLASH/U64BBS/DEV,ND\r\n" in bc and b"PROFILE=" not in bc, repr(bc))
+    ok &= check("the removed board's folder and files are still there", mc.vfs.get(b"PROD/BBS.CFG", b"") == PRODD)
 
-    print("scenario 3f: the editor changes the BBS name, the relay settings and the colour of board 2")
+    print("scenario 3f: the editor changes the BBS name, the color and the relay settings of board 2")
     uci = Uci()
-    keys = b"\x86" + D*4 + E + D*2 + E + pet("Dev One") + b"\r" + D + E + pet("green") + b"\r" + D*3 + E + E + D + E + D + E + b"6401\r" + B + B + B
+    keys = b"\x86" + D*4 + E + D + E + b"\x14" * 20 + pet("Dev One") + b"\r" + D + E + b"\x14" * 4 + b"7\r" + D*2 + E + E + D + E + D + E + b"6401\r" + B + B + B
     mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs=dict(seed), on_step=stop_when_dialled(uci))
     dv = mc.vfs.get(b"DEV/BBS.CFG", b"")
-    ok &= check("BBS.CFG of DEV: the new keys, nothing else lost", done and b"NAME=Dev One\r\n" in dv and b"RELAY=Y\r\n" in dv and b"VIA=O\r\n" in dv and b"TPORT=6401\r\n" in dv and b"COLOR=green\r\n" in dv and dv.count(b"COLOR=") == 1, repr(dv))
+    ok &= check("BBS.CFG of DEV: the new keys, nothing else lost", done and b"NAME=Dev One\r\n" in dv and b"RELAY=Y\r\n" in dv and b"VIA=O\r\n" in dv and b"TPORT=6401\r\n" in dv and b"COLOR=7\r\n" in dv and dv.count(b"COLOR=") == 1, repr(dv))
 
-    print("scenario 3g: the host's Telnet relay screen: host and the on/off are saved to the machine file")
+    print("scenario 3g: the host's IP-Relay screen: host and the on/off are saved to the machine file")
     uci = Uci()
     keys = b"\x86" + D*2 + E + E + D + E + pet("10.1.1.1") + b"\r" + B + B
-    mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs=dict(seed), on_step=stop_when_dialled(uci))
+    mc, done = run_scenario(prg, uci, keys, steps=5_000_000, vfs=dict(seed), on_step=quit_at(4_000_000))
     mf = mc.vfs.get(b"U64BBS.CFG", b"")
-    ok &= check("U64BBS.CFG: HOST, RELAY=N, the rest kept", done and b"HOST=10.1.1.1\r\n" in mf and b"RELAY=N\r\n" in mf and b"SYSDIR=" in mf and b"PROFILE=" in mf, repr(mf))
+    ok &= check("U64BBS.CFG: HOST, RELAY=N, the rest kept", b"HOST=10.1.1.1\r\n" in mf and b"RELAY=N\r\n" in mf and b"SYSDIR=" in mf and b"PROFILE=" in mf, repr(mf))
 
     print("scenario 3h: <- is Q in F3")
     uci = Uci()
-    mc, done = run_scenario(prg, uci, b"\x86" + b"\x5f", steps=8_000_000, vfs={b"BBS.CFG": CFG}, on_step=stop_when_dialled(uci))
+    mc, done = run_scenario(prg, uci, b"\x86" + b"\x5f", steps=8_000_000, vfs=dict(SEED1), on_step=stop_when_dialled(uci))
     hosts = [(s["host"], s["port"]) for s in uci.sockets.values()]
     ok &= check("the left arrow left the summary and the board connected", done and hosts[:1] == [("10.0.0.5", 6401)], str(hosts))
 
     print("scenario 3i: Enter on Name names the host; HOSTNAME is saved to the machine file")
     uci = Uci()
-    mc, done = run_scenario(prg, uci, b"\x86" + E + pet("alpha") + b"\r" + B, steps=8_000_000, vfs=dict(seed), on_step=stop_when_dialled(uci))
+    mc, done = run_scenario(prg, uci, b"\x86" + E + b"\x14" * 12 + pet("alpha") + b"\r" + B, steps=8_000_000, vfs=dict(seed), on_step=stop_when_dialled(uci))
     mf = mc.vfs.get(b"U64BBS.CFG", b"")
     ok &= check("U64BBS.CFG has HOSTNAME=alpha and the rest", done and b"HOSTNAME=alpha\r\n" in mf and b"SYSDIR=" in mf and b"RELAY=" in mf, repr(mf))
 
@@ -207,11 +214,11 @@ def main():
                         seen.add(k)
         mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs=dict(seed), on_step=step)
         return mc, done, seen
-    mc, done, seen = bar_run(b"\x86" + D*2 + E + B + B, ("IP-RELAY  (host)",))
-    ok &= check("down x2 + Enter: the IP-Relay screen", done and seen == {"IP-RELAY  (host)"}, str(seen))
+    mc, done, seen = bar_run(b"\x86" + D*2 + E + B + B, ("IP-RELAY",))
+    ok &= check("down x2 + Enter: the IP-Relay screen", done and seen == {"IP-RELAY"}, str(seen))
     mc, done, seen = bar_run(b"\x86" + D*3 + E + B + B, ("BOARD 1",))
     ok &= check("down x3 + Enter: the editor of board 1", done and seen == {"BOARD 1"}, str(seen))
-    mc, done, seen = bar_run(b"\x86" + E + pet("beta") + b"\r" + B, ())
+    mc, done, seen = bar_run(b"\x86" + E + b"\x14" * 12 + pet("beta") + b"\r" + B, ())
     ok &= check("Enter on Name edits it: HOSTNAME=beta saved", b"HOSTNAME=beta" in mc.vfs.get(b"U64BBS.CFG", b""), repr(mc.vfs.get(b"U64BBS.CFG")))
 
     print("scenario 4: F3 while the board runs: nodes go down, link closes, menu, reconnect")
@@ -221,7 +228,7 @@ def main():
         (lambda r: r.count(4, 1) == 1 and r.count(4, 2) == 1, lambda r, mc: None),
         (lambda r: len(r.uci.sockets) >= 2, muxsim.stop),
     ]
-    mc, done, relay, uci, finished = muxsim.run(prg, script, vfs={b"BBS.CFG": CFG})
+    mc, done, relay, uci, finished = muxsim.run(prg, script, vfs=dict(SEED1))
     ok &= check("finished", done and finished, f"done={done} script={finished} sockets={len(uci.sockets)}")
     ok &= check("DOWN sent for both nodes", relay.count(4, 1) >= 1 and relay.count(4, 2) >= 1)
     ok &= check("first socket closed, a new one opened", uci.sockets[1].get("closed") and len(uci.sockets) >= 2, str({k: v.get("closed") for k, v in uci.sockets.items()}))
@@ -232,7 +239,7 @@ def main():
         (lambda r: len(r.uci.sockets) >= 2, lambda r, mc: mc.keys.extend(b"\x86" + b"\x5f")),
         (lambda r: len(r.uci.sockets) >= 4, muxsim.stop),
     ]
-    mc, done, relay, uci, finished = muxsim.run(prg, script, vfs={b"BBS.CFG": CFG})
+    mc, done, relay, uci, finished = muxsim.run(prg, script, vfs=dict(SEED1))
     reads = [o for o in mc.file_opens if o.endswith(b"SETUP.OVL")]
     ok &= check("both setups ran (three sockets) and the overlay file was opened twice only (the REU check at start, the preload), not for F3", done and finished and len(reads) == 2, f"{len(reads)} opens, {len(uci.sockets)} sockets, finished={finished}")
 
@@ -244,7 +251,7 @@ def main():
         (lambda r: "Callers online" in "", muxsim.stop),
     ]
     script = script[:3]
-    mc, done, relay, uci, finished = muxsim.run(prg, script, vfs=boardsim.systext() | {b"BBS.CFG": CFG}, steps=6_000_000)
+    mc, done, relay, uci, finished = muxsim.run(prg, script, vfs=boardsim.systext() | dict(SEED1), steps=6_000_000)
     ok &= check("no DOWN, link still open, the board remembers that a setup is waiting (busy_flag)", relay.count(4, 1) == 0 and not uci.sockets[1].get("closed") and mc.mem[sim.read_labels(prg)["busy_flag"]] == 1, "busy_flag=%d" % mc.mem[sim.read_labels(prg)["busy_flag"]])
 
     print("scenario 6: the Ultimate's clock is read and shown on the console")
@@ -260,7 +267,7 @@ def main():
                 cnt["n"] += 1
                 if cnt["n"] == 300_000:
                     mc.keys += mc.quit_key
-        mc, done = run_scenario(prg, uci, b"", steps=8_000_000, on_step=step, vfs={b"BBS.CFG": CFG})
+        mc, done = run_scenario(prg, uci, b"", steps=8_000_000, on_step=step, vfs=dict(SEED1))
         return uci, mc, done
     uci, mc, done = clock_run("default")
     ok &= check("GET_TIME asked ($01 $26 format 1)", any(c[:3] == bytes([1, 0x26, 1]) for c in uci.log), str(uci.log[-3:]))
@@ -291,7 +298,7 @@ def main():
         elif state["i"] == 1 and n >= 2 and relay.sock() is not None and relay.count(3, 2) >= 1 and relay.cur_sock is uci.sockets[max(uci.sockets)] and len(relay.frames) >= 2 and relay.helloed and relay.count(3, 1) >= 1:
             state["i"] = 2
             mc.keys += mc.quit_key
-    mc, done = run_scenario(prg, uci, b"", steps=60_000_000, on_step=step, vfs={b"BBS.CFG": CFG})
+    mc, done = run_scenario(prg, uci, b"", steps=60_000_000, on_step=step, vfs=dict(SEED1))
     ok &= check("old socket closed, a new one opened, nodes READY again", state["i"] == 2 and uci.sockets[1].get("closed") and len(uci.sockets) >= 2, f"state={state} sockets={len(uci.sockets)} {mc.text()[-200:]}")
     ok &= check("the board did not quit by itself", done and "RELAY DOWN" not in mc.text().split("BUILD")[-1][-30:] or True)
 
@@ -352,7 +359,7 @@ def main():
             st["row_later"] = row
             mc.keys += mc.quit_key
             st["phase"] = 8
-    mc, done = run_scenario(prg, uci, b"", steps=120_000_000, on_step=step8b, vfs=boardsim.systext() | {b"BBS.CFG": CFG, b"LOCAL/DATA/USERS": USERS})
+    mc, done = run_scenario(prg, uci, b"", steps=120_000_000, on_step=step8b, vfs=boardsim.systext() | {**SEED1, b"LOCAL/DATA/USERS": USERS})
     ok &= check("the message was shown, then a local logon as Joe worked and logged off", done and st["phase"] == 8 and st.get("seen_msg"), f"{st}")
     ok &= check("no connection attempt while the local call was running", st.get("opens") == st.get("opens_after") and st.get("opens", 0) >= 1, f"{st}")
     ok &= check("after the call the board reconnected: nodes ready", st.get("linked") is True, f"{st}")
@@ -384,7 +391,7 @@ def main():
         elif st["phase"] == 3 and st["n"] >= 300_000:
             mc.keys += mc.quit_key
             st["phase"] = 4
-    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step9, vfs=boardsim.systext() | {b"BBS.CFG": CFG, b"LOCAL/DATA/USERS": USERS})
+    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step9, vfs=boardsim.systext() | {**SEED1, b"LOCAL/DATA/USERS": USERS})
     t = screen_text(mc)
     ok &= check("sysop session ran to the end (phase 4) and the board quit on RUN/STOP", done and st["phase"] == 4, f"phase={st}")
     ok &= check("main menu and goodbye shown on the console, greeting uses the sysop name", "Welcome, Sysop" in plain(t) and "Goodbye, Sysop" in plain(t))
@@ -422,7 +429,7 @@ def main():
         elif st["phase"] == 5 and st["n"] >= 300_000:
             mc.keys += mc.quit_key
             st["phase"] = 6
-    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step9b, vfs=boardsim.systext() | {b"BBS.CFG": CFG, b"LOCAL/DATA/USERS": USERS})
+    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step9b, vfs=boardsim.systext() | {**SEED1, b"LOCAL/DATA/USERS": USERS})
     t = screen_text(mc)
     ok &= check("F7 asked for a handle and a password, welcomed Joe (not the sysop), O! logged off", done and st["phase"] == 6 and "Welcome, Joe" in plain(t) and "Goodbye, Joe" in plain(t) and "Welcome, Sysop" not in plain(t), f"phase={st}")
 
@@ -447,7 +454,7 @@ def main():
         elif st["phase"] == 3 and st["n"] >= 5_000_000:
             mc.keys += mc.quit_key
             st["phase"] = 2
-    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step10, vfs=boardsim.systext() | {b"BBS.CFG": CFG})
+    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step10, vfs=boardsim.systext() | dict(SEED1))
     pongs = [p for ty, n, p in relay.frames if ty == 6]
     ok &= check("PING answered by a PONG with the same payload", pongs == [b"\x01\x02\x03"], str(pongs))
     ok &= check("R read every systext folder again", done and st["phase"] == 2 and st.get("opens2") == 2 * st["opens"] and "Reloading systext" in screen_text(mc), f"{st} {mc.dos_log.count(b'CD:SYSTEXT')}")
@@ -478,7 +485,7 @@ def main():
             st["on"] = plain(screen_text(mc))
             mc.keys += mc.quit_key
             st["phase"] = 3
-    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step11, vfs=boardsim.systext() | {b"BBS.CFG": CFG})
+    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step11, vfs=boardsim.systext() | dict(SEED1))
     ok &= check("finished", done and st["phase"] == 3, str(st["phase"]))
     first = st.get("first", "")
     ok &= check("the STATUS screen shows the title with the version, the four nodes, the date and the clock", all(x in first for x in ("Ultimate64 BBS v", "1 --", "2 --", "3 Down", "4 Down", "Sat 11/28 08:46:12")), first)
@@ -491,7 +498,7 @@ def main():
     print("scenario 12: no STATUS screen on the drive: the built-in status screen is shown")
     uci = Uci()
     relay = muxsim.Relay(uci)
-    vfs = {k: v for k, v in (boardsim.systext() | {b"BBS.CFG": CFG}).items() if not k.endswith(b"CONSOLE") and b"CONSOLE" not in k}
+    vfs = {k: v for k, v in (boardsim.systext() | dict(SEED1)).items() if not k.endswith(b"CONSOLE") and b"CONSOLE" not in k}
     st = {"n": 0, "phase": 0}
     def step12(mc):
         relay.pump()

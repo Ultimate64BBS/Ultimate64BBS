@@ -451,3 +451,10 @@ F4 board view   F2 view node   PAGE: none
 - **F1 status (2026-12-06):** `status_draw` repaints only when something other than the clock changed; once a second `status_tick` writes the clock and uptime in place (no flashing).
 - **Boot log (2026-12-06):** the boot shows the settings file found, the system folder and the board folder.
 
+## Multi-board runtime plan (2026-12-06, agreed with the owner, not built)
+
+Decisions: the REU requirement goes up (2 MB is the minimum, use all 16 MB: banks per board); every board has fully separate users, mail, logs, screens and PFiles; the local sysop console uses the default board and cycles through the boards with a key, the board's name and color on the screen say which one it is. Boards share the host's nodes (mux v2: any free node takes a caller of any board).
+
+Facts: every file path goes through `dos_prof` (one global profile path); the per-board REU banks are `RB_USERS` 1, `RB_SCREENS` 2, `RB_OVR` 11 and the PFile state, stores and parts 12-14 (about 19 places use a bank); some caches in core RAM belong to the board (screen cache names, the PFile service table, `pf_count`, the menu buffer, the MCI name/color variables). The relay side of mux v2 is built; the board registers one board and ignores the CALL's board number. Core has about 127 bytes free and all 16 overlay slots are used: the switching code is an overlay, so two small overlays must be merged to free a slot.
+
+Stages: (1) the board context: a node-to-board table; a switch sets `dos_prof`, the REU bank offset (board number times the banks per board), the name and color, and swaps the core caches (about 1-2 ms, only when consecutive nodes belong to different boards); (2) registration: the hello lists every active board, CALL attaches the node to its board and switches; (3) per-board services (logon, users, mail, logs, screens, PFiles, F1/F2, nightly maintenance per board; F1 and the local console cycle boards); (4) tests: a two-board simulator run proving the boards stay apart (no user, mail or log leaks).

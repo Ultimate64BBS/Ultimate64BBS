@@ -331,6 +331,9 @@ _t      lda ttl_chr,x
         sta $D800+TTL_COL,x
         dex
         bpl _t
+        lda bx_c                ; the two caps of the title take the frame's color (cyan on the host view)
+        sta $D800+TTL_COL
+        sta $D800+TTL_COL+TTL_N-1
 _ti      ldy con_host            ; the bottom border: the host view has "Host: <host name>", a board's view "Board: <BBS name>"
         beq _bv
         lda #<cf_hn

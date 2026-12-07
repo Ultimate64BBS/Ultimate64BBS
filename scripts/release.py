@@ -62,7 +62,7 @@ def assemble(tass, src, out, ver="dev"):
         n = int(os.environ["BUILD_NUMBER"])      # CI passes its run number
     open(bn, "w").write("%d\n" % n)
     cmd = [tass, "-D", "PROMPT_HOST=0", "-D", "BUILD=%d" % n, "-D", 'BBSVER="%s"' % ver.lstrip("v"), "-D", "DEMO_NODES=4", "-D", "BOARD_NODES=4",
-           "-D", "TESTCON=0", "-C", "-B", "-Wall", "-o", out, "-l", out[:-4] + ".lab", os.path.join(ROOT, "src", src)]
+           "-D", "TESTCON=0", "-D", "BOOTSECS=5", "-C", "-B", "-Wall", "-o", out, "-l", out[:-4] + ".lab", os.path.join(ROOT, "src", src)]
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     if r.returncode:
         sys.stderr.write(r.stdout + r.stderr)

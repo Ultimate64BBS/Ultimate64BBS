@@ -372,7 +372,7 @@ _n      lda e_name,x
         bcc _n
 _x      rts
 
-ed_rows .byte 2, '2'|$80, 3, '3'|$80, 4, '5'|$80, 5, 'd', 6, '4', 7, 'a'|$80, 11, 'r', 13, 'q'     ; the rows of the editor
+ed_rows .byte 2, '2'|$80, 3, '3'|$80, 4, '5'|$80, 5, 'd', 6, '4', 7, 'a'|$80, 11, 'r', 14, 'q'     ; the rows of the editor
 rl_rows .byte 3, 'e'|$80, 4, 'v', 5, 't'|$80, 6, 'h'|$80, 9, 'q'
 s_back   .text 13, 13, "                 ", $9B, $12, " BACK ", $92, 0
 ; bd_add: ask for a name and a folder, append the board (inactive, new)

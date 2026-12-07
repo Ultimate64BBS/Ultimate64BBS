@@ -408,7 +408,7 @@ def seed_dos(uci, vfs):
             uci.dirs.add("/FLASH/CONFIG")
             uci.files["/FLASH/CONFIG/BOARDS.CFG"] = bytearray(data)
             continue
-        elif name == "LOCAL/DATA/USERS":
+        elif name.endswith("/DATA/USERS"):          # (the board folders: LOCAL, DEV, ...)
             name += ".SEQ"
         path = Uci.ROOT + "/" + name
         uci.files[path] = bytearray(data)

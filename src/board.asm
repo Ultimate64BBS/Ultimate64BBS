@@ -397,6 +397,7 @@ reu_ok  jsr reu_header
         jmp failkey             ; (ovl_say has told which file is missing)
 _ovok   lda #13
         jsr CHROUT
+        jsr boot_list           ; the boards list (MAINT op 4): the console's board sets the REU bank offset before anything is read
         lda #2
         sta ovl_op              ; (INIT: read the USERS file)
         lda #OVL_INIT
@@ -411,6 +412,7 @@ _ovok   lda #13
 _noscr  lda #0
         sta ovl_op
         sta skip_load
+        jsr boot_boards         ; the other active boards: set up now, their caches kept in the REU
         ldx #1                  ; what the screens may show for every node
 _bi     lda #1
         sta bi_area_lo,x
@@ -478,8 +480,13 @@ _nv2
         beq _f3
         cmp #$87                ; F5 = reload the systext screens
         beq _f5
-        cmp #$88                ; F7 = local logon (node 0), like any telnet user
+        cmp #$8A                ; F4 = the console's board: the next one
+        bne _n4
+        jsr con_next
+        jmp _nk
+_n4     cmp #$88                ; F7 = local logon (node 0), like any telnet user
         bne _n7
+        jsr con_ctx
         lda #0
         sta sysop_auto
         jmp local_start
@@ -492,6 +499,7 @@ _n7     cmp #$8B                ; F6 = Avail / Away: is the sysop interested in 
         jmp _nk
 _n6     cmp #$8C                ; F8 = log on as the sysop, no questions
         bne _nf
+        jsr con_ctx
         lda #1
         ldx ur_n
         bne _s8
@@ -528,6 +536,8 @@ _poll   jsr mux_poll
         bne lost
 _nodes  ldx #0                  ; node 0 is the local console
 _node   stx cur
+        jsr node_ctx            ; (the board of the node's call)
+        ldx cur
         cpx #0
         bne _nd
         lda peek                ; the status peek holds node 0 still
@@ -622,116 +632,13 @@ _sd     lda stat_on
         beq _noshow
         jsr status_draw
 _noshow jmp loop
-; F1 during a local call: save the screen, show the status; F1 again puts the screen back
+; F1 during a local call: save the screen, show the status; F1 again puts the screen back (MAINT.OVL op 7)
 peek_toggle:
-        lda peek
-        bne _back
-        lda #RC_STASH           ; the console's screen and colors go to the REU (the status screen is loaded into TR_BASE: a copy there would be lost)
-        jsr peek_xfer
-        jsr peek_state
-        lda $D3
-        sta peek_col
-        lda $D6
-        sta peek_row
-        lda #1
-        sta peek
-        sta stat_dirty
-        lda #$93
-        jsr CHROUT
+        lda #7
+        sta ovl_op
+        lda #OVL_MAINT
+        jsr ovl_call
         jmp loop
-_back   lda #RC_FETCH
-        jsr peek_xfer
-        jsr peek_state          ; (the status screen ran on node 0: its state and registers are put back)
-        lda #0
-        sta peek
-        lda peek_row
-        sta st_goto
-        lda peek_col
-        sta st_gcol
-        jsr cur_goto
-        jmp loop
-; peek_xfer: A = RC_STASH or RC_FETCH: the screen ($0400) and the color RAM ($D800) of the console, REU bank 0 from $8000
-peek_xfer:
-        pha
-        lda #<$0400
-        sta reu_c64
-        lda #>$0400
-        sta reu_c64+1
-        lda #0
-        sta reu_off
-        lda #$80
-        sta reu_off+1
-        lda #RB_SYSTEM
-        sta reu_bank
-        lda #<1000
-        sta reu_len
-        lda #>1000
-        sta reu_len+1
-        pla
-        pha
-        jsr reu_do
-        lda #<$D800
-        sta reu_c64
-        lda #>$D800
-        sta reu_c64+1
-        lda #$84
-        sta reu_off+1
-        pla
-        jmp reu_do
-; peek_state: node 0's session state, which the status screen overwrites: the first call (the peek starts) keeps it, the second puts it back
-pk_sv   .macro
-        lda \1
-        sta pk_buf+\2
-        .endm
-pk_ld   .macro
-        lda pk_buf+\2
-        sta \1
-        .endm
-peek_state:
-        lda peek
-        bne _put
-        #pk_sv bstate, 0
-        #pk_sv mc_state, 1
-        #pk_sv mc_col, 2
-        #pk_sv mc_flags, 3
-        #pk_sv mc_indent, 4
-        #pk_sv mc_inword, 5
-        #pk_sv mc_kol, 6
-        #pk_sv mc_pdir, 7
-        #pk_sv mc_width, 8
-        #pk_sv mc_olen, 9
-        #pk_sv mc_ests, 10
-        lda #RC_STASH
-        jmp pk_regs
-_put    #pk_ld bstate, 0
-        #pk_ld mc_state, 1
-        #pk_ld mc_col, 2
-        #pk_ld mc_flags, 3
-        #pk_ld mc_indent, 4
-        #pk_ld mc_inword, 5
-        #pk_ld mc_kol, 6
-        #pk_ld mc_pdir, 7
-        #pk_ld mc_width, 8
-        #pk_ld mc_olen, 9
-        #pk_ld mc_ests, 10
-        lda #RC_FETCH
-pk_regs pha                     ; the 64 registers of node 0 (the screens' own), REU bank 0 at $8800
-        lda #<(RG_HI * 256)
-        sta reu_c64
-        lda #>(RG_HI * 256)
-        sta reu_c64+1
-        lda #0
-        sta reu_off
-        lda #$88
-        sta reu_off+1
-        lda #RB_SYSTEM
-        sta reu_bank
-        lda #64
-        sta reu_len
-        lda #0
-        sta reu_len+1
-        pla
-        jmp reu_do
 pk_buf      .fill 11, 0
 peek        .byte 0
 peek_col    .byte 0
@@ -766,124 +673,209 @@ lost:   lda mux_err
         jsr link_down
         jmp loop
 
-; mux_hello2: the hello into txbuf, A = its length (docs/mux-protocol.md, version 2): FF 03 02 nodes, one board; the host's name, the
-; board's own ports when its callers come on them (VIA=O), the BBS name; no Busy or Offline text of its own. (The menu ports are the relay's.)
+; mux_hello2: the hello into txbuf, A = its length (docs/mux-protocol.md, version 2): built by MAINT.OVL op 6 (all the active boards)
 mux_hello2:
-        ldx #4
-_h      lda hl_head,x
-        sta txbuf,x
-        dex
-        bpl _h
-        lda mux_nodes
-        sta txbuf+3
-        ldx #0
-_hn     lda cf_hn,x             ; the host's name
-        beq _he
-        sta txbuf+6,x
-        inx
-        cpx #24
-        bcc _hn
-_he     stx txbuf+5
-        txa
-        clc
-        adc #6
-        sta hl_p                ; where the board's ports start
-        tax
-        lda #0                  ; no own ports unless VIA=O
-        sta txbuf,x
-        sta txbuf+1,x
-        sta txbuf+2,x
-        sta txbuf+3,x
-        lda cf_via
-        cmp #'O'
-        bne _nm
-        lda #<cf_tp
-        ldy #>cf_tp
-        ldx hl_p
-        jsr hl_port
-        lda #<cf_sp
-        ldy #>cf_sp
-        ldx hl_p
-        inx
-        inx
-        jsr hl_port
-_nm     lda hl_p
-        clc
-        adc #5
-        tax                     ; the name goes after the ports and its length
-        ldy #0
-_c      lda cf_name,y
-        beq _e
-        sta txbuf,x
-        inx
-        iny
-        cpy #24
-        bcc _c
-_e      sty hl_n
-        lda #0                  ; Busy and Offline: none (the relay's own)
-        sta txbuf,x
-        sta txbuf+1,x
-        inx
-        inx
-        ldy hl_p
-        lda hl_n
-        sta txbuf+4,y           ; the name's length
-        txa
+        lda #6
+        sta ovl_op
+        lda #OVL_MAINT
+        jsr ovl_call
+        lda hl_len
         rts
-hl_head .byte $FF, 3, 2, 0, 1
+hl_len  .byte 0
 
-; hl_port: A/Y = a port as text, X = where its two bytes (high first) go in txbuf; empty or odd text gives 0 (none)
-hl_port sta ZP_STR
-        sty ZP_STR+1
-        stx hl_x
-        lda #0
-        sta cf_v
-        sta cf_v+1
-        ldy #0
-_d      lda (ZP_STR),y
-        beq _dn
-        sec
-        sbc #'0'
-        cmp #10
-        bcs _dn
-        sta cf_ch
-        lda cf_v                ; v = v*10 + digit
-        sta cf_t
-        lda cf_v+1
-        sta cf_t+1
-        asl cf_v
-        rol cf_v+1
-        asl cf_v
-        rol cf_v+1
-        asl cf_v
-        rol cf_v+1
-        asl cf_t
-        rol cf_t+1
-        clc
-        lda cf_v
-        adc cf_t
-        sta cf_v
-        lda cf_v+1
-        adc cf_t+1
-        sta cf_v+1
-        clc
-        lda cf_v
-        adc cf_ch
-        sta cf_v
-        bcc _nx
-        inc cf_v+1
-_nx     iny
-        cpy #5
-        bcc _d
-_dn     ldx hl_x
-        lda cf_v+1
-        sta txbuf,x
-        lda cf_v
-        sta txbuf+1,x
+; ---------------------------------------------------------------------------
+; The boards side by side (docs/profiles-plan.md): bctx is the board (its bd_tab index) whose caches are in the core now. A board's
+; REU banks are 16 * its number higher (bk_off, reu_do); its core caches (the list below) are kept in REU bank 9 (the same shift) and
+; swapped by ctx_go when the next node to be served belongs to another board.
+; ctx_leave: A = the board to go to: the caches of the board in the core are stashed, the new one is current (its caches are not
+; loaded: the start sets them up). A comes back.
+ctx_leave:
+        pha
+        lda #RC_STASH
+        jsr ctx_do
+        pla
+        sta bctx
+        pha
+        asl
+        asl
+        asl
+        asl
+        sta bk_off
+        pla
         rts
-hl_x    .byte 0
-hl_p    .byte 0
-hl_n    .byte 0
+; ctx_go: A = the board to serve: its caches are loaded
+ctx_go  cmp bctx
+        beq _r
+        jsr ctx_leave
+        lda #RC_FETCH
+        jsr ctx_do
+        lda #0
+        sta sc_cwdok            ; the screen loader no longer knows its folder
+_r      rts
+; ctx_do: A = RC_STASH or RC_FETCH for every range of ctx_tab (one after the other in bank 9)
+ctx_do  sta ctx_c
+        lda #0
+        sta reu_off
+        sta reu_off+1
+        lda #9
+        sta reu_bank
+        ldx #0
+_l      lda ctx_tab,x
+        sta reu_c64
+        lda ctx_tab+1,x
+        sta reu_c64+1
+        lda ctx_tab+2,x
+        sta reu_len
+        lda ctx_tab+3,x
+        sta reu_len+1
+        txa
+        pha
+        lda ctx_c
+        jsr reu_do
+        pla
+        tax
+        clc
+        lda reu_off
+        adc reu_len
+        sta reu_off
+        lda reu_off+1
+        adc reu_len+1
+        sta reu_off+1
+        inx
+        inx
+        inx
+        inx
+        cpx #CTX_N*4
+        bcc _l
+        rts
+; node_ctx: X = the node about to be served: the core is switched to its board (not while it has no call)
+node_ctx:
+        lda bd_na
+        beq _r
+        lda node_state,x
+        cmp #ND_CALL
+        bne _r
+        lda con_bd              ; (the local console: the board F4 chose)
+        cpx #0
+        beq _go
+        lda node_board,x
+        cmp bd_na
+        bcc _ok
+        lda #0                  ; (a board number the list does not have: the first)
+_ok     tay
+        lda bd_ai,y
+_go     jsr ctx_go
+        ldx cur
+_r      rts
+; con_ctx: the console's board is in the core (the status screen, F7 and F8 work on it)
+con_ctx:
+        lda bd_na
+        beq _r
+        lda con_bd
+        jmp ctx_go
+_r      rts
+; con_next: F4: the console's board is the next active one (not during a local call)
+con_next:
+        lda bd_na
+        cmp #2
+        bcc _r
+        ldx #0
+_f      lda bd_ai,x
+        cmp con_bd
+        beq _g
+        inx
+        cpx bd_na
+        bcc _f
+        ldx #0
+_g      inx
+        cpx bd_na
+        bcc _s
+        ldx #0
+_s      lda bd_ai,x
+        sta con_bd
+        jsr ctx_go
+        lda #1
+        sta stat_dirty
+_r      rts
+; boot_boards: the other active boards are set up one after the other (settings, users, screens, PFiles), then the console's board is
+; in the core again
+boot_boards:
+        lda bd_na
+        cmp #2
+        bcc _r
+        ldx #0
+_l      stx bb_i
+        lda bd_ai,x
+        cmp bctx
+        beq _n
+        jsr ctx_leave
+        sta bd_sel
+        lda #5                  ; (MAINT op 5: its folder and BBS.CFG)
+        sta ovl_op
+        lda #OVL_MAINT
+        jsr ovl_call
+        lda #2                  ; (INIT: the USERS file)
+        sta ovl_op
+        lda #OVL_INIT
+        jsr ovl_call
+        lda #3                  ; (3: everything)
+        sta ovl_op
+        jsr scr_reset
+        lda #OVL_INIT
+        jsr ovl_call
+        lda #0
+        sta ovl_op
+_n      ldx bb_i
+        inx
+        cpx bd_na
+        bcc _l
+        lda con_bd
+        jsr ctx_go
+_r      rts
+; the boards list at start: C=1 when there is none (one board, as always)
+boot_list:
+        lda #4
+        sta ovl_op
+        lda #OVL_MAINT
+        jsr ovl_call
+        bcs _no
+        lda bd_def
+        sta con_bd
+        sta bctx
+        asl
+        asl
+        asl
+        asl
+        sta bk_off
+        clc
+        rts
+_no     lda #0
+        sta bd_na
+        sta bctx
+        sta con_bd
+        sta bk_off
+        sec
+        rts
+bb_i    .byte 0
+ctx_c   .byte 0
+bctx    .byte 0                 ; the board whose caches are in the core
+con_bd  .byte 0                 ; the board of the local console
+CTX_N = 13
+ctx_tab .word cf_name, 25
+        .word cf_prof, 41
+        .word cf_via, 18
+        .word dos_prof, 64
+        .word ur_n, 1
+        .word ur_hdr, 64
+        .word $B400, $0200      ; the PFile tables and scratch
+        .word $B600, $0A00      ; the compiled menus
+        .word CMD_VARS, $0100
+        .word $CB00, $0100      ; the PFile state block
+        .word sc_dlen, 96       ; the screen cache directory
+        .word $FC00, $0060      ; the PFile service table
+        .word sc_dname, $0200   ; the names of the cached screens
+
+
 
 ; link_try: connect to the relay. C=0: up (mux_nodes is what it allows). C=1: failed (link_err, link_why).
 link_try:
@@ -4184,46 +4176,15 @@ status_tick:
         cmp tick_s
         beq _r
         sta tick_s
-        lda clk_ok
-        beq _up
-        lda $0400+40+9          ; the clock is where the stock STATUS screen has it (SUN 12/06 21:38:51 at column 3 of row 1)
-        cmp #$2F
-        bne _full
-        lda $0400+40+15
-        cmp #$3A
-        bne _full
-        lda $0400+80+1          ; and the screen is still the status screen: the node number of row 2 and the F of the key row
-        cmp #$31
-        bne _full
-        lda $0400+160+1
-        cmp #$46
-        bne _full
-        ldx #0
-        ldy #0
-_a      lda clk_buf,y
-        jsr tk_sc
-        sta $0400+40+3,x
-        inx
-        iny
-        cpy #4
-        bcc _a
-        ldy #9
-_b      lda clk_buf,y
-        jsr tk_sc
-        sta $0400+40+3,x
-        inx
-        iny
-        cpy #23
-        bcc _b
-_up     jmp draw_up
-_full   jmp status_now
+        lda #9                  ; (SETUP.OVL op 9: the clock and the uptime in place; C=1: the screen is not the status screen any more)
+        sta ovl_op
+        lda #OVL_SETUP
+        jsr ovl_call
+        lda #0
+        sta ovl_op
+        bcs _full
 _r      rts
-tk_sc   cmp #$61                ; ASCII to a screen code: a-z are $01-$1A, the rest stays
-        bcc _k
-        cmp #$7B
-        bcs _k
-        and #$1F
-_k      rts
+_full   jmp status_now
 tick_s      .byte 0
 st_row      .byte 0
 st_goto     .byte 0
@@ -4257,6 +4218,7 @@ _rr     lda tmp_a
 _rd     rts
 ; status_now: draw it now (below the banner)
 status_now:
+        jsr con_ctx             ; (the frame shows the console's board: its name and color, whatever board a node is in)
         lda #3                  ; (TALK.OVL: the F6 text for the status screen)
         jsr tk_op
         jsr status_screen
@@ -4613,6 +4575,8 @@ bd_def  .byte 0
 bd_dirty .byte 0
 bd_sel  .byte 0
 bd_loaded .byte 0
+bd_na   .byte 0                 ; how many boards are active (bd_ai), set at start by MAINT.OVL op 4
+bd_ai   .fill 4                 ; the bd_tab index of each active board, in order: the relay's board number n is bd_ai[n]
 sd_ptr  .word 0                 ; where the next frame is in the REU (bank 10); ovl_talk starts it from 0
 sd_last .byte 0
 ; pg_clear: X = node: it no longer pages (it hung up, or the sysop is talking to it)
@@ -4872,92 +4836,6 @@ up_s        .byte 0
 up_m        .byte 0
 up_h        .byte 0
 up_d        .byte 0
-up_n        .byte 0
-up_txt      .fill 24, 0
-
-; put_num: A = 0-99 as one or two digits at up_txt,x.  put_two: always two digits
-put_num:
-        sec
-        ldy #0
-_l      sbc #10
-        bcc _d
-        iny
-        jmp _l
-_d      adc #10
-        pha
-        tya
-        beq _o
-        ora #$30
-        sta up_txt,x
-        inx
-_o      pla
-        ora #$30
-        sta up_txt,x
-        inx
-        rts
-put_two:
-        sec
-        ldy #0
-_l      sbc #10
-        bcc _d
-        iny
-        jmp _l
-_d      adc #10
-        pha
-        tya
-        ora #$30
-        sta up_txt,x
-        inx
-        pla
-        ora #$30
-        sta up_txt,x
-        inx
-        rts
-
-; draw_up: "Up 0d 03:04:05" next to the clock on the first line, in screen codes
-UP_COL = 22
-draw_up:
-        ldx #0
-        lda #$55                ; U
-        sta up_txt,x
-        inx
-        lda #$10                ; p
-        sta up_txt,x
-        inx
-        lda #$20
-        sta up_txt,x
-        inx
-        lda up_d
-        jsr put_num
-        lda #$04                ; d
-        sta up_txt,x
-        inx
-        lda #$20
-        sta up_txt,x
-        inx
-        lda up_h
-        jsr put_two
-        lda #$3A
-        sta up_txt,x
-        inx
-        lda up_m
-        jsr put_two
-        lda #$3A
-        sta up_txt,x
-        inx
-        lda up_s
-        jsr put_two
-        stx up_n
-        ldx #0
-_cp     lda up_txt,x
-        sta $0400+40+UP_COL,x
-        lda #15
-        sta $D800+40+UP_COL,x
-        inx
-        cpx up_n
-        bcc _cp
-        rts
-
 ; idle_reset: node cur has just been heard from (or has just called)
 idle_reset:
         ldx cur

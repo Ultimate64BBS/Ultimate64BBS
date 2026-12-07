@@ -51,6 +51,10 @@ reu_do:
         beq _sb                 ; (16 for each board after the first: board 0 is the map as it always was)
         cmp #3
         bcc _pb
+        cmp #9
+        bcc _sb
+        cmp #10
+        bcc _pb                 ; (bank 9: the board's core caches, ctx_go in board.asm)
         cmp #11
         bcc _sb
         cmp #15

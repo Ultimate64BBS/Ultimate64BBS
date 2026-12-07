@@ -29,6 +29,8 @@ setup_entry:
         beq draw_box
         cmp #3
         beq show_file
+        cmp #9
+        beq st_tick             ; 9: the clock and the uptime of the status screen, in place
         cmp #7
         beq reu_detect          ; 7: the REU check at start-up (ovl_reudet.inc)
         cmp #8
@@ -368,10 +370,6 @@ _ti
         sta $D800+r*40
         sta $D800+r*40+39
         .next
-        lda #11                 ; reserved key, dark gray: F4 Resv (row 4)
-        .for c = 28, c < 35, c += 1
-        sta $D800+4*40+c
-        .next
         jsr rl_free             ; a caller is online: setup and reload are refused, show them dark gray
         bcs _no
         lda #15                 ; ... and F2 View (look at a caller) works: normal
@@ -432,3 +430,137 @@ bx_n    .byte 0
 
         .include "viewui.asm"
         .include "ovl_reudet.inc"
+
+; ---- op 9: the clock and the uptime of the status screen (they were in board.asm). C=1: the screen is not the status screen any more
+; once a second the clock and the uptime are written over themselves (the whole screen is not drawn again:
+; that made the frame, the key names and the uptime flash). A STATUS screen that has its clock somewhere else is drawn again.
+st_tick:
+        lda clk_ok
+        beq _up
+        lda $0400+40+9          ; the clock is where the stock STATUS screen has it (SUN 12/06 21:38:51 at column 3 of row 1)
+        cmp #$2F
+        bne _full
+        lda $0400+40+15
+        cmp #$3A
+        bne _full
+        lda $0400+80+1          ; and the screen is still the status screen: the node number of row 2 and the F of the key row
+        cmp #$31
+        bne _full
+        lda $0400+160+1
+        cmp #$46
+        bne _full
+        ldx #0
+        ldy #0
+_a      lda clk_buf,y
+        jsr tk_sc2
+        sta $0400+40+3,x
+        inx
+        iny
+        cpy #4
+        bcc _a
+        ldy #9
+_b      lda clk_buf,y
+        jsr tk_sc2
+        sta $0400+40+3,x
+        inx
+        iny
+        cpy #23
+        bcc _b
+_up     jsr draw_up
+        clc
+        rts
+_full   sec
+        rts
+tk_sc2   cmp #$61                ; ASCII to a screen code: a-z are $01-$1A, the rest stays
+        bcc _k
+        cmp #$7B
+        bcs _k
+        and #$1F
+_k      rts
+
+up_n        .byte 0
+up_txt      .fill 24, 0
+
+; put_num: A = 0-99 as one or two digits at up_txt,x.  put_two: always two digits
+put_num:
+        sec
+        ldy #0
+_l      sbc #10
+        bcc _d
+        iny
+        jmp _l
+_d      adc #10
+        pha
+        tya
+        beq _o
+        ora #$30
+        sta up_txt,x
+        inx
+_o      pla
+        ora #$30
+        sta up_txt,x
+        inx
+        rts
+put_two:
+        sec
+        ldy #0
+_l      sbc #10
+        bcc _d
+        iny
+        jmp _l
+_d      adc #10
+        pha
+        tya
+        ora #$30
+        sta up_txt,x
+        inx
+        pla
+        ora #$30
+        sta up_txt,x
+        inx
+        rts
+
+; draw_up: "Up 0d 03:04:05" next to the clock on the first line, in screen codes
+UP_COL = 22
+draw_up:
+        ldx #0
+        lda #$55                ; U
+        sta up_txt,x
+        inx
+        lda #$10                ; p
+        sta up_txt,x
+        inx
+        lda #$20
+        sta up_txt,x
+        inx
+        lda up_d
+        jsr put_num
+        lda #$04                ; d
+        sta up_txt,x
+        inx
+        lda #$20
+        sta up_txt,x
+        inx
+        lda up_h
+        jsr put_two
+        lda #$3A
+        sta up_txt,x
+        inx
+        lda up_m
+        jsr put_two
+        lda #$3A
+        sta up_txt,x
+        inx
+        lda up_s
+        jsr put_two
+        stx up_n
+        ldx #0
+_cp     lda up_txt,x
+        sta $0400+40+UP_COL,x
+        lda #15
+        sta $D800+40+UP_COL,x
+        inx
+        cpx up_n
+        bcc _cp
+        rts
+

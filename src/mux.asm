@@ -65,9 +65,10 @@ ring_tail   .fill 6
         .virtual $C500
 frame_buf   .fill 256
 txbuf       .fill 260
-node_board  .fill 6         ; board number the relay routed the call to (CALL payload byte 1)
         .endv
 RING_HI = $C7               ; node n's ring is page $C7+n ($C8 to $CB)
+rx_need     .byte 0         ; the length of the relay's answer to the hello
+node_board  .fill 6         ; the board number the relay routed each call to (CALL payload byte 1); ordinary program data, not in the mux pocket
 
 ; ---------------------------------------------------------------------------
 ; mux_close: close the relay socket (after mux_down for every node)
@@ -100,6 +101,10 @@ _opened sta mux_handle
         jsr mux_hello2          ; the includer builds the hello in txbuf (A = its length): see docs/mux-protocol.md, version 2
         jsr tx_send
         bcs _fail
+        lda txbuf+4             ; the answer: FF 03 02 nodes boards, then a status byte for each board
+        clc
+        adc #5
+        sta rx_need
         lda #0
         sta rx_got
         lda #75                 ; reads of about 40 ms when idle: a few seconds
@@ -115,7 +120,7 @@ _wait   lda mux_handle
         sta poll_n
         ldy #0
 _cp     lda rx_got
-        cmp #MUX_ANSWER
+        cmp rx_need
         bcs _full
         tax
         lda uci_resp+2,y
@@ -125,7 +130,7 @@ _cp     lda rx_got
         cpy poll_n
         bne _cp
 _full   lda rx_got
-        cmp #MUX_ANSWER
+        cmp rx_need
         bcs _check
 _again  dec hello_tries
         bne _wait
@@ -145,11 +150,15 @@ _check  lda frame_buf
         lda frame_buf+3
         beq _fail
         sta mux_nodes
-        lda frame_buf+4         ; one board registered
-        cmp #1
+        lda frame_buf+4         ; as many boards as the hello had
+        cmp txbuf+4
         bne _fail
-        lda frame_buf+5         ; the board's status: 0 = registered
-        bne _fail
+        ldx rx_need             ; the status of a board: 0 = registered; one at least must be (the others are not offered by the relay)
+_st     dex
+        cpx #5
+        bcc _fail
+        lda frame_buf,x
+        bne _st
         clc
         rts
 

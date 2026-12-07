@@ -38,7 +38,7 @@ FIXED = [
 # where each .virtual block may live: the area the design table (docs/design.md) gives it
 ALLOWED = {
     "uci": (0xC000, 0xC3FF),
-    "mux": (0xC400, 0xC70F),
+    "mux": (0xC400, 0xC6FF),
     "mci": (0xCC00, 0xCDFF),
     "sha256": (0xFA00, 0xFBBF),
 }

@@ -17,3 +17,7 @@ ZP_CT  = $FB
         .include "../src/uci.asm"
         .include "../src/dos.asm"
         .include "../src/bss.inc"
+
+mux_hello2  lda #0              ; (the test image has no relay hello)
+            rts
+            .dsection init

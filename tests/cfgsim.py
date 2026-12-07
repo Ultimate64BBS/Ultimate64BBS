@@ -130,7 +130,7 @@ def main():
     mc, done = run_scenario(prg, uci, b"\x86" + B, steps=8_000_000, vfs=dict(SEED1), on_step=stop_when_dialled(uci))
     hosts = [(s["host"], s["port"]) for s in uci.sockets.values()]
     ok &= check("menu opened and left, file untouched, board connected", done and mc.vfs[b"U64BBS.CFG"] == SEED1[b"U64BBS.CFG"] and hosts[:1] == [("10.0.0.5", 6401)], str(hosts))
-    ok &= check("the boards summary was on screen: the list holds the one board", "Add a board" in plain(screen_text(mc)), plain(screen_text(mc))[:300])
+    ok &= check("the boards summary was on screen: the list holds the one board", "ADD A BOARD" in plain(screen_text(mc)), plain(screen_text(mc))[:300])
 
     print("scenario 3b: F3, Down+Enter: the system folder is changed on the summary and saved to the machine file")
     uci = Uci()

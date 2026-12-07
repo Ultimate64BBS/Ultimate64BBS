@@ -20,7 +20,7 @@ def run(prg, time_text, extra, steps=14_000_000, quit_after=2_500_000):
             cnt["n"] += 1
             if cnt["n"] == quit_after:
                 mc.keys += mc.quit_key
-    vfs = boardsim.systext() | {b"BBS.CFG": CFG}
+    vfs = muxsim.machine(boardsim.systext() | {b"BBS.CFG": CFG})
     vfs.update({k.encode(): v for k, v in extra.items()})
     mc, done = run_scenario(prg, uci, b"", steps=steps, on_step=step, vfs=vfs)
     return uci, mc, done

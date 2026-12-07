@@ -90,7 +90,7 @@ def main():
     ok &= check("no boards file, no sockets", b"BOARD=" not in mf and not uci.sockets)
 
     print("scenario 1b: first run: the relay is set up, a board is defined, the board starts and connects")
-    keys = D*2 + E + E + D + E + pet("10.0.0.5") + b"\r" + D + E + b"\x14" * 5 + b"6401\r" + B + D + E + pet("main") + b"\r" + b"y" + D + E + pet("Main") + b"\r" + D + E + b"2\r" + D*3 + E + D + E + D + E
+    keys = D*2 + E + E + D + E + pet("10.0.0.5") + b"\r" + D + E + b"\x14" * 5 + b"6401\r" + B + D + E + pet("main") + b"\r" + b"y" + D + E + pet("Main") + b"\r" + D + E + b"2\r" + D*3 + E + D + E + D*5 + E
     uci = Uci()
     mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs={}, on_step=stop_when_dialled(uci))
     mf = mc.vfs.get(b"U64BBS.CFG", b"")
@@ -220,6 +220,28 @@ def main():
     ok &= check("down x3 + Enter: the editor of board 1", done and seen == {"BOARD 1"}, str(seen))
     mc, done, seen = bar_run(b"\x86" + E + b"\x14" * 12 + pet("beta") + b"\r" + B, ())
     ok &= check("Enter on Name edits it: HOSTNAME=beta saved", b"HOSTNAME=beta" in mc.vfs.get(b"U64BBS.CFG", b""), repr(mc.vfs.get(b"U64BBS.CFG")))
+
+    print("scenario 3k: a new board: the folder is typed first; the system folder, another board's folder and a folder inside one are refused; a folder with a BBS.CFG fills the other fields")
+    uci = Uci()
+    seen3k = {"in": 0, "n": 0, "fill": 0, "c": 0}
+    sd3k = stop_when_dialled(uci, after=3_000_000)
+    def step3k(mc):
+        sd3k(mc)
+        seen3k["c"] += 1
+        if not seen3k["c"] % 3000:
+            x = plain(screen_text(mc))
+            if "Stock BBS" in x and "Color (0-15): 9" in x:
+                seen3k["fill"] = 1
+    clr = b"\x14" * 22
+    keys = (b"\x86" + D*5 + E + pet("PROD") + b"\r" + b" " +
+            E + clr + pet("/FLASH/U64BBS") + b"\r" + b" " +
+            E + clr + pet("/FLASH/U64BBS/DEV/SUB") + b"\r" + b" " +
+            E + clr + pet("/FLASH/U64BBS/STOCK") + b"\r" + B + B)
+    seed3k = dict(seed)
+    seed3k[b"STOCK/BBS.CFG"] = b"NAME=Stock BBS\r\nCOLOR=9\r\nRELAY=Y\r\n"
+    mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs=seed3k, on_step=step3k)
+    ok &= check("another board's folder, the system folder and a folder inside a board were refused: 'Folder is in use.' three times", plain(screen_text(mc)).count("Folder is in use") == 3, str(seen3k))
+    ok &= check("the folder of STOCK (exists, has a BBS.CFG): its BBS name and color fill the fields", seen3k["fill"] == 1, str(seen3k))
 
     print("scenario 4: F3 while the board runs: nodes go down, link closes, menu, reconnect")
     seq = []

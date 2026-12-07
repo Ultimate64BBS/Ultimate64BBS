@@ -78,7 +78,25 @@ class Relay:
         return sum(1 for t, n, p in self.frames if t == typ and n == node)
 
 
+def machine(vfs):
+    """the simulators were written when BBS.CFG held everything: give the board the machine file (U64BBS.CFG) and its own
+    BBS.CFG (in the LOCAL board folder) made from it, so it starts the way it does on the real board"""
+    vfs = dict(vfs or {})
+    if b"U64BBS.CFG" in vfs or b"BBS.CFG" not in vfs:
+        return vfs
+    keep = []
+    for ln in vfs[b"BBS.CFG"].split(b"\n"):
+        k = ln.split(b"=")[0].strip().upper()
+        if k in (b"HOST", b"PORT", b"RELAY", b"HOSTNAME"):
+            keep.append(ln.strip())
+    vfs[b"U64BBS.CFG"] = (b"SYSDIR=/FLASH/U64BBS" + b"\r\n" + b"PROFILE=/FLASH/U64BBS/LOCAL" + b"\r\n" + b"\r\n".join(keep) + b"\r\n" +
+                          b"BOARD=/FLASH/U64BBS/LOCAL,YD" + b"\r\n")
+    vfs[b"LOCAL/BBS.CFG"] = vfs[b"BBS.CFG"]
+    return vfs
+
+
 def run(prg, script, nodes_cap=4, steps=int(os.environ.get("STEPS", 150_000_000)), vfs=None, uci_args=None):
+    vfs = machine(vfs)
     uci = Uci(**(uci_args or {}))
     sim.seed_dos(uci, vfs)
     relay = Relay(uci, nodes_cap)

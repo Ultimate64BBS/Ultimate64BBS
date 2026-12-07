@@ -1020,6 +1020,16 @@ ctx_tab .word cf_name, 25
 
 
 ; link_try: connect to the relay. C=0: up (mux_nodes is what it allows). C=1: failed (link_err, link_why).
+; link_test: F3's Test button (BOARDS.OVL): the hello is built by MAINT.OVL, which leaves the window: BOARDS.OVL is read back before we return to it
+link_test:
+        jsr link_try
+        php
+        bcs _s
+        jsr mux_close
+_s      lda #OVL_BOARDS
+        jsr ovl_ensure
+        plp
+        rts
 link_try:
         lda #<cf_host           ; (set here: the screen loader reuses this zero page)
         sta ZP_HOST
@@ -1687,7 +1697,6 @@ rl_live jsr ov_clear
         lda #0
         sta ovl_op
 rl_pl   #print s_rllive
-        #print s_rlnot
 rl_check:
         lda pf_bad
         beq _ok
@@ -1779,7 +1788,6 @@ rl_t    .byte 0
 s_rlall     .text "Data reloaded for all boards", 13, 0
 s_rlthis    .text "Data reloaded for this board", 13, 0
 s_rllive    .text "Callers online. PFiles reloaded.", 13, 0
-s_rlnot     .text "Not reloaded: screens, overlays", 13, 0
 s_rlbad     .text "A PFile did not load: restart!", 13, 0
 s_rlblank   .text "                                ", 13, 0
         .enc "none"
@@ -4456,8 +4464,8 @@ _op     sta ovl_op
         jmp tk_op
 _npg    rts
 
-; the title in the top line: cap, "Ultimate64 BBS v<version>", cap (screen codes; the version is text made at assembly)
-TTL_N       = 18 + len(BBSVER)
+; the title in the top line: cap, "Ultimate64 BBS v<version> #<build>", cap (screen codes; the version is text made at assembly)
+TTL_N       = 18 + len(BBSVER) + 2 + BAN_DIG
 TTL_COL     = 1 + ((38 - TTL_N) >> 1)
 ttl_chr     .byte $73
             .byte $55, $0C, $14, $09, $0D, $01, $14, $05, $36, $34, $20, $42, $42, $53, $20   ; Ultimate64 BBS
@@ -4466,13 +4474,13 @@ ttl_chr     .byte $73
             .cdef " @", $20
             .cdef "az", $01
             .cdef "AZ", $41
-            .text BBSVER
+            .text BBSVER, " #", format("%d", BUILD)
             .enc "none"
             .byte $6B
 ttl_col     .byte 3
             .fill 15, 7
             .byte 4
-            .fill len(BBSVER), 1
+            .fill len(BBSVER) + 2 + BAN_DIG, 1
             .byte 3
 
 ; status_sig: A = a checksum of everything the status screen shows

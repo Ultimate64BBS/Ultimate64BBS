@@ -667,9 +667,8 @@ _kl     lda cf_rel              ; test: connect to the relay as the board does, 
         cmp #'N'
         beq _kz
         jsr cfg_apply           ; the host and port as typed now (the link uses the numbers made from them)
-        jsr link_try
+        jsr link_test           ; (core: the hello is built by MAINT.OVL, BOARDS.OVL is read back)
         bcs _lf
-        jsr mux_close
         lda #1
         bne _lr
 _lf     lda #2

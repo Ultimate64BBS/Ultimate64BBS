@@ -90,7 +90,7 @@ def main():
     ok &= check("no boards file, no sockets", b"BOARD=" not in mf and not uci.sockets)
 
     print("scenario 1b: first run: the relay is set up, a board is defined, the board starts and connects")
-    keys = D*2 + E + E + D + E + pet("10.0.0.5") + b"\r" + D + E + b"\x14" * 5 + b"6401\r" + B + D + E + pet("main") + b"\r" + b"y" + D + E + pet("Main") + b"\r" + D + E + b"2\r" + D*3 + E + D + E + D*5 + E
+    keys = D*2 + E + E + D + E + pet("10.0.0.5") + b"\r" + D + E + b"\x14" * 5 + b"6401\r" + B + D + E + pet("main") + b"\r" + b"y" + D + E + pet("Main") + b"\r" + D + E + b"2\r" + D*2 + E + D + E + D*5 + E
     uci = Uci()
     mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs={}, on_step=stop_when_dialled(uci))
     mf = mc.vfs.get(b"U64BBS.CFG", b"")
@@ -147,10 +147,10 @@ def main():
 
     print("scenario 3c: F3, the Add a board row: a second board is added and saved to the machine file; its folder is made")
     uci = Uci()
-    keys = b"\x86" + D*4 + E + pet("dev") + b"\r" + b"y" + D + E + pet("Dev BBS") + b"\r" + D + E + b"3\r" + D*4 + E + B
+    keys = b"\x86" + D*4 + E + pet("dev") + b"\r" + b"y" + D + E + pet("Dev BBS") + b"\r" + D + E + b"3\r" + D*3 + E + B
     mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs=dict(SEED1), on_step=stop_when_dialled(uci))
     bc = mc.vfs.get(b"U64BBS.CFG", b"")
-    ok &= check("the machine file lists both boards: the first is the default and on, the new one is off", done and b"BOARD=/FLASH/U64BBS/LOCAL,Y\r\n" in bc and b"BOARD=/FLASH/U64BBS/dev,N" in bc, repr(bc))
+    ok &= check("the machine file lists both boards: the first is on, the new one is off", done and b"BOARD=/FLASH/U64BBS/LOCAL,Y\r\n" in bc and b"BOARD=/FLASH/U64BBS/dev,N" in bc, repr(bc))
     ok &= check("its folder and DATA were made", "/FLASH/U64BBS/dev" in uci.dirs and "/FLASH/U64BBS/dev/DATA" in uci.dirs, str(sorted(uci.dirs)))
 
     print("scenario 3d: two boards: the editor of board 2 turns it on; everything is saved at once")
@@ -159,10 +159,10 @@ def main():
     two = b"SYSDIR=/FLASH/U64BBS\r\nPROFILE=/FLASH/U64BBS/PROD\r\nRELAY=Y\r\nHOSTNAME=Ultimate64\r\nBOARD=/FLASH/U64BBS/PROD,Y\r\nBOARD=/FLASH/U64BBS/DEV,N\r\n"
     seed = {b"U64BBS.CFG": two, b"DEV/BBS.CFG": DEVD, b"PROD/BBS.CFG": PRODD}
     uci = Uci()
-    mc, done = run_scenario(prg, uci, b"\x86" + D*4 + E + D*3 + E + D*2 + E + B + B, steps=8_000_000, vfs=dict(seed), on_step=stop_when_dialled(uci))
+    mc, done = run_scenario(prg, uci, b"\x86" + D*4 + E + D*4 + E + B + B, steps=8_000_000, vfs=dict(seed), on_step=stop_when_dialled(uci))
     bc = mc.vfs.get(b"U64BBS.CFG", b"")
     ok &= check("DEV is on, PROD is still on", done and b"BOARD=/FLASH/U64BBS/DEV,Y" in bc and b"BOARD=/FLASH/U64BBS/PROD,Y\r\n" in bc, repr(bc))
-    ok &= check("the machine file names the default's folder and keeps the relay settings", b"PROFILE=/FLASH/U64BBS/DEV\r\n" in bc and b"RELAY=Y" in bc, repr(bc))
+    ok &= check("the machine file names the first active board's folder and keeps the relay settings", b"PROFILE=/FLASH/U64BBS/PROD\r\n" in bc and b"RELAY=Y" in bc, repr(bc))
     ok &= check("the boards' own files keep their name and color", b"NAME=Dev BBS" in mc.vfs.get(b"DEV/BBS.CFG", b"") and b"COLOR=5" in mc.vfs.get(b"DEV/BBS.CFG", b"") and mc.vfs.get(b"PROD/BBS.CFG", b"") == PRODD, repr(mc.vfs.get(b"DEV/BBS.CFG")))
 
     print("scenario 3e: the first board can be removed (only its entry); with no board on, the board stays in F3")
@@ -174,7 +174,7 @@ def main():
 
     print("scenario 3f: the editor changes the BBS name, the color and the relay settings of board 2")
     uci = Uci()
-    keys = b"\x86" + D*4 + E + D + E + b"\x14" * 20 + pet("Dev One") + b"\r" + D + E + b"\x14" * 4 + b"7\r" + D*2 + E + E + D + E + D + E + b"6401\r" + B + B + B
+    keys = b"\x86" + D*4 + E + D + E + b"\x14" * 20 + pet("Dev One") + b"\r" + D + E + b"\x14" * 4 + b"7\r" + D + E + E + D + E + D + E + b"6401\r" + B + B + B
     mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs=dict(seed), on_step=stop_when_dialled(uci))
     dv = mc.vfs.get(b"DEV/BBS.CFG", b"")
     ok &= check("BBS.CFG of DEV: the new keys, nothing else lost", done and b"NAME=Dev One\r\n" in dv and b"RELAY=Y\r\n" in dv and b"VIA=O\r\n" in dv and b"TPORT=6401\r\n" in dv and b"COLOR=7\r\n" in dv and dv.count(b"COLOR=") == 1, repr(dv))

@@ -21,7 +21,7 @@ import hashlib
 import os
 import shutil
 import subprocess
-import sys
+import re, sys
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -47,7 +47,7 @@ def version():
         v = subprocess.run(["git", "describe", "--tags", "--always"], cwd=ROOT, capture_output=True,
                            text=True, check=True).stdout.strip()
         if v:
-            return v
+            return re.sub(r"-(\d+)-g[0-9a-f]+$", r"+\1", v)   # v0.1.2-45-gabc1234 -> v0.1.2+45
     except (OSError, subprocess.CalledProcessError):
         pass
     return datetime.date.today().strftime("%Y%m%d")

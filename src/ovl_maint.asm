@@ -636,6 +636,9 @@ _an     ldx bb_x
         lda bd_ai               ; the board the console starts on: the first active one
         sta bd_def
         jsr bb_fit              ; (a board whose banks are not in the REU is left out)
+        lda bd_def              ; the console's board is the one the core serves: its folder and settings (not what PROFILE= says)
+        sta bd_sel
+        jsr bs_entry
         clc
         rts
 _no     sec

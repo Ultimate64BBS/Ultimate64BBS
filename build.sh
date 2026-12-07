@@ -35,12 +35,17 @@ else
     exit 1
 fi
 
+# version text in the title and the banner: BBSVER, or the git tag (0.1.2) and the commits since it (0.1.2+45)
+if [ -z "$BBSVER" ]; then
+  BBSVER=$(git describe --tags --always 2>/dev/null | sed -E 's/^v//; s/-([0-9]+)-g[0-9a-f]+$/+\1/')
+  [ -z "$BBSVER" ] && BBSVER=dev
+fi
 mkdir -p build
 # build number shown in the program banner: counts up on every build
 BUILD=$(( $(cat build/buildnum 2>/dev/null || echo 0) + 1 ))
 [ -n "$BUILD_NUMBER" ] && BUILD=$BUILD_NUMBER   # CI passes its run number
 echo $BUILD > build/buildnum
-"$TASS" -D PROMPT_HOST=$PROMPT -D BUILD=$BUILD -D BBSVER=\"${BBSVER:-dev}\" -D DEMO_NODES=$DEMO_NODES -D BOARD_NODES=$DEMO_NODES -D TESTCON=${TESTCON:-0} -D BOOTSECS=${BOOTSECS:-0} $TASS_FLAGS -C -B -Wall -o "build/$NAME.prg" -L "build/$NAME.lst" -l "build/$NAME.lab" src/$PROG.asm
+"$TASS" -D PROMPT_HOST=$PROMPT -D BUILD=$BUILD -D BBSVER=\"${BBSVER}\" -D DEMO_NODES=$DEMO_NODES -D BOARD_NODES=$DEMO_NODES -D TESTCON=${TESTCON:-0} -D BOOTSECS=${BOOTSECS:-0} $TASS_FLAGS -C -B -Wall -o "build/$NAME.prg" -L "build/$NAME.lst" -l "build/$NAME.lab" src/$PROG.asm
 echo "built build/$NAME.prg (build $BUILD)"
 if [ "$PROG" = board ]; then      # the overlays, made against this core build
     for ov in setup sha users init reg talk ed mail ed2 ed3 ed4 cc maint menu boards bedit; do

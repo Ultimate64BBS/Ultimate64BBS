@@ -323,42 +323,7 @@ _h      lda #$40
         sta $D800+39
         sta $D800+6*40
         sta $D800+6*40+39
-        ldx #0                  ; the title: the BBS name of the board when it has one, else Ultimate64 BBS
-_n      lda cf_name,x
-        beq _nd
-        inx
-        cpx #24
-        bcc _n
-_nd     stx bx_n
-        lda con_host
-        bne _std
-        txa
-        beq _std
-        lda #36                 ; cap, space, the name, space, cap: centered
-        sec
-        sbc bx_n
-        lsr
-        tax
-        lda #$73
-        jsr bx_p
-        lda #$20
-        jsr bx_p
-        ldy #0
-_l      lda cf_name,y
-        cmp #'a'
-        bcc _k
-        cmp #'{'
-        bcs _k
-        and #$1F
-_k      jsr bx_p
-        iny
-        cpy bx_n
-        bcc _l
-        lda #$20
-        jsr bx_p
-        lda #$6B
-        jsr bx_p
-        jmp _ti
+        ; the title: always the app and its version (the board's name is in the bottom border)
 _std    ldx #TTL_N-1            ; the title, centered in the top line
 _t      lda ttl_chr,x
         sta $0400+TTL_COL,x
@@ -366,7 +331,68 @@ _t      lda ttl_chr,x
         sta $D800+TTL_COL,x
         dex
         bpl _t
-_ti
+_ti      ldy con_host            ; the bottom border: the host view has "Host: <host name>", a board's view "Board: <BBS name>"
+        beq _bv
+        lda #<cf_hn
+        sta ZP_PTR
+        lda #>cf_hn
+        sta ZP_PTR+1
+        lda #0
+        sta bh_o
+        lda #7
+        bne _bw
+_bv      lda #<cf_name
+        sta ZP_PTR
+        lda #>cf_name
+        sta ZP_PTR+1
+        lda #7
+        sta bh_o
+        lda #8
+_bw      sta bh_l
+        clc
+        adc bh_o
+        sta bh_e
+        ldy #0
+_qa      lda (ZP_PTR),y          ; the length of the name
+        beq _qb
+        iny
+        cpy #24
+        bcc _qa
+_qb      sty bx_n
+        lda #39                 ; cap, label, name, cap: centered
+        sec
+        sbc bx_n
+        sbc bh_l
+        lsr
+        tax
+        ldy bh_o
+_qc      lda #7
+        cpy bh_o
+        bne _qf
+        lda bx_c
+_qf      sta bh_k
+        lda bh_txt,y
+        jsr bh_p
+        iny
+        cpy bh_e
+        bcc _qc
+        lda #1                  ; the name in white
+        sta bh_k
+        ldy #0
+_qd      lda (ZP_PTR),y
+        cmp #'a'
+        bcc _qe
+        cmp #'{'
+        bcs _qe
+        and #$1F
+_qe      jsr bh_p
+        iny
+        cpy bx_n
+        bcc _qd
+        lda bx_c
+        sta bh_k
+        lda #$6B
+        jsr bh_p
         .for r = 1, r < 6, r += 1
         lda #$5D
         sta $0400+r*40
@@ -470,21 +496,26 @@ _nh2    lda local_on            ; the sysop is on the console: the keys belong t
 _lg     jmp draw_up
 
 
-f2_on   lda #4                  ; the key purple, the label cyan (as the screen draws them)
-        sta $D800+4*40+11
-        sta $D800+4*40+12
+f2_on   lda #<($D800+4*40+11)   ; the key purple, the label cyan (as the screen draws them)
+        ldx #7
+        bne fk_on
+f5_on   lda #<($D800+5*40+1)
+        ldx #9
+fk_on   sta ZP_PTR
+        lda #$D8
+        sta ZP_PTR+1
+        ldy #0
+        lda #4
+        sta (ZP_PTR),y
+        iny
+        sta (ZP_PTR),y
         lda #3
-        .for c = 13, c < 18, c += 1
-        sta $D800+4*40+c
-        .next
-        rts
-f5_on   lda #4
-        sta $D800+5*40+1
-        sta $D800+5*40+2
-        lda #3
-        .for c = 3, c < 10, c += 1
-        sta $D800+5*40+c
-        .next
+        dex
+        dex
+_f      iny
+        sta (ZP_PTR),y
+        dex
+        bne _f
         rts
 ; rl_cb: C=1 when a caller is on the console's board
 rl_cb   ldx #1
@@ -525,6 +556,17 @@ bx_cn   cmp #0                  ; (A, X = the two characters)
 _ok     rts
 _d      lda #3
         rts
+bh_p    sta $0400+6*40,x        ; a character of the host line (bottom border) and its color bh_k
+        lda bh_k
+        sta $D800+6*40,x
+        inx
+        rts
+bh_txt  .byte $73, $48, 15, 19, 20, $3A, $20             ; cap, Host: (no margins, like the title)
+        .byte $73, $42, 15, 1, 18, 4, $3A, $20          ; cap, Board:
+bh_k    .byte 0
+bh_o    .byte 0
+bh_l    .byte 0
+bh_e    .byte 0
 bx_p    sta $0400,x             ; a character of the title and its color
         lda bx_c
         sta $D800,x

@@ -42,7 +42,11 @@ mt_entry
         cmp #4
         beq bb_entry            ; 4: the boards list at start (the machine file's BOARD= lines into bd_tab, the active ones into bd_ai)
         sta mt_op
-        jsr mt_main
+        cmp #2
+        bne _nm
+        lda #0
+        sta bi_gstr + 19 * 32   ; MAINT typed: the EAMSG screen shows v119 in green before the text, and v119 still holds the WHO list's module of port 2 ("Main")
+_nm     jsr mt_main
         clc
         rts
 

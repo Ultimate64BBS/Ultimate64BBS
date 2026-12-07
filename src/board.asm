@@ -4162,7 +4162,7 @@ status_draw:
         cmp last_sig
         bne _go
         lda stat_dirty
-        beq _r
+        beq status_tick         ; nothing changed: only the clock and the uptime move, in place
 _go     sta last_sig
         lda stat_dirty
         beq status_now
@@ -4172,6 +4172,48 @@ _go     sta last_sig
         jsr CHROUT
         jmp status_now
 _r      rts
+; status_tick: once a second the clock and the uptime are written over themselves (the whole screen is not drawn again:
+; that made the frame, the key names and the uptime flash). A STATUS screen that has its clock somewhere else is drawn again.
+status_tick:
+        lda up_s
+        cmp tick_s
+        beq _r
+        sta tick_s
+        lda clk_ok
+        beq _up
+        lda $0400+40+9          ; the clock is where the stock STATUS screen has it (SUN 12/06 21:38:51 at column 3 of row 1)
+        cmp #$2F
+        bne _full
+        lda $0400+40+15
+        cmp #$3A
+        bne _full
+        ldx #0
+        ldy #0
+_a      lda clk_buf,y
+        jsr tk_sc
+        sta $0400+40+3,x
+        inx
+        iny
+        cpy #4
+        bcc _a
+        ldy #9
+_b      lda clk_buf,y
+        jsr tk_sc
+        sta $0400+40+3,x
+        inx
+        iny
+        cpy #23
+        bcc _b
+_up     jmp draw_up
+_full   jmp status_now
+_r      rts
+tk_sc   cmp #$61                ; ASCII to a screen code: a-z are $01-$1A, the rest stays
+        bcc _k
+        cmp #$7B
+        bcs _k
+        and #$1F
+_k      rts
+tick_s      .byte 0
 st_row      .byte 0
 st_goto     .byte 0
 st_gcol     .byte 0
@@ -4265,10 +4307,6 @@ status_sig:
         adc busy_flag
         rol a
         adc clk_ok
-        rol a
-        adc clk_buf+22
-        rol a
-        adc clk_buf+21
         rol a
         adc pg_any
         rol a

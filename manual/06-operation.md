@@ -63,7 +63,7 @@ Commands are typed at the menu prompt. Every command has a minimum access level:
 | `WHO` | 0 | who is online, with the module each caller is in |
 | `OLM` | 1 | send a one-line message to a caller who is online |
 | `C`, `CHAT` | 1 | a caller pages the sysop (see *Chat*) |
-| `MAINT`, `NIGHT` | 3 | run the nightly maintenance now (see *Maintenance*) |
+| `NIGHT` | 3 | run the nightly maintenance now (see *Maintenance*) |
 | `P` | 1 | the P-Files menu (games and other programs); the area editor lives there for the sysop |
 | `EU` | 0 | edit your own profile |
 | `PW`, `SQ` | 0 | change your password or your security question |

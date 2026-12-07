@@ -215,7 +215,7 @@ strange ways (for example empty lists, or errors while loading). If a second boa
 ## Not yet done for several boards
 
 - F5 (reload) is not done for every board: it reloads one board, not all of them. After a reload, check the other board.
-- The nightly maintenance (`MAINT`) runs against the board that is in memory at that moment, not for every board.
+- The nightly maintenance (`NIGHT`) runs against the board that is in memory at that moment, not for every board.
 - Paging the sysop (F6, a caller's `C`), the F2 watch and the "new mail" notice have not been checked for leaks between
   boards.
 - A caller of one board can be seen on the console in the Host view with his board's colour; boards cannot be linked.

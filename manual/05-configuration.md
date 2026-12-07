@@ -67,7 +67,7 @@ Each command is one line of a `.MEN` file: `names  level  action  operand`. The 
 sysop and 3 sysop. For example, in `GLOBAL.MEN`:
 
 ```
-MAINT, NIGHT 3  entry NIGHT
+NIGHT        3  entry NIGHT
 WOF          1  pfile WOF
 ```
 

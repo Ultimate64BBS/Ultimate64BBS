@@ -22,7 +22,7 @@ to rename them, change the level, or switch one off.
 | `PW`, `PASSWORD` | 0 | change your password |
 | `SQ` | 0 | set or change your security question |
 | `WHO` | 0 | who is online |
-| `MAINT`, `NIGHT` | 3 | run the nightly maintenance now |
+| `NIGHT` | 3 | run the nightly maintenance now |
 
 ## Main menu only (MAIN.MEN)
 

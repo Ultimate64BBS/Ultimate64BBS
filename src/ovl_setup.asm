@@ -530,6 +530,7 @@ _b      lda clk_buf,y
         iny
         cpy #23
         bcc _b
+        jsr draw_ps
 _up     jsr draw_up
         clc
         rts
@@ -541,6 +542,55 @@ tk_sc2   cmp #$61                ; ASCII to a screen code: a-z are $01-$1A, the 
         bcs _k
         and #$1F
 _k      rts
+
+; draw_ps: the passes of the main loop in the last second, "L1234" (at most 9999) in the bottom border of the frame, then the count starts again
+PS_COL = 32
+draw_ps:
+        lda pass_n
+        sta ps_v
+        lda pass_n+1
+        sta ps_v+1
+        lda #0
+        sta pass_n
+        sta pass_n+1
+        lda ps_v+1
+        cmp #$27
+        bcc _o
+        lda #$27                ; 9999
+        sta ps_v+1
+        lda #$0F
+        sta ps_v
+_o      ldx #0
+_d      ldy #0
+_s      lda ps_v
+        sec
+        sbc pw_lo,x
+        sta ps_t
+        lda ps_v+1
+        sbc pw_hi,x
+        bcc _w
+        sta ps_v+1
+        lda ps_t
+        sta ps_v
+        iny
+        bne _s
+_w      tya
+        ora #$30
+        sta $0400+240+PS_COL+1,x
+        lda #15
+        sta $D800+240+PS_COL+1,x
+        inx
+        cpx #4
+        bcc _d
+        lda #$0C                ; L
+        sta $0400+240+PS_COL
+        lda #15
+        sta $D800+240+PS_COL
+        rts
+pw_lo       .byte <1000, 100, 10, 1
+pw_hi       .byte >1000, 0, 0, 0
+ps_v        .word 0
+ps_t        .byte 0
 
 up_n        .byte 0
 up_txt      .fill 24, 0

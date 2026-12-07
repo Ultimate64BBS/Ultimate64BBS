@@ -16,7 +16,7 @@ a few files takes a moment.
   HOUR=4          the hour (0-23) the run starts, default 4
   LOGDAYS=30      files older than this many days are deleted, default 30, at least 7
   ```
-- **Sysop command:** `MAINT` (also `NIGHT`), level 3, runs it now. The log gets the line `MAINT OLD LOGS DELETED`
+- **Sysop command:** `NIGHT` (the C-Net name; the first name MAINT was dropped 2026-12-07), level 3, runs it now. The log gets the line `MAINT OLD LOGS DELETED`
   when files were deleted.
 - **Not done (on purpose):** mail, users and messages are never deleted. More jobs (and a hook for PFiles) can be
   added to the overlay later.

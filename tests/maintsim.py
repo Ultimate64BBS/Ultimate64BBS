@@ -58,7 +58,7 @@ def main():
     uci, mc, done = run(prg, b"Sat 2026/11/28 04:00:30", many)
     got = logs(uci)
     ok &= check("ten were deleted in the first slice, eight stay for the next minute", sorted(n for n in got if n.startswith("2025")) == ["20250202.TXT","20250203.TXT","20250204.TXT","20250205.TXT","20250206.TXT","20250207.TXT","20250208.TXT","20250209.TXT"], got)
-    print("maint 5: the sysop types MAINT at the prompt")
+    print("maint 5: the sysop types NIGHT at the prompt")
     import re
     class TUci(Uci):
         time_text = b"Sat 2026/11/28 09:00:30"
@@ -71,23 +71,23 @@ def main():
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.1")),
         (boardsim.probed(1), lambda r, mc: r.send(0, 1, boardsim.ANSI_REPLY)),
     ] + boardsim.login(1, b"boss") + [
-        (seen(1, b"Main: "), lambda r, mc: r.send(0, 1, b"maint\r")),
+        (seen(1, b"Main: "), lambda r, mc: r.send(0, 1, b"night\r")),
         (seen(1, b"Old logs deleted."), lambda r, mc: r.send(0, 1, b"\r")),
         (seen(1, b"Main: ") , muxsim.stop),
     ]
     mc, done, relay, uci, finished = muxsim.run(prg, script, steps=150_000_000, vfs=vfs)
     got = logs(uci)
-    ok &= check("MAINT: the sysop is told and the old logs are gone", done and finished and "20261001.TXT" not in got and "20261110.TXT" in got, got)
-    print("maint 6: a caller (level 1) does not get MAINT")
+    ok &= check("NIGHT: the sysop is told and the old logs are gone", done and finished and "20261001.TXT" not in got and "20261110.TXT" in got, got)
+    print("maint 6: a caller (level 1) does not get NIGHT")
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.1")),
         (boardsim.probed(1), lambda r, mc: r.send(0, 1, boardsim.ANSI_REPLY)),
     ] + boardsim.login(1, b"bob") + [
-        (seen(1, b"Main: "), lambda r, mc: r.send(0, 1, b"maint\r")),
+        (seen(1, b"Main: "), lambda r, mc: r.send(0, 1, b"night\r")),
         (lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ") >= 2, muxsim.stop),
     ]
     mc, done, relay, uci, finished = muxsim.run(prg, script, steps=150_000_000, vfs=vfs)
-    ok &= check("MAINT refused for a caller: the logs stay", done and finished and "20261001.TXT" in logs(uci), logs(uci))
+    ok &= check("NIGHT refused for a caller: the logs stay", done and finished and "20261001.TXT" in logs(uci), logs(uci))
     print("mail 1: mail comes in for a caller who is idle at the prompt: the notice comes at once")
     from sim import Uci as _U
     lab = {}

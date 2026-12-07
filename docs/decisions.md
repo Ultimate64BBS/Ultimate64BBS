@@ -25,9 +25,9 @@ Newest first inside each section. Dates are the day the decision was made.
   callers away, block sign-ins) was dropped once the job was only log pruning.
 - Ten files per minute (`MT_MAX`), `mt_more` carries a backlog over to the next minute. Only the first page of the
   folder listing is read per slice (names sort oldest first).
-- Sysop command `MAINT` (also `NIGHT`, level 3) runs it now. Details: `docs/maintenance.md`.
+- Sysop command `NIGHT` (like C-Net; `MAINT` was the first name, dropped 2026-12-07; level 3) runs it now. Details: `docs/maintenance.md`.
 - The core only checks the clock once a minute and calls `MAINT.OVL` (slot 12). Everything else is in the overlay.
-- Verified on the real C64U (2026-12-07, the `MAINT` command): the UCI DOS command numbers used (`$09` delete file,
+- Verified on the real C64U (2026-12-07, the `NIGHT` command): the UCI DOS command numbers used (`$09` delete file,
   `$13`/`$14` open and read a folder listing) list the log folder and delete an old `YYYYMMDD.TXT`. The name may end in .TXT or .txt (the match ignores case). Before 2026-12-07 it had to end in
   capital `.TXT`. Still unverified: the 04:00 trigger from the clock; look for `MAINT OLD LOGS DELETED` in that day's log.
 
@@ -252,3 +252,5 @@ Newest first inside each section. Dates are the day the decision was made.
 - Wheel of Fortune: the faithful rebuild (see the Golden Temple repo, `src/WOF/PLAN.md`).
 - Several boards, still to do: **the REU size check** (a board needs its bank offset + 15 to exist; today a REU that is too small is not detected); **per-board overlay overrides** (design agreed, not built); **F5 and the nightly maintenance for every board** (both act on the board in the core, not on all); **isolation checks** for paging the sysop (F6), F2 View and the mail-waiting notice; **the boot console's `Changed Overlays` count** (always 0) and the MENU overrides count; **the board colour in the F1 frame per node** (the host view colours rows, the frame follows the console's board); the console following pages and logons (not built); the explicit link between boards (idea only); the paging tune (bank 10) is shared by all boards.
 - Profiles: built (the boot selector was dropped); see `docs/profiles-plan.md`.
+
+- **Speed (2026-12-07):** the status screen shows `Lnnnn` in the bottom border of its frame: the passes of the main loop in the last second (core `pass_n`, shown and reset by SETUP.OVL op 9). Compare it with one board and with two, and with Minesweeper running. `node_ctx` returns at once with fewer than two active boards. The worst-case Minesweeper clear (one mine) costs the same instructions as before multi-board (1.79 million); the C64U was at CPU Speed 4 MHz (Turbo Control Manual) when the board felt slow: check the speed first (docs/measurements.md has figures at 1 and 64 MHz).

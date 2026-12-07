@@ -507,7 +507,10 @@ link:   jsr link_try            ; (also the way back after setup restarts the li
 _up     jsr link_ok
 
 ; --- main loop ---
-loop:   lda busy_flag           ; a reload is waiting for the last caller to leave
+loop:   inc pass_n              ; passes of this loop (SETUP.OVL op 9 shows them per second on the status screen)
+        bne _pc
+        inc pass_n+1
+_pc     lda busy_flag           ; a reload is waiting for the last caller to leave
         cmp #2
         bne _rq
         jsr rl_free
@@ -813,7 +816,8 @@ _l      lda ctx_tab,x
 ; node_ctx: X = the node about to be served: the core is switched to its board (not while it has no call)
 node_ctx:
         lda bd_na
-        beq _r
+        cmp #2                  ; (one board, or no list: the core is already on it)
+        bcc _r
         lda node_state,x
         cmp #ND_CALL
         bne _r
@@ -4133,6 +4137,7 @@ dc_nl:
         lda #<s_crlf
 _p      ldy #>s_cr
         jmp node_puts
+            .align 4            ; (the two strings below must start in one page)
 s_cr        .byte 13, 0
 s_crlf      .byte 13, 10, 0
             .cerror (>s_cr) != (>s_crlf), "dc_nl: the two strings must be in one page"
@@ -4333,6 +4338,7 @@ status_tick:
 _r      rts
 _full   jmp status_now
 tick_s      .byte 0
+pass_n      .word 0
 st_row      .byte 0
 st_goto     .byte 0
 st_gcol     .byte 0

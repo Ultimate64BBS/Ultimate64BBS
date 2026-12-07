@@ -44,5 +44,5 @@ The header comment of `src/mci.asm` says "see docs/skin.md", which does not exis
 
 ## 6. Relay repository: CI and project disagree on the .NET version
 
-`chrpai/Ultimate64BBSRelay`: the projects target `net11.0`, but `.github/workflows/build.yml` installs `10.0.x`. Its README (reviewed
+`Ultimate64BBS/Ultimate64BBSRelay`: the projects target `net11.0`, but `.github/workflows/build.yml` installs `10.0.x`. Its README (reviewed
 and updated, uncommitted) now says .NET 11.

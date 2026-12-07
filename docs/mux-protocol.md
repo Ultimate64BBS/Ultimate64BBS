@@ -93,7 +93,7 @@ READY on a node that is in a call is ignored.
 - Character set: the relay passes bytes through. PETSCII to ASCII translation
   for telnet callers would be a CALL flag.
 
-## Version 2: a host registers its boards (relay side built 2026-12-06 in the Ultimate64BBSRelay repo, `chrpai/Ultimate64BBSRelay`; version 1 is gone)
+## Version 2: a host registers its boards (relay side built 2026-12-06 in the Ultimate64BBSRelay repo, `Ultimate64BBS/Ultimate64BBSRelay`; version 1 is gone)
 
 With profiles (see `profiles-plan.md`) several boards can run at once on one C64 Ultimate (a "host"), and several hosts can share one relay. **The nodes belong to the host, not to a board**: any free node of the host can take a call for any of its boards. A node is attached to a board for the length of one call.
 

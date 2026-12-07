@@ -12,7 +12,7 @@
 
 ## Software
 
-- The **telnet relay** (a separate program, [github.com/chrpai/Ultimate64BBSRelay](https://github.com/chrpai/Ultimate64BBSRelay)) running on a PC,
+- The **telnet relay** (a separate program, [github.com/Ultimate64BBS/Ultimate64BBSRelay](https://github.com/Ultimate64BBS/Ultimate64BBSRelay)) running on a PC,
   server or router that your callers can reach and the Ultimate can connect to. It listens for callers and for the board.
 - Callers need only a **telnet or SSH client**. Terminal programs that show ANSI colour (such as SyncTERM) give the best
   result. Every terminal type has been tested. Use all of them to check the experience your callers get, then use the one you like best yourself (SyncTERM in ANSI and in

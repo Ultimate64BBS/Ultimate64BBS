@@ -203,7 +203,7 @@ The colour is a profile setting, `COLOR=` (a C64 colour number 0-15, in `BBS.CFG
 - **R (remove)** is refused for the default and for the running profile.
 
 Not planned for now: a profile description line, a last-caller date in the selector, remote switching from a caller's terminal (it would drop everyone online).
-- **Mux v2 and the relay:** each profile registers itself with the relay (name, telnet and SSH ports, its Busy and Offline texts, from its `BBS.CFG`); see `mux-protocol.md`, "Version 2". Needs a relay change (`chrpai/Ultimate64BBSRelay`).
+- **Mux v2 and the relay:** each profile registers itself with the relay (name, telnet and SSH ports, its Busy and Offline texts, from its `BBS.CFG`); see `mux-protocol.md`, "Version 2". Needs a relay change (`Ultimate64BBS/Ultimate64BBSRelay`).
 
 ## First run and start-up checks (added 2026-12-06)
 

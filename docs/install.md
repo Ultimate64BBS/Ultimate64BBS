@@ -6,7 +6,7 @@
 - In the Ultimate's menu: **Command Interface** enabled, with its network target (the UCI registers
   are only mapped into I/O space when it is on).
 - A **REU of 1 MB or more**, enabled (1 MB is needed for DMA file transfers; set the full 16 MB). The board refuses to start without one.
-- The [telnet relay](https://github.com/chrpai/Ultimate64BBSRelay) running where the C64U can reach it. The BBS
+- The [telnet relay](https://github.com/Ultimate64BBS/Ultimate64BBSRelay) running where the C64U can reach it. The BBS
   dials out to it; callers connect to the relay.
 
 ## Install from the zip

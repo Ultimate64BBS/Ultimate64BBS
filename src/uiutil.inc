@@ -1,12 +1,12 @@
 ; uiutil.inc - the screen helpers of the F3 overlays BOARDS.OVL and BEDIT.OVL
 ;
 ; The boards table is in the core (board.asm: bd_tab, bd_n, bd_def, bd_dirty, bd_sel, bd_loaded), so that it stays when the other
-; overlay is loaded: BD_REC bytes a board: the list name (9: 8 + 0), the folder (41: 40 + 0), the flags (bit 0 active, bit 1 new).
+; overlay is loaded: BD_REC bytes a board: the BBS name for the list (25: 24 + 0, read from the board's BBS.CFG), the folder (41: 40 + 0), the flags (bit 0 active, bit 1 new).
 
 BD_MAX  = 4
-BD_REC  = 51
-BD_PATH = 9
-BD_FLG  = 50
+BD_REC  = 67
+BD_PATH = 25
+BD_FLG  = 66
 
 ; bd_ptr: A = a board's index -> ZP_PTR = its record
 bd_ptr  sta bd_p

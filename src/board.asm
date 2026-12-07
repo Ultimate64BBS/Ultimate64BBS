@@ -1435,6 +1435,11 @@ _chg    jsr cls_gray            ; no banner: clear and draw the frame at once
         jsr status_now
         lda #0
         sta link_up
+        lda #8                  ; what the start prints goes below the frame, not over its last line
+        sta st_goto
+        lda #0
+        sta st_gcol
+        jsr cur_goto
         jmp go
 _busy   lda #1
         sta busy_flag
@@ -4187,6 +4192,12 @@ status_tick:
         lda $0400+40+15
         cmp #$3A
         bne _full
+        lda $0400+80+1          ; and the screen is still the status screen: the node number of row 2 and the F of the key row
+        cmp #$31
+        bne _full
+        lda $0400+160+1
+        cmp #$46
+        bne _full
         ldx #0
         ldy #0
 _a      lda clk_buf,y
@@ -4501,8 +4512,185 @@ _i      inc sd_last
         jsr ovl_call
         jmp _s
 _r      rts
+; bd_chk: A/Y = a folder typed for a board. C=1 when it is the system folder, another board's folder, or inside or around one
+; of them (the board being edited, bd_sel, is skipped). A/Y come back as they went in.
+bd_chk  sta ZP_STR
+        sty ZP_STR+1
+        lda #<dos_root
+        sta ZP_PTR
+        lda #>dos_root
+        sta ZP_PTR+1
+        jsr bd_rel
+        bcc _bo
+        lda bd_cw               ; the system folder: a folder below it is fine (a board named by a short name lives there), the folder itself or above it is not
+        beq _x
+_bo     lda #<(bd_tab+25)
+        sta bd_cp
+        lda #>(bd_tab+25)
+        sta bd_cp+1
+        ldx #0
+_l      cpx bd_n
+        bcs _ok
+        cpx bd_sel
+        beq _nx
+        lda bd_cp
+        sta ZP_PTR
+        lda bd_cp+1
+        sta ZP_PTR+1
+        stx bd_cx
+        jsr bd_rel
+        ldx bd_cx
+        bcs _x
+_nx     clc
+        lda bd_cp
+        adc #67
+        sta bd_cp
+        bcc _n
+        inc bd_cp+1
+_n      inx
+        bne _l
+_ok     clc
+_x      lda ZP_STR
+        ldy ZP_STR+1
+        rts
+; bd_rel: (ZP_STR) and (ZP_PTR) are paths: C=1 when they are the same folder or one is inside the other (letters in either case)
+bd_rel  ldy #0
+        sty bd_cw
+_l      lda (ZP_STR),y
+        jsr bd_fold
+        sta bd_cc
+        lda (ZP_PTR),y
+        jsr bd_fold
+        ldx bd_cc
+        beq _ae
+        cmp #0
+        beq _be
+        cmp bd_cc
+        bne _no
+        iny
+        bne _l
+_no     clc
+        rts
+_ae     cmp #0                  ; the first path ended: the other one ends there too, or goes on below it
+        beq _yes
+        cmp #'/'
+        beq _yes
+        bne _pv
+_be     lda bd_cc
+        cmp #'/'
+        bne _pv
+        iny
+        lda (ZP_STR),y          ; the first path ended: is anything below it? (bd_cw)
+        sta bd_cw
+        dey
+        jmp _yes
+_pv     tya                     ; a path that ended with a slash: whatever follows is inside it
+        beq _no
+        dey
+        lda (ZP_STR),y
+        cmp #'/'
+        bne _no
+_yes    sec
+        rts
+bd_fold cmp #'a'
+        bcc _f
+        cmp #'{'
+        bcs _f
+        and #$DF
+_f      rts
+; bd_nm: A/Y = a board record (the BBS name, then the folder at +25): an empty name becomes the folder's last name, 24 letters at most
+bd_nm   sta ZP_PTR
+        sty ZP_PTR+1
+        ldy #0
+        lda (ZP_PTR),y
+        bne _r
+        ldy #25
+_e      lda (ZP_PTR),y
+        beq _b
+        iny
+        bne _e
+_b      dey
+        lda (ZP_PTR),y
+        cmp #'/'
+        bne _b
+        iny
+        sty bd_cx
+        sec
+        lda ZP_PTR
+        sbc bd_cx
+        sta ZP_STR
+        lda ZP_PTR+1
+        sbc #0
+        sta ZP_STR+1
+_c      lda (ZP_PTR),y
+        beq _d
+        jsr bd_fold
+        sta (ZP_STR),y
+        iny
+        tya
+        sec
+        sbc bd_cx
+        cmp #24
+        bcc _c
+_d      lda #0
+        sta (ZP_STR),y
+_r      rts
+; kv_get: ZP_STR = the key, ZP_PTR = where the value goes (kv_m characters at most; it stays as it is when the key is not there)
+kv_get  ldx #0
+_ln     lda cf_buf,x
+        beq _no
+        stx kvg_s
+        ldy #0
+_cm     lda (ZP_STR),y
+        beq _eq
+        sta kvg_c
+        lda cf_buf,x
+        cmp #'a'
+        bcc _u
+        cmp #'z'+1
+        bcs _u
+        and #$DF
+_u      cmp kvg_c
+        bne _next
+        inx
+        iny
+        bne _cm
+_eq     lda cf_buf,x
+        cmp #'='
+        bne _next
+        inx
+        ldy #0
+_v      lda cf_buf,x
+        beq _vd
+        cmp #13
+        beq _vd
+        cmp #10
+        beq _vd
+        cpy kv_m
+        bcs _vn
+        sta (ZP_PTR),y
+        iny
+_vn     inx
+        bne _v
+_vd     lda #0
+        sta (ZP_PTR),y
+_no     rts
+_next   ldx kvg_s
+_nl     lda cf_buf,x
+        beq _no
+        inx
+        cmp #10
+        bne _nl
+        beq _ln
+
+kvg_s   .byte 0
+kvg_c   .byte 0
+bd_cp   .word 0
+bd_cx   .byte 0
+bd_cw   .byte 0
+bd_cc   .byte 0
 ; the boards of F3 (BOARDS.OVL and BEDIT.OVL: their table has to stay while the other one is loaded)
-bd_tab  .fill 204               ; 4 boards of 51 bytes: list name, folder, flags (uiutil.inc)
+bd_tab  .fill 268               ; 4 boards of 67 bytes: BBS name, folder, flags (uiutil.inc)
 bd_n    .byte 0
 bd_def  .byte 0
 bd_dirty .byte 0

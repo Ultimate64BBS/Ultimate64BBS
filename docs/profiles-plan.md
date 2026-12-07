@@ -445,3 +445,9 @@ F4 board view   F2 view node   PAGE: none
 - **Host name (2026-12-06):** the HOST group of the summary starts with `Name` (the machine file's `HOSTNAME=`, default `U64BBS`; `H` edits it), then the system folder, then the default board. It says which C64U this is when there are several; it is meant for the relay hello (mux v2) and the F1 host view.
 
 - **Rename (2026-12-06):** "Telnet Relay" is **IP-Relay** on every F3 screen (the board editor item 4, the board's screen and the host's screen); the keys in the files (`RELAY`, `VIA`, `TELNET`, `SSH`) stay.
+
+- **Stage 3 status (2026-12-06):** the machine file `U64BBS.CFG` holds everything (SYSDIR, PROFILE, HOST, PORT, RELAY, HOSTNAME and the `BOARD=` lines; BOARDS.CFG is gone; the file must stay under 255 bytes). Per board: `<folder>/BBS.CFG` (NAME, RELAY, VIA, TPORT, SPORT, COLOR 0-15). BEDIT.OVL is the editor and the add screen. Rules: default may be inactive or removed, up to 4 active, remove drops only the entry, no active board means boot stops in F3.
+- **Not yet (true multi-board):** the board still serves only `PROFILE=` (a second board set active in F3 is saved but not run). Needed: register every active board in the mux v2 hello, per-call board selection by the CALL's board number, per-node board context (`dos_prof`, users, mail, logs, screens, PFiles, name, colour), status/maintenance per board. To be planned with the owner before building.
+- **F1 status (2026-12-06):** `status_draw` repaints only when something other than the clock changed; once a second `status_tick` writes the clock and uptime in place (no flashing).
+- **Boot log (2026-12-06):** the boot shows the settings file found, the system folder and the board folder.
+

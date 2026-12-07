@@ -245,20 +245,8 @@ _ns     jsr CHROUT
         jsr CHROUT
         lda bd_i
         jsr bd_ptr
-        lda #8
-        jsr bd_pad              ; the name, 8 wide
-        lda #' '
-        jsr CHROUT
-        lda bd_i
-        jsr bd_ptr
-        clc
-        lda ZP_PTR
-        adc #BD_PATH
-        sta ZP_PTR
-        bcc _p1
-        inc ZP_PTR+1
-_p1     lda #20
-        jsr bd_pad              ; the folder, 20 wide
+        lda #24
+        jsr bd_pad              ; the BBS name, 24 wide
         lda #' '
         jsr CHROUT
         lda bd_i
@@ -335,39 +323,9 @@ _syn    lda #0                  ; no list yet: the board the machine file names
         bne _hq
         sta bd_tab              ; no board defined yet: an empty list
         rts
-_hq     ldx #0
-_la     lda dos_prof,x          ; bd_s: just after the last /
-        beq _ld
-        inx
-        cmp #'/'
-        bne _la
-        stx bd_s
-        beq _la
-_ld     lda #0
+_hq     lda #0
         jsr bd_ptr
-        ldx bd_s
         ldy #0
-_cn     lda dos_prof,x          ; the list name: the last part, 8 letters at most, in capitals
-        beq _cd
-        cpy #8
-        bcs _cd
-        cmp #'a'
-        bcc _cu
-        cmp #'z'+1
-        bcs _cu
-        and #$DF
-_cu     sta (ZP_PTR),y
-        iny
-        inx
-        bne _cn
-_cd     tya
-        bne _cz
-        lda #'M'
-        sta (ZP_PTR),y
-        iny
-        lda #'A'
-        sta (ZP_PTR),y
-        iny
 _cz     lda #0
         sta (ZP_PTR),y
         clc
@@ -392,7 +350,7 @@ _cf     lda #0
         sta (ZP_PTR),y
         lda #1
         sta bd_n
-_fin    rts
+_fin    jmp bd_names
 
 ; bd_read: BOARDS.CFG into cf_buf. C=1: no file
 bd_read jsr dos_dir_root
@@ -452,27 +410,6 @@ _b      lda cf_buf+1,x          ; BOARD=
         stx bd_x
         lda bd_n
         jsr bd_ptr
-        ldx bd_x
-        ldy #0
-_bn     lda cf_buf,x            ; the name
-        beq _bz
-        cmp #','
-        beq _bz
-        cmp #13
-        beq _bz
-        cpy #8
-        bcs _bnx
-        sta (ZP_PTR),y
-        iny
-_bnx    inx
-        bne _bn
-_bz     lda #0
-        sta (ZP_PTR),y
-        lda cf_buf,x
-        cmp #','
-        bne _skip
-        inx
-        stx bd_x
         clc
         lda ZP_PTR
         adc #BD_PATH
@@ -607,13 +544,6 @@ _w      lda bd_i
         ldy #>s_cbrd
         jsr bd_text
         lda #'='
-        jsr cf_put
-        lda bd_i
-        jsr bd_ptr
-        lda ZP_PTR
-        ldy ZP_PTR+1
-        jsr bd_text
-        lda #','
         jsr cf_put
         lda bd_i
         jsr bd_ptr
@@ -864,3 +794,47 @@ bd_w     .byte 0
 bd_s     .byte 0
 bd_f     .byte 0
 bd_keep  .fill 41
+
+; bd_names: the list shows the BBS name of every board: NAME of its BBS.CFG, else the last part of its folder
+bd_names
+        lda #0
+        sta bd_i
+_n      lda bd_i
+        cmp bd_n
+        bcs _d
+        jsr bd_ptr
+        lda #0
+        tay
+        sta (ZP_PTR),y
+        clc
+        lda ZP_PTR
+        adc #BD_PATH
+        pha
+        lda ZP_PTR+1
+        adc #0
+        tay
+        pla
+        jsr dos_cd
+        bcs _f
+        lda #<n_pcfg
+        ldy #>n_pcfg
+        jsr kv_load
+        bcs _f
+        lda bd_i
+        jsr bd_ptr
+        lda #<k_name
+        sta ZP_STR
+        lda #>k_name
+        sta ZP_STR+1
+        lda #24
+        sta kv_m
+        jsr kv_get
+_f      lda bd_i
+        jsr bd_ptr
+        lda ZP_PTR
+        ldy ZP_PTR+1
+        jsr bd_nm
+        inc bd_i
+        bne _n
+_d      rts
+k_name  .text "NAME", 0

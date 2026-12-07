@@ -212,6 +212,16 @@ Newest first inside each section. Dates are the day the decision was made.
   still "too short", New and PW still need 4. Meant for test accounts.
 - Deploy without MCP: FTP to the C64U (anonymous) works for the PRG, the overlays and PFile files.
 
+
+### Boards model (2026-12-06)
+- Init-section code (cfg_load, cf_roots, log_init, boot_log, cf_parse: `$78AD-$7BFF`) lives in the transient screen-buffer area: **never call it after boot** (calling cfg_load from F3 crashed the board).
+- The machine file must stay under 255 bytes and is written key by key (`cfgsave.inc`: `kv_load` with retries, no overwrite when it could not be read); a first-run path without PROFILE must not loop in that guard.
+- Deploy the PRG and **all** overlays from one build: an overlay of another build says "not for this build".
+- Write end-of-text `$9B` after coloured messages or the colour bleeds into the next field; messages that are not errors are not red.
+- Only keys typed after the screen was checked: stray keys went into HOSTNAME and toggled IP-Relay Enabled.
+- The F1 screen flashed because the seconds were part of `status_sig`; now only `status_tick` rewrites the clock and uptime cells.
+- F3 saves board flags, but the runtime serves only the `PROFILE=` board until the multi-board runtime is built.
+
 ## Open items
 - Ctrl-key line editing in the editor (Ctrl-B/N/D/K/T/U/W/R/V/X from the CNet/5 editor help: needs a cursor inside
   the line; `HELP.TXT` page to match).

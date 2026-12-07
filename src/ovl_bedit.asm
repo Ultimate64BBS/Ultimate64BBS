@@ -36,13 +36,16 @@ _show   lda #16
         jsr e_draw
         lda #<ed_rows
         ldy #>ed_rows
-        ldx #8
+        ldx #7
         jsr mn_set
+        lda e_auto              ; a new board: the folder is typed first, the system folder is already there
+        beq _key
+        lda #0
+        sta e_auto
+        beq _k2
 _key    jsr mn_key
         cmp #'q'
         beq _back
-        cmp #'1'
-        beq _k1
         cmp #'2'
         beq _k2
         cmp #'3'
@@ -62,27 +65,14 @@ _back   lda #$93
         jsr CHROUT
         clc
         rts
+_sf     lda e_new               ; a new board whose folder has a BBS.CFG: its name, color and relay settings are taken over
+        beq _sa
+        lda #<e_rec
+        ldy #>e_rec
+        jsr bd_nm               ; the name from the folder's name (when there is no BBS.CFG name)
+        jsr e_fill
 _sa     jsr e_save              ; every change is written at once
         jmp _show
-_k1     lda #<e_rec
-        sta ZP_PTR
-        lda #>e_rec
-        sta ZP_PTR+1
-        lda #8
-        ldx #0
-        jsr ed_edit
-        bcc _show
-        ldx #0                  ; the list name in capitals
-_up     lda e_rec,x
-        beq _sa
-        cmp #'a'
-        bcc _un
-        cmp #'z'+1
-        bcs _un
-        and #$DF
-        sta e_rec,x
-_un     inx
-        bne _up
 _k2     ldx #40                 ; the folder: it must be there, or it is made (when the owner says so)
 _o      lda e_rec+BD_PATH,x
         sta cf_buf,x
@@ -101,8 +91,10 @@ _o      lda e_rec+BD_PATH,x
         bne _fr
         lda #<(e_rec+BD_PATH)
         ldy #>(e_rec+BD_PATH)
+        jsr bd_chk              ; not the system folder, not a board's folder, not inside or around one (core)
+        bcs _in
         jsr dos_cd
-        bcc _sa
+        bcc _sf
         jsr e_bot
         lda #<s_mcr
         ldy #>s_mcr
@@ -126,12 +118,16 @@ _cm     lda #<(e_rec+BD_PATH)
         lda #<(e_rec+BD_PATH)
         ldy #>(e_rec+BD_PATH)
         jsr dos_cd
-        bcc _sa
+        bcc _sf
         lda #<s_mwr
         ldy #>s_mwr
-        jsr cf_ps
+_pw     jsr cf_ps
         jsr wait_key
         jmp _fr
+_in     jsr e_bot
+        lda #<s_min
+        ldy #>s_min
+        bne _pw
 _k3     lda #<e_name
         sta ZP_PTR
         lda #>e_name
@@ -150,7 +146,7 @@ _e1     jsr ed_edit
         bcc _show
         bcs _sa
 _k4     jsr relay_screen
-        lda #5                  ; the bar comes back to the IP-Relay row
+        lda #4                  ; the bar comes back to the IP-Relay row
         sta mn_cur
         jmp _show
 _ka     lda mn_typed            ; active on and off (Y and N too)
@@ -192,20 +188,26 @@ _kd     lda bd_sel              ; the default board (it can be off too)
         jmp _show
 _kr     lda e_new               ; on a new board this row adds it: all fields must be filled
         beq _kq
-        lda e_rec
-        beq _kn2
         lda e_rec+BD_PATH
         cmp #'/'
         bne _kn2
+        lda #<(e_rec+BD_PATH)
+        ldy #>(e_rec+BD_PATH)
+        jsr bd_chk              ; (the folder starts as the system folder and a slash: it has to be completed)
+        bcs _ki
         lda e_name
         beq _kn2
         lda e_col
         beq _kn2
         inc e_acc
         jmp _back
+_ki     jsr e_bot
+        lda #<s_min
+        ldy #>s_min
+        bne _kp
 _kn2    lda #<s_mfill
         ldy #>s_mfill
-        jsr cf_ps
+_kp     jsr cf_ps
         jsr wait_key
         jmp _show
 _kq     jsr e_bot
@@ -265,7 +267,6 @@ _c      lda (ZP_PTR),y
         dey
         bpl _c
         lda #0
-        sta e_name
         sta e_tp
         sta e_sp
         sta e_col
@@ -276,17 +277,18 @@ _c      lda (ZP_PTR),y
         lda #<(e_rec+BD_PATH)
         ldy #>(e_rec+BD_PATH)
         jsr dos_cd              ; the board's folder (it may not exist yet: a new board)
-        bcs _x
-        lda #<n_pcfg
+        bcs e_fx
+e_fill  lda #<n_pcfg
         ldy #>n_pcfg
         jsr kv_load
+        bcs e_fx                  ; no BBS.CFG there: the fields stay as they are
         #getk k_name, e_name, 24
         #getk k_rel, e_rel, 1
         #getk k_via, e_via, 1
         #getk k_tp, e_tp, 5
         #getk k_sp, e_sp, 5
         #getk k_col, e_col, 8
-_x      rts
+e_fx    rts
 
 getk    .macro
         lda #<\1
@@ -301,54 +303,6 @@ getk    .macro
         sta kv_m
         jsr kv_get
 .endm
-
-; kv_get: ZP_STR = the key, ZP_PTR = where the value goes (kv_m characters at most; it stays as it is when the key is not there)
-kv_get  ldx #0
-_ln     lda cf_buf,x
-        beq _no
-        stx kv_s
-        ldy #0
-_cm     lda (ZP_STR),y
-        beq _eq
-        sta kv_c
-        lda cf_buf,x
-        cmp #'a'
-        bcc _u
-        cmp #'z'+1
-        bcs _u
-        and #$DF
-_u      cmp kv_c
-        bne _next
-        inx
-        iny
-        bne _cm
-_eq     lda cf_buf,x
-        cmp #'='
-        bne _next
-        inx
-        ldy #0
-_v      lda cf_buf,x
-        beq _vd
-        cmp #13
-        beq _vd
-        cmp #10
-        beq _vd
-        cpy kv_m
-        bcs _vn
-        sta (ZP_PTR),y
-        iny
-_vn     inx
-        bne _v
-_vd     lda #0
-        sta (ZP_PTR),y
-_no     rts
-_next   ldx kv_s
-_nl     lda cf_buf,x
-        beq _no
-        inx
-        cmp #10
-        bne _nl
-        beq _ln
 
 ; e_save: the registration into the table, the board's keys into its BBS.CFG. C=1: could not write
 e_save  ldy #BD_REC-1
@@ -418,7 +372,7 @@ _n      lda e_name,x
         bcc _n
 _x      rts
 
-ed_rows .byte 2, '2'|$80, 3, '1'|$80, 4, '3'|$80, 5, '5'|$80, 6, 'd', 7, '4', 8, 'a'|$80, 12, 'r'     ; the rows of the editor
+ed_rows .byte 2, '2'|$80, 3, '3'|$80, 4, '5'|$80, 5, 'd', 6, '4', 7, 'a'|$80, 11, 'r'     ; the rows of the editor
 rl_rows .byte 3, 'e'|$80, 4, 'v', 5, 't'|$80, 6, 'h'|$80, 10, 'q'
 s_back   .text 13, 13, 13, "                 ", $9B, $12, " BACK ", $92, 0
 ; bd_add: ask for a name and a folder, append the board (inactive, new)
@@ -435,8 +389,20 @@ _z      sta (ZP_PTR),y
         lda bd_n
         sta bd_sel
         inc bd_n
+        ldy #BD_PATH            ; the folder starts as the system folder and a slash
+        ldx #0
+_sy     lda dos_root,x
+        beq _sz
+        sta (ZP_PTR),y
+        iny
+        inx
+        cpx #36
+        bcc _sy
+_sz     lda #'/'
+        sta (ZP_PTR),y
         lda #1
         sta e_new
+        sta e_auto
         lda #0
         sta e_acc
         jsr editor
@@ -515,12 +481,6 @@ e_draw  lda #<s_bhead
         jsr cf_ps
         lda #<(e_rec+BD_PATH)
         ldy #>(e_rec+BD_PATH)
-        jsr cf_ps
-        lda #<s_l2
-        ldy #>s_l2
-        jsr cf_ps
-        lda #<e_rec
-        ldy #>e_rec
         jsr cf_ps
         lda #<s_l3
         ldy #>s_l3
@@ -762,7 +722,6 @@ sv_hi   .byte >e_name, >e_rel, >e_via, >e_tp, >e_sp, >e_col
 s_bhead .text $9E, "BOARD ", 0
 s_sp2   .text "  ", $05, 0
 s_l1    .text 13, 13, $9F, "  Folder      : ", $05, 0
-s_l2    .text 13, $9F, "  List name   : ", $05, 0
 s_l3    .text 13, $9F, "  BBS name    : ", $05, 0
 s_l5    .text 13, $9F, "  Color (0-15): ", $05, 0
 s_lact  .text 13, $9F, "  Active      : ", $05, 0
@@ -774,32 +733,34 @@ s_lfut  .text 13, 13, 13, 13, 0
 s_lrem  .text "  Remove this board", 13, 0
 s_ladd  .text "  Add this board", 13, 0
 e_new   .byte 0
+e_auto  .byte 0
 e_acc   .byte 0
 s_mfill .text 13, $1C, "Fill every field.", 13, $9B, 0
+s_min   .text "Folder is in use.", 0
 s_mcr   .text "Create the folder? (Y/N) ", 0
 e_tmp   .byte 0
 s_mwr   .text 13, $1C, "Write failed. Press a key.", 13, $9B, 0
 s_rask  .text "Remove this board? (Y/N) ", 0
-s_rhead .text $9E, "BOARD ", 0
+s_rhead = s_bhead
 s_r1    .text 13, $9E, "IP-RELAY", 13, 13, $9F, "  Enabled    : ", $05, 0
 s_r2    .text 13, $9F, "  Callers via: ", $05, 0
 s_r3    .text 13, $9F, "  Telnet port: ", $05, 0
-s_r3m   .text 13, $9F, "  Telnet port: ", $05, 0
-s_r4m   .text 13, $9F, "  SSH port   : ", $05, 0
+s_r3m   = s_r3
+s_r4m   = s_r4
 s_r4    .text 13, $9F, "  SSH port   : ", $05, 0
 s_r5    .text 13, 13, $9F, "  Relay      : ", $05, 0
 s_menu  .text "menu (the board chooser)", 0
 s_own   .text "own ports", 0
 s_yes   .text "yes", 0
 s_no    .text "no", 0
-s_hoff  .text "off: set on the HOST screen", 0
+s_hoff  .text "off (HOST screen)", 0
 s_hlink .text "on, linked (host setting)", 0
 s_hdown .text "on, link down (host setting)", 0
 
 ed_done .byte 0
 kv_m    .byte 0
 bd_x    .byte 0
-e_name  .fill 25
+e_name  = e_rec              ; the BBS name is the first field of the record (the list shows it)
 e_rel   .byte 'Y', 0
 e_via   .byte 'M', 0
 e_tp    .fill 6

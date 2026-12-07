@@ -24,7 +24,7 @@ slots and limits), `docs/memory-map.md`, `docs/maintenance.md`, `docs/pfile-sdk.
 - Adding an overlay: `src/ovl.asm` (the `OVL_` constant, the name table, the `pl_tab` preload table), the overlay lists in `build.sh` and `scripts/release.py`. (`dist/` is not in the repo: nothing reads it.)
 
 ## Where things stand (2026-12-04)
-- Slots 0-15 are used (MAINT is 12, MENU 13, SOUND 14, BOARDS 15): none is free. Core has 75 bytes free (`python3 scripts/memmap.py`). F5 reloads the PFiles live (no logoff needed) and reports failures; PFiles can have up to 7 parts (`api_part`, `NAME1.PF`..`NAME7.PF`; parts 4-7 added 2026-12-02).
+- Slots 0-15 are used (MAINT is 12, MENU 13, BEDIT 14, BOARDS 15): none is free. Core has 550 bytes free (`python3 scripts/memmap.py`). F5 reloads the PFiles live (no logoff needed) and reports failures; PFiles can have up to 7 parts (`api_part`, `NAME1.PF`..`NAME7.PF`; parts 4-7 added 2026-12-02).
 - **Unverified on real hardware:** the nightly maintenance (first run 04:00; look for "MAINT OLD LOGS DELETED" in
   the log; it uses UCI DOS calls $13/$14/$09 for listing and delete) and the idle new-mail notice for self-feedback.
 - Open items are listed at the end of `docs/decisions.md`.

@@ -36,7 +36,7 @@ _show   lda #16
         jsr e_draw
         lda #<ed_rows
         ldy #>ed_rows
-        ldx #7
+        ldx #8
         jsr mn_set
         lda e_auto              ; a new board: the folder is typed first, the system folder is already there
         beq _key
@@ -372,9 +372,9 @@ _n      lda e_name,x
         bcc _n
 _x      rts
 
-ed_rows .byte 2, '2'|$80, 3, '3'|$80, 4, '5'|$80, 5, 'd', 6, '4', 7, 'a'|$80, 11, 'r'     ; the rows of the editor
-rl_rows .byte 3, 'e'|$80, 4, 'v', 5, 't'|$80, 6, 'h'|$80, 10, 'q'
-s_back   .text 13, 13, 13, "                 ", $9B, $12, " BACK ", $92, 0
+ed_rows .byte 2, '2'|$80, 3, '3'|$80, 4, '5'|$80, 5, 'd', 6, '4', 7, 'a'|$80, 11, 'r', 13, 'q'     ; the rows of the editor
+rl_rows .byte 3, 'e'|$80, 4, 'v', 5, 't'|$80, 6, 'h'|$80, 9, 'q'
+s_back   .text 13, 13, "                 ", $9B, $12, " BACK ", $92, 0
 ; bd_add: ask for a name and a folder, append the board (inactive, new)
 bd_add  lda bd_n                ; a new board: an empty record, then the editor (the same screen as for the others)
         jsr bd_ptr
@@ -612,9 +612,12 @@ _p4     jsr cf_ps
         bne _la
         lda #<s_lrem
         ldy #>s_lrem
-        jmp cf_ps
+        bne _pb
 _la     lda #<s_ladd
         ldy #>s_ladd
+_pb     jsr cf_ps
+        lda #<s_back            ; a BACK row at the bottom, like the IP-Relay screens
+        ldy #>s_back
         jmp cf_ps
 
 ; e_yn: A = 0 / not 0: "no" / "yes"

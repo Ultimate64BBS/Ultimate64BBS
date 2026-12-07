@@ -36,7 +36,7 @@ _show   lda #16
         jsr e_draw
         lda #<ed_rows
         ldy #>ed_rows
-        ldx #8
+        ldx #7
         jsr mn_set
         lda e_auto              ; a new board: the folder is typed first, the system folder is already there
         beq _key
@@ -56,8 +56,6 @@ _key    jsr mn_key
         beq _k5
         cmp #'a'
         beq _ka
-        cmp #'d'
-        beq _kd
         cmp #'r'
         beq _kr
         bne _key
@@ -146,7 +144,7 @@ _e1     jsr ed_edit
         bcc _show
         bcs _sa
 _k4     jsr relay_screen
-        lda #4                  ; the bar comes back to the IP-Relay row
+        lda #3                  ; the bar comes back to the IP-Relay row
         sta mn_cur
         jmp _show
 _ka     lda mn_typed            ; active on and off (Y and N too)
@@ -182,10 +180,6 @@ _kf     lda #<s_mfill
         jsr cf_ps
         jsr wait_key
         jmp _show
-_kd     lda bd_sel              ; the default board (it can be off too)
-        sta bd_def
-        inc bd_dirty
-        jmp _show
 _kr     lda e_new               ; on a new board this row adds it: all fields must be filled
         beq _kq
         lda e_rec+BD_PATH
@@ -211,7 +205,7 @@ _kp     jsr cf_ps
         jsr wait_key
         jmp _show
 _kq     jsr e_bot
-        lda #<s_rask            ; remove: the default can go too (the next board is the default then)
+        lda #<s_rask            ; remove
         ldy #>s_rask
         jsr cf_ps
 _ry     jsr ed_key
@@ -228,10 +222,7 @@ _rd     lda bd_sel
 ; bd_remove: A = index: the later records move up
 bd_remove
         sta bd_x
-        cmp bd_def
-        bcs _nd
-        dec bd_def              ; the default was after it: its index moves with it
-_nd     dec bd_n
+        dec bd_n
 _m      lda bd_x
         cmp bd_n
         bcs _z
@@ -251,12 +242,7 @@ _b      lda (ZP_STR),y
         bcc _b
         inc bd_x
         jmp _m
-_z      lda bd_def              ; (the default went: the board after it takes over, the last one's successor is the first)
-        cmp bd_n
-        bcc _zr
-        lda #0
-        sta bd_def
-_zr     rts
+_z      rts
 
 ; e_load: the board's record and its BBS.CFG into the editor
 e_load  lda bd_sel
@@ -372,7 +358,7 @@ _n      lda e_name,x
         bcc _n
 _x      rts
 
-ed_rows .byte 2, '2'|$80, 3, '3'|$80, 4, '5'|$80, 5, 'd', 6, '4', 7, 'a'|$80, 11, 'r', 14, 'q'     ; the rows of the editor
+ed_rows .byte 2, '2'|$80, 3, '3'|$80, 4, '5'|$80, 5, '4', 6, 'a'|$80, 10, 'r', 13, 'q'     ; the rows of the editor
 rl_rows .byte 3, 'e'|$80, 4, 'v', 5, 't'|$80, 6, 'h'|$80, 9, 'q'
 s_back   .text 13, 13, "                 ", $9B, $12, " BACK ", $92, 0
 ; bd_add: ask for a name and a folder, append the board (inactive, new)
@@ -578,15 +564,6 @@ e_draw  lda #<s_bhead
         lda #<e_col
         ldy #>e_col
         jsr cf_ps
-        lda #<s_ldef
-        ldy #>s_ldef
-        jsr cf_ps
-        lda #0
-        ldx bd_sel
-        cpx bd_def
-        bne _nd
-        lda #1
-_nd     jsr e_yn
         lda #<s_l4
         ldy #>s_l4
         jsr cf_ps
@@ -812,7 +789,6 @@ s_l1    .text 13, 13, $9F, "  Folder      : ", $05, 0
 s_l3    .text 13, $9F, "  BBS name    : ", $05, 0
 s_l5    .text 13, $9F, "  Color (0-15): ", $05, 0
 s_lact  .text 13, $9F, "  Active      : ", $05, 0
-s_ldef  .text 13, $9F, "  Default     : ", $05, 0
 s_l4    .text 13, $9F, "  IP-Relay    : ", $05, 0
 s_enabled .text "Enabled   >", 0
 s_disabled .text "Disabled  >", 0

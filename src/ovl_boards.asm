@@ -226,11 +226,7 @@ _r      cpx bd_n
         lda #$05
         jsr CHROUT
         lda #' '
-        ldx bd_i
-        cpx bd_def
-        bne _ns
-        lda #'*'
-_ns     jsr CHROUT
+        jsr CHROUT
         lda #' '
         jsr CHROUT
         lda #$9C
@@ -309,7 +305,6 @@ _e      rts
 ; bd_load: read the list (or make it from the machine file's PROFILE=)
 bd_load lda #0
         sta bd_n
-        sta bd_def
         jsr bd_read
         bcs _syn
         jsr bd_parse
@@ -317,7 +312,6 @@ bd_load lda #0
         bne _fin
 _syn    lda #0                  ; no list yet: the board the machine file names
         sta bd_n
-        sta bd_def
         sta bd_s
         lda cf_prof
         bne _hq
@@ -436,20 +430,12 @@ _pz     lda #0
         sta bd_f
         lda cf_buf,x
         cmp #','
-        bne _fl
+        bne _fm
         lda cf_buf+1,x
         cmp #'Y'
-        bne _fl
+        bne _fm
         inc bd_f
-_fl     lda cf_buf,x            ; BOARD=name,folder,Y or YD (the default)
-        cmp #','
-        bne _fm
-        lda cf_buf+2,x
-        cmp #'D'
-        bne _fm
-        lda bd_n
-        sta bd_def
-_fm     lda bd_n
+_fm     lda bd_n                ; (BOARD=name,folder,Y; an old ,YD is read as Y)
         jsr bd_ptr
         ldy #BD_FLG
         lda bd_f
@@ -459,19 +445,10 @@ _fm     lda bd_n
         jmp _skip
 _end    rts
 
-; bd_run: A = the board that runs (the default when it is active, else the first active one). C=1: no board is active
+; bd_run: A = the board that runs (the first active one). C=1: no board is active
 bd_run  lda bd_n
         beq _no
-        lda bd_def
-        jsr bd_ptr
-        ldy #BD_FLG
-        lda (ZP_PTR),y
-        and #1
-        beq _s
-        lda bd_def
-        clc
-        rts
-_s      lda #0
+        lda #0
         sta bd_x
 _l      lda bd_x
         cmp bd_n
@@ -506,7 +483,7 @@ bd_save lda bd_dirty
         lda #>s_cbrd
         sta ZP_STR+1
         jsr kv_del
-        jsr bd_run              ; PROFILE= the board that runs: the default when it is active, else the first active one
+        jsr bd_run              ; PROFILE= the board that runs: the first active one
         bcs _np
         jsr bd_ptr
         clc
@@ -568,12 +545,7 @@ _w      lda bd_i
         bne _yn
 _no     lda #'N'
 _yn     jsr cf_put
-        lda bd_i
-        cmp bd_def
-        bne _nj
-        lda #'D'
-        jsr cf_put
-_nj     lda #13
+        lda #13
         jsr cf_put
         lda #10
         jsr cf_put

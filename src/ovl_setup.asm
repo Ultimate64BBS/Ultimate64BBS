@@ -427,14 +427,21 @@ _nhv    lda #11                 ; F4 Resv is not used
         .next
         jsr rl_free             ; a caller is online: setup and reload are refused, show them dark gray
         bcs _no
-        lda #15                 ; ... and F2 View (look at a caller) works: normal
-        .for c = 11, c < 18, c += 1
-        sta $D800+4*40+c
-        .next
+        jsr f2_on               ; ... and F2 View (look at a caller) works: purple key, cyan label
         lda #11
         .for c = 19, c < 27, c += 1
         sta $D800+4*40+c        ; F3 Setup
         .next
+        lda bd_na               ; (several boards: the board's own view can reload when nobody is on that board)
+        cmp #2
+        bcc _g5
+        lda con_host
+        bne _g5
+        jsr rl_cb
+        bcs _g5
+        jsr f5_on
+        jmp loc_gray
+_g5     lda #11
         .for c = 1, c < 10, c += 1
         sta $D800+5*40+c        ; F5 Reload
         .next
@@ -443,6 +450,7 @@ _no     lda #11                 ; nobody to look at: F2 View is dark gray
         .for c = 11, c < 18, c += 1
         sta $D800+4*40+c
         .next
+        jsr f5_on               ; (nobody online: reload works)
 loc_gray:
         lda con_host            ; the host view has no board to log on to: F7 Local and F8 Sysop are dark gray
         beq _nh2
@@ -461,6 +469,40 @@ _nh2    lda local_on            ; the sysop is on the console: the keys belong t
         .next
 _lg     jmp draw_up
 
+
+f2_on   lda #4                  ; the key purple, the label cyan (as the screen draws them)
+        sta $D800+4*40+11
+        sta $D800+4*40+12
+        lda #3
+        .for c = 13, c < 18, c += 1
+        sta $D800+4*40+c
+        .next
+        rts
+f5_on   lda #4
+        sta $D800+5*40+1
+        sta $D800+5*40+2
+        lda #3
+        .for c = 3, c < 10, c += 1
+        sta $D800+5*40+c
+        .next
+        rts
+; rl_cb: C=1 when a caller is on the console's board
+rl_cb   ldx #1
+_k      lda node_state,x
+        cmp #ND_CALL
+        bne _n
+        ldy node_board,x
+        lda bd_ai,y
+        cmp con_bd
+        beq _y
+_n      inx
+        cpx mux_nodes
+        beq _k
+        bcc _k
+        clc
+        rts
+_y      sec
+        rts
 
 ; bx_col: A = the board's color for the frame (COLOR= of its BBS.CFG, 0-15), cyan when there is none or it is not a color
 bx_col  lda cf_col

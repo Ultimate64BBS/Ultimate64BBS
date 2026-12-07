@@ -170,8 +170,10 @@ _k5     cmp #VK_F7
         sta view_conf
         jmp _dirty
 _k6     cmp #$80
-        bcs _redraw             ; any other function key
-        jsr view_tr
+        bcc _tr
+        cmp #$C1
+        bcc _redraw             ; any other function key ($C1-$DA are the shifted letters)
+_tr     jsr view_tr
         cmp #0
         beq _redraw
         ldx view_chat

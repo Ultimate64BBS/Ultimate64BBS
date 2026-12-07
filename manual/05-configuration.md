@@ -15,7 +15,7 @@ The first screen has two parts:
   that holds `SYSTEM`), and the **IP-Relay** screen (Enabled, the relay's host name or address, its registration port 6400
   and the menu ports, with a Test button and the state of the link).
 - **BOARDS**: the list of boards, with **ADD A BOARD** and **RUN**. Choosing a board opens its editor (name, colour,
-  folder, default, its own relay settings, active). See the chapter *Running several boards*.
+  folder, its own relay settings, active). See the chapter *Running several boards*.
 
 The host settings are saved in the machine file `/FLASH/CONFIG/U64BBS.CFG` (always that path); each board's own settings
 are saved in `BBS.CFG` in the board's folder. Both are plain text, one `KEY=value` line each, so you can also edit them
@@ -24,8 +24,8 @@ on a PC.
 | Key | Where | Setup item | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `SYSDIR` | machine file | System folder | where the board was found, `/FLASH/U64BBS` | The folder that holds `SYSTEM` (overlays and shipped modules). If the board lives on the SD card, use `/SD/U64BBS` (or wherever you unzipped the `U64BBS` folder) |
-| `PROFILE` | machine file | the default board | | The folder of the default board. A name without a leading `/` is a folder below the system folder |
-| `BOARD` | machine file | the list of boards | | One line `BOARD=folder,flags` for each board: `Y` active, `N` not active, `D` default |
+| `PROFILE` | machine file | (written by F3) | | The folder of the first active board. A name without a leading `/` is a folder below the system folder |
+| `BOARD` | machine file | the list of boards | | One line `BOARD=folder,flags` for each board: `Y` active, `N` not active (an old `D` after the `Y` is ignored) |
 | `HOST` | machine file | IP-Relay: host | 192.168.1.2 | The address of the machine running the relay |
 | `PORT` | machine file | IP-Relay: registration port | 6400 | The relay's port for the board |
 | `RELAY` | machine file | IP-Relay: Enabled | N | `Y`: the board dials the relay. `N`: a sysop-only board (console and local calls) |

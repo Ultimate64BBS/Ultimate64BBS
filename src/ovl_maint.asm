@@ -633,6 +633,8 @@ _an     ldx bb_x
         bcc _a
         lda bd_na
         beq _no
+        lda bd_ai               ; the board the console starts on: the first active one
+        sta bd_def
         jsr bb_fit              ; (a board whose banks are not in the REU is left out)
         clc
         rts
@@ -728,13 +730,8 @@ _pz     lda #0
         bne _fm
         lda cf_buf+1,x
         cmp #'Y'
-        bne _fd
-        inc bb_f
-_fd     lda cf_buf+2,x          ; ,YD: the default
-        cmp #'D'
         bne _fm
-        lda bd_n
-        sta bd_def
+        inc bb_f
 _fm     lda bd_n
         jsr bb_ptr
         ldy #BD_FLG

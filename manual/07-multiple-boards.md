@@ -43,12 +43,12 @@ F3 writes it; you can also edit it on a PC.
 | Key | Meaning |
 | --- | --- |
 | `SYSDIR` | the system folder, for example `/FLASH/U64BBS` |
-| `PROFILE` | the folder of the default board (the board the console starts on). A name without a leading `/` is a folder below the system folder |
+| `PROFILE` | the folder of the first active board (F3 writes it; the console's board views start with it). A name without a leading `/` is a folder below the system folder |
 | `HOST`, `PORT` | the relay's address and the port the board dials (6400) |
 | `RELAY` | `Y` or `N`: is the relay link used |
 | `HOSTNAME` | the name of this Ultimate (shown to the relay; useful when several Ultimates share one relay) |
 | `TELNET`, `SSH` | the ports of the relay's board menu (for the callers who choose a board) |
-| `BOARD=folder,flags` | one line for each board, in the order shown in F3. Flags: `Y` active, `N` not active, `D` the default board (`YD`: active and default) |
+| `BOARD=folder,flags` | one line for each board, in the order shown in F3. Flags: `Y` active, `N` not active (an old `D` after the `Y` is ignored: there is no default board) |
 
 An example for two boards:
 
@@ -59,7 +59,7 @@ HOST=192.168.1.2
 PORT=6400
 RELAY=Y
 HOSTNAME=Ultimate64
-BOARD=/SD/PROD,YD
+BOARD=/SD/PROD,Y
 BOARD=/SD/STOCK,Y
 ```
 
@@ -82,7 +82,7 @@ changes them.
 1. Press F3. The first screen shows the host (name, system folder, IP-Relay) and the list of boards. Move with the
    cursor keys; Enter acts on a row, and the arrow key (left arrow) or RUN/STOP goes back. Every change is saved at once.
 2. Choose **ADD A BOARD**. The screen asks, in this order: the **Folder** first, then the **BBS name**, the **Color**
-   (0 to 15), **Default** (is this the default board), **IP-Relay** (the board's own settings, see *The relay*) and **Active**
+   (0 to 15), **IP-Relay** (the board's own settings, see *The relay*) and **Active**
    last. Then **Add this board**, or **BACK** to give up.
 3. The folder is checked when you type it. If it does not exist, the board offers to create it. A folder that is the
    system folder, another board's folder, or inside another board's folder is refused ("Folder is in use"). A folder below
@@ -91,13 +91,13 @@ changes them.
 5. Choose **RUN** at the bottom of the board list to start. RUN is only offered when at least one board is active.
    Without an active board the boot stops in F3.
 
-The list shows `*` before the default board, the number, the board's name and `on` or `off`. Choosing a board opens its
-editor: Folder, BBS name, Color, Default, IP-Relay, Active, then **Remove this board** and **BACK**.
+The list shows the number, the board's name and `on` or `off`. Choosing a board opens its
+editor: Folder, BBS name, Color, IP-Relay, Active, then **Remove this board** and **BACK**.
 
 Rules:
 
 - At most 4 boards. Up to 4 can be active.
-- The default board may be switched off or removed; removing only drops the entry from the machine file and never touches
+- Any board may be switched off or removed; removing only drops the entry from the machine file and never touches
   the folder or its data.
 - The order of the list is the order callers see at the relay's menu.
 - A change to the list or to the active flags takes effect when the board is started again (RUN, or a reboot).
@@ -159,7 +159,7 @@ Starting in 05
 | `Added Modules` | PFiles of its own that the system does not ship |
 | `Loading ....` | one dot for every step finished; the line is erased before the counts are shown |
 | `Enter skips, Space pauses` | the start waits a few seconds so you can read the screen. Enter starts now. Space pauses (the word Paused shows); Space again resumes |
-| `Starting in 05` | counts down to 0 (the default is 5 seconds), then the board starts |
+| `Starting in 05` | counts down to 0 (only in a build made with `BOOTSECS=5`; the default build has no wait), then the board starts |
 
 A "module" here is what you think of as a feature: a folder under `MODULES` with its screens and menu text and, perhaps, a
 PFile program. For example PFADM, the shipped PFile admin tool, is a module in `system/modules/pfiles/PFADM`.

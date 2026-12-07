@@ -35,7 +35,7 @@ def screen_text(mc):
 
 CFG = b"NAME=My BBS\r\nHOST=10.0.0.5\r\nPORT=6401\r\nRELAY=Y\r\nTELNET=23\r\nSSH=22\r\nHOSTNAME=U64BBS\r\n"
 USERS = boardsim.users_file(boardsim.user_rec(b"Sysop", b"letmein", 3, 255), boardsim.user_rec(b"Joe", b"x"))
-SEED1 = {b"U64BBS.CFG": b"SYSDIR=/FLASH/U64BBS\r\nPROFILE=/FLASH/U64BBS/LOCAL\r\nHOST=10.0.0.5\r\nPORT=6401\r\nRELAY=Y\r\nHOSTNAME=U64BBS\r\nBOARD=/FLASH/U64BBS/LOCAL,YD\r\n", b"LOCAL/BBS.CFG": b"NAME=My BBS\r\n"}
+SEED1 = {b"U64BBS.CFG": b"SYSDIR=/FLASH/U64BBS\r\nPROFILE=/FLASH/U64BBS/LOCAL\r\nHOST=10.0.0.5\r\nPORT=6401\r\nRELAY=Y\r\nHOSTNAME=U64BBS\r\nBOARD=/FLASH/U64BBS/LOCAL,Y\r\n", b"LOCAL/BBS.CFG": b"NAME=My BBS\r\n"}
 MACHINE = b"SYSDIR=/FLASH/U64BBS\r\nPROFILE=LOCAL\r\nHOST=10.0.0.5\r\nPORT=6401\r\nRELAY=Y\r\nTELNET=23\r\nSSH=22\r\nHOSTNAME=U64BBS\r\n"     # what a save writes to the machine file (the profile's own file is CFG)
 
 
@@ -97,7 +97,7 @@ def main():
     ok &= check("finished", done)
     ok &= check("the machine file holds the relay settings and the board's folder", all(k in mf for k in (b"SYSDIR=/FLASH/U64BBS", b"PROFILE=/FLASH/U64BBS/main", b"HOST=10.0.0.5", b"PORT=6401", b"RELAY=Y", b"HOSTNAME=Ultimate64")), repr(mf))
     bc = mc.vfs.get(b"U64BBS.CFG", b"")
-    ok &= check("the machine file lists the board", b"BOARD=/FLASH/U64BBS/main,YD" in bc, repr(bc))
+    ok &= check("the machine file lists the board", b"BOARD=/FLASH/U64BBS/main,Y" in bc, repr(bc))
     hosts = [(s["host"], s["port"]) for s in uci.sockets.values()]
     ok &= check("the board then connected to the relay", hosts[:1] == [("10.0.0.5", 6401)], str(hosts))
 
@@ -150,26 +150,26 @@ def main():
     keys = b"\x86" + D*4 + E + pet("dev") + b"\r" + b"y" + D + E + pet("Dev BBS") + b"\r" + D + E + b"3\r" + D*4 + E + B
     mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs=dict(SEED1), on_step=stop_when_dialled(uci))
     bc = mc.vfs.get(b"U64BBS.CFG", b"")
-    ok &= check("the machine file lists both boards: the first is the default and on, the new one is off", done and b"BOARD=/FLASH/U64BBS/LOCAL,YD" in bc and b"BOARD=/FLASH/U64BBS/dev,N" in bc, repr(bc))
+    ok &= check("the machine file lists both boards: the first is the default and on, the new one is off", done and b"BOARD=/FLASH/U64BBS/LOCAL,Y\r\n" in bc and b"BOARD=/FLASH/U64BBS/dev,N" in bc, repr(bc))
     ok &= check("its folder and DATA were made", "/FLASH/U64BBS/dev" in uci.dirs and "/FLASH/U64BBS/dev/DATA" in uci.dirs, str(sorted(uci.dirs)))
 
-    print("scenario 3d: two boards: the editor of board 2 makes it the default and turns it on; everything is saved at once")
+    print("scenario 3d: two boards: the editor of board 2 turns it on; everything is saved at once")
     DEVD = b"NAME=Dev BBS\r\nRELAY=N\r\nCOLOR=5\r\n"
     PRODD = b"NAME=Prod BBS\r\nCOLOR=1\r\n"
-    two = b"SYSDIR=/FLASH/U64BBS\r\nPROFILE=/FLASH/U64BBS/PROD\r\nRELAY=Y\r\nHOSTNAME=Ultimate64\r\nBOARD=/FLASH/U64BBS/PROD,YD\r\nBOARD=/FLASH/U64BBS/DEV,N\r\n"
+    two = b"SYSDIR=/FLASH/U64BBS\r\nPROFILE=/FLASH/U64BBS/PROD\r\nRELAY=Y\r\nHOSTNAME=Ultimate64\r\nBOARD=/FLASH/U64BBS/PROD,Y\r\nBOARD=/FLASH/U64BBS/DEV,N\r\n"
     seed = {b"U64BBS.CFG": two, b"DEV/BBS.CFG": DEVD, b"PROD/BBS.CFG": PRODD}
     uci = Uci()
     mc, done = run_scenario(prg, uci, b"\x86" + D*4 + E + D*3 + E + D*2 + E + B + B, steps=8_000_000, vfs=dict(seed), on_step=stop_when_dialled(uci))
     bc = mc.vfs.get(b"U64BBS.CFG", b"")
-    ok &= check("DEV is on and the default, PROD is still on", done and b"BOARD=/FLASH/U64BBS/DEV,YD" in bc and b"BOARD=/FLASH/U64BBS/PROD,Y\r\n" in bc, repr(bc))
+    ok &= check("DEV is on, PROD is still on", done and b"BOARD=/FLASH/U64BBS/DEV,Y" in bc and b"BOARD=/FLASH/U64BBS/PROD,Y\r\n" in bc, repr(bc))
     ok &= check("the machine file names the default's folder and keeps the relay settings", b"PROFILE=/FLASH/U64BBS/DEV\r\n" in bc and b"RELAY=Y" in bc, repr(bc))
     ok &= check("the boards' own files keep their name and color", b"NAME=Dev BBS" in mc.vfs.get(b"DEV/BBS.CFG", b"") and b"COLOR=5" in mc.vfs.get(b"DEV/BBS.CFG", b"") and mc.vfs.get(b"PROD/BBS.CFG", b"") == PRODD, repr(mc.vfs.get(b"DEV/BBS.CFG")))
 
-    print("scenario 3e: the default board can be removed (only its entry); with no board on, the board stays in F3")
+    print("scenario 3e: the first board can be removed (only its entry); with no board on, the board stays in F3")
     uci = Uci()
-    mc, done = run_scenario(prg, uci, b"\x86" + D*3 + E + D*6 + E + b"y" + B, steps=5_000_000, vfs=dict(seed), on_step=quit_at(4_000_000))
+    mc, done = run_scenario(prg, uci, b"\x86" + D*3 + E + D*5 + E + b"y" + B, steps=5_000_000, vfs=dict(seed), on_step=quit_at(4_000_000))
     bc = mc.vfs.get(b"U64BBS.CFG", b"")
-    ok &= check("only DEV is left, off, and the default; no PROFILE", bc.count(b"BOARD=") == 1 and b"BOARD=/FLASH/U64BBS/DEV,ND\r\n" in bc and b"PROFILE=" not in bc, repr(bc))
+    ok &= check("only DEV is left, off; no PROFILE", bc.count(b"BOARD=") == 1 and b"BOARD=/FLASH/U64BBS/DEV,N\r\n" in bc and b"PROFILE=" not in bc, repr(bc))
     ok &= check("the removed board's folder and files are still there", mc.vfs.get(b"PROD/BBS.CFG", b"") == PRODD)
 
     print("scenario 3f: the editor changes the BBS name, the color and the relay settings of board 2")

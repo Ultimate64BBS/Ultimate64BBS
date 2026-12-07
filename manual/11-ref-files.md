@@ -50,12 +50,12 @@ The board keeps its rarely used code in overlay files in `SYSTEM/OVERLAYS` (`SET
 | Key | Meaning |
 | --- | --- |
 | `SYSDIR` | the system folder |
-| `PROFILE` | the default board's folder (a name without `/` is below the system folder) |
+| `PROFILE` | the folder of the first active board (a name without `/` is below the system folder) |
 | `HOST`, `PORT` | the relay's address and port |
 | `RELAY` | `Y` or `N` |
 | `HOSTNAME` | the name of this Ultimate |
 | `TELNET`, `SSH` | the menu ports of the relay |
-| `BOARD=folder,flags` | one line for each board; flags `Y` active, `N` not active, `D` default (`YD`) |
+| `BOARD=folder,flags` | one line for each board; flags `Y` active, `N` not active |
 
 ## Board file keys (`<board folder>/BBS.CFG`)
 

@@ -1640,10 +1640,13 @@ skip_load   .byte 0
 
 ; F5 on the console: read every systext screen again, but only when nobody is
 ; online (a running screen points into the cache that is being rebuilt).
-reload: ldx #1
+reload: lda bd_na
+        cmp #2
+        bcs rl_multi            ; (several boards: each is reloaded on its own)
+rl_one  ldx #1
 _c      lda node_state,x
         cmp #ND_CALL
-        beq _live
+        beq rl_live
         inx
         cpx mux_nodes
         beq _c
@@ -1665,17 +1668,13 @@ _c      lda node_state,x
         sta ovl_op              ; (INIT: everything. An op left over from EA or PW would run a part of it only)
         lda #OVL_INIT
         jsr ovl_call
-        lda #13
+rl_pa   lda #13
         jsr CHROUT
-        #print s_rlall          ; the report stays on the screen (no redraw)
-        lda pf_count
-        jsr rl_num
-        lda #13
-        jsr CHROUT
+rl_pt   #print s_rlthis         ; the report stays on the screen (no redraw)
         jmp rl_check
 ; callers are online: only the PFiles are read again (INIT op 4), their stores in the REU stay as they are;
 ; the file cache of the screens (.ANS overrides) is emptied too, so a screen that was uploaded shows at once
-_live   jsr ov_clear
+rl_live jsr ov_clear
         lda #8
         sta st_goto
         lda #0
@@ -1687,11 +1686,7 @@ _live   jsr ov_clear
         jsr ovl_call
         lda #0
         sta ovl_op
-        #print s_rllive
-        lda pf_count
-        jsr rl_num
-        lda #13
-        jsr CHROUT
+rl_pl   #print s_rllive
         #print s_rlnot
 rl_check:
         lda pf_bad
@@ -1700,19 +1695,91 @@ rl_check:
         jmp loop
 _ok     #print s_rlblank        ; (a warning of an earlier reload is still on the screen: blank its line)
         jmp loop
-rl_num: cmp #10
-        bcc _o
+; F5 with several boards (owner, 2026-12-07): the host view reloads every board but only when nobody is online on any of them; a board's
+; view reloads that board when nobody is on it. A refused F5 waits (the sysop goes to a board with nobody on it, or waits). The overlays are
+; shared: read again only when nobody is online on any board (rl_any). Pass 1 (rl_m = 0) only checks, pass 2 reads.
+rl_multi:
+        lda #0
+        sta rl_any
+        sta rl_ref
+        sta busy_flag
+        sta st_gcol
+        lda #8
+        sta st_goto
+        jsr cur_goto
+        lda con_bd
+        jsr rl_has              ; (rl_ref: callers on the console's board)
+        lda rl_ref
+        ldx con_host
+        beq _bv
+        lda rl_any              ; (the host view: nobody anywhere)
+_bv     bne _ref
+        #print s_reload
+        ldx #0
+_b      txa
         pha
-        lda #'1'
+        lda bd_ai,x
+        ldy con_host
+        bne _do                 ; (the host view: every board)
+        cmp con_bd
+        bne _nx
+_do     jsr rl_board
+_nx     pla
+        tax
+        inx
+        cpx bd_na
+        bcc _b
+        lda con_bd
+        jsr ctx_go
+        lda rl_any
+        bne _no                 ; (a caller on another board: the overlays stay)
+        jsr ovl_reset
+        jsr ovl_preload
+_no     lda #0
+        sta ovl_op
+        lda #13
         jsr CHROUT
-        pla
-        sbc #10
-_o      ora #'0'
-        jmp CHROUT
+        lda con_host
+        beq rl_pt               ; (a board's view: this board)
+        #print s_rlall
+        jmp rl_check
+_ref    #print s_busy           ; (callers online: no reload)
+        jmp loop
+; rl_has: A = the board (bd_tab index): rl_ref counts the callers on it, rl_any the callers on any board
+rl_has  sta rl_t
+        ldx #1
+_k      lda node_state,x
+        cmp #ND_CALL
+        bne _kn
+        inc rl_any
+        ldy node_board,x
+        lda bd_ai,y
+        cmp rl_t
+        bne _kn
+        inc rl_ref
+_kn     inx
+        cpx mux_nodes
+        beq _k
+        bcc _k
+        rts
+; rl_board: A = the board: nobody is on it, its screens, menus and PFiles are read again
+rl_board:
+        jsr ctx_go
+        jsr scr_reset
+        lda #3
+        jsr rl_ov
+        lda #6
+rl_ov   sta ovl_op
+        lda #OVL_INIT
+        jmp ovl_call
+rl_any  .byte 0
+rl_ref  .byte 0
+rl_t    .byte 0
         .enc "pet"
-s_rlall     .text "Reloaded everything. PFiles: ", 0
-s_rllive    .text "Callers online. PFiles reloaded: ", 0
-s_rlnot     .text "Not reloaded (restart for these):", 13, "screens, overlays, menus, program", 13, 0
+s_rlall     .text "Data reloaded for all boards", 13, 0
+s_rlthis    .text "Data reloaded for this board", 13, 0
+s_rllive    .text "Callers online. PFiles reloaded.", 13, 0
+s_rlnot     .text "Not reloaded: screens, overlays", 13, 0
 s_rlbad     .text "A PFile did not load: restart!", 13, 0
 s_rlblank   .text "                                ", 13, 0
         .enc "none"

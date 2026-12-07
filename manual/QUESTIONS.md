@@ -42,7 +42,7 @@ Answer in any order, short is fine. The manual chapters are in this folder; plea
 22. (answered: any KERNAL works; the board now ships its own boot KERNAL, written from scratch: `roms/u64bbs_kernal.bin`)
 
 ## Several boards (written 2026-12-07 from the source; please check)
-23. The add-board screen: the owner's note listed a "List name" row; the code (ovl_bedit.asm) has Folder, BBS name, Color, Default, IP-Relay, Active, then Add and BACK, and the board list shows the BBS name. Is there still a separate list name?
+23. The add-board screen: the owner's note listed a "List name" row; the code (ovl_bedit.asm) has Folder, BBS name, Color, IP-Relay, Active, then Add and BACK, and the board list shows the BBS name. Is there still a separate list name?
 24. Does a board show a state such as `failed: <reason>` in the F3 list? The code shows only `on` and `off`; the manual says a board with a missing folder cannot start.
 25. What does F5 reload when several boards run: only the board in view, or the board in the core at that moment? (`reload` in board.asm does not switch boards first.) The manual says only that it is not done for every board.
 26. Is the nightly maintenance run for the board in the core only? The manual says it is not yet run for every board.

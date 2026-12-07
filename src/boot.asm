@@ -155,8 +155,28 @@ _c      sta $D800,x
         sta $0110
         ; --- load the program ---
 load:
-        lda UCI_CMD
-        sta $0111               ; (the interface's id byte)
+        lda #4                  ; no UCI (it is switched off on the host)? Give it about 3 seconds, then say so
+        sta st
+        ldx #0
+        ldy #0
+_ut     lda UCI_CMD
+        cmp #$C9                ; the interface's id byte
+        beq _uok
+        cmp #$49
+        beq _uok
+        dex
+        bne _ut
+        dey
+        bne _ut
+        dec st
+        bne _ut
+        lda #<s_uci
+        sta cmdp
+        lda #>s_uci
+        sta cmdp+1
+        jsr msg
+        jmp load
+_uok    sta $0111
         jsr uci_wait            ; (the interface may take a moment after power on)
         lda #<c_cd
         ldx #>c_cd
@@ -215,14 +235,76 @@ _stop   jmp _stop              ; (diagnostic build: stop here, to compare the RA
         jsr START               ; the board runs; it returns when it quits
         jmp reset
 
-_fail   inc $D020               ; the border flashes while the read is tried again
-        ldx #0
-        ldy #0
-_w      dex
-        bne _w
-        dey
-        bne _w
+_fail   lda #<s_nofile         ; the file is not there (or is not a program): say so, a key tries again
+        sta cmdp
+        lda #>s_nofile
+        sta cmdp+1
+        jsr msg
         jmp load
+
+; msg: a black screen with the text at (cmdp) and "Press a key.", then waits for a key
+msg:    lda #0
+        sta $D020
+        sta $D021
+        lda #$17                ; upper/lower case, like the board
+        sta $D018
+        lda #$20
+        ldx #0
+_mc     sta $0400,x
+        sta $0500,x
+        sta $0600,x
+        sta $0700,x
+        inx
+        bne _mc
+        lda #1
+_mk     sta $D800,x
+        sta $D900,x
+        sta $DA00,x
+        sta $DB00,x
+        inx
+        bne _mk
+        lda #<($0400 + 10 * 40 + 4)
+        sta ptr
+        lda #>($0400 + 10 * 40 + 4)
+        sta ptr+1
+        jsr put
+        lda #<s_key
+        sta cmdp
+        lda #>s_key
+        sta cmdp+1
+        lda #<($0400 + 12 * 40 + 4)
+        sta ptr
+        lda #>($0400 + 12 * 40 + 4)
+        sta ptr+1
+        jsr put
+_kr     lda #0                  ; wait until no key is down, then until one is
+        sta $DC00
+        lda $DC01
+        cmp #$FF
+        bne _kr
+_kd     lda $DC01
+        cmp #$FF
+        beq _kd
+        lda #$FF
+        sta $DC00
+        rts
+
+put:    ldy #0
+_pl     lda (cmdp),y
+        beq _pr
+        sta (ptr),y
+        iny
+        bne _pl
+_pr     rts
+
+        .enc "lc"
+        .cdef " ?", 32          ; screen codes of the upper/lower case set: a-z are 1-26, A-Z are 65-90
+        .cdef "az", 1
+        .cdef "AZ", 65
+s_uci   .text "UCI off: enable it on the host.", 0
+s_nofile .text "U64BBS.PRG not found in /FLASH.", 0
+s_key   .text "Press a key.", 0
+        .enc "none"
 
 ; cmd_to_scratch / cmd / cmd_run: A/X = the command, Y = its length. The bytes that come back go to (ptr)
 ; (cmd and cmd_to_scratch point it at the scratch area first).

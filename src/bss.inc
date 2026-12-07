@@ -17,6 +17,7 @@ cf_buf       = $FE60       ; 256 bytes (config.asm)
 ar_name      = $FF60       ;  72 bytes (board.asm)
 cmd_line     = $FFA8       ;  20 bytes (board.asm)
 
+        .section init
 ; the pockets that are cleared: start, length
 bss_tab
         .word $FE60, 348
@@ -57,6 +58,7 @@ _bc4     dec ZP_CT
 _bc5     lda #0
         beq _bc2
 _bcx     rts
+        .send
 
 ; the pockets lie behind the blocks that own the RAM in front of them: the build fails if one of them grows into its pocket
 ; $F91A-$F9FF follows SHA.OVL (2330 bytes at $F000): ovl_sha.asm must stay below $F91A

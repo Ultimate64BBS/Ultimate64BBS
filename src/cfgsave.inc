@@ -12,7 +12,9 @@ cf_put                          ; A onto the text being built
 ; kv_load: A/Y = a file name in the current folder -> cf_buf and cf_o (empty when the file is not there)
 kv_load sta cf_a
         sty cf_a+1
-        lda #0
+        lda #5                  ; (a file that opens but reads nothing is tried again: a cold file system must not look like no settings)
+        sta kv_t
+_try    lda #0
         sta cf_o
         sta cf_buf
         lda #DA_READ
@@ -24,8 +26,20 @@ kv_load sta cf_a
         ldx #0
         jsr dos_read
         ldx uci_resp_len
-        beq _bad
-        stx cf_o
+        bne _got
+        jsr dos_close
+        lda JIFFY
+        sta kv_w
+_w      lda JIFFY
+        sec
+        sbc kv_w
+        cmp #30
+        bcc _w
+        dec kv_t
+        bne _try
+_no     sec
+        rts
+_got    stx cf_o
         ldx #0
 _c      lda uci_resp,x
         sta cf_buf,x
@@ -37,14 +51,9 @@ _c      lda uci_resp,x
         jsr dos_close
         clc
         rts
-_bad    jsr dos_close
-_no     sec
-        rts
 
-; kv_field: X = a setting of the core (fl_lo..): its key and its value are set
-kv_field
-        jsr cf_fp               ; ZP_PTR = the value
-        txa
+; kv_fkey: X = a setting of the core: ZP_STR = its key
+kv_fkey txa
         asl a
         asl a
         asl a
@@ -55,6 +64,21 @@ kv_field
         lda #>fkeys
         adc #0
         sta ZP_STR+1
+        rts
+
+; kv_fdel: X = a setting of the core: its lines go. kv_del: the same for the key in ZP_STR
+kv_fdel jsr kv_fkey
+kv_del  lda #1
+        sta kv_nf
+        jsr kv_set
+        lda #0
+        sta kv_nf
+        rts
+
+; kv_field: X = a setting of the core (fl_lo..): its key and its value are set
+kv_field
+        jsr cf_fp               ; ZP_PTR = the value
+        jsr kv_fkey
 ; kv_set: ZP_STR = the key (ASCII, 0 at the end), ZP_PTR = the value. C=1: no room
 kv_set  ldx #0
 _ln     lda cf_buf,x
@@ -107,8 +131,12 @@ _nl     lda cf_buf,x
         cmp #10
         bne _nl
         beq _ln
-_app    ldx cf_o
-        cpx #190
+_app    lda kv_nf               ; (kv_del: only the removing)
+        beq _ap2
+        clc
+        rts
+_ap2    ldx cf_o
+        cpx #200
         bcs _full
         cpx #0
         beq _w
@@ -150,6 +178,9 @@ _full   sec
         rts
 
 kv_s    .byte 0
+kv_t    .byte 0
+kv_w    .byte 0
+kv_nf   .byte 0
 kv_d    .byte 0
 kv_c    .byte 0
 kv_y    .byte 0

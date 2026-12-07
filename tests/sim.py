@@ -400,6 +400,10 @@ def seed_dos(uci, vfs):
             uci.dirs.add("/FLASH/CONFIG")
             uci.files["/FLASH/CONFIG/U64BBSCFG.SEQ"] = bytearray(data)
             continue
+        if name == "U64BBS.CFG":
+            uci.dirs.add("/FLASH/CONFIG")
+            uci.files["/FLASH/CONFIG/U64BBS.CFG"] = bytearray(data)
+            continue
         if name == "BOARDS.CFG":
             uci.dirs.add("/FLASH/CONFIG")
             uci.files["/FLASH/CONFIG/BOARDS.CFG"] = bytearray(data)

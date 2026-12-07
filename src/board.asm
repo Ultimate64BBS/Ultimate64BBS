@@ -63,8 +63,9 @@ rg_pw       .fill 6 * 17            ; the first password typed at New or PW, per
         .endv
 TEXTBUF_END = $B400
 
-start:
-        jsr bss_clear           ; the buffers that live outside the program image (bss.inc)
+start:  jmp init              ; (the start-up code is in the init section: it runs once, then the screen buffer takes its place)
+        .section init
+init:   jsr bss_clear           ; the buffers that live outside the program image (bss.inc)
         ldx #0                  ; clear the text buffers ($B000-$B3FF)
         txa
 _zb     sta $B000,x
@@ -104,51 +105,296 @@ _zn     sta $CF80,x
         lda #$08
         jsr CHROUT
         jsr banner
+        jsr uci_wait            ; no UCI (disabled on the host): nothing below can read a file, so ask before going on
         jsr scr_init
         jsr dos_init            ; where the board's folder is on the SD card
-        jsr log_init
-        jsr cfg_load            ; the machine file, then the profile's BBS.CFG
+cfgl    jsr cfg_load            ; the machine file, then the profile's BBS.CFG
+        php
+        lda #0                  ; the system folder must be there before an overlay is asked for
+        tay
+        jsr dos_dir
+        bcc _sd
+        #print s_nosd
+        ldx #0
+_sp     lda dos_root,x          ; the folder that failed is the start of the line, in the same letters as the F3 summary
+        beq _se
+        cpx #40
+        bcs _se
+        sta cf_in,x
+        cmp #'A'
+        bcc _sq
+        cmp #'Z'+1
+        bcs _sl
+        ora #$80
+        bne _sq
+_sl     cmp #'a'
+        bcc _sq
+        cmp #'z'+1
+        bcs _sq
+        and #$DF
+_sq     jsr CHROUT
+        inx
+        bne _sp
+_se     stx cf_n
+        jsr sd_edit             ; changed: saved to the machine file as SYSDIR=; unchanged: the settings are read again
+        beq _nsv
+        ldx #0
+_ch     cpx cf_n
+        bcs _cs
+        lda cf_in,x
+        cmp dos_root,x
+        bne _cs
+        inx
+        bne _ch
+_cs     lda dos_root,x          ; (the same folder: the stored one ends where the typed one does)
+        cpx cf_n
+        bne _sv2
+        cmp #0
+        beq _nsv
+_sv2    jsr sd_save
+_nsv    plp
+        jmp cfgl
+_sd     plp
         bcc _ld
+        lda #8                  ; first run: a basic machine file at once (no board yet), then the F3 summary
+        sta ovl_op              ; (the board starts when one is defined: the settings are read again)
         lda #OVL_SETUP
-        jsr ovl_call            ; first run: no settings yet, so ask
-        jmp _applied
+        jsr ovl_call
+        jsr ovl_chk
+        lda cf_ex               ; the file is there but could not be read: not written over, read again
+        beq _fr1
+        #print s_cfgbad
+        jmp cfgl
+_fr1    jsr setup_ui
+        jmp cfgl
 _ld     lda cf_old              ; read from the old file (U64BBSCFG.SEQ): write the two new files now
         beq _applied
         lda #8
         sta ovl_op
         lda #OVL_SETUP
         jsr ovl_call
-_applied jsr cfg_apply          ; relay host and port
+_applied jsr log_init           ; the log (BOARD START) goes to the profile folder the settings named, so not before them
+        jsr cfg_apply          ; relay host and port
         jsr banner
-go:     jsr uci_detect          ; (setup comes back here after it restarts the link)
-        bcc _found
-        #print s_nouci
-        jmp restore
-_found  lda #7                  ; a REU of 1 MB or more is required (SETUP.OVL op 7 sets reu_k)
+        jsr boot_log
+        jmp go
+
+; sd_edit: a line of up to 40 characters into cf_in (cf_n long): Z=1 when nothing was typed
+sd_edit
+_k      jsr GETIN
+        beq _k
+        sta cf_ch
+        cmp #13
+        beq _e
+        cmp #$14                ; DEL
+        bne _c
+        lda cf_n
+        beq _k
+        dec cf_n
+        lda #$14
+        jsr CHROUT
+        jmp _k
+_c      cmp #$20
+        bcc _k
+        cmp #$41
+        bcc _ok
+        cmp #$5B
+        bcc _lo
+        cmp #$C1
+        bcc _k
+        cmp #$DB
+        bcs _k
+        and #$7F                ; shifted letter: upper case ASCII
+        jmp _ok
+_lo     ora #$20                ; plain letter: lower case ASCII
+_ok     ldx cf_n
+        cpx #40
+        bcs _k
+        sta cf_in,x
+        inc cf_n
+        lda cf_ch
+        jsr CHROUT
+        jmp _k
+_e      lda #13
+        jsr CHROUT
+        lda cf_n
+        rts
+
+; sd_save: SYSDIR=<cf_in> added to the machine file (the other lines stay; the last SYSDIR wins)
+sd_save jsr dos_dir_root
+        bcs _x
+        lda #0
+        sta cf_o
+        lda #DA_READ
+        ldx #<n_cfg
+        ldy #>n_cfg
+        jsr dos_open
+        bcs _nf
+        lda #200
+        ldx #0
+        jsr dos_read
+        ldx uci_resp_len
+        stx cf_o
+        beq _cl
+        ldx #0
+_c1     lda uci_resp,x
+        sta cf_buf,x
+        inx
+        cpx cf_o
+        bcc _c1
+_cl     jsr dos_close
+_nf     ldx cf_o
+        beq _ap
+        lda cf_buf-1,x
+        cmp #10
+        beq _ap
+        lda #13
+        sta cf_buf,x
+        inx
+        lda #10
+        sta cf_buf,x
+        inx
+_ap     ldy #0
+_k1     lda s_sysdir,y
+        beq _k2
+        sta cf_buf,x
+        inx
+        iny
+        bne _k1
+_k2     ldy #0
+_k3     cpy cf_n
+        bcs _k4
+        lda cf_in,y
+        sta cf_buf,x
+        inx
+        iny
+        bne _k3
+_k4     lda #13
+        sta cf_buf,x
+        inx
+        lda #10
+        sta cf_buf,x
+        inx
+        stx cf_o
+        lda #DA_CREATE
+        ldx #<n_cfg
+        ldy #>n_cfg
+        jsr dos_open
+        bcs _x
+        lda #<cf_buf
+        sta dos_dp
+        lda #>cf_buf
+        sta dos_dp+1
+        lda cf_o
+        sta dos_dn
+        lda #0
+        sta dos_dn+1
+        jsr dos_write
+        jmp dos_close
+_x      rts
+        .enc "pet"
+s_nosd  .text 13, $9F, "The system folder was not found.", 13, 13, "Enter the path to the system folder", 13, "and press ", $9C, "Enter", $9F, ".", 13, $9C, ": ", $05, 0
+s_cfgbad .text 13, $1C, "Settings file not readable. Trying again.", 13, $9B, 0
+        .enc "none"
+s_sysdir .text "SYSDIR=", 0
+
+; boot_log: what the start found (after the banner): the settings file, the system folder, the board's folder
+boot_log
+        lda #<s_bl1
+        ldy #>s_bl1
+        jsr bl_str
+        lda #<n_cfgp
+        ldy #>n_cfgp
+        jsr bl_asc
+        lda #<s_bl2
+        ldy #>s_bl2
+        jsr bl_str
+        lda #<dos_root
+        ldy #>dos_root
+        jsr bl_asc
+        lda #<s_bl3
+        ldy #>s_bl3
+        jsr bl_str
+        lda #<dos_prof
+        ldy #>dos_prof
+        jsr bl_asc
+        lda #13
+        jmp CHROUT
+bl_str  sta ZP_STR
+        sty ZP_STR+1
+        ldy #0
+_s      lda (ZP_STR),y
+        beq _e
+        jsr CHROUT
+        iny
+        bne _s
+_e      rts
+bl_asc  sta ZP_STR              ; an ASCII path, in the letters of the F3 summary
+        sty ZP_STR+1
+        ldy #0
+_l      lda (ZP_STR),y
+        beq _x2
+        cmp #'A'
+        bcc _p
+        cmp #'Z'+1
+        bcs _lo
+        ora #$80
+        bne _p
+_lo     cmp #'a'
+        bcc _p
+        cmp #'z'+1
+        bcs _p
+        and #$DF
+_p      jsr CHROUT
+        iny
+        bne _l
+_x2     lda #13
+        jmp CHROUT
+        .enc "pet"
+s_bl1   .text 13, $9F, "Settings file found:", 13, $05, "  ", 0
+s_bl2   .text $9F, "System folder found:", 13, $05, "  ", 0
+s_bl3   .text $9F, "Board folder:", 13, $05, "  ", 0
+        .enc "none"
+n_cfgp  .text "/FLASH/CONFIG/U64BBS.CFG", 0
+        .send
+go:     jsr uci_wait            ; (setup comes back here after it restarts the link)
+        lda #7                  ; a REU of 1 MB or more is required (SETUP.OVL op 7 sets reu_k)
         sta ovl_op
         lda #OVL_SETUP
         jsr ovl_call
         bcs _nr
         lda reu_k
         cmp #REU_MIN_K
-        bcs _reu
+        bcs reu_ok
 _nr     lda ovl_cur             ; $FF: SETUP.OVL itself failed to load (ovl_say has told which file is missing and where it looked):
         cmp #$FF                ; the REU was never checked, so it is not blamed
         beq _nrx
         #print s_noreu
-_nk     jsr GETIN               ; no REU: the board does not quit (the boot ROM would only start it again, and again):
-        bne _nk                 ; it asks the sysop to enable the REU on the host and tries again on any key
-_nw     jsr GETIN
-        beq _nw
+        jsr keywait             ; no REU: the board does not quit (the boot ROM would only start it again, and again):
+        jmp go                  ; it asks the sysop to enable the REU on the host and tries again on any key
+_nrx    jmp failkey
+uci_wait jsr uci_detect
+        bcc _uw
+        #print s_nouci
+        jsr keywait
+        jmp uci_wait
+_uw     rts
+failkey ; a file is missing: say so and try again on a key (quitting would only start the boot ROM again, and again)
+        jsr keywait
         jmp go
-_nrx    jmp restore
-_reu    jsr reu_header
+keywait #print s_pk
+_kf     jsr GETIN
+        bne _kf
+_kw     jsr GETIN
+        beq _kw
+        rts
+reu_ok  jsr reu_header
         lda #1
         sta reu_ready
         #print s_bov            ; (a dot for every overlay: ovl_try2)
         jsr ovl_preload         ; the overlays into the REU now: a caller's command must never read a file for one
         bcc _ovok
-        jmp restore
+        jmp failkey             ; (ovl_say has told which file is missing)
 _ovok   lda #13
         jsr CHROUT
         lda #2
@@ -520,6 +766,125 @@ lost:   lda mux_err
         jsr link_down
         jmp loop
 
+; mux_hello2: the hello into txbuf, A = its length (docs/mux-protocol.md, version 2): FF 03 02 nodes, one board; the host's name, the
+; board's own ports when its callers come on them (VIA=O), the BBS name; no Busy or Offline text of its own. (The menu ports are the relay's.)
+mux_hello2:
+        ldx #4
+_h      lda hl_head,x
+        sta txbuf,x
+        dex
+        bpl _h
+        lda mux_nodes
+        sta txbuf+3
+        ldx #0
+_hn     lda cf_hn,x             ; the host's name
+        beq _he
+        sta txbuf+6,x
+        inx
+        cpx #24
+        bcc _hn
+_he     stx txbuf+5
+        txa
+        clc
+        adc #6
+        sta hl_p                ; where the board's ports start
+        tax
+        lda #0                  ; no own ports unless VIA=O
+        sta txbuf,x
+        sta txbuf+1,x
+        sta txbuf+2,x
+        sta txbuf+3,x
+        lda cf_via
+        cmp #'O'
+        bne _nm
+        lda #<cf_tp
+        ldy #>cf_tp
+        ldx hl_p
+        jsr hl_port
+        lda #<cf_sp
+        ldy #>cf_sp
+        ldx hl_p
+        inx
+        inx
+        jsr hl_port
+_nm     lda hl_p
+        clc
+        adc #5
+        tax                     ; the name goes after the ports and its length
+        ldy #0
+_c      lda cf_name,y
+        beq _e
+        sta txbuf,x
+        inx
+        iny
+        cpy #24
+        bcc _c
+_e      sty hl_n
+        lda #0                  ; Busy and Offline: none (the relay's own)
+        sta txbuf,x
+        sta txbuf+1,x
+        inx
+        inx
+        ldy hl_p
+        lda hl_n
+        sta txbuf+4,y           ; the name's length
+        txa
+        rts
+hl_head .byte $FF, 3, 2, 0, 1
+
+; hl_port: A/Y = a port as text, X = where its two bytes (high first) go in txbuf; empty or odd text gives 0 (none)
+hl_port sta ZP_STR
+        sty ZP_STR+1
+        stx hl_x
+        lda #0
+        sta cf_v
+        sta cf_v+1
+        ldy #0
+_d      lda (ZP_STR),y
+        beq _dn
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _dn
+        sta cf_ch
+        lda cf_v                ; v = v*10 + digit
+        sta cf_t
+        lda cf_v+1
+        sta cf_t+1
+        asl cf_v
+        rol cf_v+1
+        asl cf_v
+        rol cf_v+1
+        asl cf_v
+        rol cf_v+1
+        asl cf_t
+        rol cf_t+1
+        clc
+        lda cf_v
+        adc cf_t
+        sta cf_v
+        lda cf_v+1
+        adc cf_t+1
+        sta cf_v+1
+        clc
+        lda cf_v
+        adc cf_ch
+        sta cf_v
+        bcc _nx
+        inc cf_v+1
+_nx     iny
+        cpy #5
+        bcc _d
+_dn     ldx hl_x
+        lda cf_v+1
+        sta txbuf,x
+        lda cf_v
+        sta txbuf+1,x
+        rts
+hl_x    .byte 0
+hl_p    .byte 0
+hl_n    .byte 0
+
 ; link_try: connect to the relay. C=0: up (mux_nodes is what it allows). C=1: failed (link_err, link_why).
 link_try:
         lda #<cf_host           ; (set here: the screen loader reuses this zero page)
@@ -578,9 +943,11 @@ _dn     lda #0
         lda secs+1
         adc #0
         sta retry_hi
+        lda dn_shown            ; the message is drawn once: not again at every retry (the screen would flash)
+        bne _dr
         lda #1
         sta stat_dirty          ; draw the status screen again, with the message
-        rts
+_dr     rts
 
 ; link_retry: called from the main loop while the link is down. Not during a local call (the
 ; connection attempt holds the board still for a moment).
@@ -617,6 +984,7 @@ ln_chr      .text "Link down: incoming calls not working"
             .enc "none"
 LN_N        = * - ln_chr
 link_up     .byte 0
+dn_shown    .byte 0
 retry_lo    .byte 0
 retry_hi    .byte 0
 
@@ -1054,31 +1422,8 @@ _c      lda node_state,x
         jsr mux_close
         jsr dir_sum
         sta sum_old
-        lda #0                  ; F3: the summary of the boards first
-        sta bd_loaded
-        sta bd_dirty
-_bl     lda #0                  ; (ovl_op back: 2 done, 1 E = the settings menu of this board, 3 a board's editor, 4 the host's relay screen)
-        sta ovl_op
-        lda #OVL_BOARDS
-        jsr ovl_call
-        lda ovl_op
-        cmp #3
-        bcc _b2
-        sec                     ; 3: a board's editor, 5: a new board: BEDIT.OVL with ovl_op 0 and 2
-        sbc #3
-        sta ovl_op
-        lda #OVL_BEDIT
-        jsr ovl_call
-        jmp _bl
-_b2     cmp #2
-        beq _saved
-        lda #0
-        sta ovl_op
-        lda #OVL_SETUP
-        jsr ovl_call
-        bcc _saved
-        jsr cfg_load            ; left without saving: take the file's values back
-_saved  jsr cfg_apply
+        jsr setup_ui            ; F3: the summary of the boards
+        jsr cfg_apply
         jsr dir_sum             ; the board's folder is the same: no need to read the screens again
         cmp sum_old
         bne _chg
@@ -1095,6 +1440,36 @@ _busy   lda #1
         sta busy_flag
         jmp loop
 
+; ovl_chk: an overlay that could not be loaded (ovl_say has told which and why): wait for a key, so a missing or old file
+; does not loop at full speed
+ovl_chk lda ovl_cur
+        cmp #$FF
+        bne _oc
+        jsr keywait
+_oc     rts
+
+; setup_ui: the F3 summary of the boards and what it opens (a board's editor, the relay screen); also the first run
+setup_ui:
+        lda #0
+        sta bd_loaded
+        sta bd_dirty
+_bl     lda #0                  ; (ovl_op back: 2 done, 3 a board's editor, 4 the host's relay screen, 5 a new board)
+        sta ovl_op
+        lda #OVL_BOARDS
+        jsr ovl_call
+        jsr ovl_chk
+        lda ovl_op
+        cmp #3
+        bcc _ux
+        sec
+        sbc #3
+        sta ovl_op
+        lda #OVL_BEDIT
+        jsr ovl_call
+        jsr ovl_chk
+        jmp _bl
+_ux     rts
+
 ; dir_sum: A = a sum of the board's folder name (cf_dir)
 dir_sum:
         lda #0
@@ -1105,6 +1480,13 @@ _s      clc
         inx
         cpx #41
         bcc _s
+        ldx #0                  ; the board's folder too: another board has other screens
+_p      clc
+        adc cf_prof,x
+        eor #$5A
+        inx
+        cpx #41
+        bcc _p
         eor cf_nolocal          ; (a change of LOCAL Y/N/P reads the screens again too)
         rts
 sum_old     .byte 0
@@ -3834,6 +4216,9 @@ _op     sta ovl_op
         lda #0
         sta ovl_op
         jsr link_note           ; and below it, "link is down" while there is no relay
+        lda link_up
+        eor #1
+        sta dn_shown            ; (the note is on the screen now, or it was left out)
         lda pg_any
         beq _npg
         lda #4                  ; (TALK.OVL: who pages the sysop)
@@ -4694,8 +5079,9 @@ s_bov       .text "Overlays ", 0
 s_banner    .text "Ultimate64 BBS v", 0
 s_bver      .text BBSVER, 0
 s_bbuild    .text " build ", 0
-s_noreu     .text 13, "No REU of 1 MB or more: enable the", 13, "REU on the host, then press a key.", 13, 0
-s_nouci     .text "No Ultimate command interface", 13, 0
+s_noreu     .text 13, "No REU: enable it.", 13, 0
+s_pk        .text "Press a key.", 13, 0
+s_nouci     .text "UCI off: enable it.",13,0
 s_fail      .text "Mux open failed err $", 0
 s_noclk     .text "Clock not available    ", 0
 s_calls     .text "Calls ", 0
@@ -4873,6 +5259,12 @@ CMD_END = $C0
 
 program_end:
         .cerror program_end > TR_BASE, "the program has grown into the screen buffers at TR_BASE"
+
+; the start-up code (init section): in the file at TR_BASE, which is the screen buffer: it is only needed until the first screen is read
+        * = TR_BASE
+        .dsection init
+init_end:
+        .cerror init_end > KF_ADDR, "the start-up code is too long"
 
 ; the console code lives in the file at $A000 (loaded into the RAM under the BASIC ROM); the gap is zeros
         * = KF_ADDR

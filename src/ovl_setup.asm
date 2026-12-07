@@ -25,7 +25,6 @@ print   .macro
 ; built-in status screen (the core draws them through here: it saves resident memory)
 setup_entry:
         lda ovl_op
-        beq cfg_menu
         cmp #1
         beq draw_box
         cmp #3
@@ -41,7 +40,31 @@ setup_entry:
 save_op:
         lda #0
         sta ovl_op
-        jsr cfg_save
+        sta cf_ex
+        lda cf_read             ; the file was read: this is the first run of a board (no PROFILE yet), the file is kept and added to
+        bne _go
+        jsr dos_dir_root
+        bcs _go
+        lda #6                  ; a settings file that is there but could not be read is never written over: wait for it
+        sta cf_try
+_t      lda #DA_READ
+        ldx #<n_cfg
+        ldy #>n_cfg
+        jsr dos_open
+        bcc _ex
+        lda JIFFY
+        sta cf_a
+_w      lda JIFFY
+        sec
+        sbc cf_a
+        cmp #30
+        bcc _w
+        dec cf_try
+        bne _t
+_go     jsr cfg_save
+        rts
+_ex     jsr dos_close
+        inc cf_ex
         rts
 
 ; ovl_op 3: {*n f}: FPATH = a path below the board's folder, mc_shfl = the flags to OR in. Read the file (the folder
@@ -129,6 +152,8 @@ _md     lda #<n_cfg
         jsr cf_wr
         bcs _fail
         jsr cf_roots            ; the folders as they are now saved
+        lda cf_prof
+        beq _nb                 ; no board yet: no profile folder either
         lda #<n_prof            ; the profile's own file: its folder is made when it is not there
         ldy #>n_prof
         jsr dos_dir
@@ -150,7 +175,7 @@ _in     lda #<n_pcfg            ; NAME (the board's other keys stay)
         ldy #>n_pcfg
         jsr cf_wr
         bcs _fail
-        lda #0
+_nb     lda #0
         sta cf_old
         clc
         rts
@@ -159,214 +184,6 @@ _fail   sec
 
 ms_ord  .byte 3, 4, 1, 2, 6, 7, 8, 9, $FF
 cf_y    .byte 0
-
-; ---- the console menu ----
-cfg_menu
-        lda #$0E                ; lower case character set
-        jsr CHROUT
-_show   lda #$93
-        jsr CHROUT
-        lda #<cf_stitle
-        ldy #>cf_stitle
-        jsr cf_ps
-        ldx #0
-_l      stx cf_p
-        lda cf_ord,x            ; the settings of the BBS host first (4, 5), then those of the profile (1, 2, 3)
-        sta cf_f
-        lda #13
-        jsr CHROUT
-        ldx cf_p
-        bne _h2
-        lda #<cf_shost
-        ldy #>cf_shost
-        jsr cf_ps
-        lda #13
-        jsr CHROUT
-        jmp _row
-_h2     cpx #2
-        bne _row
-        lda #13
-        jsr CHROUT
-        lda #<cf_sprof
-        ldy #>cf_sprof
-        jsr cf_ps
-        lda #<cf_prof
-        ldy #>cf_prof
-        jsr cf_ps
-        lda #<cf_sclose
-        ldy #>cf_sclose
-        jsr cf_ps
-        lda #13
-        jsr CHROUT
-_row    lda #$9C                ; the number in purple, the label in cyan, the value in white
-        jsr CHROUT
-        lda cf_p
-        clc
-        adc #'1'
-        jsr CHROUT
-        lda #$9F
-        jsr CHROUT
-        lda #' '
-        jsr CHROUT
-        ldx cf_f
-        lda flab_off,x
-        clc
-        adc #<flabel
-        sta ZP_STR
-        lda #>flabel
-        adc #0
-        sta ZP_STR+1
-        lda ZP_STR
-        ldy ZP_STR+1
-        jsr cf_ps
-        lda #<cf_scolon
-        ldy #>cf_scolon
-        jsr cf_ps
-        lda #$05
-        jsr CHROUT
-        ldx cf_f
-        jsr cf_fp
-        lda ZP_PTR
-        ldy ZP_PTR+1
-        jsr cf_ps
-        lda cf_f
-        cmp #4
-        bne _nx
-        lda cf_prof             ; a name: show where it is (below the system folder)
-        cmp #'/'
-        beq _nx
-        lda #<cf_sopen
-        ldy #>cf_sopen
-        jsr cf_ps
-        lda #<dos_prof
-        ldy #>dos_prof
-        jsr cf_ps
-        lda #<cf_sclose
-        ldy #>cf_sclose
-        jsr cf_ps
-_nx     ldx cf_p
-        inx
-        cpx #CF_FIELDS
-        bcc _l
-        lda #<cf_skeys
-        ldy #>cf_skeys
-        jsr cf_ps
-_key    jsr GETIN
-        beq _key
-        and #$7F                ; shifted or not
-        ora #$20
-        cmp #'s'
-        beq _save
-        cmp #'q'
-        beq _quit
-        sec
-        sbc #'1'
-        cmp #CF_FIELDS
-        bcs _key
-        tax
-        lda cf_ord,x            ; the number on the screen -> the setting
-        sta cf_f
-        jsr cf_edit
-        jmp _show
-_quit   lda #$0E                ; the board runs in the lower case set
-        jsr CHROUT
-        lda #$93
-        jsr CHROUT
-        sec
-        rts
-_save   jsr cfg_save
-        bcc _ok
-        lda #<cf_sfail
-        ldy #>cf_sfail
-        jsr cf_ps
-        jsr cf_wait
-        jmp _show
-_ok     lda #$0E
-        jsr CHROUT
-        lda #$93
-        jsr CHROUT
-        clc
-        rts
-
-cf_wait
-_w      jsr GETIN
-        beq _w
-        rts
-
-; edit field cf_f
-cf_edit
-        lda #13
-        jsr CHROUT
-        lda #13
-        jsr CHROUT
-        lda #<cf_snew
-        ldy #>cf_snew
-        jsr cf_ps
-        ldx cf_f
-        lda fl_max,x
-        sta cf_max
-        lda #0
-        ldx cf_f
-        cpx #2
-        bne _nd
-        lda #1                  ; the port takes digits only
-_nd     sta cf_dig
-        lda #0
-        sta cf_n
-_k      jsr GETIN
-        beq _k
-        sta cf_ch
-        cmp #13
-        beq _end
-        cmp #$14                ; DEL
-        bne _ch
-        lda cf_n
-        beq _k
-        dec cf_n
-        lda #$14
-        jsr CHROUT
-        jmp _k
-_ch     cmp #$20
-        bcc _k
-        cmp #$41
-        bcc _ok
-        cmp #$5B
-        bcc _lo
-        cmp #$C1
-        bcc _k
-        cmp #$DB
-        bcs _k
-        and #$7F                ; shifted letter: upper case ASCII
-        jmp _ok
-_lo     ora #$20                ; plain letter: lower case ASCII
-_ok     ldx cf_n
-        cpx cf_max
-        bcs _k
-        ldy cf_dig
-        beq _st
-        cmp #'0'
-        bcc _k
-        cmp #'9'+1
-        bcs _k
-_st     sta cf_in,x
-        inc cf_n
-        lda cf_ch
-        jsr CHROUT
-        jmp _k
-_end    lda cf_n
-        beq _keep
-        ldx cf_f
-        jsr cf_fp
-        ldy #0
-_cp     cpy cf_n
-        bcs _z
-        lda cf_in,y
-        sta (ZP_PTR),y
-        iny
-        bne _cp
-_z      lda #0
-        sta (ZP_PTR),y
-_keep   rts
 
 ; print the ASCII string at A/Y in the lower case character set
 cf_ps   sta ZP_STR
@@ -391,18 +208,6 @@ _o      sty cf_x
         iny
         bne _p
 _e      rts
-
-cf_stitle     .text $9E, "         Ultimate 64 BBS Setup", 13, 0
-cf_shost      .text $9E, "HOST", 0
-cf_sprof      .text $9E, "PROFILE (", 0
-cf_sopen      .text 13, $9F, "   (", 0
-cf_sclose     .text ")", 0
-cf_ord        .byte 3, 4, 0, 1, 2
-cf_p          .byte 0
-cf_scolon     .text $9F, " : ", 0
-cf_skeys      .text 13, 13, $9C, "1-5", $9F, " change a setting", 13, $9F, "(1 and 2: used from the next start)", 13, $9C, "S", $9F, " save and go on", 13, $9C, "Q", $9F, " leave without saving", 13, 0
-cf_snew       .text $9F, "New value (Enter keeps it): ", $05, 0
-cf_sfail      .text 13, 13, $1C, "Could not write the settings. Press a key.", 13, 0
 
 ; ---- the console status screen (moved here from board.asm) ----
 show:

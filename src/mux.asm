@@ -17,6 +17,7 @@
 ; ---------------------------------------------------------------------------
 
 MUX_MAXNODES = 4
+MUX_ANSWER   = 6            ; the relay's answer to the hello: FF 03 02 nodes boards board-status
 MUX_TIMEOUT  = 60           ; jiffies any one UCI command may take
 ND_DOWN  = 0
 ND_READY = 1
@@ -95,15 +96,7 @@ _clr    sta node_state,x
         jmp mux_linkfail
 _opened sta mux_handle
         sta nw_handle
-        lda #$FF
-        sta txbuf
-        lda #$03
-        sta txbuf+1
-        lda #1
-        sta txbuf+2
-        lda mux_nodes
-        sta txbuf+3
-        lda #4
+        jsr mux_hello2          ; the includer builds the hello in txbuf (A = its length): see docs/mux-protocol.md, version 2
         jsr tx_send
         bcs _fail
         lda #0
@@ -121,7 +114,7 @@ _wait   lda mux_handle
         sta poll_n
         ldy #0
 _cp     lda rx_got
-        cmp #4
+        cmp #MUX_ANSWER
         bcs _full
         tax
         lda uci_resp+2,y
@@ -131,7 +124,7 @@ _cp     lda rx_got
         cpy poll_n
         bne _cp
 _full   lda rx_got
-        cmp #4
+        cmp #MUX_ANSWER
         bcs _check
 _again  dec hello_tries
         bne _wait
@@ -146,11 +139,16 @@ _check  lda frame_buf
         cmp #$03
         bne _fail
         lda frame_buf+2
-        cmp #1
+        cmp #2
         bne _fail
         lda frame_buf+3
         beq _fail
         sta mux_nodes
+        lda frame_buf+4         ; one board registered
+        cmp #1
+        bne _fail
+        lda frame_buf+5         ; the board's status: 0 = registered
+        bne _fail
         clc
         rts
 

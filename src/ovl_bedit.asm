@@ -18,27 +18,29 @@ be_entry
         cmp #2
         bne _ed
         jmp bd_add              ; ovl_op 2: a new board (name and folder)
-_ed     jmp editor
+_ed     lda #0
+        sta e_new
+        jmp editor
 
 ; ---------------------------------------------------------------- the board editor
 editor  lda #0
         sta ed_done
         sta mn_cur
         jsr e_load
-_show   lda #$0E
+_show   lda #16
+        sta ei_col
+        lda #$0E
         jsr CHROUT
         lda #$93
         jsr CHROUT
         jsr e_draw
         lda #<ed_rows
         ldy #>ed_rows
-        ldx #5
+        ldx #8
         jsr mn_set
 _key    jsr mn_key
         cmp #'q'
         beq _back
-        cmp #'s'
-        beq _save
         cmp #'1'
         beq _k1
         cmp #'2'
@@ -51,8 +53,8 @@ _key    jsr mn_key
         beq _k5
         cmp #'a'
         beq _ka
-        cmp #'c'
-        beq _kc
+        cmp #'d'
+        beq _kd
         cmp #'r'
         beq _kr
         bne _key
@@ -60,6 +62,8 @@ _back   lda #$93
         jsr CHROUT
         clc
         rts
+_sa     jsr e_save              ; every change is written at once
+        jmp _show
 _k1     lda #<e_rec
         sta ZP_PTR
         lda #>e_rec
@@ -70,7 +74,7 @@ _k1     lda #<e_rec
         bcc _show
         ldx #0                  ; the list name in capitals
 _up     lda e_rec,x
-        beq _show
+        beq _sa
         cmp #'a'
         bcc _un
         cmp #'z'+1
@@ -79,58 +83,133 @@ _up     lda e_rec,x
         sta e_rec,x
 _un     inx
         bne _up
-_k2     lda #<(e_rec+BD_PATH)
+_k2     ldx #40                 ; the folder: it must be there, or it is made (when the owner says so)
+_o      lda e_rec+BD_PATH,x
+        sta cf_buf,x
+        dex
+        bpl _o
+        lda #<(e_rec+BD_PATH)
         sta ZP_PTR
         lda #>(e_rec+BD_PATH)
         sta ZP_PTR+1
         lda #40
         ldx #0
         jsr ed_edit
+        bcc _show
+        lda e_rec+BD_PATH
+        cmp #'/'
+        bne _fr
+        lda #<(e_rec+BD_PATH)
+        ldy #>(e_rec+BD_PATH)
+        jsr dos_cd
+        bcc _sa
+        jsr e_bot
+        lda #<s_mcr
+        ldy #>s_mcr
+        jsr cf_ps
+_cy     jsr ed_key
+        cmp #'y'
+        beq _cm
+        cmp #'n'
+        bne _cy
+_fr     ldx #40                 ; not made: the old folder stays
+_r2     lda cf_buf,x
+        sta e_rec+BD_PATH,x
+        dex
+        bpl _r2
         jmp _show
+_cm     lda #<(e_rec+BD_PATH)
+        sta ZP_STR
+        lda #>(e_rec+BD_PATH)
+        sta ZP_STR+1
+        jsr bd_mkdir
+        lda #<(e_rec+BD_PATH)
+        ldy #>(e_rec+BD_PATH)
+        jsr dos_cd
+        bcc _sa
+        lda #<s_mwr
+        ldy #>s_mwr
+        jsr cf_ps
+        jsr wait_key
+        jmp _fr
 _k3     lda #<e_name
         sta ZP_PTR
         lda #>e_name
         sta ZP_PTR+1
         lda #24
-        ldx #0
-        jsr ed_edit
-        jmp _show
-_k4     jsr relay_screen
-        jmp _show
+        bne _e0
 _k5     lda #<e_col
         sta ZP_PTR
         lda #>e_col
         sta ZP_PTR+1
-        lda #8
-        ldx #0
-        jsr ed_edit
+        lda #2                  ; a C64 color number, 0-15
+        ldx #1
+        bne _e1
+_e0     ldx #0
+_e1     jsr ed_edit
+        bcc _show
+        bcs _sa
+_k4     jsr relay_screen
+        lda #5                  ; the bar comes back to the IP-Relay row
+        sta mn_cur
         jmp _show
-_ka     lda bd_sel              ; active on and off; the default board stays active
-        cmp bd_def
-        beq _isd
-        lda e_rec+BD_FLG
+_ka     lda mn_typed            ; active on and off (Y and N too)
+        beq _kb
+        and #$DF
+        cmp #'Y'
+        beq _ky
+        cmp #'N'
+        beq _kn
+        jmp _show
+_ky     lda #1
+        bne _kt
+_kn     lda #0
+        beq _kt
+_kb     lda e_rec+BD_FLG
+        and #1
         eor #1
+_kt     cmp #0                  ; on only when the BBS name and the color are set
+        beq _kw
+        lda e_name
+        beq _kf
+        lda e_col
+        beq _kf
+        lda #1
+_kw     sta e_tmp
+        lda e_rec+BD_FLG
+        and #$FE
+        ora e_tmp
         sta e_rec+BD_FLG
-        jmp _show
-_isd    lda #<s_mact
-        ldy #>s_mact
+        jmp _sa
+_kf     lda #<s_mfill
+        ldy #>s_mfill
         jsr cf_ps
         jsr wait_key
         jmp _show
-_kc     lda #<s_clone
-        ldy #>s_clone
+_kd     lda bd_sel              ; the default board (it can be off too)
+        sta bd_def
+        inc bd_dirty
+        jmp _show
+_kr     lda e_new               ; on a new board this row adds it: all fields must be filled
+        beq _kq
+        lda e_rec
+        beq _kn2
+        lda e_rec+BD_PATH
+        cmp #'/'
+        bne _kn2
+        lda e_name
+        beq _kn2
+        lda e_col
+        beq _kn2
+        inc e_acc
+        jmp _back
+_kn2    lda #<s_mfill
+        ldy #>s_mfill
         jsr cf_ps
         jsr wait_key
         jmp _show
-_kr     lda bd_sel              ; remove: not the default
-        cmp bd_def
-        bne _rm
-        lda #<s_mrem
-        ldy #>s_mrem
-        jsr cf_ps
-        jsr wait_key
-        jmp _show
-_rm     lda #<s_rask
+_kq     jsr e_bot
+        lda #<s_rask            ; remove: the default can go too (the next board is the default then)
         ldy #>s_rask
         jsr cf_ps
 _ry     jsr ed_key
@@ -142,9 +221,6 @@ _ry     jsr ed_key
 _rd     lda bd_sel
         jsr bd_remove
         inc bd_dirty
-        jmp _back
-_save   jsr e_save
-        bcs _show
         jmp _back
 
 ; bd_remove: A = index: the later records move up
@@ -173,7 +249,12 @@ _b      lda (ZP_STR),y
         bcc _b
         inc bd_x
         jmp _m
-_z      rts
+_z      lda bd_def              ; (the default went: the board after it takes over, the last one's successor is the first)
+        cmp bd_n
+        bcc _zr
+        lda #0
+        sta bd_def
+_zr     rts
 
 ; e_load: the board's record and its BBS.CFG into the editor
 e_load  lda bd_sel
@@ -337,68 +418,83 @@ _n      lda e_name,x
         bcc _n
 _x      rts
 
-ed_rows .byte 2, '1', 3, '2', 5, '3', 6, '4', 9, '5'     ; the rows of the editor
-rl_rows .byte 3, 'e', 4, 'v', 5, 't', 6, 'h'
+ed_rows .byte 2, '2'|$80, 3, '1'|$80, 4, '3'|$80, 5, '5'|$80, 6, 'd', 7, '4', 8, 'a'|$80, 12, 'r'     ; the rows of the editor
+rl_rows .byte 3, 'e'|$80, 4, 'v', 5, 't'|$80, 6, 'h'|$80, 10, 'q'
+s_back   .text 13, 13, 13, "                 ", $9B, $12, " BACK ", $92, 0
 ; bd_add: ask for a name and a folder, append the board (inactive, new)
-bd_add  lda #<s_qname
-        ldy #>s_qname
-        jsr cf_ps
-        lda #8
-        ldx #0
-        jsr ed_in
-        lda cf_n
-        beq _x
-        lda bd_n
+bd_add  lda bd_n                ; a new board: an empty record, then the editor (the same screen as for the others)
         jsr bd_ptr
-        ldy #0
-_n1     lda cf_in,y
-        cmp #'a'
-        bcc _u
-        cmp #'z'+1
-        bcs _u
-        and #$DF                ; the list name in capitals
-_u      sta (ZP_PTR),y
-        iny
-        cpy cf_n
-        bcc _n1
+        ldy #BD_REC-1
         lda #0
-        sta (ZP_PTR),y
-        lda #<s_qdir
-        ldy #>s_qdir
-        jsr cf_ps
-        lda #40
-        ldx #0
-        jsr ed_in
-        lda cf_n
-        beq _x
-        lda cf_in
-        cmp #'/'
-        bne _x                  ; a full path: /SD/NAME
-        lda bd_n
-        jsr bd_ptr
-        clc
-        lda ZP_PTR
-        adc #BD_PATH
-        sta ZP_PTR
-        bcc _p
-        inc ZP_PTR+1
-_p      ldy #0
-_n2     lda cf_in,y
-        sta (ZP_PTR),y
-        iny
-        cpy cf_n
-        bcc _n2
-        lda #0
-        sta (ZP_PTR),y
-        lda bd_n
-        jsr bd_ptr
+_z      sta (ZP_PTR),y
+        dey
+        bpl _z
         ldy #BD_FLG
         lda #2                  ; new, not active (the owner turns it on)
         sta (ZP_PTR),y
+        lda bd_n
+        sta bd_sel
         inc bd_n
-        inc bd_dirty
-_x      rts
+        lda #1
+        sta e_new
+        lda #0
+        sta e_acc
+        jsr editor
+        lda e_acc               ; kept only when ADD was chosen (the editor checks that every field is filled)
+        beq _drop
+        lda e_rec+BD_FLG
+        and #1
+        sta e_rec+BD_FLG        ; (made now: not new any more)
+        jsr e_save              ; the list entry and the board's own file
+        clc
+        rts
+_drop   dec bd_n
+        clc
+        rts
 
+; e_bot: the cursor to the last line of the screen (the questions are asked there)
+e_bot   lda #$13
+        jsr CHROUT
+        lda #24
+        sta e_tmp
+_d      lda #$11
+        jsr CHROUT
+        dec e_tmp
+        bne _d
+        rts
+
+; bd_mkdir: ZP_STR = a full path: make the folder and its DATA
+bd_mkdir
+        lda ZP_STR
+        sta ZP_PTR
+        lda ZP_STR+1
+        sta ZP_PTR+1
+        jsr _mk
+        ldy #0                  ; path + "/DATA" in dos_path
+_cp     lda (ZP_PTR),y
+        sta dos_path,y
+        beq _a
+        iny
+        bne _cp
+_a      ldx #0
+_d      lda s_data,x
+        sta dos_path,y
+        beq _go
+        iny
+        inx
+        bne _d
+_go     lda #<dos_path
+        sta ZP_STR
+        lda #>dos_path
+        sta ZP_STR+1
+_mk     lda #$01
+        sta dos_hdr
+        lda #$16
+        sta dos_hdr+1
+        ldx #2
+        jsr dos_str
+        jmp dos_send
+s_data   .text "/DATA", 0
 
 ; ---- the screen of the editor
 e_draw  lda #<s_bhead
@@ -414,38 +510,17 @@ e_draw  lda #<s_bhead
         lda #<e_rec
         ldy #>e_rec
         jsr cf_ps
-        lda #<s_sp5
-        ldy #>s_sp5
-        jsr cf_ps
-        lda e_rec+BD_FLG
-        and #1
-        beq _of
-        lda #<s_active
-        ldy #>s_active
-        bne _ps
-_of     lda #<s_off
-        ldy #>s_off
-_ps     jsr cf_ps
         lda #<s_l1
         ldy #>s_l1
         jsr cf_ps
-        lda #<e_rec
-        ldy #>e_rec
+        lda #<(e_rec+BD_PATH)
+        ldy #>(e_rec+BD_PATH)
         jsr cf_ps
         lda #<s_l2
         ldy #>s_l2
         jsr cf_ps
-        lda #<(e_rec+BD_PATH)
-        ldy #>(e_rec+BD_PATH)
-        jsr cf_ps
-        lda #<s_lc
-        ldy #>s_lc
-        jsr cf_ps
-        lda #<(e_rec+BD_PATH)
-        ldy #>(e_rec+BD_PATH)
-        jsr cf_ps
-        lda #<s_cfgname
-        ldy #>s_cfgname
+        lda #<e_rec
+        ldy #>e_rec
         jsr cf_ps
         lda #<s_l3
         ldy #>s_l3
@@ -453,6 +528,21 @@ _ps     jsr cf_ps
         lda #<e_name
         ldy #>e_name
         jsr cf_ps
+        lda #<s_l5
+        ldy #>s_l5
+        jsr cf_ps
+        lda #<e_col
+        ldy #>e_col
+        jsr cf_ps
+        lda #<s_ldef
+        ldy #>s_ldef
+        jsr cf_ps
+        lda #0
+        ldx bd_sel
+        cpx bd_def
+        bne _nd
+        lda #1
+_nd     jsr e_yn
         lda #<s_l4
         ldy #>s_l4
         jsr cf_ps
@@ -465,21 +555,41 @@ _ps     jsr cf_ps
 _dis    lda #<s_disabled
         ldy #>s_disabled
 _p4     jsr cf_ps
-        lda #<s_l5
-        ldy #>s_l5
+        lda #<s_lact
+        ldy #>s_lact
         jsr cf_ps
-        lda #<e_col
-        ldy #>e_col
+        lda e_rec+BD_FLG
+        and #1
+        jsr e_yn
+        lda #<s_lfut
+        ldy #>s_lfut
         jsr cf_ps
-        lda #<s_ekeys
-        ldy #>s_ekeys
+        lda e_new
+        bne _la
+        lda #<s_lrem
+        ldy #>s_lrem
+        jmp cf_ps
+_la     lda #<s_ladd
+        ldy #>s_ladd
+        jmp cf_ps
+
+; e_yn: A = 0 / not 0: "no" / "yes"
+e_yn    ldy #>s_no
+        ldx #<s_no
+        cmp #0
+        beq _y
+        ldy #>s_yes
+        ldx #<s_yes
+_y      txa
         jmp cf_ps
 
 ; ---- the board's IP-Relay screen
 relay_screen
         lda #0
         sta mn_cur
-_show   lda #$93
+_show   lda #15
+        sta ei_col
+        lda #$93
         jsr CHROUT
         lda #<s_rhead
         ldy #>s_rhead
@@ -562,17 +672,15 @@ _on     lda link_up
 _ld     lda #<s_hdown
         ldy #>s_hdown
 _hp     jsr cf_ps
-        lda #<s_rkeys
-        ldy #>s_rkeys
+        lda #<s_back
+        ldy #>s_back
         jsr cf_ps
         lda #<rl_rows
         ldy #>rl_rows
-        ldx #4
+        ldx #5
         jsr mn_set
 _key    jsr mn_key
         cmp #'q'
-        beq _out
-        cmp #'s'
         beq _out
         cmp #'e'
         beq _ke
@@ -586,14 +694,22 @@ _key    jsr mn_key
 _out    lda #$93
         jsr CHROUT
         rts
-_ke     lda e_rel
+_ke     lda mn_typed            ; Y and N set it, Enter changes it
+        beq _kg
+        and #$DF
+        cmp #'Y'
+        beq _se
+        cmp #'N'
+        beq _se
+        jmp _show
+_kg     lda e_rel
         cmp #'N'
         bne _en
         lda #'Y'
         bne _se
 _en     lda #'N'
 _se     sta e_rel
-        jmp _show
+        jmp _sav
 _kv     lda e_via
         cmp #'O'
         bne _vo
@@ -601,6 +717,7 @@ _kv     lda e_via
         bne _sv
 _vo     lda #'O'
 _sv     sta e_via
+_sav    jsr e_save              ; every change is written at once
         jmp _show
 _kt     lda e_via               ; (the ports are the host's while the board is in the menu)
         cmp #'O'
@@ -612,6 +729,7 @@ _kt     lda e_via               ; (the ports are the host's while the board is i
         lda #5
         ldx #1
         jsr ed_edit
+        bcs _sav
 _kx     jmp _show
 _kh     lda e_via
         cmp #'O'
@@ -623,6 +741,7 @@ _kh     lda e_via
         lda #5
         ldx #1
         jsr ed_edit
+        bcs _sav
         jmp _show
 
         .include "cfgsave.inc"
@@ -642,33 +761,32 @@ sv_hi   .byte >e_name, >e_rel, >e_via, >e_tp, >e_sp, >e_col
 
 s_bhead .text $9E, "BOARD ", 0
 s_sp2   .text "  ", $05, 0
-s_sp5   .text "    ", $9F, 0
-s_active .text $1E, "active", 0
-s_off   .text $1C, "off", 0
-s_l1    .text 13, 13, $9C, "1", $9F, " List name   : ", $05, 0
-s_l2    .text 13, $9C, "2", $9F, " Folder      : ", $05, 0
-s_lc    .text 13, $9F, "  Config      : ", $05, 0
-s_cfgname .text "/BBS.CFG", 0
-s_l3    .text 13, $9C, "3", $9F, " BBS name    : ", $05, 0
-s_l4    .text 13, $9C, "4", $9F, " IP-Relay    : ", $05, 0
+s_l1    .text 13, 13, $9F, "  Folder      : ", $05, 0
+s_l2    .text 13, $9F, "  List name   : ", $05, 0
+s_l3    .text 13, $9F, "  BBS name    : ", $05, 0
+s_l5    .text 13, $9F, "  Color (0-15): ", $05, 0
+s_lact  .text 13, $9F, "  Active      : ", $05, 0
+s_ldef  .text 13, $9F, "  Default     : ", $05, 0
+s_l4    .text 13, $9F, "  IP-Relay    : ", $05, 0
 s_enabled .text "Enabled   >", 0
 s_disabled .text "Disabled  >", 0
-s_l5    .text 13, $9F, "  SwiftLink   : future use", 13, "  User port   : future use", 13, $9C, "5", $9F, " Colour      : ", $05, 0
-s_ekeys .text 13, 13, $9C, "A", $9F, " active  ", $9C, "C", $9F, " clone  ", $9C, "R", $9F, " remove", 13, $9C, "S", $9F, " keep    ", $9C, "Q", $9F, " back, drop changes", 13, 0
-s_qname  .text 13, 13, $9F, "List name (8 letters): ", $05, 0
-s_qdir   .text 13, $9F, "Folder (/SD/NAME): ", $05, 0
-s_mact  .text 13, $1C, "The default board stays active.", 13, 0
-s_mrem  .text 13, $1C, "The default board cannot be removed.", 13, 0
-s_mwr   .text 13, $1C, "Could not write the file. Press a key.", 13, 0
-s_clone .text 13, $9F, "Clone runs on a PC: the UCI cannot copy a folder.", 13, "See profiles-plan.md. Press a key.", 13, 0
-s_rask  .text 13, $1C, "Remove this board from the list? (Y/N) ", 0
+s_lfut  .text 13, 13, 13, 13, 0
+s_lrem  .text "  Remove this board", 13, 0
+s_ladd  .text "  Add this board", 13, 0
+e_new   .byte 0
+e_acc   .byte 0
+s_mfill .text 13, $1C, "Fill every field.", 13, $9B, 0
+s_mcr   .text "Create the folder? (Y/N) ", 0
+e_tmp   .byte 0
+s_mwr   .text 13, $1C, "Write failed. Press a key.", 13, $9B, 0
+s_rask  .text "Remove this board? (Y/N) ", 0
 s_rhead .text $9E, "BOARD ", 0
-s_r1    .text 13, $9E, "IP-RELAY", 13, 13, $9C, "E", $9F, " Enabled    : ", $05, 0
-s_r2    .text 13, $9C, "V", $9F, " Callers via: ", $05, 0
-s_r3    .text 13, $9C, "T", $9F, " Telnet port: ", $05, 0
+s_r1    .text 13, $9E, "IP-RELAY", 13, 13, $9F, "  Enabled    : ", $05, 0
+s_r2    .text 13, $9F, "  Callers via: ", $05, 0
+s_r3    .text 13, $9F, "  Telnet port: ", $05, 0
 s_r3m   .text 13, $9F, "  Telnet port: ", $05, 0
 s_r4m   .text 13, $9F, "  SSH port   : ", $05, 0
-s_r4    .text 13, $9C, "H", $9F, " SSH port   : ", $05, 0
+s_r4    .text 13, $9F, "  SSH port   : ", $05, 0
 s_r5    .text 13, 13, $9F, "  Relay      : ", $05, 0
 s_menu  .text "menu (the board chooser)", 0
 s_own   .text "own ports", 0
@@ -677,7 +795,6 @@ s_no    .text "no", 0
 s_hoff  .text "off: set on the HOST screen", 0
 s_hlink .text "on, linked (host setting)", 0
 s_hdown .text "on, link down (host setting)", 0
-s_rkeys .text 13, 13, $9C, "E", $9F, " on/off  ", $9C, "V", $9F, " via  ", $9C, "T", $9F, " telnet  ", $9C, "H", $9F, " ssh", 13, $9C, "S", $9F, " or ", $9C, "Q", $9F, " back (S in the editor keeps it)", 13, 0
 
 ed_done .byte 0
 kv_m    .byte 0

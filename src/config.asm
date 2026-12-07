@@ -20,7 +20,7 @@
 
 K_CKOUT   = $FFC9
 CF_FIELDS = 5            ; the settings shown in the menu
-CF_KEYS   = 10           ; and the keys of the files: BBSDIR is the old name of SYSDIR; 6-9 are host settings (RELAY, TELNET, SSH, HOSTNAME)
+CF_KEYS   = 13           ; and the keys of the files: BBSDIR is the old name of SYSDIR; 6-9 are host settings (RELAY, TELNET, SSH, HOSTNAME); 10-12 the board's relay ports (VIA, TPORT, SPORT)
 
 cf_name     .fill 25
 ; cf_host: 41 bytes at $B39B, see bss.inc
@@ -29,6 +29,9 @@ cf_prof     .fill 41        ; the profile folder: a full path, or a name below t
 cf_rel      .fill 2         ; the Telnet relay: Y or N (host setting, the machine file)
 cf_mtel     .fill 6         ; the menu's Telnet port (host setting)
 cf_mssh     .fill 6         ; the menu's SSH port (host setting)
+cf_via      .fill 2         ; the board's callers come via the host's menu (M) or its own ports (O)
+cf_tp       .fill 6         ; the board's own Telnet port
+cf_sp       .fill 6         ; the board's own SSH port
 cf_hn       .fill 25        ; the host's name (HOSTNAME=): which C64U this is, when there are several
 cf_pass     .byte 0         ; 0: the machine file is being read, 1: the profile's file
 cf_mh       .byte 0         ; 1: the machine file has HOST/PORT (the profile's own are old and ignored)
@@ -50,19 +53,22 @@ cf_in       .fill 41
 cf_v        .word 0
 cf_t        .word 0
 
-fl_lo       .byte <cf_name, <cf_host, <cf_port, <cf_dir, <cf_prof, <cf_dir, <cf_rel, <cf_mtel, <cf_mssh, <cf_hn
-fl_hi       .byte >cf_name, >cf_host, >cf_port, >cf_dir, >cf_prof, >cf_dir, >cf_rel, >cf_mtel, >cf_mssh, >cf_hn
-fl_max      .byte 24, 40, 5, 40, 40, 40, 1, 5, 5, 24
-dd_lo       .byte <d_name, <d_host, <d_port, <d_dir, <d_prof, <d_dir, <d_rel, <d_mtel, <d_mssh, <d_hn
-dd_hi       .byte >d_name, >d_host, >d_port, >d_dir, >d_prof, >d_dir, >d_rel, >d_mtel, >d_mssh, >d_hn
-d_name      .text "Ultimate64 BBS", 0
-d_host      .text "192.168.1.2", 0
+fl_lo       .byte <cf_name, <cf_host, <cf_port, <cf_dir, <cf_prof, <cf_dir, <cf_rel, <cf_mtel, <cf_mssh, <cf_hn, <cf_via, <cf_tp, <cf_sp
+fl_hi       .byte >cf_name, >cf_host, >cf_port, >cf_dir, >cf_prof, >cf_dir, >cf_rel, >cf_mtel, >cf_mssh, >cf_hn, >cf_via, >cf_tp, >cf_sp
+fl_max      .byte 24, 40, 5, 40, 40, 40, 1, 5, 5, 24, 1, 5, 5
+dd_lo       .byte <d_name, <d_host, <d_port, <d_dir, <d_prof, <d_dir, <d_rel, <d_mtel, <d_mssh, <d_hn, <d_via, <d_tp, <d_sp
+dd_hi       .byte >d_name, >d_host, >d_port, >d_dir, >d_prof, >d_dir, >d_rel, >d_mtel, >d_mssh, >d_hn, >d_via, >d_tp, >d_sp
+d_name      .text 0
+d_host      .text 0
 d_port      .text "6400", 0
-d_prof      .text "LOCAL", 0
-d_rel       .text "Y", 0
-d_mtel      .text "23", 0
-d_mssh      .text "22", 0
-d_hn        .text "U64BBS", 0
+d_prof      .text 0
+d_rel       .text "N", 0
+d_mtel      .text 0
+d_mssh      .text 0
+d_hn        .text "Ultimate64", 0
+d_via       .text "M", 0
+d_tp        .text 0
+d_sp        .text 0
 d_dir       .text 0                 ; (cfg_defaults fills in the folder the board was found in)
 fkeys       .text "NAME", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
             .text "HOST", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -74,6 +80,9 @@ fkeys       .text "NAME", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
             .text "TELNET", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
             .text "SSH", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
             .text "HOSTNAME", 0, 0, 0, 0, 0, 0, 0, 0
+            .text "VIA", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+            .text "TPORT", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+            .text "SPORT", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 flabel      .text "BBS name", 0
             .text "Relay host", 0
             .text "Relay port", 0
@@ -94,6 +103,7 @@ cf_fp
         sta ZP_PTR+1
         rts
 
+        .section init
 cfg_defaults
         ldx #0
 _d      stx cf_f
@@ -127,9 +137,9 @@ _dd     rts
 
 ; ---- load ----
 ; cfg_load: at a cold boot the file system may not answer yet, so a read that failed is tried
-; again (about 0.5 s apart, up to 20 times); a file that was read but has no NAME is final
+; again (about 0.5 s apart, up to 8 times); a file that was read but has no NAME is final
 cfg_load
-        lda #20
+        lda #8
         sta cf_try
 _again  jsr cfg_load1
         bcc _done               ; loaded
@@ -149,12 +159,15 @@ _done   rts
 
 cf_try      .byte 0
 cf_read     .byte 0
+cf_open     .byte 0
+cf_ex       .byte 0         ; the first-run save found the machine file there: nothing is written over it
 
 cfg_load1
         jsr cfg_defaults
         lda #0
         sta cf_named
         sta cf_read
+        sta cf_open
         sta cf_old
         sta cf_pass
         sta cf_mh
@@ -166,17 +179,23 @@ cfg_load1
         bcc _mach
         lda cf_read
         bne _no                 ; it is there but could not be used
+        lda cf_open
+        bne _no                 ; it opens but reads nothing (yet): tried again
         lda #<n_cfgold          ; none: the old file holds everything (the first start after an update)
         ldy #>n_cfgold
         jsr cf_rd
+        bcc _oldf
+        inc cf_read             ; the folder answers and neither file is there: final, no waiting
         bcs _no
-        inc cf_old              ; (the board writes the two new files at start)
+_oldf   inc cf_old              ; (the board writes the two new files at start)
         jsr cf_roots
         lda cf_named
         beq _bad2
         clc
         rts
 _mach   jsr cf_roots            ; SYSDIR and PROFILE: now the paths are known
+        lda cf_prof
+        beq _bad2               ; no board defined yet: the first run
         lda #0
         sta cf_named
         inc cf_pass             ; now the profile's own file (its HOST and PORT are old: ignored when the machine file has them)
@@ -186,9 +205,7 @@ _mach   jsr cf_roots            ; SYSDIR and PROFILE: now the paths are known
         bcs _bad2               ; (no profile folder yet: the first-run menu makes it)
         lda #<n_pcfg
         ldy #>n_pcfg
-        jsr cf_rd
-        lda cf_named
-        beq _bad2               ; no NAME: the first-run menu still runs
+        jsr cf_rd               ; (a board without its own file yet runs with the defaults)
         clc
         rts
 _bad2   sec
@@ -205,11 +222,12 @@ cf_rd   sta cf_a
         ldy cf_a+1
         jsr dos_open
         bcs _no
+        inc cf_open             ; (it is there: an empty read is a failure to try again, not a missing file)
         lda #255
         ldx #0
         jsr dos_read            ; a short read may come with a status: the length decides
         ldx uci_resp_len
-        beq _bad                ; nothing read: treat as no file
+        beq _bad                ; nothing read
         stx cf_n
         ldx #0
 _c      lda uci_resp,x
@@ -269,6 +287,7 @@ _pe     lda #0
         sta dos_prof,x
         rts
 
+        .send                   ; (dos_dir_root stays: the overlays call it)
 ; into /FLASH/CONFIG (made when it is not there yet); C=1 failed
 dos_dir_root
         lda #0
@@ -293,6 +312,7 @@ dos_dir_root
         ldy #>n_cfgdir
         jmp dos_cd
 _ok     rts
+        .section init
 
 ; parse cf_buf: KEY=value lines (keys in any case, CR, LF or CR LF endings)
 cf_parse
@@ -403,6 +423,7 @@ _ve     lda #0
         jmp _line
 _done   rts
 
+        .send
 ; ---- apply: relay host and port ----
 cfg_apply
         lda #0                  ; (there is no LOCAL Y/N/P any more: the profile folder is the sysop's own files)

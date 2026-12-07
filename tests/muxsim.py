@@ -43,16 +43,33 @@ class Relay:
         new = bytes(w[self.seen:])
         self.seen = len(w)
         self.pending += new
-        if not self.helloed and len(self.pending) >= 4:
+        n = self.hello_len()
+        if not self.helloed and n and len(self.pending) >= n:
             self.hello = bytes(self.pending[:4])
-            del self.pending[:4]
+            self.hello_full = bytes(self.pending[:n])
+            boards = self.pending[4]
+            del self.pending[:n]
             self.helloed = True
             nodes = min(self.hello[3], self.max_nodes)
-            s["inbox"] += bytes([0xFF, 0x03, 1, nodes])
+            s["inbox"] += bytes([0xFF, 0x03, 2, nodes, boards] + [0] * boards)    # version 2: every board registered
         while self.helloed and len(self.pending) >= 2 and len(self.pending) >= 2 + self.pending[1]:
             ctl, n = self.pending[0], self.pending[1]
             self.frames.append((ctl >> 4, ctl & 15, bytes(self.pending[2:2 + n])))
             del self.pending[:2 + n]
+
+    def hello_len(self):
+        """the length of the version 2 hello at the start of pending (0 until all of it is there): FF 03 02 nodes boards, the host name, then each board"""
+        p = self.pending
+        if len(p) < 6 or len(p) < 6 + p[5]:
+            return 0
+        o = 6 + p[5]
+        for _ in range(p[4]):
+            o += 4
+            for _ in range(3):                # name, busy, offline: a length byte and the text
+                if len(p) <= o:
+                    return 0
+                o += 1 + p[o]
+        return o if len(p) >= o else 0
 
     def data_for(self, node):
         return b"".join(p for t, n, p in self.frames if t == 0 and n == node)
@@ -103,7 +120,7 @@ def main():
     ]
     mc, done, relay, uci, finished = run(prg, script)
     ok &= check("finished", done and finished, f"done={done} script={finished} frames={relay.frames[-6:]}")
-    ok &= check("hello is FF 03 01 02", relay.hello == bytes([0xFF, 3, 1, 2]), relay.hello.hex())
+    ok &= check("hello is FF 03 02 02", relay.hello == bytes([0xFF, 3, 2, 2]), relay.hello.hex())
     ok &= check("READY for nodes 1 and 2 at start", relay.count(3, 1) >= 1 and relay.count(3, 2) >= 1)
     ok &= check("greeting to node 2 only", b"WELCOME TO NODE 2" in relay.data_for(2) and b"NODE 1" not in relay.data_for(2))
     ok &= check("typed bytes echoed", b"ab" in relay.data_for(2).split(b"TYPE; Q TO LEAVE\r")[-1])

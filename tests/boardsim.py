@@ -430,9 +430,9 @@ def initmiss_scenario(prg, fs):
     print("scenario INIT: INIT.OVL cannot be loaded")
     vfs = dict(fs)
     vfs[b"SYSTEM/OVERLAYS/INIT.OVL"] = b"XX\x00\x00\x4c\x00\xe0\x60"
-    mc, done, relay, uci, finished = run(prg, [], vfs=vfs)
+    mc, done, relay, uci, finished = run(prg, [], vfs=vfs, steps=30_000_000)
     txt = console_text(mc) + screen_ram(mc)
-    ok = check("the board stopped by itself", done, txt[-200:])
+    ok = check("the board waits for a key instead of quitting (the boot ROM would start it again)", not done and "press a key" in txt.lower(), txt[-200:])
     ok &= check("with the module message", "init.ovl is not for this build" in txt.lower(), txt[-300:])
     return ok
 
@@ -1723,7 +1723,7 @@ def main():
         ok &= check(f"{mb} MB REU: the bytes the size probe used are put back", probes == [0] * 7, str(probes))
     for banks in (0, 8):
         mc, done, relay, uci, finished = run(prg, [], vfs=fs, uci_args={"reu_banks": banks}, steps=30_000_000)
-        ok &= check(f"{banks * 64} KB REU: refused with a message, the board does not start", done and "no reu" in console_text(mc).lower() and relay.count(3, 1) == 0, mc.text()[-120:])
+        ok &= check(f"{banks * 64} KB REU: message and wait for a key, the board does not start", "no reu" in console_text(mc).lower() and "press a key" in console_text(mc).lower() and relay.count(3, 1) == 0, mc.text()[-120:])
 
     ok &= access_scenario(prg, fs)
     ok &= ul_scenario(prg, fs)

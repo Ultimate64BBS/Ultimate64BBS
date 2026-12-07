@@ -7,11 +7,9 @@
 ; With no such file the one board of the machine file (PROFILE=) is listed. The default board is also written to the machine file
 ; (PROFILE=), which is all the core reads: only the default board runs until the boards run side by side.
 ;
-; Entry: ovl_op comes back as 2 = done (a change is saved on S), 1 = E: the core goes on to the settings menu (SETUP.OVL)
-; of the running board. C=0 saved, C=1 left without saving.
 ;
-; Keys: 1-4 a board's editor (BEDIT.OVL), D n default, N new board, R the host's relay screen (BEDIT.OVL), E settings of the running
-; board (SETUP.OVL), S save, Q or <- or RUN/STOP leave. ovl_op back: 3 = a board's editor (bd_sel), 4 = the relay screen.
+; All cursor driven: the bar moves with the cursor keys, Enter acts on the row, <- or RUN/STOP leaves. Every change is saved at once.
+; ovl_op back: 2 = done, 3 = a board's editor (bd_sel), 5 = a new board.
 
         .enc "none"
 OVL_BASE = $E000
@@ -28,63 +26,37 @@ boards_entry
         bne _show
         jsr bd_load
         inc bd_loaded
-_show   lda #$0E
+_show   lda #18                 ; the values start in column 18
+        sta ei_col
+        jsr bd_auto             ; always saved: what changed is written now
+        lda #$0E
         jsr CHROUT
         lda #$93
         jsr CHROUT
         jsr bd_draw
-        lda #<sm_rows
-        ldy #>sm_rows
-        lda bd_n
-        clc
-        adc #4
-        tax
-        lda #<sm_rows
-        ldy #>sm_rows
+        jsr sm_build
+        lda #<sm_t
+        ldy #>sm_t
+        ldx sm_n
         jsr mn_set
 _key    jsr mn_key
         cmp #'q'
         beq _quit
-        cmp #'s'
-        beq _save
-        cmp #'e'
-        beq _edit
+        cmp #'f'
+        beq _fold
         cmp #'n'
         beq _new
-        cmp #'d'
-        beq _def
         cmp #'r'
         beq _relay
         cmp #'h'
         beq _hname
-        cmp #'c'
-        beq _cyc
         sec
         sbc #'1'
         cmp bd_n
-        bcs _key                ; a board's number: its editor
+        bcs _key                ; a board's row: its editor
         sta bd_sel
         lda #3
         bne _go
-_cyc    ldx bd_def              ; Enter on the default board: the next active board
-        stx bd_x
-_cy1    inx
-        cpx bd_n
-        bcc _cy2
-        ldx #0
-_cy2    cpx bd_x
-        beq _cy3                ; (no other one)
-        stx bd_i
-        txa
-        jsr bd_ptr
-        ldy #BD_FLG
-        lda (ZP_PTR),y
-        and #1
-        beq _cy1
-        lda bd_i
-        sta bd_def
-        inc bd_dirty
-_cy3    jmp _show
 _hname  lda #<cf_hn             ; the host's name
         sta ZP_PTR
         lda #>cf_hn
@@ -96,62 +68,125 @@ _hname  lda #<cf_hn             ; the host's name
         inc bd_dirty
 _hn     jmp _show
 _relay  jsr host_screen
+        lda #2                  ; the bar comes back to the IP-Relay row
+        sta mn_cur
         jmp _show
 _go     sta ovl_op
         lda #$93
         jsr CHROUT
         clc
         rts
-_quit   lda #$93
+_quit   jsr bd_run              ; nothing to run without an active board: the setup stays
+        bcc _qo
+        lda #3
+        sta bd_msg
+        jmp _show
+_qo     lda #$93
         jsr CHROUT
         lda #2
         sta ovl_op
         sec
         rts
-_edit   lda #$93
-        jsr CHROUT
-        lda #1
-        sta ovl_op
-        clc
-        rts
-_save   jsr bd_save
-        bcc _sv
-        lda #<s_mwr
-        ldy #>s_mwr
-        jsr cf_ps
-_wk     jsr GETIN
-        beq _wk
-        jmp _show
-_sv     lda #$93
-        jsr CHROUT
-        lda #2
-        sta ovl_op
-        clc
-        rts
-_def    jsr bd_num
-        bcs _show
-        pha
-        jsr bd_ptr
-        ldy #BD_FLG
-        lda (ZP_PTR),y
-        and #1
-        beq _off                ; an off board cannot be the default
-        pla
-        sta bd_def
-        inc bd_dirty
-        jmp _show
-_off    pla
-        lda #1
+_fold   lda #<cf_dir            ; the system folder
+        sta ZP_PTR
+        lda #>cf_dir
+        sta ZP_PTR+1
+        ldx #40                 ; the old folder is kept in the file buffer: it comes back when the new one is not there
+_fs     lda cf_dir,x
+        sta cf_buf,x
+        dex
+        bpl _fs
+        lda #40
+        ldx #0
+        jsr ed_edit
+        bcc _fd
+        lda #<cf_dir            ; the folder must exist
+        ldy #>cf_dir
+        jsr dos_cd
+        bcc _fok
+        ldx #40
+_fr     lda cf_buf,x
+        sta cf_dir,x
+        dex
+        bpl _fr
+        lda #2                  ; "Folder not found."
         sta bd_msg
-        jmp _show
+        bne _fd
+_fok    inc bd_dirty
+_fd     jmp _show
 _new    lda bd_n
         cmp #BD_MAX
         bcc _nn
-        lda #2
+        lda #1
         sta bd_msg
         jmp _show
 _nn     lda #5                  ; the new board's questions are in BEDIT.OVL (ovl_op 2)
         bne _go
+
+; bd_auto: every change is written at once (BOARDS.CFG and the machine file)
+bd_auto lda bd_dirty
+        beq _x
+        jsr bd_save
+        bcc _ok
+        lda #<s_mwr
+        ldy #>s_mwr
+        jsr cf_ps
+        jmp wait_key
+_ok     lda #0
+        sta bd_dirty
+_x      rts
+
+; sm_build: the rows of the cursor bar: the host's three, a row for each board, then the new board row
+sm_build ldx #5
+_sc     lda sm_pre,x
+        sta sm_t,x
+        dex
+        bpl _sc
+        ldx #6
+        ldy #0
+_sb     cpy bd_n
+        bcs _sa
+        tya
+        clc
+        adc #9
+        sta sm_t,x
+        inx
+        tya
+        clc
+        adc #'1'
+        sta sm_t,x
+        inx
+        iny
+        bne _sb
+_sa     lda bd_n                ; the Add a board button: three blank rows below the list
+        clc
+        adc #13
+        sta sm_t,x
+        inx
+        lda #'n'
+        sta sm_t,x
+        inx
+        txa                     ; the Run button: two rows below it, when a board is active
+        pha
+        jsr bd_run
+        pla
+        tax
+        bcs _sr
+        lda bd_n
+        clc
+        adc #15
+        sta sm_t,x
+        inx
+        lda #'q'
+        sta sm_t,x
+        inx
+_sr     txa
+        lsr a
+        sta sm_n
+        rts
+sm_pre  .byte 3, 'h'|$80, 4, 'f'|$80, 5, 'r'
+sm_t    .fill 24
+sm_n    .byte 0
 
 ; ---- the screen ----
 bd_draw
@@ -169,14 +204,6 @@ bd_draw
         jsr cf_ps
         lda #<cf_dir
         ldy #>cf_dir
-        jsr cf_ps
-        lda #<s_defl
-        ldy #>s_defl
-        jsr cf_ps
-        lda bd_def
-        jsr bd_ptr
-        lda ZP_PTR
-        ldy ZP_PTR+1
         jsr cf_ps
         lda #<s_iprl
         ldy #>s_iprl
@@ -251,16 +278,22 @@ _ps     jsr cf_ps
         ldx bd_i
         inx
         bne _r
-_rd     ldx bd_msg
+_rd     lda #<s_add
+        ldy #>s_add
+        jsr cf_ps
+        jsr bd_run
+        bcs _nr
+        lda #<s_run
+        ldy #>s_run
+        jsr cf_ps
+_nr     ldx bd_msg
         beq _nm
         lda ms_lo-1,x
         ldy ms_hi-1,x
         jsr cf_ps
         lda #0
         sta bd_msg
-_nm     lda #<s_keys
-        ldy #>s_keys
-        jmp cf_ps
+_nm     rts
 
 ; bd_pad: ZP_PTR = text, A = the width: print it, truncated or padded with spaces
 bd_pad  sta bd_w
@@ -284,21 +317,6 @@ _sp     cpy bd_w
         bne _sp
 _e      rts
 
-; ---- the table ----
-; bd_num: ask for a board number. C=0: A = its index; C=1: none
-bd_num  lda #<s_num
-        ldy #>s_num
-        jsr cf_ps
-_k      jsr GETIN
-        beq _k
-        sec
-        sbc #'1'
-        bcs _ok0
-        sec
-        rts                     ; (below '1')
-_ok0    cmp bd_n
-        rts                     ; C=1 when it is not a board
-
 ; ---- BOARDS.CFG ----
 ; bd_load: read the list (or make it from the machine file's PROFILE=)
 bd_load lda #0
@@ -313,7 +331,11 @@ _syn    lda #0                  ; no list yet: the board the machine file names
         sta bd_n
         sta bd_def
         sta bd_s
-        ldx #0
+        lda cf_prof
+        bne _hq
+        sta bd_tab              ; no board defined yet: an empty list
+        rts
+_hq     ldx #0
 _la     lda dos_prof,x          ; bd_s: just after the last /
         beq _ld
         inx
@@ -376,8 +398,8 @@ _fin    rts
 bd_read jsr dos_dir_root
         bcs _no
         lda #DA_READ
-        ldx #<n_boards
-        ldy #>n_boards
+        ldx #<n_cfg
+        ldy #>n_cfg
         jsr dos_open
         bcs _no
         lda #255
@@ -402,15 +424,11 @@ _bad    jsr dos_close
 _no     sec
         rts
 
-; bd_parse: DEFAULT=name and BOARD=name,folder,Y lines of cf_buf
+; bd_parse: the BOARD=name,folder,Y lines of cf_buf (the machine file); the default is the board of PROFILE=
 bd_parse
-        lda #0
-        sta bd_dn               ; the default's name is looked for at the end
         ldx #0
 _line   lda cf_buf,x
         beq _end
-        cmp #'D'
-        beq _d
         cmp #'B'
         beq _b
 _skip   lda cf_buf,x
@@ -421,30 +439,6 @@ _skip   lda cf_buf,x
         cmp #13
         bne _skip
         beq _line
-_d      lda cf_buf+1,x          ; DEFAULT=
-        cmp #'E'
-        bne _skip
-        txa
-        clc
-        adc #8
-        tax
-        ldy #0
-_dn     lda cf_buf,x
-        beq _dz
-        cmp #13
-        beq _dz
-        cmp #10
-        beq _dz
-        cpy #8
-        bcs _dx
-        sta bd_defn,y
-        iny
-_dx     inx
-        bne _dn
-_dz     lda #0
-        sta bd_defn,y
-        inc bd_dn
-        jmp _skip
 _b      lda cf_buf+1,x          ; BOARD=
         cmp #'O'
         bne _skip
@@ -510,7 +504,15 @@ _pz     lda #0
         cmp #'Y'
         bne _fl
         inc bd_f
-_fl     lda bd_n
+_fl     lda cf_buf,x            ; BOARD=name,folder,Y or YD (the default)
+        cmp #','
+        bne _fm
+        lda cf_buf+2,x
+        cmp #'D'
+        bne _fm
+        lda bd_n
+        sta bd_def
+_fm     lda bd_n
         jsr bd_ptr
         ldy #BD_FLG
         lda bd_f
@@ -518,53 +520,94 @@ _fl     lda bd_n
         inc bd_n
         ldx bd_x
         jmp _skip
-_end    lda bd_dn               ; the default: the board with that name
-        beq _ok
-        lda #0
-        sta bd_i
-_fd     lda bd_i
-        cmp bd_n
-        bcs _ok
-        jsr bd_ptr
-        ldy #0
-_cm     lda (ZP_PTR),y
-        cmp bd_defn,y
-        bne _nx
-        cmp #0
-        beq _hit
-        iny
-        bne _cm
-_nx     inc bd_i
-        jmp _fd
-_hit    lda bd_i
-        sta bd_def
-_ok     rts
+_end    rts
 
-; bd_save: BOARDS.CFG, the machine file (PROFILE= is the default's folder), the folders of new boards
-bd_save lda bd_dirty
-        beq _ok
-        lda #0
-        sta cf_o
-        lda #<s_cdef
-        ldy #>s_cdef
-        jsr bd_text
+; bd_run: A = the board that runs (the default when it is active, else the first active one). C=1: no board is active
+bd_run  lda bd_n
+        beq _no
         lda bd_def
         jsr bd_ptr
+        ldy #BD_FLG
+        lda (ZP_PTR),y
+        and #1
+        beq _s
+        lda bd_def
+        clc
+        rts
+_s      lda #0
+        sta bd_x
+_l      lda bd_x
+        cmp bd_n
+        bcs _no
+        jsr bd_ptr
+        ldy #BD_FLG
+        lda (ZP_PTR),y
+        and #1
+        bne _h
+        inc bd_x
+        bne _l
+_h      lda bd_x
+        clc
+        rts
+_no     sec
+        rts
+
+; bd_save: the machine file: its other lines stay, BOARD= lines for the list, PROFILE= the default's folder; the folders of new boards
+bd_save lda bd_dirty
+        beq _ok
+        jsr dos_dir_root
+        bcs _rt
+        lda #<n_cfg
+        ldy #>n_cfg
+        jsr kv_load
+        ldx #7                  ; the old TELNET= and SSH= go (room for the boards)
+        jsr kv_fdel
+        ldx #8
+        jsr kv_fdel
+        lda #<s_cbrd            ; all BOARD= lines go, the list is added again below
+        sta ZP_STR
+        lda #>s_cbrd
+        sta ZP_STR+1
+        jsr kv_del
+        jsr bd_run              ; PROFILE= the board that runs: the default when it is active, else the first active one
+        bcs _np
+        jsr bd_ptr
+        clc
         lda ZP_PTR
-        ldy ZP_PTR+1
-        jsr bd_text
-        lda #13
-        jsr cf_put
-        lda #10
-        jsr cf_put
+        adc #BD_PATH
+        sta ZP_PTR
+        bcc _pa
+        inc ZP_PTR+1
+_pa     lda #<s_kprof
+        sta ZP_STR
+        lda #>s_kprof
+        sta ZP_STR+1
+        jsr kv_set
+        bcs _rt
+        bcc _mf
+_np     lda #<s_kprof           ; no active board: no PROFILE=, the board starts in the setup
+        sta ZP_STR
+        lda #>s_kprof
+        sta ZP_STR+1
+        jsr kv_del
+_mf     ldx #3                  ; SYSDIR
+        jsr kv_field
+        bcs _rt
+        ldx #9                  ; HOSTNAME
+        jsr kv_field
+        bcs _rt
         lda #0
         sta bd_i
 _w      lda bd_i
         cmp bd_n
         bcs _wd
+        lda cf_o
+        sta bd_x                ; (a line that does not fit wraps cf_o: then it is smaller than before)
         lda #<s_cbrd
         ldy #>s_cbrd
         jsr bd_text
+        lda #'='
+        jsr cf_put
         lda bd_i
         jsr bd_ptr
         lda ZP_PTR
@@ -595,65 +638,24 @@ _w      lda bd_i
         bne _yn
 _no     lda #'N'
 _yn     jsr cf_put
-        lda #13
+        lda bd_i
+        cmp bd_def
+        bne _nj
+        lda #'D'
+        jsr cf_put
+_nj     lda #13
         jsr cf_put
         lda #10
         jsr cf_put
+        lda cf_o
+        cmp bd_x
+        bcc _rt                 ; no room: nothing is written
         inc bd_i
         jmp _w
-_wd     jsr dos_dir_root
-        bcs _rt
-        lda #<n_boards
-        ldy #>n_boards
-        jsr cf_wr
-        bcs _rt
-        lda #<n_cfg             ; the machine file: PROFILE= the default's folder (the other lines stay)
-        ldy #>n_cfg
-        jsr kv_load
-        lda bd_def
-        jsr bd_ptr
-        clc
-        lda ZP_PTR
-        adc #BD_PATH
-        sta ZP_PTR
-        bcc _pa
-        inc ZP_PTR+1
-_pa     lda #<s_kprof
-        sta ZP_STR
-        lda #>s_kprof
-        sta ZP_STR+1
-        jsr kv_set
-        bcs _rt
-        ldx #9                  ; HOSTNAME
-        jsr kv_field
-        bcs _rt
-        lda #<n_cfg
+_wd     lda #<n_cfg
         ldy #>n_cfg
         jsr cf_wr
         bcs _rt
-        lda #0                  ; the folders of new boards: made now
-        sta bd_i
-_mk     lda bd_i
-        cmp bd_n
-        bcs _ok
-        jsr bd_ptr
-        ldy #BD_FLG
-        lda (ZP_PTR),y
-        and #2
-        beq _mn
-        lda (ZP_PTR),y
-        and #1                  ; (made: not new any more)
-        sta (ZP_PTR),y
-        clc
-        lda ZP_PTR
-        adc #BD_PATH
-        sta ZP_STR
-        lda ZP_PTR+1
-        adc #0
-        sta ZP_STR+1
-        jsr bd_mkdir
-_mn     inc bd_i
-        jmp _mk
 _ok     clc
         rts
 _rt     sec
@@ -672,49 +674,14 @@ _t      lda (ZP_STR),y
         bne _t
 _e      rts
 
-; bd_mkdir: ZP_STR = a full path: make the folder and its DATA
-bd_mkdir
-        lda ZP_STR
-        sta ZP_PTR
-        lda ZP_STR+1
-        sta ZP_PTR+1
-        lda #$01
-        sta dos_hdr
-        lda #$16
-        sta dos_hdr+1
-        ldx #2
-        jsr dos_str
-        jsr dos_send
-        ldy #0                  ; path + "/DATA" in cf_buf
-_cp     lda (ZP_PTR),y
-        sta cf_buf,y
-        beq _a
-        iny
-        bne _cp
-_a      ldx #0
-_d      lda s_data,x
-        sta cf_buf,y
-        beq _go
-        iny
-        inx
-        bne _d
-_go     lda #<cf_buf
-        sta ZP_STR
-        lda #>cf_buf
-        sta ZP_STR+1
-        lda #$01
-        sta dos_hdr
-        lda #$16
-        sta dos_hdr+1
-        ldx #2
-        jsr dos_str
-        jmp dos_send
-
 ; ---------------------------------------------------------------- the host's IP-Relay screen
 host_screen
         lda #0
         sta mn_cur
-_show   lda #$0E
+        sta hs_lnk
+_show   lda #23
+        sta ei_col
+        lda #$0E
         jsr CHROUT
         lda #$93
         jsr CHROUT
@@ -741,20 +708,22 @@ _y      jsr cf_ps
         lda #<cf_port
         ldy #>cf_port
         jsr cf_ps
-        lda #<s_h4
+        lda #<s_h4              ; the link: shown as it is now
         ldy #>s_h4
         jsr cf_ps
-        lda #<cf_mtel
-        ldy #>cf_mtel
+        ldx hs_lnk              ; the link: unknown until it is tested, then up or down
+        lda cf_rel
+        cmp #'N'
+        bne _lo
+        ldx #3
+_lo     lda hs_ll,x
+        ldy hs_lh,x
         jsr cf_ps
-        lda #<s_h5
-        ldy #>s_h5
+        lda #<s_test
+        ldy #>s_test
         jsr cf_ps
-        lda #<cf_mssh
-        ldy #>cf_mssh
-        jsr cf_ps
-        lda #<s_hkeys
-        ldy #>s_hkeys
+        lda #<s_back
+        ldy #>s_back
         jsr cf_ps
         lda #<hs_rows
         ldy #>hs_rows
@@ -763,31 +732,47 @@ _y      jsr cf_ps
 _key    jsr mn_key
         cmp #'q'
         beq _out
-        cmp #'v'
-        beq _sv
+        cmp #'t'
+        beq _kl
         cmp #'e'
         beq _ke
         cmp #'h'
         beq _kh
         cmp #'p'
         beq _kp
-        cmp #'t'
-        beq _kt
-        cmp #'s'
-        beq _ks
         bne _key
 _out    lda #$93
         jsr CHROUT
         sec
         rts
-_ke     lda cf_rel
+_ke     lda mn_typed            ; Y and N set it, Enter changes it
+        beq _kt
+        and #$DF
+        cmp #'Y'
+        beq _se
+        cmp #'N'
+        beq _se
+        jmp _show
+_kt     lda cf_rel
         cmp #'N'
         bne _en
         lda #'Y'
         bne _se
 _en     lda #'N'
 _se     sta cf_rel
-        jmp _show
+        jmp _sv
+_kl     lda cf_rel              ; test: connect to the relay as the board does, then let go again
+        cmp #'N'
+        beq _kz
+        jsr cfg_apply           ; the host and port as typed now (the link uses the numbers made from them)
+        jsr link_try
+        bcs _lf
+        jsr mux_close
+        lda #1
+        bne _lr
+_lf     lda #2
+_lr     sta hs_lnk
+_kz     jmp _show
 _kh     lda #<cf_host
         ldx #>cf_host
         ldy #40
@@ -796,22 +781,17 @@ _kp     lda #<cf_port
         ldx #>cf_port
         ldy #5
         bne _ed
-_kt     lda #<cf_mtel
-        ldx #>cf_mtel
-        ldy #5
-        bne _ed
-_ks     lda #<cf_mssh
-        ldx #>cf_mssh
-        ldy #5
 _ed     sta ZP_PTR
         stx ZP_PTR+1
+        lda #0                  ; (what was tested is not what is typed now)
+        sta hs_lnk
         tya
         ldx #0
         cmp #5
         bne _t
         ldx #1                  ; the ports take digits only
 _t      jsr ed_edit
-        jmp _show
+        bcc _show
 _sv     jsr dos_dir_root        ; the machine file: only the host's relay keys change
         bcs _bad
         lda #<n_cfg
@@ -830,10 +810,7 @@ _md     lda #<n_cfg
         ldy #>n_cfg
         jsr cf_wr
         bcs _bad
-        lda #$93
-        jsr CHROUT
-        clc
-        rts
+        jmp _show
 _bad    lda #<s_mwr
         ldy #>s_mwr
         jsr cf_ps
@@ -844,38 +821,41 @@ _bad    lda #<s_mwr
         .include "cfgsave.inc"
         .include "uiutil.inc"
 
-s_hhead .text $9E, "IP-RELAY  (host)", 13, 13, $9C, "E", $9F, " Enabled     : ", $05, 0
-s_h2    .text 13, $9C, "H", $9F, " Relay host  : ", $05, 0
-s_h3    .text 13, $9C, "P", $9F, " Relay port  : ", $05, 0
-s_h4    .text 13, 13, $9E, "Menu ports (shared board chooser)", 13, $9C, "T", $9F, " Telnet port : ", $05, 0
-s_h5    .text 13, $9C, "S", $9F, " SSH port    : ", $05, 0
-s_hkeys .text 13, 13, $9C, "E", $9F, " on/off ", $9C, "H", $9F, " host ", $9C, "P", $9F, " port ", $9C, "T", $9F, " telnet ", $9C, "S", $9F, " ssh", 13, $9C, "V", $9F, " save   ", $9C, "Q", $9F, " back", 13, 0
-hs_ord  .byte 1, 2, 6, 7, 8, 9, $FF
-hs_rows .byte 2, 'e', 3, 'h', 4, 'p', 7, 't', 8, 's'
-sm_rows .byte 3, 'h', 4, 'e', 5, 'c', 6, 'r', 10, '1', 11, '2', 12, '3', 13, '4'
-n_boards .text "BOARDS.CFG", 0
+s_hhead .text $9E, "IP-RELAY  (host)", 13, 13, $9F, "  Enabled            : ", $05, 0
+s_h2    .text 13, $9F, "  Hostname/IP addr   : ", $05, 0
+s_h3    .text 13, $9F, "  Registration port  : ", $05, 0
+hs_ord  .byte 1, 2, 6, 9, $FF
+hs_rows .byte 2, 'e'|$80, 3, 'h'|$80, 4, 'p'|$80, 7, 't', 9, 'q'
+s_h4    .text 13, $9F, "  Link               : ", $05, 0
+s_lt    .text "unknown", 0
+s_lok   .text $1E, "up", $9B, 0
+s_ldn   .text $1C, "down", $9B, 0
+s_loff  .text "off", 0
+hs_ll   .byte <s_lt, <s_lok, <s_ldn, <s_loff
+hs_lh   .byte >s_lt, >s_lok, >s_ldn, >s_loff
+s_test  .text 13, 13, "                 ", $9B, $12, " TEST ", $92, 0
+hs_lnk  .byte 0
+s_back   .text 13, 13, "                 ", $9B, $12, " BACK ", $92, 0
 s_kprof  .text "PROFILE", 0
-s_cdef   .text "DEFAULT=", 0
-s_cbrd   .text "BOARD=", 0
-s_data   .text "/DATA", 0
+s_cbrd   .text "BOARD", 0
 s_title  .text $9E, "         Ultimate 64 BBS Setup", 13, 13, 0
 s_host   .text $9E, "HOST", 13, $9F, "  Name          : ", $05, 0
 s_hostn  .text 13, $9F, "  System folder : ", $05, 0
 s_iprl   .text 13, $9F, "  IP-Relay      : ", $05, 0
 s_enabled .text "Enabled   >", 0
 s_disabled .text "Disabled  >", 0
-s_defl   .text 13, $9F, "  Default board : ", $05, 0
+s_add    .text 13, 13, 13, 13, "             ", $9B, $12, " ADD A BOARD ", $92, 13, 0
+s_run    .text 13, "                  ", $9B, $12, " RUN ", $92, 13, 0
 s_boards .text 13, 13, $9E, "BOARDS", 13, $9F, "  # Name     Folder               State", 13, 0
 s_on     .text $1E, "on", 0
 s_off    .text $1C, "off", 0
-s_keys   .text 13, $9C, "1-4", $9F, " edit a board  ", $9C, "N", $9F, " new board", 13, $9C, "D", $9F, " default  ", $9C, "H", $9F, " host name  ", $9C, "R", $9F, " relay", 13, $9C, "E", $9F, " this board's settings", 13, $9C, "S", $9F, " save   ", $9C, "Q", $9F, " leave", 13, 0
-s_num    .text 13, $9F, "Board number? ", $05, 0
-s_mdef   .text 13, $1C, "An off board cannot be the default.", 13, 0
-s_mwr    .text 13, $1C, "Could not write the list. Press a key.", 13, 0
-s_mfull  .text 13, $1C, "No room for another board.", 13, 0
+s_mwr    .text 13, $1C, "Could not write the list. Press a key.", 13, $9B, 0
+s_mfull  .text 13, $1C, "No room for another board.", 13, $9B, 0
+s_mnof   .text 13, $1C, "Folder not found: kept as it was.", 13, $9B, 0
 
-ms_lo    .byte <s_mdef, <s_mfull
-ms_hi    .byte >s_mdef, >s_mfull
+s_mnrun  .text 13, $1C, "No active board: nothing to run.", 13, $9B, 0
+ms_lo    .byte <s_mfull, <s_mnof, <s_mnrun
+ms_hi    .byte >s_mfull, >s_mnof, >s_mnrun
 bd_msg   .byte 0
 bd_i     .byte 0
 bd_x     .byte 0
@@ -883,6 +863,4 @@ bd_y     .byte 0
 bd_w     .byte 0
 bd_s     .byte 0
 bd_f     .byte 0
-bd_dn    .byte 0
-bd_defn  .fill 9
 bd_keep  .fill 41

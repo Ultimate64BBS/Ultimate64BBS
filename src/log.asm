@@ -19,6 +19,7 @@ n_logl     .text "PROF", 0
 n_nolog    .text "NOCLOCK.TXT", 0
 n_nolt     .text "--:--:--"
 
+        .section init
 log_init:
         lda #<n_logl
         ldy #>n_logl
@@ -39,6 +40,7 @@ log_init:
         ldx #0
         stx cur
         jmp log_sys
+        .send
 
 log_sys:
         ldx #0

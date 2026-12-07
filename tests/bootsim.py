@@ -66,7 +66,9 @@ def main():
     mem2, mpu2, uci2 = run(fake_prg(1301), block_size=512)
     ok &= check("another size and block size: the file is complete too", bytes(mem2[0x0801 + i] for i in range(1301)) == fake_prg(1301)[2:] and mpu2.pc == 0x0812)
     mem3, mpu3, uci3 = run(prg, files=False, steps=400_000)
-    ok &= check("no file: the border flashes and the read is tried again, the program is not started", mpu3.pc != 0x0812 and mem3[0xD020] != 14 and len(uci3.dos_log) > 4)
+    row = bytes(mem3[0x0400 + 10 * 40 + 4 + i] for i in range(31))
+    want = bytes((ord(c) - 0x60) if "a" <= c <= "z" else (ord(c) + 0x00) if "A" <= c <= "Z" else ord(c) for c in "U64BBS.PRG not found in /FLASH.")
+    ok &= check("no file: a black screen says so and waits for a key, the program is not started", mpu3.pc != 0x0812 and mem3[0xD020] == 0 and mem3[0xD021] == 0 and row == want and len(uci3.dos_log) > 0, row.hex())
     print("ALL PASSED" if ok else "FAILED")
     sys.exit(0 if ok else 1)
 

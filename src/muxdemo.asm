@@ -302,6 +302,18 @@ m_bye       .text 13, "BYE", 13, 0
 
 echobuf     .fill 200
 
+; the hello: FF 03 02 nodes, host H, one board with no ports of its own, named D
+mux_hello2  ldx #14
+_h          lda dm_hello,x
+            sta txbuf,x
+            dex
+            bpl _h
+            lda mux_nodes
+            sta txbuf+3
+            lda #15
+            rts
+dm_hello    .byte $FF, 3, 2, 0, 1, 1, 'H', 0, 0, 0, 0, 1, 'D', 0, 0
+
         .include "mux.asm"
         .include "viewstub.asm"
 RDTIM = $FFDE               ; KERNAL jiffy clock

@@ -51,7 +51,18 @@ _q      lda #'q'
 mn_set  sta mn_rd+1             ; (the table's address goes into the read below)
         sty mn_rd+2
         stx mn_n
-        lda mn_cur
+        lda #1                  ; no flashing cursor on the menu screens
+        sta $CC
+        lda $CF
+        beq _nc
+        ldy $D3                 ; (it is showing: put the character and its colour back)
+        lda $CE
+        sta ($D1),y
+        lda $0287
+        sta ($F3),y
+        lda #0
+        sta $CF
+_nc     lda mn_cur
         cmp mn_n
         bcc mn_bar
         lda #0
@@ -94,9 +105,13 @@ _b      lda (ZP_STR),y
         bpl _b
         rts
 
-; mn_key: a key; the cursor keys move the bar, Enter answers with the key of the row, <- and RUN/STOP are Q
-mn_key  jsr GETIN
-        beq mn_key
+; mn_key: a key; the cursor keys move the bar, Enter answers with the key of the row, <- and RUN/STOP are Q.
+; A row whose key has bit 7 set is a text field: typing on it answers with its key too, and the typed key is in mn_typed
+; (ed_edit then starts a new text with it); on the other rows typing does nothing.
+mn_key  lda #0
+        sta mn_typed
+mn_k1   jsr GETIN
+        beq mn_k1
         cmp #$11
         beq _dn
         cmp #$91
@@ -107,8 +122,17 @@ mn_key  jsr GETIN
         beq _q
         cmp #$5F
         beq _q
-        and #$7F
-        ora #$20
+        cmp #$20
+        bcc mn_k1               ; (other control keys do nothing)
+        sta mn_typed
+        lda mn_cur
+        asl a
+        tay
+        iny
+        jsr mn_rd
+        bmi _tx
+        jmp mn_key              ; not a text field: typing does nothing
+_tx     and #$7F
         rts
 _q      lda #'q'
         rts
@@ -133,10 +157,13 @@ _en     lda mn_cur
         asl a
         tay
         iny
-        jmp mn_rd
+        jsr mn_rd
+        and #$7F
+        rts
 mn_rd   lda $FFFF,y
         rts
 mn_cur  .byte 0
+mn_typed .byte 0
 mn_n    .byte 0
 mn_lo   .byte 0
 mn_hi   .byte 0
@@ -147,67 +174,123 @@ ed_in   sta cf_max
         stx cf_dig
         lda #0
         sta cf_n
-_k      jsr GETIN
-        beq _k
+ed_ik   jsr GETIN               ; (ed_edit comes in here with the old text already typed)
+        beq ed_ik
         sta cf_ch
         cmp #13
         beq _end
+        cmp #$5F                ; <- and RUN/STOP: nothing typed
+        beq _cn
+        cmp #$03
+        beq _cn
         cmp #$14
         bne _ch
         lda cf_n
-        beq _k
+        beq ed_ik
         dec cf_n
         lda #$14
         jsr CHROUT
-        jmp _k
+        jmp ed_ik
 _ch     cmp #$20
-        bcc _k
+        bcc ed_ik
         cmp #$41
         bcc _ok
         cmp #$5B
         bcc _lo
         cmp #$C1
-        bcc _k
+        bcc ed_ik
         cmp #$DB
-        bcs _k
+        bcs ed_ik
         and #$7F
         jmp _ok
 _lo     ora #$20
 _ok     ldx cf_n
         cpx cf_max
-        bcs _k
+        bcs ed_ik
         ldy cf_dig
         beq _st
         cmp #'0'
-        bcc _k
+        bcc ed_ik
         cmp #'9'+1
-        bcs _k
+        bcs ed_ik
 _st     sta cf_in,x
         inc cf_n
         lda cf_ch
         jsr CHROUT
-        jmp _k
-_end    rts
+        jmp ed_ik
+_end    clc
+        rts
+_cn     lda #0
+        sta cf_n
+        sec
+        rts
 
-; ed_edit: ZP_PTR = the text to change, A = the longest, X = 1: digits only. Asks for a new value; Enter alone keeps the old one
-ed_edit pha
-        txa
-        pha
-        lda ZP_PTR
-        pha
-        lda ZP_PTR+1
-        pha
-        lda #<s_new
-        ldy #>s_new
-        jsr cf_ps
-        pla
-        sta ZP_PTR+1
-        pla
-        sta ZP_PTR
-        pla
+; ed_edit: ZP_PTR = the text to change, A = the longest, X = 1: digits only. The text is edited where it stands, on the bar's row
+; at column ei_col: the cursor goes to the end of it, typing and DEL change it, Enter takes it, <- and RUN/STOP leave it as it was.
+; C=1: changed
+ed_edit sta cf_max
+        stx cf_dig
+        ldy #0
+_cp     lda (ZP_PTR),y          ; the old text into the input buffer
+        beq _cd
+        cpy cf_max
+        bcs _cd
+        sta cf_in,y
+        iny
+        bne _cp
+_cd     sty cf_n
+        jsr mn_bar              ; the bar off: the row is plain text while it is typed in
+        lda mn_cur
+        asl a
+        tay
+        jsr mn_rd               ; the screen row
         tax
-        pla
-        jsr ed_in
+        lda #$13
+        jsr CHROUT
+        cpx #0
+        beq _c0
+_r      lda #$11
+        jsr CHROUT
+        dex
+        bne _r
+_c0     lda ei_col
+        clc
+        adc cf_n
+        tax                     ; the column after the text
+_cl     lda #$1D
+        jsr CHROUT
+        dex
+        bne _cl
+        lda mn_typed
+        beq _go
+        ldx cf_n                ; typing on the field starts a new text: the old one is blanked
+        beq _nt
+_bk     lda #$9D
+        jsr CHROUT
+        dex
+        bne _bk
+        ldx cf_n
+_sp     lda #$20
+        jsr CHROUT
+        dex
+        bne _sp
+        ldx cf_n
+_b2     lda #$9D
+        jsr CHROUT
+        dex
+        bne _b2
+        lda #0
+        sta cf_n
+_nt     lda mn_typed            ; and the key that was typed goes into it
+        sta $0277
+        lda #1
+        sta $C6
+_go     lda #0                  ; the cursor blinks while typing
+        sta $CC
+        jsr ed_ik
+        lda #1
+        sta $CC
+        bcs _x                  ; left with <-
         lda cf_n
         beq _x
         ldy #0
@@ -222,6 +305,7 @@ _c      lda cf_in,y
         rts
 _x      clc
         rts
+ei_col  .byte 18                ; the column where the values of this screen start
 
 ; print one ASCII character in the lower case character set
 cf_pc   cmp #'A'
@@ -250,4 +334,3 @@ _p      lda (ZP_STR),y
         bne _p
 _e      rts
 
-s_new   .text $9F, 13, "New value (Enter keeps it): ", $05, 0

@@ -66,6 +66,7 @@ kv_chunk = $0356        ; a quarter of the bytes scroll moves (240; 220 with kv_
 
 ; ---------------------------------------------------------------------------
 ; kf_boot: set the vectors, switch the ROMs off (the code is in the program file at $A000, see kfcode.asm)
+        .section init
 kf_boot:
         sei
         lda #<irq_hw            ; the vectors in the RAM under the KERNAL
@@ -101,6 +102,7 @@ kf_boot:
         jsr con_setrow          ; (only now visible: the copy sits under the BASIC ROM)
         cli
         rts
+        .send
 
 ; kf_exit: the ROMs back, for the return to BASIC
 kf_exit:

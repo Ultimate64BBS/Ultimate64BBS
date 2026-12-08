@@ -24,6 +24,8 @@ e3_entry
         clc
         rts
 e3_main lda ovl_op
+        cmp #8
+        beq m_mci
         cmp #7
         bne _h
         jmp q_main              ; (q_main reads the state itself)
@@ -35,6 +37,100 @@ _h      jsr ed_state_in
         sta e_hp
         sta e_len
         jmp e2_page
+; --- op 8: .M, the lines of the range (e_set) through MCI as the visual editor's preview does ---
+; The lines of the range are packed to the start of TR_BASE (the copy of the text there is not stored again), the CR of a line
+; becomes a line feed (MCI skips the CR), ^Y and ^Q become the command characters \ and {.
+m_mci   jsr ed_state_in
+        jsr ed_load
+        lda #<TR_BASE
+        sta ZP_STR
+        sta ZP_SRC
+        lda #>TR_BASE
+        sta ZP_STR+1
+        sta ZP_SRC+1
+        lda #<TR_BASE
+        clc
+        adc e_tl
+        sta m8_end
+        lda #>TR_BASE
+        adc e_tl+1
+        sta m8_end+1
+        lda #1
+        sta m8_ln
+_nl     lda m8_ln
+        jsr ed_bit
+        sta m8_sel
+_by     lda ZP_STR
+        cmp m8_end
+        bne _m
+        lda ZP_STR+1
+        cmp m8_end+1
+        beq _go
+_m      ldy #0
+        lda (ZP_STR),y
+        sta m8_t
+        inc ZP_STR
+        bne _i
+        inc ZP_STR+1
+_i      lda m8_sel
+        beq _s
+        lda m8_t
+        cmp #13
+        bne _c1
+        lda #10
+        bne _w
+_c1     cmp #$19
+        bne _c2
+        lda #$5C
+        bne _w
+_c2     cmp #$11
+        bne _w
+        lda #'{'
+_w      sta (ZP_SRC),y
+        inc ZP_SRC
+        bne _s
+        inc ZP_SRC+1
+_s      lda m8_t
+        cmp #13
+        bne _by
+        inc m8_ln
+        jmp _nl
+_go     ldy #2                  ; the text ends with the MCI command q1, which sets MCI back for typing
+_ap     lda m8_q,y
+        sta (ZP_SRC),y
+        dey
+        bpl _ap
+        lda ZP_SRC
+        clc
+        adc #3
+        sta ZP_SRC
+        bcc _q1
+        inc ZP_SRC+1
+_q1     lda #<TR_BASE
+        sta ms_lo
+        lda #>TR_BASE
+        sta ms_hi
+        lda ZP_SRC
+        sec
+        sbc #<TR_BASE
+        sta ms_len_lo
+        lda ZP_SRC+1
+        sbc #>TR_BASE
+        sta ms_len_hi
+        ldx cur
+        lda bstate,x
+        sta want
+        lda #1
+        sta fromb
+        jsr begin_screen
+        jsr run_sync
+        jmp e2_fin
+m8_q    .byte $5C, 'q', '1'
+m8_end  .word 0
+m8_ln   .byte 0
+m8_sel  .byte 0
+m8_t    .byte 0
+
 e2_done jsr ed_flush
         jmp ed_state_out
 e2_fin  lda #0

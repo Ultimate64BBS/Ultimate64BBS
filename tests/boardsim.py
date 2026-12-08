@@ -204,7 +204,7 @@ def mailread_scenario(prg, fs):
         (seen(b"You have new mail."), None),
         (lambda r: prompts(r) >= 4, send(b"r\r")),
         (seen(b"[N]ext", 1), send(b"r")),
-        (seen(b"Line Editor", 2), send(b".q")),
+        (seen(b"Line Editor", 2), send(b".q\r")),
         (seen(b"Quoted."), send(b"ok\r.s\r")),
         (seen(b"Mail sent.", 2), None),
         (lambda r: prompts(r) >= 5, send(b"r\r")),
@@ -292,12 +292,12 @@ def editor_scenario(prg, fs):
         (seen(b"upsilon"), send(b".l\r")),
         (lambda r: strip(r).count(b"1: hello world") >= 1, send(b".d2\r.r\r")),
         (lambda r: strip(r).count(b"Deleted.") >= 1, send(b".e1\rHELLO\r.i1\rfirst\r\r.l\r")),
-        (lambda r: strip(r).count(b"1: first") >= 1 and strip(r).count(b"2: HELLO") >= 1, send(b".h")),
+        (lambda r: strip(r).count(b"1: first") >= 1 and strip(r).count(b"2: HELLO") >= 1, send(b".h\r")),
         (seen(b"Read range (*) selection info [No]?"), send(b"y")),
         (seen(b"ALL lines"), send(b"y")),
         (seen(b"Unindent remove"), send(b"y")),
-        (seen(b"Backspace deletes"), send(b".?")),
-        (lambda r: strip(r).count(b"Read range (*) selection info [No]?") >= 2, send(b"n.x.s")),
+        (seen(b"Backspace deletes"), send(b".?\r")),
+        (lambda r: strip(r).count(b"Read range (*) selection info [No]?") >= 2, send(b"n.x.s\r")),
         (seen(b"Saved."), None),
         (lambda r: prompts(r) >= 2, stop),
     ]
@@ -353,7 +353,7 @@ def ep_scenario(prg, fs):
         (seen(b"to continue.", 2), at(C, b"2")),
         (seen(b"Visual editor (ANSI)"), at(C, b"\r")),
         (lambda r: prompts(r) >= 2, send_xed := (lambda r, mc: r.send(0, 1, b"xed\r"))),
-        (seen(b"Line Editor"), stop),
+        (seen(b"Ultimate64BBS Visual Editor"), stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
@@ -367,7 +367,50 @@ def ep_scenario(prg, fs):
     recs = [f[8 + i * 64: 8 + (i + 1) * 64] for i in range((len(f) - 8) // 64)] if len(f) > 8 else []
     mine = [r for r in recs if r[2:5].lower() == b"bob"]
     ok &= check("the user record has the timezone (-2) and the editor (1) in bytes 60 and 61", len(mine) == 1 and mine[0][60] == 254 and mine[0][61] == 1, str([r[58:64].hex() for r in recs]))
-    ok &= check("the line editor still starts after EP", d.count(b"Line Editor") >= 1, d[-300:])
+    ok &= check("with the visual editor chosen, XED starts the visual one", d.count(b"Ultimate64BBS Visual Editor") >= 1 and d.count(b"Line Editor") == 0, d[-300:])
+    return ok
+
+
+def vised_scenario(prg, fs):
+    """VISED.OVL: the visual ANSI editor (chosen in EP): typing, arrows, Home/End/Delete, Enter, Backspace, Ctrl-Y, Ctrl-P, Ctrl-X S"""
+    print("scenario VISED: the visual editor")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"EP 1 entry XEP\r\nXED 1 entry XED\r\n"
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ")
+    def send(text):
+        return lambda r, mc: r.send(0, 1, text)
+    def seen(txt, n=1):
+        return lambda r: strip(r).count(txt) >= n
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"bob") + [
+        (lambda r: prompts(r) >= 1, send(b"ep\r")),
+        (seen(b"to continue."), send(b"2")),
+        (seen(b"Visual editor (ANSI)"), send(b"\r")),
+        (lambda r: prompts(r) >= 2, send(b"xed\r")),
+        (seen(b"Ultimate64BBS Visual Editor"), send(b"helo\x1b[D\x1b[Dl\x1b[F\rworld!\x7f\x19b\x11c\x1b[H\x1b[3~W")),
+        (lambda r: b"World" in strip(r), send(b"\x10")),
+        (lambda r: b"hello\r\nWorld" in strip(r), send(b"x")),
+        (lambda r: strip(r).count(b"Ultimate64BBS Visual Editor") >= 2, send(b"\x1b[F\r" + b"word " * 30)),
+        (lambda r: strip(r).count(b"word word") >= 2, send(b"\x18l")),
+        (seen(b"Line editor: 3 lines.  .S to Save, .H for Help."), send(b"x\x19y\x11z\r.l\r")),
+        (lambda r: strip(r).count(b"1: hello") >= 1, send(b".v\r")),
+        (lambda r: strip(r).count(b"Ultimate64BBS Visual Editor") >= 3, send(b"\x18s")),
+        (seen(b"Saved."), None),
+        (lambda r: prompts(r) >= 3, stop),
+    ]
+    script = [(a, b if b else (lambda r, mc: None)) for a, b in script]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-400:])
+    ok &= check("the header, the bar, the preview and the redraw", d.count(b"Ultimate64BBS Visual Editor") >= 2 and b"A: Abort    S: Save" in d, d[-600:])
+    ok &= check("the preview keeps the line breaks", b"hello\r\nWorld" in d, d[-600:])
+    f = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/EDITOR.TXT")
+    f = bytes(f) if f is not None else None
+    ok &= check("S wrote the text edited with the cursor keys", f == b"hello\rWorld\x19b\x11c\r" + b"word " * 30 + b"\rx\\y{z\r", str(f))
+    ok &= check("the line editor takes ^Y and ^Q as \\ and {", b"4: x\\y{z" in d, d[-600:])
     return ok
 
 
@@ -397,7 +440,7 @@ def editor2_scenario(prg, fs):
         (seen(b"Search for: "), send(b"cat\r")),
         (seen(b"Replace with: "), send(b"bird\r")),
         (seen(b"2 replaced."), send(b".l\r")),
-        (seen(b"3: the bird sat"), send(b".>")),
+        (seen(b"3: the bird sat"), send(b".>\r")),
         (seen(b"Right margin"), send(b"20\r")),
         (seen(b"Margin 20"), send(b".j\r")),
         (seen(b"nindent: "), send(b"r")),
@@ -406,13 +449,13 @@ def editor2_scenario(prg, fs):
         (seen(b"E\r"), send(b".j1\r")),
         (seen(b"nindent: ", 3), send(b"p")),
         (seen(b"P\r"), send(b".l\r")),
-        (seen(b"4:                  dog"), send(b".o")),
+        (seen(b"4:                  dog"), send(b".o\r")),
         (seen(b"Line numbers on."), send(b".r\r")),
         (seen(b"4:                  dog", 2), send(b".k\r")),
         (seen(b"Replace"), send(b"last\r.l\r")),
-        (seen(b"4: last"), send(b".a")),
+        (seen(b"4: last"), send(b".a\r")),
         (seen(b"Are you sure? (y/N) "), send(b"n")),
-        (seen(b"No\r"), send(b".a")),
+        (seen(b"No\r"), send(b".a\r")),
         (seen(b"Are you sure? (y/N) ", 2), send(b"y")),
         (lambda r: prompts(r) >= 2, stop),
     ]
@@ -420,6 +463,7 @@ def editor2_scenario(prg, fs):
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs, steps=int(os.environ.get("STEPS", 500_000_000)))
     d = strip(relay)
     ok = check("finished", done and finished, d[-300:])
+    ok &= check(".M 2 shows line 2 through MCI, without its number", re.search(rb"Read 2\r\n+on the mat\r\n", d) is not None, d[-900:])
     ok &= check("find, read, copy and search/replace", b"1: the cat sat\r\n2: on the mat" in d and b"Not found." in d and b"Read 2" in d and b"Copied." in d and b"2 replaced." in d and b"3: the bird sat" in d, d[-900:])
     ok &= check("margin and justify echo the choice", b"Margin 20" in d and d.count(b"R\r") >= 1 and b"E\r" in d and b"P\r" in d and bool(re.search(rb"2: on {2,}the {2,}mat", d)), d[-900:])
     ok &= check("K replaced the last line", b"4: last" in d, d[-500:])
@@ -1812,6 +1856,7 @@ def main():
     ok &= editor_scenario(prg, fs)
     ok &= editor2_scenario(prg, fs)
     ok &= ep_scenario(prg, fs)
+    ok &= vised_scenario(prg, fs)
     ok &= mail_scenario(prg, fs)
     ok &= mailread_scenario(prg, fs)
     ok &= ea_scenario(prg, fs)

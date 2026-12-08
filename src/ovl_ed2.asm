@@ -105,8 +105,7 @@ _cd     sty e_nm
         jsr ed_pc
         inc e_nm
         jmp e2_done
-_now    lda #13
-        jsr ed_pc
+_now    jmp e2_done             ; (the name is on the screen: Enter runs it, as for every dot command)
 
 ; --- op 3: run the command in e_line + 1 ---
 e2_run  lda e_line+1
@@ -359,17 +358,13 @@ _n      clc
 _y      sec
         rts
 
-; --- M: read without numbers ---
+; --- M: read through MCI (ED3.OVL op 8) ---
 m_cmd   lda #0
         jsr e2_rng
         bcc _a
         jmp e2_fin
-_a      jsr e2_start
-_ln     jsr e2_next
-        bcs _d
-        jsr e2_pline
-        jmp _ln
-_d      jmp e2_fin
+_a      lda #8
+        jmp h_go
 
 ; --- C: copy lines before a line ---
 c_cmd   lda #0
@@ -968,7 +963,7 @@ e2_nm   .null "Help"
         .null "Search"
         .null "Justify"
         .null "Margin"
-        .null "Read"
+        .null "MCI Read"
         .null "Quote"
 e2_jt   .word h_cmd, h_cmd, f_cmd, c_cmd, k_cmd, s_cmd, j_cmd, g_cmd, m_cmd, q_cmd
 e_ia    .byte 0

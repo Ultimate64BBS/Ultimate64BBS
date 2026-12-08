@@ -34,6 +34,10 @@ ed_main lda #0
         beq ed_kop
         cmp #4
         beq ed_abkey
+        cmp #5
+        beq ed_sv
+        cmp #7
+        beq ed_line
         rts
 
 ED_COLOR = 1
@@ -64,7 +68,19 @@ _ep     lda (ZP_STR),y
         lda #8
         sta ov_no
         rts
-_ed     jsr ed_state_in         ; (MAIL.OVL puts the mail fields there before it starts the editor)
+_ed     lda ovl_inreu+OVL_VISED ; an ANSI caller may have the visual editor (VISED.OVL decides, op 1; it hands back with op 7)
+        beq ed_line
+        lda #OVL_VISED
+        sta ov_ns
+        lda #1
+        sta ov_no
+        rts
+; ed_sv: VISED.OVL saves (op 5): the .S command
+ed_sv   jsr ed_state_in
+        jsr ed_s
+        jsr ed_flush
+        jmp ed_state_out
+ed_line jsr ed_state_in         ; (MAIL.OVL puts the mail fields there before it starts the editor)
         ldx #0                  ; a clean state page (the mail fields from $90 stay)
         txa
 _z      sta ED_ST,x
@@ -119,7 +135,16 @@ _p3     cmp #$61                ; $61-$7A: shifted letters too (SyncTERM sends t
         cmp #$7B
         bcs _go
         sbc #$1F                ; (carry clear: minus $20)
-_go     jsr ed_key1
+_go     cpx #TERM_PET           ; (not on a PETSCII terminal: $11 is cursor down there) ^Y and ^Q are the MCI command characters:
+        beq _g                  ; typed as \ and {, as the visual editor keeps them
+        cmp #$19
+        bne _q
+        lda #$5C
+        bne _g
+_q      cmp #$11
+        bne _g
+        lda #'{'
+_g      jsr ed_key1
         jsr ed_flush
         jmp ed_state_out
 
@@ -506,7 +531,7 @@ _a      lda ed_argc,x
         beq _arg
         inx
         bne _a
-_na     jmp ed_cr
+_na     rts                     ; (every command waits for Enter: the name is on the screen, Enter runs it)
 _arg    lda #' '
         jsr ed_pc
         inc e_nm
@@ -524,6 +549,7 @@ ed_nm   .null "Abort"
         .null "New"
         .null "Wrap"
         .null "Numbers"
+        .null "Visual"
 ed_cmds .text "A"
         .word ed_a
         .text "S"
@@ -544,7 +570,18 @@ ed_cmds .text "A"
         .word ed_w
         .text "O"
         .word ed_o
+        .text "V"
+        .word ed_v
         .byte 0
+
+; ed_v: .V, the visual editor (VISED.OVL op 3, with the text as it is) if it is in the REU and the caller's terminal is ANSI (it checks that)
+ed_v    lda ovl_inreu+OVL_VISED
+        beq _r
+        lda #OVL_VISED
+        sta ov_ns
+        lda #3
+        sta ov_no
+_r      rts
 
 ; ed_leave: back to the main prompt
 ed_leave

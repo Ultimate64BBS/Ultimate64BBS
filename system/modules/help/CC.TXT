@@ -1,7 +1,8 @@
-CC, CONF and J
+\+
+\f1\ch\zuCC, CONF and J{.39}\z0
 
 Join the conference: talk with the
 other callers who are online.
 Messages go to everyone in the room.
-Type Q to leave.
+Type \ckQ\ct to leave.
 

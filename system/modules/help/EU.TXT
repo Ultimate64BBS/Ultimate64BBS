@@ -1,4 +1,5 @@
-EU
+\+
+\f1\ch\zuEU{.39}\z0
 
 Edit your profile: real name,
 location, email and so on. Enter the

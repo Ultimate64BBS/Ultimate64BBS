@@ -1,14 +1,15 @@
-MS and MR: mail
+\+
+\f1\ch\zuMS and MR: mail{.39}\z0
 
-MS <name or number> writes a message
+\ckMS\ct <name or number> writes a message
 to another user. Without a name it
 asks who it is for.
 
-MR reads the mail waiting for you.
+\ckMR\ct reads the mail waiting for you.
 
 When you are logged on and new mail
-arrives you are told, and MR reads it.
+arrives you are told, and \ckMR\ct reads it.
 
 The message is written in the editor:
-see HELP EDITOR.
+see \ckHELP\ct \ckEDITOR\ct.
 

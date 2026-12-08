@@ -1,9 +1,10 @@
-OLM: one-line messages
+\+
+\f1\ch\zuOLM: one-line messages{.39}\z0
 
-OLM sends a short line to someone who
+\ckOLM\ct sends a short line to someone who
 is online. It asks for the port
-number (see WHO) and the message.
+number (see \ckWHO\ct) and the message.
 The receiver sees it at once.
 
-Receivers who used MUF do not get it.
+Receivers who used \ckMUF\ct do not get it.
 

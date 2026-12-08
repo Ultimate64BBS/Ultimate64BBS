@@ -1,7 +1,8 @@
-P or PFILES
+\+
+\f1\ch\zuP or PFILES{.39}\z0
 
-The P-Files area: games and programs
+The \ckP\ct-Files area: games and programs
 that run on the board. Choose one by
-its number. Q leaves. A game may let
+its number. \ckQ\ct leaves. A game may let
 only one caller play at a time.
 

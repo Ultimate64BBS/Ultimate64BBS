@@ -90,7 +90,7 @@ _nc     lda #<MENU_BUF
         sta bm_o
         lda #>MENU_BUF
         sta bm_o+1
-        lda which
+_np     lda which
         jsr base_name           ; sc_name = MAINMENU or HELP
         ldx sc_nlen
         stx bm_hl
@@ -223,7 +223,25 @@ _cl     lda t_nl,y
         sta bm_o
         bcc _ne
         inc bm_o+1
-_ne     ldx bm_hl               ; the trailer: the screen's name and Q
+_ne     lda hp_c                ; ? : the global commands and the ways to talk to other callers follow one another, no question between
+        beq _tr
+        lda which
+        cmp #SCR_HELPC
+        beq _tr
+        lda #SCR_HELPC
+        sta which
+        jsr tb_fetch            ; the bundle of that screen's module
+        bcs _tr
+        lda ms_lo
+        sta bm_bl
+        lda ms_hi
+        sta bm_bh
+        lda ms_len_lo
+        sta bm_bnl
+        lda ms_len_hi
+        sta bm_bnh
+        jmp _np
+_tr     ldx bm_hl               ; the trailer: the screen's name and Q
 _ld     lda bm_name-1,x
         sta sc_name-1,x
         dex
@@ -252,7 +270,13 @@ _ld     lda bm_name-1,x
         lda bm_o+1
         sbc #>MENU_BUF
         sta ms_len_hi
-        clc
+        lda hp_c
+        beq _fz
+        lda hp_w                ; ? : the screen it was, and the prompt follows
+        sta which
+        lda #B_UNK
+        sta want
+_fz     clc
         rts
 
 ; bm_append: sc_name/sc_nlen name a section of the bundle: put it at bm_o if it is there
@@ -1259,13 +1283,16 @@ _e      lda #0
 ; command {*0 path} that shows it (MCI: the board shows files that way, so Space and Ctrl-S work on it), and the question
 ; "Want to see more?" is dropped (want = B_UNK: the prompt follows). C=1: no argument, the command list is made as before.
 hp_try:
+        lda #0
+        sta hp_c
         lda which
+        sta hp_w
         cmp #SCR_HELP
         beq _is
         cmp #SCR_MAINMENU
         bne _no
 _is     lda cmd_arg
-        beq _no
+        beq _na
         ldy #0
 _sk     lda cmd_arg,y
         cmp #' '
@@ -1299,7 +1326,7 @@ _ok     cpx #8
 _dn     txa
         beq _bad
         sta hp_len
-        lda #<hp_p1
+_fp     lda #<hp_p1
         ldy #>hp_p1
         jsr hp_find
         bcc _got
@@ -1309,7 +1336,7 @@ _dn     txa
         bcs _bad
 _got    lda #B_UNK              ; (the prompt follows, not "Want to see more?")
         sta want
-        ldx #0                  ; MENU_BUF: ^Q * 0 path }
+                                ; MENU_BUF: ^Q * 0 path }
         lda #$11
         sta MENU_BUF
         lda #'*'
@@ -1352,6 +1379,25 @@ _fd     sty ms_len_lo
         sta ms_len_hi
         clc
         rts
+_na     lda cmd_name            ; no argument: ? shows the command lists (all in one), HELP and H the topic MENU
+        cmp #'?'
+        bne _nq
+        lda cmd_name+1
+        bne _nq
+        lda hp_w                ; (the main commands keep their question: "the global commands?")
+        cmp #SCR_HELP
+        bne _no
+        lda #1
+        sta hp_c
+        bne _no
+_nq     ldx #4
+_cm     lda hp_mn-1,x
+        sta hp_nm-1,x
+        dex
+        bne _cm
+        lda #4
+        sta hp_len
+        jmp _fp
 _no     sec
         rts
 
@@ -1388,10 +1434,13 @@ _ch     ldy hp_sl
         lda #<FPATH
         ldy #>FPATH
         jsr dos_dir
+        php                     ; (no such folder: the file must not be looked for in the folder we were in)
         lda #'/'
         ldy hp_sl
         dey
         sta FPATH,y
+        plp
+        bcs _r
         iny
         tya
         clc
@@ -1407,7 +1456,10 @@ _ch     ldy hp_sl
         clc
 _r      rts
 hp_nm   .fill 8
+hp_mn   .text "MENU"
 hp_len  .byte 0
+hp_c    .byte 0         ; 1: ? : the global commands and the ways to talk to other callers go on one screen
+hp_w    .byte 0
 hp_sl   .byte 0
 hp_p1   .null "PROF/MODULES/HELP/"
 hp_p2   .null "SYSTEM/MODULES/HELP/"

@@ -72,6 +72,38 @@ The numbers are the ANSI colours (0 to 7, 8 to 15 bright); PETSCII callers get t
 C64 palette. A prompt is cyan text, a purple colon, then the white input: `\c6Password\c5: \c7`. Decide your
 own colour standard and write it down next to your files, so every screen follows the same one.
 
+### Colour roles: the palette
+
+The stock screens do not use those numbers. They use **roles**, letters from `g` to `u` in the place of the digit
+(`\ct` is "text colour", `\ck` is "key colour"; the letters hint at the role), and the board's **palette** says which
+colour each role is. A board with its own look therefore changes one section and keeps the stock screens, instead of
+copying every one of them. The roles (the stock colour is in the last column):
+
+| Role | Letter | The stock board uses it for | Stock colour |
+| --- | --- | --- | --- |
+| `PTEXT` | `t` | prompt and label text | 6 cyan |
+| `PSEP` | `s` | the `:` or `?` ending a prompt, separators | 5 magenta |
+| `PINPUT` | `i` | what the caller types | 7 white |
+| `PKEY` | `k` | keys, values and numbers in lists and text | 7 white |
+| `PNAME` | `n` | the name or handle column of a list | 6 cyan |
+| `PTIME` | `m` | time and count columns | 5 magenta |
+| `PPLACE` | `p` | a place or module name in a list | 3 yellow |
+| `PERROR` | `r` | errors and refusals | 1 red |
+| `PNOTICE` | `o` | notices to the caller | 2 green |
+| `PDIM` | `g` | fields that cannot be changed (grey) | 8 grey |
+| `PHEADER` | `h` | the title on a header bar | 6 cyan |
+| `PBAR` | `u` | the background of a header bar (`\zu`) | 5 magenta |
+| `PASK` | `q` | a question ("Are you sure?", "Want to see more?") | 6 cyan |
+| `PHILITE` | `l` | an emphasised word in running text | 7 white |
+
+`j`, `v`, `w`, `x`, `y` and `z` are free for your own roles. The palette is two sections of the file `PALETTE.TXT`: `[PALETTE]` for ANSI callers and `[PALETTEP]` for PETSCII callers (the numbers are the same 16 colours as above). A
+line is `t=6 PTEXT`: the role letter, `=`, a colour 0-9 or a-f, and a name for people (every stock name starts with `P`, for palette).
+Copy the shipped `PALETTE.TXT` into the board's `LOCAL/MODULES` folder (a file there is used instead of the shipped one, as a whole; a role you leave out is black) and change the colours. A number in a screen (`\c6`) still works, so mixed files are fine.
+
+To read a file by role name, `python3 scripts/palnames.py --expand <file>` turns `\ct` into `\c<PTEXT>`, and `--compact` turns it back
+before the file goes on the board (the board only knows the letters). `python3 scripts/palettize.py <file>` rewrites a `MODULE.TXT` of yours from numbers to roles by the same rules the stock files were rewritten with (check the result: `c6` is "text"
+unless it comes before a bar or a column).
+
 ## Menus and commands
 
 The commands at the main menu are the lines of `MAIN.MEN`; the ones that work at every prompt are in `GLOBAL.MEN`.

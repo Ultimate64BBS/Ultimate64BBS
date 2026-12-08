@@ -58,6 +58,7 @@ def systext():
             for f in os.listdir(os.path.join(d, mod)):
                 if os.path.isfile(os.path.join(d, mod, f)):       # (the shipped PFiles, SYSTEM/MODULES/PFILES/<NAME>/, are not screens)
                     fs[P(f, mod.upper())] = open(os.path.join(d, mod, f), "rb").read()
+    fs[b"SYSTEM/MODULES/PALETTE.TXT"] = open(os.path.join(d, "PALETTE.TXT"), "rb").read()      # (the board-wide palette)
     fs[P("MODULE.TXT", "TERMTYPE")] = (                  # (a fixed copy: the tests do not depend on how the sysop words these notices)
         b"[ANSI]\r\n\x19n2\x19c6ANSI terminal detected.\x19n1\x19c7Colors and cursor control are on.\x19n2\x19q1\r\n\r\n"
         b"[ASCII]\r\n\x19n2ASCII terminal detected.\x19n1Plain text only, no colors.\x19n1\x19q1\r\n\r\n"
@@ -270,6 +271,41 @@ def mail_scenario(prg, fs):
     return ok
 
 
+def palette_scenario(prg, fs):
+    """the palette: the roles g-z of ^Yc / ^Yz are the colours of the board's PALETTE section (stock: the shipped SYSTEM/MODULES/PALETTE.TXT);
+    a board's own LOCAL MODULE.TXT with a PALETTE section recolours the stock screens (here ASK = yellow, SEP = red, BAR = blue) without copying them"""
+    print("scenario PALETTE: the colour roles")
+    roles = [(b"t", b"PTEXT", 6), (b"s", b"PSEP", 5), (b"i", b"PINPUT", 7), (b"k", b"PKEY", 7), (b"n", b"PNAME", 6), (b"m", b"PTIME", 5), (b"p", b"PPLACE", 3),
+             (b"r", b"PERROR", 1), (b"o", b"PNOTICE", 2), (b"g", b"PDIM", 8), (b"h", b"PHEADER", 6), (b"u", b"PBAR", 5), (b"q", b"PASK", 6), (b"l", b"PHILITE", 7)]
+    mine = {n: v for _, n, v in roles}
+    mine[b"PASK"] = 3
+    mine[b"PSEP"] = 1
+    mine[b"PBAR"] = 4
+    sec = lambda d: b"".join(l + b"=" + b"%x " % d[n] + n + b"\n" for l, n, _ in roles)
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ")
+    def run_o(vfs):
+        script = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        ] + login(1, b"bob") + [
+            (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"o\r")),
+            (lambda r: strip(r).count(b"Are you sure") >= 1, lambda r, mc: r.send(0, 1, b"n")),
+            (lambda r: prompts(r) >= 2, stop),
+        ]
+        mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+        raw = relay.data_for(1)
+        i = raw.find(b"Are you sure")
+        return done and finished, raw[i - 8:i + 60]
+    ok_, seg = run_o(dict(fs))
+    ok = check("stock palette: Are you sure is cyan (ASK), the ? magenta (SEP), (y/N) white (KEY)", ok_ and seg.startswith(b"\x1b[22;36mAre you sure\x1b[22;35m? \x1b[22;37m(y/N)"), str(seg))
+    vfs = dict(fs)
+    vfs[b"LOCAL/MODULES/PALETTE.TXT"] = b"[PALETTE]\n" + sec(mine) + b"\n[PALETTEP]\n" + sec(mine) + b"\n"
+    ok_, seg = run_o(vfs)
+    ok &= check("a board's own PALETTE section recolours the stock screen: ASK yellow, SEP red", ok_ and seg.startswith(b"\x1b[22;33mAre you sure\x1b[22;31m? \x1b[22;37m(y/N)"), str(seg))
+    return ok
+
+
 def help_scenario(prg, fs):
     """HELP <topic>: SYSTEM/MODULES/HELP/<TOPIC>.TXT, the sysop's LOCAL/MODULES/HELP one wins, an unknown topic is told, a bad name too"""
     print("scenario HELP: HELP <topic>")
@@ -289,13 +325,19 @@ def help_scenario(prg, fs):
         (lambda r: prompts(r) >= 2, send(b"HELP pw\r")),
         (lambda r: prompts(r) >= 3, send(b"help nosuch\r")),
         (lambda r: prompts(r) >= 4, send(b"help ../x\r")),
-        (lambda r: prompts(r) >= 5, stop),
+        (lambda r: prompts(r) >= 5, send(b"help\r")),
+        (lambda r: prompts(r) >= 6, send(b"h\r")),
+        (lambda r: prompts(r) >= 7, send(b"help mail"+bytes([13]))),
+        (lambda r: prompts(r) >= 8, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
     ok = check("finished", done and finished, d[-400:])
-    ok &= check("HELP MAIL shows the stock file", b"Stock mail help" in d and b"second line" in d, d[-600:])
+    ok &= check("HELP alone shows the topic MENU", d.count(b"To abort any text, press the SPACE") == 2, d[-600:])
+    ok &= check("HELP MAIL shows the stock file, again after other help commands (no stale folder)", d.count(b"Stock mail help") == 2 and b"second line" in d, d[-600:])
     ok &= check("the sysop's own file wins", b"Sysop pw help" in d and b"Stock pw help" not in d, d[-600:])
+    raw = relay.data_for(1)
+    ok &= check("the shipped topics are coloured: the title on the purple bar, keys in white, no stray marker", b"\x1b[45mHELP: how it works" in raw and b"\x1b[22;37mSPACE" in raw and b"\\+" not in raw and b"\\c" not in raw, str(raw[-300:]))
     ok &= check("an unknown topic and a bad name are told", d.count(b"No help on that topic") == 2, d[-600:])
     ok &= check("the prompt comes back after each, no question", prompts(relay) >= 5 and b"Want to see more" not in d, d[-400:])
     return ok
@@ -954,7 +996,7 @@ def sketch_scenario(prg, fs):
     return ok
 
 def mainmenu_scenario(prg, fs):
-    """? at the main menu: the main commands, then "global commands?"; Y shows them, N returns; O still asks "Are you sure?" """
+    """? at the main menu: the main commands, then "global commands?"; Y shows the global ones and the ways to talk to other callers together (no clear between, no second question); N returns; O still asks "Are you sure?" """
     men = b"?, H, HELP 0 entry MENU\r\nUL 1 entry UL\r\nEA 3 entry EA\r\n"
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
@@ -969,7 +1011,6 @@ def mainmenu_scenario(prg, fs):
     ] + login(1, b"Boss") + [
         (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"?\r")),
         (lambda r: asks(r) >= 1, lambda r, mc: r.send(0, 1, b"y")),
-        (lambda r: b"talk to other callers? (Y/n)" in strip(r), lambda r, mc: r.send(0, 1, b"n")),
         (lambda r: prompts(r) >= 2, lambda r, mc: r.send(0, 1, b"?\r")),
         (lambda r: asks(r) >= 2, lambda r, mc: r.send(0, 1, b"n")),
         (lambda r: prompts(r) >= 3, lambda r, mc: r.send(0, 1, b"o\r")),
@@ -981,7 +1022,10 @@ def mainmenu_scenario(prg, fs):
     first = d.split(b"global commands? (Y/n)")
     ok = check("finished", done and finished, d[-300:])
     ok &= check("the main commands (UL, EA) come before the question", b"User list" in first[0] and b"Edit acct" in first[0], d[-400:])
-    ok &= check("Y: Yes, then the global commands and the prompt", len(first) > 2 and b"Yes" in first[1] and b"Global Commands" in first[1] and b"Password" in first[1] and b"Main: " in first[1], d[-500:])
+    ok &= check("Y: the global commands and the talking ones follow, then the prompt, no second question", len(first) > 2 and b"Yes" in first[1] and b"Global Commands" in first[1] and b"Password" in first[1] and b"Talking to other callers" in first[1] and b"Who is on" in first[1] and b"Main: " in first[1] and b"other callers? (Y/n)" not in d, d[-700:])
+    raw = relay.data_for(1)
+    seg = raw[raw.find(b"Change your question"):raw.find(b"Talking to other callers")]
+    ok &= check("no screen clear between the global and the talking commands, a line break instead", b"\x1b[2J" not in seg and b"\r\n" in seg, str(seg[-80:]))
     ok &= check("N: back at the prompt without the global list", len(first) > 2 and b"Password" not in first[2].split(b"Are you sure")[0] and b"No" in first[2], d[-300:])
     ok &= check("O still asks Are you sure", b"Are you sure" in d and b"Goodbye" not in d.split(b"Are you sure")[0], d[-200:])
     return ok

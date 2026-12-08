@@ -1,4 +1,5 @@
-C or CHAT
+\+
+\f1\ch\zuC or CHAT{.39}\z0
 
 Calls the sysop to talk with you.
 You give a reason first. If the sysop

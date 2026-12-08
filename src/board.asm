@@ -396,26 +396,19 @@ _ovok   jsr dot                 ; (the overlays are in)
         jsr scr_reset
         lda #OVL_INIT           ; every screen is read now, before callers arrive, and the command files (INIT.OVL)
         jsr ovl_call
+        jsr pal_run             ; (and the palette of the board)
         jsr dot
 _noscr  lda con_bd              ; (the default board's color, for the host view)
         jsr cc_save
-        lda #2
-        sta ovl_op              ; (INIT: read the USERS file)
-        lda #OVL_INIT
-        jsr ovl_call
-        jsr dot
+        lda #2                  ; (INIT: read the USERS file)
+        jsr ini_dot
         lda skip_load
         bne _nopf
         lda #6                  ; (INIT: the PFiles)
-        sta ovl_op
-        lda #OVL_INIT
-        jsr ovl_call
-        jsr dot
+        jsr ini_dot
 _nopf   jsr ld_erase
         lda #9                  ; the boot console: the system's counts, then the board's folder and counts
-        sta ovl_op
-        lda #OVL_INIT
-        jsr ovl_call
+        jsr rl_ov
         lda con_bd
         jsr bd_rep
         lda #0
@@ -893,21 +886,16 @@ _l      stx bb_i
         lda bd_sel
         jsr cc_save
         lda #2                  ; (INIT: the USERS file)
-        sta ovl_op
-        lda #OVL_INIT
-        jsr ovl_call
-        jsr dot
+        jsr ini_dot
         lda #3                  ; (3: the screens and the menus)
         sta ovl_op
         jsr scr_reset
         lda #OVL_INIT
         jsr ovl_call
+        jsr pal_run
         jsr dot
         lda #6                  ; (6: the PFiles)
-        sta ovl_op
-        lda #OVL_INIT
-        jsr ovl_call
-        jsr dot
+        jsr ini_dot
         jsr ld_erase
         lda bd_sel
         jsr bd_rep
@@ -950,9 +938,7 @@ bd_rep  sta bd_sel              ; the boot console: the board's number and folde
         lda #OVL_MAINT
         jsr ovl_call
         lda #10
-        sta ovl_op
-        lda #OVL_INIT
-        jmp ovl_call
+        jmp rl_ov
 cnt_clr lda #0                  ; the counts of the boot console (INIT.OVL fills them)
         sta c_scn
         sta c_pfs
@@ -1010,6 +996,7 @@ ctx_tab .word cf_name, 25
         .word ur_hdr, 64
         .word $B400, $0200      ; the PFile tables and scratch
         .word $B600, $0800      ; the compiled menus (CMD_END: bd_tab is above them)
+        .word pal_tab, 40       ; the colour roles g-z: ANSI, then PETSCII (a board's palette)
         .word bund_ok, 3 * (MOD_COUNT + 1) ; the module bundles' lengths: each board has its own (its MODULE.TXT files differ)
         .word CMD_VARS, $0100
         .word $CB00, $0100      ; the PFile state block
@@ -1676,10 +1663,9 @@ _c      lda node_state,x
         jsr scr_reset
         jsr ovl_reset           ; the overlays are read again too
         jsr ovl_preload
-        lda #0
-        sta ovl_op              ; (INIT: everything. An op left over from EA or PW would run a part of it only)
-        lda #OVL_INIT
-        jsr ovl_call
+        lda #0                  ; (INIT: everything. An op left over from EA or PW would run a part of it only)
+        jsr rl_ov
+        jsr pal_run
 rl_pa   lda #13
         jsr CHROUT
 rl_pt   #print s_rlthis         ; the report stays on the screen (no redraw)
@@ -1693,9 +1679,7 @@ rl_live jsr ov_clear
         sta st_gcol
         jsr cur_goto
         lda #4
-        sta ovl_op
-        lda #OVL_INIT
-        jsr ovl_call
+        jsr rl_ov
         lda #0
         sta ovl_op
 rl_pl   #print s_rllive
@@ -1782,6 +1766,12 @@ rl_board:
         lda #6
 rl_ov   sta ovl_op
         lda #OVL_INIT
+        jmp ovl_call
+ini_dot jsr rl_ov               ; an INIT op, then the boot console's dot
+        jmp dot
+pal_run lda #11                 ; MAINT.OVL op 11: the board's palette (the sections PALETTE and PALETTEP) into pal_tab
+        sta ovl_op
+        lda #OVL_MAINT
         jmp ovl_call
 rl_any  .byte 0
 rl_ref  .byte 0

@@ -1,20 +1,75 @@
-[ROW]
-c7%3cc6 %10nc5: :2c7%d:0n1
+[AL1]
+ci
+
+[AL2]
+.5}ct
+
+[AL3]
+n1
+
+[ALD]
+cs (dir)
+
+[ALH]
+n1chzu#    Title.39}z0n1
+
+[ALN]
+n1coThere are no entries.cin1
+
+[APC]
+cs: ci
+
+[APO]
+n1ct
+
+[APS]
+cs/ct
+
+[BADLOGIN]
+n1crInvalid password.n1
+
+[BADUSER]
+n1n1crInvalid handle.n1
+
+[CCCOL]
+5666
+
+[FBHINT]
+
+
+[IDLEOUT]
+n1coYou have been logged off for being idle.n1
+
+[IDLEWARN]
+n1coAre you still there? You will be logged off soon.n1
+n1ctMaincs: ci
+
+[LOCKED]
+n1coThis account is locked for ten minutes after too many wrong passwords.n1
+
+[LOGIN]
+n1ctEnter your Handle or ckNEWct to register.n1cs: ci
 
 [MAINMENU]
-f1c6z5v49}.39}z0n2
+f1chzuv49}.39}z0n2
 
-[ZMUL]
-UL|User list|List users (UL 2=pg 2).
+[MAINMENUQ]
+n1cqShow the global commandscs? ck(Y/n) 
 
-[ZMEA]
-EA|Edit acct|Edit an account.
+[PASSWORD]
+n2ctPasswordcs: ci
 
-[ZMP]
-P|P-Files|Games, programs.
+[PROMPT]
+n1ctMaincs: ci
 
-[ZMQ]
-Q|Quit|Back one (Q! = Main).
+[ROW]
+ck%3cct %10ncs: :2ck%d:0n1
+
+[UNDERCON]
+n1crThis area is under construction.n1q1
+
+[UNKNOWN]
+n1crUnknown command. Press ? for help.n1q1
 
 [ZMA]
 A|Add|Add an entry.
@@ -25,97 +80,47 @@ AL|Add list|Add a subdirectory.
 [ZMAT]
 AT|Attribute|Change entry attributes.
 
-[ZMK]
-K|Kill|Remove an entry (K n).
-
-[ZMML]
-ML|Move|Move x to y (ML x y).
-
-[ZMX]
-X|Sort|Alphabetize this list.
-
 [ZMB]
 B|Base|Public message base.
 
-[ZMJ]
-J|Join conf|Join the chat.
+[ZMEA]
+EA|Edit acct|Edit an account.
 
 [ZMG]
 G|Gfiles|General text files.
 
-[ZMLST]
-L|List|List entries.
+[ZMJ]
+J|Join conf|Join the chat.
+
+[ZMK]
+K|Kill|Remove an entry (K n).
 
 [ZMLIST]
 L|List|List of other BBS's.
 
+[ZMLST]
+L|List|List entries.
+
+[ZMML]
+ML|Move|Move x to y (ML x y).
+
 [ZMN]
 N|News|System news.
+
+[ZMP]
+P|P-Files|Games, programs.
+
+[ZMQ]
+Q|Quit|Back one (Q! = Main).
 
 [ZMU]
 U|Uploads|Upload, download files.
 
+[ZMUL]
+UL|User list|List users (UL 2=pg 2).
+
 [ZMV]
 V|Vote|Vote on topics.
 
-[UNDERCON]
-n1c1This area is under construction.n1q1
-
-[MAINMENUQ]
-n1c6Show the global commandsc5? c7(Y/n) 
-
-[LOGIN]
-n1c6Enter your Handle or c7NEWc6 to register.n1c5: c7
-
-[PASSWORD]
-n2c6Passwordc5: c7
-
-[APO]
-n1c6
-
-[APS]
-c5/c6
-
-[APC]
-c5: c7
-
-[CCCOL]
-5666
-
-[ALH]
-n1c6z5#    Title.39}z0n1
-
-[AL1]
-c7
-
-[AL2]
-.5}c6
-
-[ALD]
-c5 (dir)
-
-[ALN]
-n1c2There are no entries.c7n1
-
-[AL3]
-n1
-
-[PROMPT]
-n1c6Mainc5: c7
-
-[UNKNOWN]
-n1c1Unknown command. Press ? for help.n1q1
-
-[BADUSER]
-n1n1c1Invalid handle.n1
-[BADLOGIN]
-n1c1Invalid password.n1
-[FBHINT]
-
-[LOCKED]
-n1c2This account is locked for ten minutes after too many wrong passwords.n1
-[IDLEWARN]
-n1c2Are you still there? You will be logged off soon.n1
-n1c6Mainc5: c7
-[IDLEOUT]
-n1c2You have been logged off for being idle.n1
+[ZMX]
+X|Sort|Alphabetize this list.

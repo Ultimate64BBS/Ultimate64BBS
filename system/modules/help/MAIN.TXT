@@ -1,17 +1,18 @@
-The main menu
+\+
+\f1\ch\zuThe main menu{.39}\z0
 
 From the main menu you can reach:
 
- P   the P-Files: games, programs
- UL  the user list
- J   conferences
- B G L N U V  message bases, G-files,
+ \ckP\ct   the \ckP\ct-Files: games, programs
+ \ckUL\ct  the user list
+ \ckJ\ct   conferences
+ \ckB\ct \ckG\ct \ckL\ct \ckN\ct \ckU\ct \ckV\ct  message bases, \ckG\ct-files,
      lists, news, uploads, voting
      (under construction)
 
 The commands that work everywhere
-(MS, MR, WHO, PW, O ...) are shown
-by ? at any prompt.
+(\ckMS\ct, \ckMR\ct, \ckWHO\ct, \ckPW\ct, \ckO\ct ...) are shown
+by \ck?\ct at any prompt.
 
-Other topics: PFILES CC MAIL WHO
+Other topics: \ckPFILES\ct \ckCC\ct \ckMAIL\ct \ckWHO\ct
 

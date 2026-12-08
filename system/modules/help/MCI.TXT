@@ -1,15 +1,16 @@
-MCI: colours and codes
+\+
+\f1\ch\zuMCI: colours and codes{.39}\z0
 
 Messages can carry command codes for
 colour and cursor control. In the
-editor Ctrl-Y types a backslash and
-Ctrl-Q types a brace.
+editor \ckCtrl-Y\ct types a backslash and
+\ckCtrl-Q\ct types a brace.
 
- \c6    cyan text (0-7, 8-15 bright)
- \z2    background colour (ANSI)
- \n1    a new line
- \q1    reset the colours
+ \ck\\ct\ct    cyan text (0-7, 8-15 bright)
+ \ck\\z2\ct    background colour (\ckANSI\ct)
+ \ck\\n1\ct    a new line
+ \ck\\q1\ct    reset the colours
 
-Ctrl-P in the visual editor shows
+\ckCtrl-P\ct in the visual editor shows
 how the text will look.
 

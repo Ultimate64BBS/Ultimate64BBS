@@ -1,21 +1,22 @@
-HELP topics: type HELP <topic>
+\+
+\f1\ch\zuHELP topics: type HELP <topic>{.39}\z0
 
-MENU     how help works, abort, pause
-MAIN     the main menu
-MAIL     MS and MR, mail
-EDITOR   the message editors
-MCI      colours and codes in text
-CHAT     page the sysop (C)
-CC       join a conference (CC, J)
-OLM      one-line messages
-WHO      who is online
-HIDE     hide yourself from WHO
-MUFFLE   switch messages off (MUF)
-PW       change your password
-SQ       security question
-EU       edit your profile
-EP       edit your preferences
-FEEDBACK leave a note for the sysop
-PFILES   games and programs (P)
-OFF      log off (O, Q)
+\ckMENU\ct     how help works, abort, pause
+\ckMAIN\ct     the main menu
+\ckMAIL\ct     \ckMS\ct and \ckMR\ct, mail
+\ckEDITOR\ct   the message editors
+\ckMCI\ct      colours and codes in text
+\ckCHAT\ct     page the sysop (\ckC\ct)
+\ckCC\ct       join a conference (\ckCC\ct, \ckJ\ct)
+\ckOLM\ct      one-line messages
+\ckWHO\ct      who is online
+\ckHIDE\ct     hide yourself from \ckWHO\ct
+\ckMUFFLE\ct   switch messages off (\ckMUF\ct)
+\ckPW\ct       change your password
+\ckSQ\ct       security question
+\ckEU\ct       edit your profile
+\ckEP\ct       edit your preferences
+\ckFEEDBACK\ct leave a note for the sysop
+\ckPFILES\ct   games and programs (\ckP\ct)
+\ckOFF\ct      log off (\ckO\ct, \ckQ\ct)
 

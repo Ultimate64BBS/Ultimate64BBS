@@ -1,4 +1,5 @@
-F or FEEDBACK
+\+
+\f1\ch\zuF or FEEDBACK{.39}\z0
 
 Write a note to the sysop in the
 editor. Use it for questions,

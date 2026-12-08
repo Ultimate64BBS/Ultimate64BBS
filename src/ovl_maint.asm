@@ -9,6 +9,8 @@
 ;      active boards in bd_ai (bd_na of them). C=1: no machine file or no board in it.
 ;   5  the board bd_sel is made the current one: dos_prof and cf_prof are its folder; cf_name, cf_via, cf_tp, cf_sp and cf_col are what its BBS.CFG
 ;      says (the defaults for what it does not say). C=1: its folder is not there.
+;  11  the board's colour palette: the section PALETTE (ANSI) and PALETTEP (PETSCII) of PALETTE.TXT (the board's LOCAL/MODULES, else SYSTEM/MODULES), lines like "t=6 PTEXT": a role
+;      letter g-z, =, a colour 0-9 a-f (the name after it is for people), into pal_tab (20 ANSI values, 20 PETSCII ones). A role that is missing is 0.
 ; Nothing else is touched. No caller is sent away: deleting a few files takes a moment.
 ; LOCAL/DATA/MAINT.CFG: lines HOUR=n and LOGDAYS=n (other lines are ignored).
 
@@ -29,6 +31,8 @@ BD_FLG   = 66
 
 mt_entry
         lda ovl_op
+        cmp #11
+        beq pal_load            ; 11: the board's palette
         cmp #3
         beq sd_entry            ; 3: the paging sound (below, it was SOUND.OVL)
         cmp #8
@@ -49,6 +53,99 @@ mt_entry
 _nm     jsr mt_main
         clc
         rts
+
+; pal_load: ovl_op 11 (start-up, F5 and R, for the board that is current)
+pal_load:
+        ldx #39
+        lda #0
+_z      sta pal_tab,x
+        dex
+        bpl _z
+        ldx #0                  ; ANSI: the section PALETTE, into pal_tab
+        jsr pl_one
+        ldx #20                 ; PETSCII: PALETTEP, into pal_tab+20
+        jsr pl_one
+        clc
+        rts
+; pl_fetch: PALETTE.TXT into the transient buffer: the board's own (LOCAL/MODULES), else the shipped one (SYSTEM/MODULES). C=1: neither is there.
+pl_fetch:
+        ldx #10
+_fn     lda pl_fn,x
+        sta sc_name,x
+        dex
+        bpl _fn
+        lda #11
+        sta sc_nlen
+        lda #0
+        sta sc_dlen2            ; (no module folder: MODULES itself)
+        sta sc_mods             ; (screen rules: the board's LOCAL/MODULES first, then SYSTEM/MODULES)
+        jsr scr_dyn
+_fd     rts
+pl_one  stx pl_i                ; (the offset in pal_tab: 0 ANSI, 20 PETSCII)
+        jsr pl_fetch
+        bcs _x
+        ldy #7                  ; the name PALETTE (ANSI) or PALETTEP (PETSCII)
+        ldx pl_i
+        beq _nm
+        iny
+_nm     sty sc_nlen
+_c      lda pl_nm-1,y
+        sta sc_name-1,y
+        dey
+        bne _c
+        jsr sect_find
+        bcs _x
+        lda ms_lo
+        sta ZP_STR
+        lda ms_hi
+        sta ZP_STR+1
+        ldy #0
+        sty pl_pc
+_w      jsr pl_next
+        bcs _x
+        cmp #'='
+        beq _eq
+        sta pl_pc               ; (the letter before the = is the role)
+        bne _w
+_eq     jsr pl_next             ; the colour after the =
+        bcs _x
+        jsr mc_hexval
+        and #15
+        pha
+        lda pl_pc
+        and #$DF                ; the letter g-z (either case) is the role: g is the first of the 20
+        sec
+        sbc #'G'
+        cmp #20
+        bcs _sk
+        clc
+        adc pl_i
+        tax
+        pla
+        sta pal_tab,x
+        jmp _w
+_sk     pla
+        jmp _w
+_x      rts
+pl_next lda ms_len_lo           ; the next byte of the section (C=1: none left)
+        ora ms_len_hi
+        beq _e
+        lda ms_len_lo
+        bne _d
+        dec ms_len_hi
+_d      dec ms_len_lo
+        lda (ZP_STR),y
+        inc ZP_STR
+        bne _k
+        inc ZP_STR+1
+_k      clc
+        rts
+_e      sec
+        rts
+pl_i    .byte 0
+pl_pc   .byte 0
+pl_nm   .text "PALETTEP"
+pl_fn   .text "PALETTE.TXT"
 
 mt_main lda clk_ok
         bne _ck

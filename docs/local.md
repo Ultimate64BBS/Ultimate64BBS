@@ -14,6 +14,11 @@ Everything the sysop changes lives in `LOCAL`; `SYSTEM` holds what ships. A file
 
 ## Colour standard of the stock board
 
+**Since 2026-12-08 the shipped screens use colour roles** (`^Yct` text, `^Yck` key, `^Ycs` separator, `^Ycr` error ...: the letters g-u) and the board's
+palette (`[PALETTE]` and `[PALETTEP]` in `PALETTE.TXT` (`LOCAL/MODULES/PALETTE.TXT`, else the shipped `SYSTEM/MODULES/PALETTE.TXT`), one colour per role, loaded by MAINT.OVL op 11 into `pal_tab` for every board) says which
+colour each one is. The table below lists the stock palette by number; a board with its own look overrides the palette sections, not the screens
+(manual chapter 8, "Colour roles"). Numbers in a section still work.
+
 The shipped `SYSTEM` `MODULE.TXT` files use the normal colours below, and every shipped screen and PFile follows them. In
 `MODULE.TXT` (`^Yc<n>`) and in `[ROW]` templates the number is the ANSI colour (0-7, 8-15 bright); PETSCII callers get the
 same 16 numbers through `pet_colors` in `src/mci.asm`. A board with its own look overrides **every** section it shows

@@ -1,13 +1,14 @@
-HELP: how it works
+\+
+\f1\ch\zuHELP: how it works{.39}\z0
 
-At any prompt, ? shows the commands
-you can use. Q or O logs off.
+At any prompt, \ck?\ct shows the commands
+you can use. \ckQ\ct or \ckO\ct logs off.
 
-HELP <topic> explains one command or
-feature. HELP LIST shows the topics.
+\ckHELP\ct <topic> explains one command or
+feature. \ckHELP\ct \ckLIST\ct shows the topics.
 
-To abort any text, press the SPACE
-bar. Hold CONTROL and press S to
+To abort any text, press the \ckSPACE\ct
+bar. Hold \ckCONTROL\ct and press \ckS\ct to
 pause the text, then any other key
 to go on.
 

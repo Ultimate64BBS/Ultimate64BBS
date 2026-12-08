@@ -1,5 +1,6 @@
-HI or HIDE
+\+
+\f1\ch\zuHI or HIDE{.39}\z0
 
-Hides you from the WHO list. Type it
+Hides you from the \ckWHO\ct list. Type it
 again to show yourself.
 

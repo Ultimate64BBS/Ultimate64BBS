@@ -334,11 +334,23 @@ _s      sec
 _n      clc
         rts
 
-mc_hexval:                  ; A = character -> A = its value as a hex digit
+pal_tab = $CDC0             ; the colour roles g-z (a board's palette: 20 ANSI values, then 20 PETSCII ones; the sections PALETTE and PALETTEP)
+mc_hexval:                  ; A = character -> A = its value as a hex digit; g-z: the colour (0-15) of that role (pal_tab)
         cmp #'a'
         bcc _up
         sbc #$20                ; to upper case (C is set)
-_up     cmp #'A'
+_up     cmp #'G'
+        bcc _hx
+        sbc #'G'                ; a role: g-z (C is set)
+        ldx cn
+        ldy mc_term,x
+        cpy #TERM_PET
+        bne _an
+        adc #19                 ; (PETSCII: the second table; C is set)
+_an     tax
+        lda pal_tab,x
+        rts
+_hx     cmp #'A'
         bcc _dig
         sec
         sbc #'A'-10

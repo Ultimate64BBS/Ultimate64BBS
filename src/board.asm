@@ -2168,7 +2168,12 @@ _dyn    lda #VAR_ASC            ; NAME.ASC (from the REU cache, or read from the
 _ran    lda #1
         ldx cur
         sta sw_ok,x             ; this screen can be put aside while it waits for a key (sw_suspend)
-        jmp begin_screen        ; the screen now runs through run_screen, one pass at a time (keys work)
+        jsr begin_screen
+        jsr run_sync
+        ldx cur
+        lda #0
+        sta sw_ok,x
+        rts
 
 ; begin_screen: start the screen at ms_lo/ms_hi/ms_len for node cur; its next state is want
 begin_screen:
@@ -2651,7 +2656,7 @@ _rgo    ldx cur
         ldx cur
         lda mc_state,x
         cmp #ST_RUN
-        bne _rn
+        bne _rk
         jsr node_getc           ; while the text runs: Space aborts the screen, Ctrl-S pauses it (other keys are dropped)
         bcs _rk
         ldx cur
@@ -2667,11 +2672,6 @@ _rp     cmp #$13
         lda #ST_PAUSE
         sta mc_state,x
         jmp _rk
-_rn     cmp #ST_WAIT            ; a W is timed by mci_run; a DONE screen is handled below
-        beq _rk
-        cmp #ST_DONE
-        beq _rk
-        jsr sync_tail           ; a key wait, a PFile or a file: put aside or ended, as run_sync did
 _rk     ldx cur
         lda mc_state,x
         cmp #ST_DONE

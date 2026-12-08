@@ -5,6 +5,14 @@ A **PFile** is a program area for the Ultimate64 BBS: a game, a file area, a pol
 holds the tools; the full contract is [docs/pfile-sdk.md](../docs/pfile-sdk.md) and the service-table reference
 is in [manual/10-advanced-pfiles.md](../manual/10-advanced-pfiles.md).
 
+| Part | Where | What it is |
+| --- | --- | --- |
+| The board | `../` | the BBS: the program, the screens, the menus and the shipped PFiles ([README](../README.md)) |
+| The PFile SDK | `sdk/` (this folder) | `pfbuild.py`, `pfcheck.py`, `u64bbs.inc`; the contract is [docs/pfile-sdk.md](../docs/pfile-sdk.md) |
+| Sample PFiles | `examples/` | `hello.asm` (the smallest PFile) and `pfadm.asm` (the area editor, shipped as `PFADM`) |
+| Shipped PFiles | `system/modules/pfiles/` | PFiles that come with the board |
+| Other PFiles | [Ultimate64BBSPFiles](https://github.com/Ultimate64BBS/Ultimate64BBSPFiles) | real PFiles by their authors, one folder each (Minesweeper, `MINES/`), built against this `sdk/` |
+
 This README is for two readers: a person who wants to write a PFile, and an AI agent asked to write one.
 If you are an agent, read the whole file before writing code, and follow the rules in
 [For AI agents](#for-ai-agents).

@@ -84,6 +84,22 @@ F2 shows what a caller sees, as it goes out, on the console; press it again for 
 
 There is no history: the screen starts empty. A PETSCII caller is shown as it is; an ASCII or ANSI caller with its colors and cursor moves left out (clear screen is kept). A caller in a PFile (a game) is not shown and gets none of your keys; the line says so and waits until the PFile ends.
 
+## PFiles and the SDK
+
+A **PFile** is a program that runs on the board: a game, a file area, a poll, a door. It is 6502 assembly that a
+sysop copies onto the board as one folder. The menu that lists them is called **P-Files**; the programs are PFiles.
+
+| Part | Where | What it is |
+| --- | --- | --- |
+| The board | this repo | the BBS itself: the program, the screens, the menus and the shipped PFiles |
+| The PFile SDK | `sdk/` | the build and check tools (`pfbuild.py`, `pfcheck.py`) and `u64bbs.inc`. The contract is [docs/pfile-sdk.md](docs/pfile-sdk.md); the author's guide is [sdk/README.md](sdk/README.md) |
+| Sample PFiles | `examples/` | small commented PFiles that teach the SDK: `hello.asm`, and `pfadm.asm` (the area editor, which the board ships as `PFADM`) |
+| Shipped PFiles | `system/modules/pfiles/` | PFiles that come with the board |
+| Other PFiles | [Ultimate64BBSPFiles](https://github.com/Ultimate64BBS/Ultimate64BBSPFiles) | PFiles by their authors, one folder each (for example Minesweeper, `MINES/`), each with its own README, tests and release. They build against this repo's `sdk/` |
+
+The **ABI** is the service-table version a PFile was written for; its `PFILE.INF` states it. The board refuses a PFile
+whose ABI is newer than its own.
+
 ## Building
 
 You need [64tass](https://tass64.sourceforge.net/) on your PATH, or `64tass.exe` in a `tools` folder

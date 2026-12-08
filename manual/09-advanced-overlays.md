@@ -51,9 +51,11 @@ releases.
 | 11 | `CC.OVL` | the conference (`CC`, `J`) |
 | 12 | `MAINT.OVL` | the nightly maintenance |
 | 13 | `MENU.OVL` | builds the command lists of the menu and help |
-| 14 | `SOUND.OVL` | the paging sound |
-| 15 | free | |
-| 16-31 | | the parts of P-Files (see *Advanced: the P-File SDK*) |
+| 13 | `MENU.OVL` | builds the command lists of the menu and help |
+| 14 | `BEDIT.OVL` | the board editor (F3) |
+| 15 | `BOARDS.OVL` | the host and the list of boards (F3) |
+| 16-30 | | the parts of P-Files (see *Advanced: the P-File SDK*) |
+| 31 | `VISED.OVL` | the visual editor (ANSI); it lives in its own REU bank and needs a REU of 2 MB or more |
 
 ## Replacing an overlay of your own
 

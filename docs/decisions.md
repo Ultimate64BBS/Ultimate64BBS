@@ -241,10 +241,18 @@ Newest first inside each section. Dates are the day the decision was made.
 - The F1 screen flashed because the seconds were part of `status_sig`; now only `status_tick` rewrites the clock and uptime cells.
 - (Superseded 2026-12-07: all active boards run side by side now, see "Several boards on one C64U".)
 
+## The visual ANSI editor (2026-12-08)
+- Owner asked for a C-Net VISED style editor, chosen per caller in EP (user record byte 61), ANSI only; the line editor stays for PETSCII, ASCII and the console. Details: `docs/overlay.md`, "The visual editor".
+- **Decision: a second overlay bank instead of merging overlays.** All 16 board slots were taken, so slot 31 (the top of the PFile range) lives in REU bank 31, which needs a 2 MB REU; PFile parts take slots from 30 down. More slots can be had the same way.
+- **Decision: a line is a paragraph.** The editor wraps on the screen only and never puts a break into the text; the line editor's lines and the visual editor's paragraphs are the same store.
+- **Decision: every dot command waits for Enter** (owner): the letter shows the command's name, Enter runs it. `.M` is "MCI Read" and ends with `\q1`.
+- ED.OVL has 8 bytes left, ED2.OVL 41, VISED 385: the next editor feature goes into ED3 or VISED (VISED has no `edlib.asm`).
+- Not done: the mail Date display and WHO still ignore the timezone; ED2's help text does not yet mention `.V` and the Ctrl-X keys (the visual editor has no help page); the preview does not run through the board's word wrap setting.
+
 ## Open items
 - Ctrl-key line editing in the editor (Ctrl-B/N/D/K/T/U/W/R/V/X from the CNet/5 editor help: needs a cursor inside
   the line; `HELP.TXT` page to match).
-- `.B .T .V .*` editor commands; Ctrl-Y MCI in the editor (see above).
+- `.B .T .*` editor commands. (`.V`, Ctrl-Y and Ctrl-Q are done: 2026-12-08.)
 - `AL` duplicate-name check and speed; a pause before "Added.".
 - README pages for TALK, ED, MAIL, CC and ED4.
 - Hand-test `.C .$ .J .K .M .> .O .Q` and the conference on the real board.

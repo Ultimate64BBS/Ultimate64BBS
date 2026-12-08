@@ -44,7 +44,7 @@ Back up the machine file and every board's folder. An upgrade replaces `U64BBS.P
 ## Overlays
 
 The board keeps its rarely used code in overlay files in `SYSTEM/OVERLAYS` (`SETUP`, `SHA`, `USERS`, `INIT`, `REG`, `TALK`, `ED`,
-`MAIL`, `ED2`, `ED3`, `EP`, `CC`, `MAINT`, `MENU`, `BOARDS`, `BEDIT`). Always install `U64BBS.PRG` and all overlays from the same release.
+`MAIL`, `ED2`, `ED3`, `EP`, `CC`, `MAINT`, `MENU`, `BOARDS`, `BEDIT`, `VISED`). Always install `U64BBS.PRG` and all overlays from the same release.
 
 ## Machine file keys (`/FLASH/CONFIG/U64BBS.CFG`)
 

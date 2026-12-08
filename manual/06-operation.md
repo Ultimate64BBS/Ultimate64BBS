@@ -96,8 +96,22 @@ by the level numbers in the `.MEN` files.
 
 ## Mail and messages
 
-Mail is private, from one account to another, written in the full-screen editor (`MS`) and read with `MR`. A caller
+Mail is private, from one account to another, written in the editor (`MS`) and read with `MR`. A caller
 gets a notice at the prompt when mail arrives while they are online. Mail is never deleted by the board.
+
+### The two editors
+
+Mail, feedback and the test file are written in one of two editors. Each caller chooses with `EP` (item 2, *Editor*):
+
+- **The visual editor** (ANSI callers only, and only on a board whose REU is 2 MB or larger). A blue header shows the title, who the mail is
+  to and its subject, and the line and column. Type, move with the cursor keys, Home, End, Delete and Backspace. A line is a paragraph: it is as
+  long as you type it (240 characters) and is wrapped on the screen only; no line break is put into the text. **Ctrl-X** opens a bar:
+  **A** abort (asks Y/N), **S** save or send, **N** new (erases the message, asks Y/N), **L** switch to the line editor with the text as it is.
+  **Ctrl-P** clears the screen and shows the message as the reader will see it, with MCI commands interpreted; any key returns.
+  **Ctrl-Y** and **Ctrl-Q** type the MCI command characters, shown as `\` and `{`.
+- **The line editor** (everyone else): type a line at a time; a period at the start of a line begins a **dot command**. Every dot command shows its
+  name and waits for Enter (`.S` Enter saves, `.D 3` Enter deletes line 3). `.H` shows help; `.M` (MCI Read) shows the lines through MCI; `.V` switches
+  to the visual editor (ANSI only). Ctrl-Y and Ctrl-Q are typed as `\` and `{` here too.
 
 ## P-Files (games and programs)
 

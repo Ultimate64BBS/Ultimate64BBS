@@ -2,8 +2,7 @@
 
 **Status:** step 1 (ED3+ED4 merged, slot 10 free) and step 2 (EP: timezone and editor items, no core change) are built. EP does not use
 the EU table: `EP 0 entry XEP` starts ED.OVL op 1, `ed_begin` sees the operand XEP and chains to ED3.OVL op 8-10, which run in the editor's
-state B_ED (single key = op 9, line = op 10) and keep the values in user record bytes 60 and 61. Steps 3 (timezone effect) and 4 (visual
-editor) are not built: today the hours are only stored (EP.OVL, slot 10, shows the board's clock moved by them; ED3 holds help and `.Q`). The visual editor needs another slot: candidates to merge are CC (2,109) and TALK (2,013), or MAINT (2,668).
+state B_ED (single key = op 9, line = op 10) and keep the values in user record bytes 60 and 61. Step 4 (the **visual editor**) was built on 2026-12-08 as VISED.OVL in slot 31 (REU bank 31, REU of 2 MB or more): see `docs/overlay.md`, "The visual editor". Step 3 (timezone effect) is not built: today the hours are only stored (EP.OVL, slot 10, shows the board's clock moved by them; ED3 holds help, `.Q` and `.M`). The text below is the plan; where the build differs (the C-Net style two-row header, word wrap as paragraphs, Ctrl-X bar with A/S/N/L, `.V`, no slot to merge but a second bank) the overlay.md section is right.
 
 Owner decisions: EP works like EU (a table of the caller's own items). First items: **timezone** (whole hours) and **editor**
 (line or visual). The visual editor starts from the C-Net VISED screen: Ctrl-X opens the command bar (first only Abort and

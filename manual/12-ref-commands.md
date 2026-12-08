@@ -35,6 +35,13 @@ to rename them, change the level, or switch one off.
 | `J` | 1 | join a conference |
 | `B`, `G`, `L`, `N`, `U`, `V` | 1 | message bases, G-files, lists, news, uploads, voting: shown as "under construction" in this release. `G`, `L` and `N` are planned for the next release, followed by `B`, `U` and `V` |
 
+## The editors (mail, feedback)
+
+The visual editor (set with `EP`, ANSI): Ctrl-X bar (`A` abort, `S` save, `N` new, `L` line editor), Ctrl-P preview through MCI, Ctrl-Y `\`, Ctrl-Q `{`, cursor keys, Home, End, Delete, Backspace.
+The line editor: `.A` abort, `.S` save, `.L` list, `.R` read, `.D` delete, `.E` edit, `.I` insert, `.N` new, `.W` word wrap, `.O` line numbers, `.F` find, `.C` copy,
+`.K` replace, `.$` search and replace, `.J` justify, `.>` margin, `.M` MCI Read, `.Q` quote the last message read, `.H` or `.?` help, `.V` the visual editor. A dot command is typed
+as a period, its letter and Enter.
+
 ## Editing screens
 
 `EU`, `EA` and the area editor look alike: a title, numbered items, then "Enter the # of the item to change, or press ENTER

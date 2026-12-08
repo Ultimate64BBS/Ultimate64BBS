@@ -100,7 +100,9 @@ ep_set  sta e_step
         jsr ed_flush
         jmp ed_state_out
 
-ep_quit lda #0
+ep_quit lda #13                 ; (the key that left was not echoed: a new line, so the prompt has a blank line above it)
+        jsr ed_pc
+        lda #0
         sta e_mode
         sta e_ovl
         sta e_len
@@ -188,11 +190,17 @@ _ok     jsr ep_load
         jsr ep_save
 _esc    jmp ep_show
 
-; ep_tshow: the time with the hours being set, over the line (a carriage return without a line feed)
+; ep_tshow: the time with the hours being set, over the line (a carriage return without a line feed; PETSCII: return then cursor up)
 ep_tshow
         lda #13
         jsr ed_raw
-        lda #$87
+        ldy cur
+        lda nterm,y
+        cmp #TERM_PET
+        bne _a
+        lda #$91                ; (PETSCII: a return is a new line: cursor up goes back to the start of the line it began)
+        jsr ed_raw
+_a      lda #$87
         jsr ed_pc
         lda ep_tzw
         jsr ep_ptime

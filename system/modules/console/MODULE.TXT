@@ -1,2 +1,2 @@
 [STATUS]
-f0n1.3}ckv104}.38}n1.1}cp1ck v100}.20}cp2ck v101}.38}n1.1}cp3ck v102}.20}cp4ck v103}.38}n1.1}csF1ct Status csF2ct View csF3ct Setup csF4ct Resv.38}n1.1}csF5ct Reload csF6ct v123} csF7ct Local csF8ct Sysop.38}q1
+f0n1.3}c7v104}.38}n1.1}c31c7 v100}.20}c32c7 v101}.38}n1.1}c33c7 v102}.20}c34c7 v103}.38}n1.1}c5F1c6 Status c5F2c6 View c5F3c6 Setup c5F4c6 Resv.38}n1.1}c5F5c6 Reload c5F6c6 v123} c5F7c6 Local c5F8c6 Sysop.38}q1

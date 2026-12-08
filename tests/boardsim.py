@@ -351,7 +351,7 @@ def ep_scenario(prg, fs):
         (seen(b"Fri  1-Jan-2027  4:14a  (+6 hours)"), at(C, b"-" * 8)),
         (seen(b"Tue 29-Feb-2028  11:14p  (-2 hours)"), at(C, b"\r")),
         (seen(b"to continue.", 2), at(C, b"2")),
-        (seen(b"Visual editor (ANSI)"), at(C, b"\r")),
+        (seen(b"Visual editor"), at(C, b"\r")),
         (lambda r: prompts(r) >= 2, send_xed := (lambda r, mc: r.send(0, 1, b"xed\r"))),
         (seen(b"Ultimate64BBS Visual Editor"), stop),
     ]
@@ -361,7 +361,7 @@ def ep_scenario(prg, fs):
     ok &= check("EP clears the screen and shows the table with the local time", b"Edit Preferences" in d and re.search(rb"1\) Local time\s*: Mon  7-Dec-2026  7:14p  \(\+0 hours\)", d) is not None and re.search(rb"2\) Editor\s*: Line editor", d) is not None and b"\x1b[2J" in relay.data_for(1), d[-600:])
     ok &= check("= and - move the time by an hour, past midnight into the next day", b"Mon  7-Dec-2026  6:14p  (-1 hours)" in d and b"Tue  8-Dec-2026  12:14a  (+5 hours)" in d, d[-900:])
     ok &= check("the year rolls over, and a leap day is found", b"Fri  1-Jan-2027  4:14a  (+6 hours)" in d and b"Tue 29-Feb-2028  11:14p  (-2 hours)" in d, d[-900:])
-    ok &= check("Enter keeps the hours, the table shows them; 2 switches the editor", d.count(b"(-2 hours)") >= 3 and re.search(rb"2\) Editor\s*: Visual editor \(ANSI\)", d) is not None, d[-900:])
+    ok &= check("Enter keeps the hours, the table shows them; 2 switches the editor", d.count(b"(-2 hours)") >= 3 and re.search(rb"2\) Editor\s*: Visual editor", d) is not None, d[-900:])
     f = [v for k, v in getattr(uci, "files", {}).items() if k.endswith("/DATA/USERS.SEQ")]
     f = bytes(f[0]) if f else b""
     recs = [f[8 + i * 64: 8 + (i + 1) * 64] for i in range((len(f) - 8) // 64)] if len(f) > 8 else []
@@ -388,7 +388,7 @@ def vised_scenario(prg, fs):
     ] + login(1, b"bob") + [
         (lambda r: prompts(r) >= 1, send(b"ep\r")),
         (seen(b"to continue."), send(b"2")),
-        (seen(b"Visual editor (ANSI)"), send(b"\r")),
+        (seen(b"Visual editor"), send(b"\r")),
         (lambda r: prompts(r) >= 2, send(b"xed\r")),
         (seen(b"Ultimate64BBS Visual Editor"), send(b"helo\x1b[D\x1b[Dl\x1b[F\rworld!\x7f\x19b\x11c\x1b[H\x1b[3~W")),
         (lambda r: b"World" in strip(r), send(b"\x10")),
@@ -411,6 +411,71 @@ def vised_scenario(prg, fs):
     f = bytes(f) if f is not None else None
     ok &= check("S wrote the text edited with the cursor keys", f == b"hello\rWorld\x19b\x11c\r" + b"word " * 30 + b"\rx\\y{z\r", str(f))
     ok &= check("the line editor takes ^Y and ^Q as \\ and {", b"4: x\\y{z" in d, d[-600:])
+    return ok
+
+
+def pscreen(data, cols=40, rows=25):
+    """a PETSCII terminal: what is on its screen after the bytes (home, clear, cursor keys, CR, printable; lower/upper case set)"""
+    scr = [[" "] * cols for _ in range(rows)]
+    r = c = 0
+    for b in data:
+        if b == 0x13: r = c = 0
+        elif b == 0x93: scr = [[" "] * cols for _ in range(rows)]; r = c = 0
+        elif b == 0x11: r = min(r + 1, rows - 1)
+        elif b == 0x91: r = max(r - 1, 0)
+        elif b == 0x1D: c = min(c + 1, cols - 1)
+        elif b == 0x9D: c = max(c - 1, 0)
+        elif b == 0x0D: c = 0; r = min(r + 1, rows - 1)
+        elif b < 0x20 or 0x80 <= b < 0xA0: pass
+        else:
+            ch = chr(b - 0x80) if 0xC1 <= b <= 0xDA else chr(b + 0x20) if 0x41 <= b <= 0x5A else chr(b)
+            scr[r][c] = ch
+            c += 1
+            if c >= cols: c = 0; r = min(r + 1, rows - 1)
+    return ["".join(x).rstrip() for x in scr]
+
+
+def visedp_scenario(prg, fs):
+    """VISEDP.OVL: the visual editor on a PETSCII caller (40 columns): typing, cursor keys, INST/DEL, wrap, Ctrl-P, Ctrl-X L, .V, Ctrl-X S"""
+    print("scenario VISEDP: the visual editor for PETSCII")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"EP 1 entry XEP\r\nXED 1 entry XED\r\n"
+    def send(text):
+        return lambda r, mc: r.send(0, 2, text)
+    def seen(txt, n=1):
+        return lambda r: r.data_for(2).count(pet(txt)) >= n
+    prompts = lambda r: r.data_for(2).count(pet(b"Main"))
+    script = [
+        (lambda r: r.count(3, 2) == 1, lambda r, mc: r.send(1, 2, b"\x00" + b"10.0.0.8")),
+        (lambda r: b"PRESS BACKSPACE" in r.data_for(2), lambda r, mc: r.send(0, 2, b"\x14")),
+        (lambda r: b"40 OR 80" in r.data_for(2), lambda r, mc: r.send(0, 2, b"4")),
+    ] + login(2, b"bob", pet) + [
+        (lambda r: prompts(r) >= 1, send(pet(b"ep\r"))),
+        (seen(b"to continue."), send(b"2")),
+        (seen(b"Visual editor"), send(b"\r")),
+        (lambda r: prompts(r) >= 2, send(pet(b"xed\r"))),
+        (seen(b"Visual Editor  F4 Menu  F3 Preview"), send(pet(b"helo") + b"\x9d\x9d" + pet(b"l") + b"\x1d\x1d\r" + pet(b"world!") + b"\x14\x19" + pet(b"b") + b"\x9d" * 7 + b"\x94" + pet(b"W"))),
+        (lambda r: pet(b"World") in r.data_for(2), send(b"\x10")),
+        (lambda r: r.data_for(2).count(pet(b"hello")) >= 2, send(b"x")),
+        (lambda r: r.data_for(2).count(pet(b"Visual Editor  F4 Menu  F3 Preview")) >= 2, send(b"\x1d\x1d\x1d\x1d\x1d\x1d\r" + pet(b"word ") * 30)),
+        (lambda r: r.data_for(2).count(pet(b"word word")) >= 2, send(b"\x18" + pet(b"l"))),
+        (seen(b"Line editor: 3 lines.  .S to Save, .H for Help."), send(pet(b"xy\r.l\r"))),
+        (seen(b"4: xy"), send(pet(b".v\r"))),
+        (lambda r: r.data_for(2).count(pet(b"Visual Editor  F4 Menu  F3 Preview")) >= 3, send(b"\x18" + pet(b"s"))),
+        (seen(b"Saved."), None),
+        (lambda r: prompts(r) >= 3, stop),
+    ]
+    script = [(a, b if b else (lambda r, mc: None)) for a, b in script]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = relay.data_for(2)
+    ok = check("finished", done and finished, str(d[-300:]))
+    f = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/EDITOR.TXT")
+    f = bytes(f) if f is not None else None
+    ok &= check("S wrote the text edited with the PETSCII keys", f == b"hello\rWorld\x19b\r" + b"word " * 30 + b"\rxy\r", str(f))
+    # the screen after the first edit: the text rows 2 and 3
+    i = d.find(pet(b"World"))
+    scr = pscreen(d[:i + 40])
+    ok &= check("the screen shows the header and the text rows", scr[0].startswith(" Visual Editor  F4 Menu  F3 Preview") and scr[2] == "hello" and scr[3] == "World" + chr(92) + "b", str(scr[:5]))
     return ok
 
 

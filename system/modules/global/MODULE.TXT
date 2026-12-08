@@ -177,7 +177,7 @@ Line numbers on.n1
 Line editorn1
 
 [EPVIS]
-Visual editor (ANSI)n1
+Visual editorn1
 
 [EPASK]
 n1c6Enter the # of the item to change, or press ENTER to continue.n1c5: c7

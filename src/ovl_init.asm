@@ -799,8 +799,8 @@ _k      sta pf_pfirst,x         ; (no parts yet)
         sta pf_sok,x
 _k2     dex
         bpl _k
-        lda #PF_MAX-2
-        sta pf_pn               ; parts take the slots from the top (not the last one: VISED), PFiles from the bottom
+        lda #PF_MAX-3
+        sta pf_pn               ; parts take the slots from the top (not the last two: VISEDP and VISED), PFiles from the bottom
 _keep   ldx #0
 _ai     lda pf_api_img,x        ; the service table
         sta PF_API,x

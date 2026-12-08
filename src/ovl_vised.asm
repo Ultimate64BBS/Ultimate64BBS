@@ -124,7 +124,7 @@ vi_begin
         ldx cur
         lda nterm,x
         cmp #TERM_ANSI
-        bne _line               ; (only for an ANSI terminal)
+        bne _pet
         lda n_uidx,x
         beq _line               ; (the console has no account: the line editor)
         jsr ur_get
@@ -133,6 +133,16 @@ vi_begin
 _line   lda #OVL_ED
         sta ov_ns
         lda #7
+        sta ov_no
+        clc
+        rts
+_pet    cmp #TERM_PET           ; a PETSCII terminal: VISEDP.OVL (it looks at the caller's choice itself)
+        bne _line
+        lda ovl_inreu+OVL_VISEDP
+        beq _line
+        lda #OVL_VISEDP
+        sta ov_ns
+        lda #1
         sta ov_no
         clc
         rts
@@ -153,10 +163,20 @@ vi_resume
         ldx cur
         lda nterm,x
         cmp #TERM_ANSI
-        bne _r
+        bne _p
         jsr ed_state_in
         jsr vi_go
 _r      clc
+        rts
+_p      cmp #TERM_PET           ; a PETSCII caller: .V goes to VISEDP
+        bne _r
+        lda ovl_inreu+OVL_VISEDP
+        beq _r
+        lda #OVL_VISEDP
+        sta ov_ns
+        lda #3
+        sta ov_no
+        clc
         rts
 
 ; vi_go: the state page is in: the visual editor starts with the text of the state (an empty one if there is none)
@@ -230,7 +250,14 @@ _k1     cmp #$18
 _k2     cmp #$10
         bne _k3
         jmp v_preview           ; Ctrl-P
-_k3     cmp #13
+_k3     cmp #$12                ; Ctrl-R: a clean repaint (and the cursor found again)
+        bne _k3b
+        lda #2
+        sta v_rd
+        lda #<s_clr
+        ldy #>s_clr
+        jmp v_str
+_k3b    cmp #13
         beq v_enter
         cmp #8
         beq v_bs

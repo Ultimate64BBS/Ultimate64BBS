@@ -36,6 +36,7 @@ OVL_BEDIT  = 14             ; F3: the editor of one board and the relay screens 
 OVL_MENU   = 13             ; the command lists of the main menu and the help (ovl_menu.asm)
 OVL_MAINT  = 12             ; the nightly maintenance: old logs are deleted (ovl_maint.asm)
 OVL_EP     = 10             ; EP, the caller's preferences (ovl_ep.asm); ED4.OVL (.Q) went into ED3.OVL on 2026-12-07, which freed this slot
+OVL_VISEDP = 30             ; the visual editor for PETSCII callers (ovl_visedp.asm), bank OVL_BANK2 as well
 OVL_VISED  = 31             ; the visual ANSI editor (ovl_vised.asm): bank OVL_BANK2, REU of 2 MB or more (ovl_inreu+31 tells)
 OVL_ED3    = 9              ; the editor's help and .Q (ovl_ed3.asm)
 OVL_REG    = 4              ; new users and PW: reg_ovl does ovl_call with ovl_op = OP_*
@@ -90,6 +91,8 @@ _pl     txa                     ;  conference, the maintenance, the lists of the
         cmp #2
         bcc _nv
         lda #OVL_VISED
+        jsr ovl_try2
+        lda #OVL_VISEDP
         jsr ovl_try2
 _nv     lda #OVL_INIT
         jsr ovl_try2
@@ -387,8 +390,8 @@ ovl_reuset:
         ldx ovl_want
         cpx #16
         bcc _bk
-        cpx #OVL_VISED
-        beq _b2
+        cpx #OVL_VISEDP
+        bcs _b2
         lda #PF_BANK            ; a PFile part: its own bank
 _bk     sta reu_bank
         rts
@@ -396,11 +399,11 @@ _b2     lda #OVL_BANK2
         bne _bk
 ; ovl_nc: the name byte X of the slot in ovl_want (X = slot * 16 + n, 8 bits: slots 16 and up wrap, slot 31 has its own entry)
 ovl_nc  lda ovl_want
-        cmp #OVL_VISED
-        beq _v
+        cmp #OVL_VISEDP
+        bcs _v
         lda ovl_names,x
         rts
-_v      lda ovl_names31-$F0,x
+_v      lda ovl_names30-$E0,x
         rts
 
 ; ovl_read: the file of slot ovl_want from LOCAL or SYSTEM into the window. C=1 failed.
@@ -514,7 +517,9 @@ ovl_names   .text "SETUP.OVL"
             .fill 16-9, 0
             .text "BOARDS.OVL"
             .fill 16-10, 0
-ovl_names31 .text "VISED.OVL"
+ovl_names30 .text "VISEDP.OVL"
+            .fill 16-10, 0
+            .text "VISED.OVL"
             .fill 16-9, 0
 s_unavail   .text "Not available right now.", 0     ; (must fit a 32 byte string slot)
         .enc "pet"              ; console text: the mixed case character set

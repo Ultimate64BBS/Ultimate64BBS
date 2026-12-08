@@ -95,12 +95,21 @@ def machine(vfs):
     return vfs
 
 
+class Stalled(Exception):
+    pass
+
+
+# A scenario that waits for text that never comes would run to its step limit (hundreds of millions of instructions, many minutes):
+# it stops after STALL instructions without the script moving on one step, and says where it waits.
+STALL = int(os.environ.get("STALL", 60_000_000))
+
+
 def run(prg, script, nodes_cap=4, steps=int(os.environ.get("STEPS", 150_000_000)), vfs=None, uci_args=None):
     vfs = machine(vfs)
     uci = Uci(**(uci_args or {}))
     sim.seed_dos(uci, vfs)
     relay = Relay(uci, nodes_cap)
-    state = {"i": 0}
+    state = {"i": 0, "mc": None, "at": 0}
 
     tick = [0]
 
@@ -108,14 +117,26 @@ def run(prg, script, nodes_cap=4, steps=int(os.environ.get("STEPS", 150_000_000)
         tick[0] += 1
         if tick[0] & 63:                    # look at the relay every 64 instructions: the conditions rescan the caller's whole output
             return
+        state["mc"] = mc
         relay.pump()
         if state["i"] < len(script):
             cond, act = script[state["i"]]
             if cond(relay):
                 act(relay, mc)
                 state["i"] += 1
+                state["at"] = tick[0]
+            elif tick[0] - state["at"] > STALL:
+                raise Stalled()
+        elif tick[0] - state["at"] > STALL:
+            raise Stalled()                  # (the script is done but the board never ended: the last step should stop it)
 
-    mc, done = run_scenario(prg, uci, b"", steps=steps, on_step=step, vfs=vfs)
+    try:
+        mc, done = run_scenario(prg, uci, b"", steps=steps, on_step=step, vfs=vfs)
+    except Stalled:
+        mc, done = state["mc"], False
+        tail = b"".join(relay.data_for(n)[-80:] for n in range(1, 3))
+        print("  STALLED: step %d of %d did not happen within %d instructions (set STALL=n to wait longer); the callers' last output: %r"
+              % (state["i"] + 1, len(script), STALL, tail))
     return mc, done, relay, uci, state["i"] == len(script)
 
 

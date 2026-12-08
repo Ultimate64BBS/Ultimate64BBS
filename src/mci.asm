@@ -28,7 +28,6 @@ ST_YN   = 3                 ; waiting for yes/no (?)
 ST_WAIT = 4                 ; waiting for time to pass (W)
 ST_DONE = 5                 ; the screen has finished
 ST_FILE = 7                 ; {*n f}: the board shows the file named in FPATH with n ORed into the flags (mc_shfl), then the screen goes on
-ST_PAUSE = 8               ; the board paused the text (Ctrl-S): run_screen sends nothing until a key comes
 ST_PF   = 6                 ; {#0 NAME}: the board runs the PFile NAME (the name is in lit), then the screen goes on
 
 TERM_ASCII = 0

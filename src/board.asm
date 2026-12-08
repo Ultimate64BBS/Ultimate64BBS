@@ -2242,6 +2242,7 @@ _s      ldx cur
         jsr mci_run
         ldx cur
         jsr mci_send
+        jsr sync_keys           ; every 16th pass: Space aborts the text, Ctrl-S pauses it
         ldx cur
         lda mc_state,x
         cmp #ST_RUN
@@ -2273,6 +2274,68 @@ _f      lda #ST_DONE            ; any other (a PFile's text): ends where it woul
 _d      lda #0
         sta sw_ok,x             ; the screen is over: it cannot be put aside any more
         rts
+
+; sync_keys: while run_sync streams the text the main loop does not run, so the relay is read here (mux_poll: one read) every
+; 4th pass. Space ends the screen (and the keys typed behind it are dropped), Ctrl-S holds the text until a key comes (at most
+; SY_HOLD reads: the board stands still meanwhile, so it must not wait for ever), then it goes on. Not for the local console.
+sync_keys:
+        inc sy_cnt
+        lda sy_cnt
+        and #15
+        bne _r
+        jsr mux_poll
+        ldx cur
+        lda ring_head,x         ; the keys waiting are read, and put back unless one is Space or Ctrl-S
+        sta sy_t
+        lda #0
+        sta sy_h                ; (1 once a key other than CR and LF is seen)
+_f      jsr node_getc
+        bcs _put
+        cmp #$13
+        beq _s
+        cmp #' '
+        bne _o
+        lda sy_h                ; a Space aborts only if nothing typed comes before it (typed-ahead text, a paste, has spaces in it)
+        beq sync_abort
+        bne _f
+_o      cmp #$0A
+        beq _f
+        cmp #$0D
+        beq _f
+        sta sy_h
+        bne _f
+_put    lda sy_t
+        sta ring_head,x
+_r      rts
+_s      lda #0                  ; Ctrl-S (the keys before it are gone): wait for a key
+        sta sy_hold
+        lda #SY_HOLD
+        sta sy_hold+1
+_hold   jsr mux_poll
+        ldx cur
+        lda node_state,x
+        cmp #ND_CALL
+        bne sync_abort          ; (the call ended while it was held)
+        jsr node_getc
+        bcc _r
+        inc sy_hold
+        bne _hold
+        dec sy_hold+1
+        bne _hold
+        rts
+sync_abort                      ; X = the node: the screen ends, the keys waiting go, and for an ANSI caller the reset ESC [ 0 m is sent
+        lda #ST_DONE            ; (no overlay is called here: the screen may be run by an overlay, SETUP.OVL op 3, which would be overwritten)
+        sta mc_state,x
+        lda ring_tail,x
+        sta ring_head,x
+        lda mc_term,x
+        lsr                     ; (TERM_ANSI = 1: only it leaves the bit)
+        bcc _x
+        lda #<sy_rs
+        ldy #>sy_rs
+        jmp node_puts
+_x      rts
+sy_rs   .byte 27, '[', 'm', 0
 
 ; sw_suspend: the screen of node cur waits for a key (G or ?). The text buffer is shared, so nothing is kept in it:
 ; the board notes where the screen was (offset from its start), which screen it was and what follows it. When a
@@ -2639,40 +2702,11 @@ _drop   jmp finish_bye          ; otherwise hang up, so the line is free for the
 ; --- keep a running screen going; when it ends, move on ---
 run_screen:
         ldx cur
-        lda mc_state,x
-        cmp #ST_PAUSE          ; paused (Ctrl-S): any key goes on, until then nothing is sent
-        bne _rgo
-        jsr node_getc
-        bcs _rw
-        ldx cur
-        lda #ST_RUN
-        sta mc_state,x
-        bne _rgo
-_rw     rts
-_rgo    ldx cur
         jsr mci_run
         ldx cur
         jsr mci_send
+        jsr sync_keys           ; (Space aborts the text, Ctrl-S pauses it)
         ldx cur
-        lda mc_state,x
-        cmp #ST_RUN
-        bne _rk
-        jsr node_getc           ; while the text runs: Space aborts the screen, Ctrl-S pauses it (other keys are dropped)
-        bcs _rk
-        ldx cur
-        cmp #' '
-        bne _rp
-        lda #ST_DONE
-        sta mc_state,x
-        lda ring_tail,x         ; the keys typed behind the Space are dropped too
-        sta ring_head,x
-        jmp _rk
-_rp     cmp #$13
-        bne _rk
-        lda #ST_PAUSE
-        sta mc_state,x
-        jmp _rk
-_rk     ldx cur
         lda mc_state,x
         cmp #ST_DONE
         bne _r
@@ -5019,6 +5053,11 @@ tn          .byte 0
 psi         .byte 0
 want        .byte 0
 resume_f    .byte 0         ; 1: start_screen goes on with a screen that waited for a key (swait_key)
+sy_cnt      .byte 0         ; run_sync: the passes made (the keys are looked at every 16th)
+sy_t        .byte 0
+sy_h        .byte 0
+sy_hold     .word 0        ; run_sync: reads while the text is held (Ctrl-S)
+SY_HOLD     = 48            ; (high byte: about 12,000 reads)
 sw_ok       .fill 6, 0      ; per node: 1 while a module screen runs: G and ? may put it aside
 sw_lo       .fill 6, 0      ; per node: where the waiting screen was (offset from its start)
 sw_hi       .fill 6, 0

@@ -9,7 +9,7 @@ from sim import check, ROOT
 from boardsim import P, login, probed, systext, build, user_rec, users_file, ANSI_REPLY
 from muxsim import run, stop
 
-LINES = 200
+LINES = 600
 TEXT = b"".join(b"LINE %03d\r\n" % i for i in range(1, LINES + 1))
 
 
@@ -61,15 +61,15 @@ def pause_scenario(prg):
     script = connect() + login(1) + [
         (lambda r: b"Main" in strip(r), unknown_command),
         (lambda r: b"LINE 010" in strip(r), lambda r, mc: r.send(0, 1, b"\x13")),
-        (waiter(400), take),                 # the pause has taken effect by now
-        (waiter(400), resume),               # 400 more looks: the text must not have moved
+        (waiter(4500), take),                # the pause has taken effect by now (the keys are looked at every 16th pass)
+        (waiter(1500), resume),              # 1500 more looks: the text must not have moved
         (lambda r: b"END" in strip(r), stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs_for(), steps=300_000_000)
     t = strip(relay)
     ok = check("finished", done and finished, t[-200:])
     ok &= check("the text stopped at the pause", snap.get("held") == 0, str(snap))
-    ok &= check("the rest came after the key", b"LINE 200" in t and t.find(b"END") > t.find(b"LINE 200"), t[-200:])
+    ok &= check("the rest came after the key", b"LINE 600" in t and t.find(b"END") > t.find(b"LINE 600"), t[-200:])
     return ok
 
 
@@ -84,8 +84,10 @@ def abort_scenario(prg):
     t = strip(relay)
     after = t.split(b"LINE 010")[-1]
     ok = check("finished", done and finished, t[-200:])
-    ok &= check("the text was cut short", b"LINE 200" not in t and b"END" not in t, t[-200:])
+    ok &= check("the text was cut short", b"LINE 600" not in t and b"END" not in t, t[-200:])
     ok &= check("the prompt came back after the abort", b"Main" in after, after[:200])
+    raw = relay.data_for(1)
+    ok &= check("Q 1 (the reset, ESC [ m) went out after the abort, before the prompt", b"\x1b[m" in raw[-120:raw.rfind(b"Main")], str(raw[-120:]))
     return ok
 
 

@@ -122,7 +122,8 @@ _sn
         sta want
         lda #0
         sta raw
-        sta sw_ok               ; (the file does not wait for a key: it ends where it would)
+        ldx cur
+        sta sw_ok,x             ; (the file does not wait for a key: it ends where it would)
         jsr begin_screen
         lda #0
         sta mc_shfl             ; (begin_screen has ORed it in)

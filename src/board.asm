@@ -2166,12 +2166,9 @@ _dyn    lda #VAR_ASC            ; NAME.ASC (from the REU cache, or read from the
         jsr ov_get
         bcs scr_missing
 _ran    lda #1
-        sta sw_ok               ; this screen can be put aside while it waits for a key (sw_suspend)
-        jsr begin_screen
-        jsr run_sync
-        lda #0
-        sta sw_ok
-        rts
+        ldx cur
+        sta sw_ok,x             ; this screen can be put aside while it waits for a key (sw_suspend)
+        jmp begin_screen        ; the screen now runs through run_screen, one pass at a time (keys work)
 
 ; begin_screen: start the screen at ms_lo/ms_hi/ms_len for node cur; its next state is want
 begin_screen:
@@ -2246,6 +2243,8 @@ _s      ldx cur
         beq _s
         cmp #ST_WAIT
         beq _s
+; sync_tail: X = node, A = its state, after a pass that stopped the text (not running, not waiting): run_sync and run_screen
+sync_tail:
         cmp #ST_DONE
         beq _d
         cmp #ST_PF
@@ -2256,17 +2255,19 @@ _s      ldx cur
         beq _k
         cmp #ST_YN
         bne _f
-_k      lda sw_ok
+_k      lda sw_ok,x
         bne sw_suspend          ; a screen of a module: wait for the key, then go on
         beq _f
-_p      lda sw_ok
+_p      lda sw_ok,x
         bne sw_runpf            ; {#0 NAME}: run the PFile, then go on
         beq _f
-_fl     lda sw_ok
+_fl     lda sw_ok,x
         bne sw_runfile          ; {*n f}: show the file, then go on
 _f      lda #ST_DONE            ; any other (a PFile's text): ends where it would wait
         sta mc_state,x
-_d      rts
+_d      lda #0
+        sta sw_ok,x             ; the screen is over: it cannot be put aside any more
+        rts
 
 ; sw_suspend: the screen of node cur waits for a key (G or ?). The text buffer is shared, so nothing is kept in it:
 ; the board notes where the screen was (offset from its start), which screen it was and what follows it. When a
@@ -2633,13 +2634,50 @@ _drop   jmp finish_bye          ; otherwise hang up, so the line is free for the
 ; --- keep a running screen going; when it ends, move on ---
 run_screen:
         ldx cur
+        lda mc_state,x
+        cmp #ST_PAUSE          ; paused (Ctrl-S): any key goes on, until then nothing is sent
+        bne _rgo
+        jsr node_getc
+        bcs _rw
+        ldx cur
+        lda #ST_RUN
+        sta mc_state,x
+        bne _rgo
+_rw     rts
+_rgo    ldx cur
         jsr mci_run
         ldx cur
         jsr mci_send
         ldx cur
         lda mc_state,x
+        cmp #ST_RUN
+        bne _rn
+        jsr node_getc           ; while the text runs: Space aborts the screen, Ctrl-S pauses it (other keys are dropped)
+        bcs _rk
+        ldx cur
+        cmp #' '
+        bne _rp
+        lda #ST_DONE
+        sta mc_state,x
+        lda ring_tail,x         ; the keys typed behind the Space are dropped too
+        sta ring_head,x
+        jmp _rk
+_rp     cmp #$13
+        bne _rk
+        lda #ST_PAUSE
+        sta mc_state,x
+        jmp _rk
+_rn     cmp #ST_WAIT            ; a W is timed by mci_run; a DONE screen is handled below
+        beq _rk
+        cmp #ST_DONE
+        beq _rk
+        jsr sync_tail           ; a key wait, a PFile or a file: put aside or ended, as run_sync did
+_rk     ldx cur
+        lda mc_state,x
         cmp #ST_DONE
         bne _r
+        lda #0
+        sta sw_ok,x             ; the screen is over
         lda bstate,x
         cmp #B_BANR
         beq _tolog
@@ -4981,7 +5019,7 @@ tn          .byte 0
 psi         .byte 0
 want        .byte 0
 resume_f    .byte 0         ; 1: start_screen goes on with a screen that waited for a key (swait_key)
-sw_ok       .byte 0         ; 1 while a module screen runs: G and ? may put it aside
+sw_ok       .fill 6, 0      ; per node: 1 while a module screen runs: G and ? may put it aside
 sw_lo       .fill 6, 0      ; per node: where the waiting screen was (offset from its start)
 sw_hi       .fill 6, 0
 sw_go       .fill 6, 0      ; 1: the PFile a screen started is running; 2: the screen goes on at the next pass

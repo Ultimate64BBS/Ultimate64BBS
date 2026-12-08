@@ -1776,7 +1776,7 @@ def main():
         (lambda r: b"talk to other callers? (Y/n)" in pl(r), lambda r, mc: r.send(0, 1, b"n")),
         (lambda r: pl(r).count(b"Global Commands") == 1 and pl(r).count(b"Main: ") >= 3, lambda r, mc: r.send(0, 1, b"\r\n")),
         (lambda r: pl(r).count(b"Main: ") >= 4, lambda r, mc: r.send(0, 1, b"helx\x7fp\r")),
-        (lambda r: pl(r).count(b"global commands? (Y/n)") >= 2, lambda r, mc: r.send(0, 1, b"n")),
+        (lambda r: pl(r).count(b"Main: ") >= 5, lambda r, mc: None),  # plain HELP shows the MENU topic, no question (c0a7f89)
         (lambda r: pl(r).count(b"Main: ") >= 5, lambda r, mc: r.send(0, 1, b"who\r")),
         (lambda r: pl(r).count(b"Main: ") >= 6, lambda r, mc: r.send(0, 1, b"o\r")),
         (lambda r: b"Are you sure" in r.data_for(1), lambda r, mc: (CAP.append(console_text(mc)), r.send(0, 1, b"x"))),
@@ -1786,7 +1786,7 @@ def main():
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=fs)
     d = relay.data_for(1)
-    open("/tmp/scenA.bin","wb").write(d)
+    open(os.path.join(os.environ.get("TEMP", "/tmp"), "scenA.bin"), "wb").write(d)
 
     plain = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", d)
     ok &= check("finished", done and finished, f"done={done} script={finished} tail={d[-200:]}")

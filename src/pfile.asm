@@ -1428,10 +1428,10 @@ _fail   sec
 pa_modok sta ZP_STR
         sty ZP_STR+1
         ldx #0
-_m      lda n_mods,x            ; LOCAL/MODULES/PFILES/NAME
+_m      lda n_mods,x            ; PROF/MODULES/PFILES/NAME
         sta pf_path,x
         inx
-        cpx #21
+        cpx #20
         bcc _m
         ldy #0
 _a      lda (ZP_STR),y
@@ -1451,7 +1451,7 @@ _d      lda #0
         jsr pf_cd
         bcs _no
         ldy #0                  ; NAME.PF (the name is in pf_path after LOCAL/MODULES/PFILES/)
-_f      lda pf_path+21,y
+_f      lda pf_path+20,y
         beq _fe
         sta sc_name,y
         iny

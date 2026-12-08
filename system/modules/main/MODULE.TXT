@@ -20,10 +20,10 @@
 cs: ci
 
 [APO]
-n1ct
+n1cl
 
 [APS]
-cs/ct
+cs/cl
 
 [BADLOGIN]
 n1crInvalid password.n1

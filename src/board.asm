@@ -987,7 +987,7 @@ ctx_c   .byte 0
 bctx    .byte 0                 ; the board whose caches are in the core
 con_host .byte 1                ; 1: the console shows the host view (F4: the host, then every board)
 con_bd  .byte 0                 ; the board of the local console
-CTX_N = 15
+CTX_N = 16
 ctx_tab .word cf_name, 25
         .word cf_prof, 41
         .word cf_via, 18
@@ -1003,7 +1003,8 @@ ctx_tab .word cf_name, 25
         .word sc_dlen, 96       ; the screen cache directory
         .word $FC00, $0060      ; the PFile service table
         .word sc_dname, $0200   ; the names of the cached screens
-        .word ar_cnt, 17        ; the areas (ar_cnt, ar_tab): the lists of the PFiles and the menus of each board
+        .word ar_cnt, 33        ; the areas (ar_cnt, ar_tab, ar_par, ar_src): the lists of the PFiles and the menus of each board
+        .word ar_name, 72       ; the area names (also each board's own: without them the name of the area an entry opens came from the board built last)
 
 
 

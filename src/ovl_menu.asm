@@ -32,7 +32,10 @@ _m23    cmp #23
 _m24    cmp #24
         bne _mb
         jmp area_list           ; 24: the entries of an area (area_show in the core calls it)
-_mb     lda #0                  ; 80 columns: the rows of a data row list go two to a line (br_two, br_side)
+_mb     jsr hp_try              ; HELP <topic>: the topic's file instead of the command list (C=0: done)
+        bcs _mb1
+        rts
+_mb1    lda #0                  ; 80 columns: the rows of a data row list go two to a line (br_two, br_side)
         sta br_side
         sta br_two
         ldx cur
@@ -1251,4 +1254,163 @@ _l      lda (ZP_STR),y
 _e      lda #0
         sta (ZP_RG),y
         rts
+; hp_try: HELP <topic> (SCR_HELP or SCR_MAINMENU with an argument): the first word is the topic (letters and digits, 8 at most). Its file is
+; PROF/MODULES/HELP/<TOPIC>.TXT (the sysop's own) or else SYSTEM/MODULES/HELP/<TOPIC>.TXT; the text made here is only the
+; command {*0 path} that shows it (MCI: the board shows files that way, so Space and Ctrl-S work on it), and the question
+; "Want to see more?" is dropped (want = B_UNK: the prompt follows). C=1: no argument, the command list is made as before.
+hp_try:
+        lda which
+        cmp #SCR_HELP
+        beq _is
+        cmp #SCR_MAINMENU
+        bne _no
+_is     lda cmd_arg
+        beq _no
+        ldy #0
+_sk     lda cmd_arg,y
+        cmp #' '
+        bne _g
+        iny
+        bne _sk
+_g      ldx #0
+_w      lda cmd_arg,y
+        beq _dn
+        cmp #' '
+        beq _dn
+        cmp #'a'
+        bcc _u
+        cmp #'z'+1
+        bcs _u
+        and #$DF
+_u      cmp #'0'
+        bcc _bad
+        cmp #'9'+1
+        bcc _ok
+        cmp #'A'
+        bcc _bad
+        cmp #'Z'+1
+        bcs _bad
+_ok     cpx #8
+        bcs _bad
+        sta hp_nm,x
+        inx
+        iny
+        bne _w
+_dn     txa
+        beq _bad
+        sta hp_len
+        lda #<hp_p1
+        ldy #>hp_p1
+        jsr hp_find
+        bcc _got
+        lda #<hp_p2
+        ldy #>hp_p2
+        jsr hp_find
+        bcs _bad
+_got    lda #B_UNK              ; (the prompt follows, not "Want to see more?")
+        sta want
+        ldx #0                  ; MENU_BUF: ^Q * 0 path }
+        lda #$11
+        sta MENU_BUF
+        lda #'*'
+        sta MENU_BUF+1
+        lda #'0'
+        sta MENU_BUF+2
+        lda #' '
+        sta MENU_BUF+3
+        ldy #0
+_pc     lda FPATH,y
+        beq _pe
+        sta MENU_BUF+4,y
+        iny
+        bne _pc
+_pe     lda #'}'
+        sta MENU_BUF+4,y
+        iny
+        lda #0
+        sta MENU_BUF+4,y
+        jmp _fin
+_bad    lda #B_UNK
+        sta want
+        ldy #0
+_bm     lda hp_no,y
+        sta MENU_BUF,y
+        beq _fin
+        iny
+        bne _bm
+_fin    lda #<MENU_BUF
+        sta ms_lo
+        lda #>MENU_BUF
+        sta ms_hi
+        ldy #0
+_fl     lda MENU_BUF,y
+        beq _fd
+        iny
+        bne _fl
+_fd     sty ms_len_lo
+        lda #0
+        sta ms_len_hi
+        clc
+        rts
+_no     sec
+        rts
+
+; hp_find: A/Y = the folder prefix ("PROF/MODULES/HELP/"): FPATH = prefix + the topic + ".TXT". C=0 if the file can be opened.
+hp_find:
+        sta ZP_STR
+        sty ZP_STR+1
+        ldy #0
+_p      lda (ZP_STR),y
+        beq _n
+        sta FPATH,y
+        iny
+        bne _p
+_n      sty hp_sl               ; (the folder is FPATH up to the slash before the name)
+        ldx #0
+_t      cpx hp_len
+        beq _e
+        lda hp_nm,x
+        sta FPATH,y
+        iny
+        inx
+        bne _t
+_e      ldx #0
+_x      lda hp_ext,x
+        sta FPATH,y
+        beq _ch
+        iny
+        inx
+        bne _x
+_ch     ldy hp_sl
+        dey
+        lda #0
+        sta FPATH,y             ; (the slash: the folder ends here)
+        lda #<FPATH
+        ldy #>FPATH
+        jsr dos_dir
+        lda #'/'
+        ldy hp_sl
+        dey
+        sta FPATH,y
+        iny
+        tya
+        clc
+        adc #<FPATH
+        tax
+        lda #>FPATH
+        adc #0
+        tay
+        lda #DA_READ
+        jsr dos_open
+        bcs _r
+        jsr dos_close
+        clc
+_r      rts
+hp_nm   .fill 8
+hp_len  .byte 0
+hp_sl   .byte 0
+hp_p1   .null "PROF/MODULES/HELP/"
+hp_p2   .null "SYSTEM/MODULES/HELP/"
+hp_ext  .null ".TXT"
+hp_no   .text $19, "n1No help on that topic. HELP LIST shows the topics.", $19, "n1", 0
         .include "ovl_arealist.inc"

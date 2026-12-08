@@ -1,0 +1,6 @@
+WHO
+
+Lists who is online now, which node
+they are on and what they are doing.
+Callers who hide (HI) are not shown.
+

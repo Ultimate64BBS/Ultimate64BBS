@@ -1,0 +1,9 @@
+OLM: one-line messages
+
+OLM sends a short line to someone who
+is online. It asks for the port
+number (see WHO) and the message.
+The receiver sees it at once.
+
+Receivers who used MUF do not get it.
+

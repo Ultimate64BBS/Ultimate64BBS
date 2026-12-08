@@ -1,0 +1,7 @@
+EP
+
+Edit your preferences:
+ 1  the local time: your hours from
+    the board's clock
+ 2  the editor: line or visual
+

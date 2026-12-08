@@ -1,0 +1,17 @@
+The main menu
+
+From the main menu you can reach:
+
+ P   the P-Files: games, programs
+ UL  the user list
+ J   conferences
+ B G L N U V  message bases, G-files,
+     lists, news, uploads, voting
+     (under construction)
+
+The commands that work everywhere
+(MS, MR, WHO, PW, O ...) are shown
+by ? at any prompt.
+
+Other topics: PFILES CC MAIL WHO
+

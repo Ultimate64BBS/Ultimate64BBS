@@ -1,0 +1,6 @@
+MUF or MUFFLE
+
+Switches messages and new mail notices
+off. MUF ON and MUF OFF set it; with
+no argument it switches.
+

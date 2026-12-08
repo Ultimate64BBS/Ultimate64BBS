@@ -1,0 +1,5 @@
+HI or HIDE
+
+Hides you from the WHO list. Type it
+again to show yourself.
+

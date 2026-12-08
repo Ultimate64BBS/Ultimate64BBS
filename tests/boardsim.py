@@ -270,6 +270,37 @@ def mail_scenario(prg, fs):
     return ok
 
 
+def help_scenario(prg, fs):
+    """HELP <topic>: SYSTEM/MODULES/HELP/<TOPIC>.TXT, the sysop's LOCAL/MODULES/HELP one wins, an unknown topic is told, a bad name too"""
+    print("scenario HELP: HELP <topic>")
+    vfs = dict(fs)
+    vfs[b"SYSTEM/MODULES/HELP/MAIL.TXT"] = b"Stock mail help\nsecond line\n"
+    vfs[b"SYSTEM/MODULES/HELP/PW.TXT"] = b"Stock pw help\n"
+    vfs[b"LOCAL/MODULES/HELP/PW.TXT"] = b"Sysop pw help\n"
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ")
+    def send(text):
+        return lambda r, mc: r.send(0, 1, text)
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"bob") + [
+        (lambda r: prompts(r) >= 1, send(b"help mail\r")),
+        (lambda r: prompts(r) >= 2, send(b"HELP pw\r")),
+        (lambda r: prompts(r) >= 3, send(b"help nosuch\r")),
+        (lambda r: prompts(r) >= 4, send(b"help ../x\r")),
+        (lambda r: prompts(r) >= 5, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-400:])
+    ok &= check("HELP MAIL shows the stock file", b"Stock mail help" in d and b"second line" in d, d[-600:])
+    ok &= check("the sysop's own file wins", b"Sysop pw help" in d and b"Stock pw help" not in d, d[-600:])
+    ok &= check("an unknown topic and a bad name are told", d.count(b"No help on that topic") == 2, d[-600:])
+    ok &= check("the prompt comes back after each, no question", prompts(relay) >= 5 and b"Want to see more" not in d, d[-400:])
+    return ok
+
+
 def editor_scenario(prg, fs):
     """XED (the line editor): typed lines, word wrap, .L .R .D .E .I .N, .S writes the file"""
     print("scenario ED: the line editor")

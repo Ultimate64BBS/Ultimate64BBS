@@ -1,0 +1,13 @@
+HELP: how it works
+
+At any prompt, ? shows the commands
+you can use. Q or O logs off.
+
+HELP <topic> explains one command or
+feature. HELP LIST shows the topics.
+
+To abort any text, press the SPACE
+bar. Hold CONTROL and press S to
+pause the text, then any other key
+to go on.
+

@@ -1,0 +1,23 @@
+The editors
+
+Mail and feedback are written in an
+editor. EP sets which one you get:
+the line editor, or the visual
+editor (a full screen editor, for
+ANSI and PETSCII terminals).
+
+Visual editor: type your text; the
+cursor keys move around. Ctrl-X opens
+the bar: A abort, S save, N new,
+L the line editor, P preview.
+Ctrl-R repaints the screen.
+
+Line editor: type lines. A dot at the
+start of a line begins a command:
+ .S save   .A abort   .L list
+ .E edit a line  .D delete a line
+ .I insert  .N new  .V visual editor
+ .H or .? the full help
+
+MCI codes in text: see HELP MCI.
+

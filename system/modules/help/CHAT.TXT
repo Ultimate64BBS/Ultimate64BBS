@@ -1,0 +1,8 @@
+C or CHAT
+
+Calls the sysop to talk with you.
+You give a reason first. If the sysop
+is there and willing, the two of you
+talk on the screen. Otherwise you
+are told and you go on.
+

@@ -1,0 +1,7 @@
+SQ
+
+Sets or removes your security
+question. If you forget your
+password, answering the question
+lets you in.
+

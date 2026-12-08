@@ -1,0 +1,7 @@
+P or PFILES
+
+The P-Files area: games and programs
+that run on the board. Choose one by
+its number. Q leaves. A game may let
+only one caller play at a time.
+

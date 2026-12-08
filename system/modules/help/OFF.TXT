@@ -1,0 +1,5 @@
+O, OFF or Q
+
+Logs you off. It asks first; O!
+logs off at once.
+

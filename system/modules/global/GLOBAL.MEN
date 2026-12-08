@@ -3,11 +3,11 @@
 ; Access level: 0 new, 1 user, 2 assistant sysop, 3 sysop (the lowest level that may use the command).
 ; Actions: screen NAME, entry NAME, hangup. Typing O! logs off without asking.
 ?, H, HELP   0  screen HELP
-C, CHAT      1  entry TALK
+C, CHAT      0  entry TALK
 CC, CONF     1  entry CONF
 EU           0  entry INFO
 EP           0  entry XEP
-F, FEEDBACK  1  entry FEEDBACK
+F, FEEDBACK  0  entry FEEDBACK
 HI, HIDE     1  entry HIDE
 MR           1  entry READMAIL
 MS           1  entry WRITEMAIL

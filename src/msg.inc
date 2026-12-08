@@ -3,7 +3,7 @@
 
 ; (MSG_DEF, the screen whose module holds the overlay's messages, is set by the overlay before it includes this file)
 
-; msg_say: A/Y = the name (0 at its end) of a section of MAIN's MODULE.TXT: say it to node cur now, in the state the node
+; msg_say: A/Y = the name (0 at its end) of a section of the MODULE.TXT of the overlay's module (MSG_DEF: GLOBAL's for most overlays): say it to node cur now, in the state the node
 ; is in. C=1: the board has no such section (the caller says its own text). The words and colours of the board's
 ; messages live in MODULE.TXT, so a sysop changes them there.
 msg_say:
@@ -18,7 +18,7 @@ _c      lda (ZP_STR),y
 _e      sty sc_nlen
         lda which               ; (the screen the node is in stays the one it is in)
         pha
-        lda msg_which           ; (MAIN's bundle unless the overlay says another screen)
+        lda msg_which           ; (the module of MSG_DEF, unless the overlay says another screen)
         sta which
         jsr tb_fetch
         bcs _y

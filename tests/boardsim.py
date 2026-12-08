@@ -1075,7 +1075,7 @@ def wait_scenario(prg, fs):
         (lambda r: b"QQ" in r.data_for(1), lambda r, mc: (T.__setitem__("qq", jif(mc)), stop(r, mc))),
     ]
     mc, done, relay, uci, finished = run(prg, script, steps=200_000_000, vfs=vfs)
-    ok = check("W 2: QQ comes after the wait, not at once", finished and T.get("qq", 0) - T.get("zz", 0) >= 100, T)
+    ok = check("W 2: QQ comes after the wait, not at once", finished and T.get("qq", 0) - T.get("zz", 0) >= 60, T)   # (2 s = 120 jiffies; the gap shifts a little with the digits of the build number; no wait at all would be near 0
     return ok
 
 
@@ -1482,6 +1482,32 @@ def localmen_scenario(prg, fs):
     return ok
 
 
+def localglobal_scenario(prg, fs):
+    """LOCAL/MODULES/GLOBAL/MODULE.TXT: the sections of the global commands are read from the GLOBAL module (its own sections win over the
+    shipped ones); the same section in LOCAL/MODULES/MAIN (where they were before) is not used any more"""
+    print("scenario LOCAL GLOBAL MODULE.TXT: DENIED comes from GLOBAL, not from MAIN")
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
+    vfs = dict(fs)
+    vfs[b"LOCAL/MODULES/GLOBAL/GLOBAL.MEN"] = b"PW   3  entry PW\r\n"
+    vfs[b"LOCAL/MODULES/GLOBAL/MODULE.TXT"] = b"[DENIED]\r\n\x19n1Global says no.\x19n1\x19q1\r\n"
+    vfs[b"LOCAL/MODULES/MAIN/MODULE.TXT"] = b"[DENIED]\r\n\x19n1Main says no.\x19n1\x19q1\r\n"
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1) + [
+        (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"pw\r")),
+        (lambda r: b"Global says no." in strip(r), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs, steps=int(os.environ.get("KSTEPS", 300_000_000)))
+    d = strip(relay)
+    ok = check("finished", done and finished, (done, finished))
+    ok &= check("the refusal is the DENIED of LOCAL/MODULES/GLOBAL", b"Global says no." in d, d[-200:])
+    ok &= check("the DENIED of LOCAL/MODULES/MAIN is not shown (the section moved)", b"Main says no." not in d, d[-200:])
+    ok &= check("the shipped wording is not shown either", b"not been cleared to use" not in d, d[-200:])
+    return ok
+
+
 def showown_pet_scenario(prg, fs):
     """SHOWOWN for a PETSCII caller: his own clear screen ($93, no ANSI), the prompt is all lower case (readable in either
     character set) and the character set is left alone until he answers no: only then lower case ($0E)"""
@@ -1815,6 +1841,7 @@ def main():
     ok &= statusname_scenario(prg, fs)
     ok &= localmodule_scenario(prg, fs)
     ok &= localmen_scenario(prg, fs)
+    ok &= localglobal_scenario(prg, fs)
     ok &= showown_pet_scenario(prg, fs)
     ok &= maintop_scenario(prg, fs)
     ok &= usersim.scenario(prg, fs)

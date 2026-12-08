@@ -37,7 +37,7 @@ to rename them, change the level, or switch one off.
 
 ## The editors (mail, feedback)
 
-The visual editor (set with `EP`, ANSI): Ctrl-X bar (`A` abort, `S` save, `N` new, `L` line editor), Ctrl-P preview through MCI, Ctrl-Y `\`, Ctrl-Q `{`, cursor keys, Home, End, Delete, Backspace.
+The visual editor (set with `EP`, ANSI): Ctrl-X bar (`A` abort, `S` save, `N` new, `L` line editor), Ctrl-P preview through MCI, Ctrl-Y `\`, Ctrl-Q `{`, Ctrl-R repaint, cursor keys, Home, End, Delete, Backspace. On a PETSCII terminal: F4 bar, F3 preview, F6 repaint, F5/F7 page, HOME start, CLR/HOME erase all (asks).
 The line editor: `.A` abort, `.S` save, `.L` list, `.R` read, `.D` delete, `.E` edit, `.I` insert, `.N` new, `.W` word wrap, `.O` line numbers, `.F` find, `.C` copy,
 `.K` replace, `.$` search and replace, `.J` justify, `.>` margin, `.M` MCI Read, `.Q` quote the last message read, `.H` or `.?` help, `.V` the visual editor. A dot command is typed
 as a period, its letter and Enter.

@@ -103,15 +103,19 @@ gets a notice at the prompt when mail arrives while they are online. Mail is nev
 
 Mail, feedback and the test file are written in one of two editors. Each caller chooses with `EP` (item 2, *Editor*):
 
-- **The visual editor** (ANSI callers only, and only on a board whose REU is 2 MB or larger). A blue header shows the title, who the mail is
+- **The visual editor** (ANSI and PETSCII callers, and only on a board whose REU is 2 MB or larger; the board picks the right one for your terminal). A blue header shows the title, who the mail is
   to and its subject, and the line and column. Type, move with the cursor keys, Home, End, Delete and Backspace. A line is a paragraph: it is as
   long as you type it (240 characters) and is wrapped on the screen only; no line break is put into the text. **Ctrl-X** opens a bar:
   **A** abort (asks Y/N), **S** save or send, **N** new (erases the message, asks Y/N), **L** switch to the line editor with the text as it is.
   **Ctrl-P** clears the screen and shows the message as the reader will see it, with MCI commands interpreted; any key returns.
-  **Ctrl-Y** and **Ctrl-Q** type the MCI command characters, shown as `\` and `{`.
+  **Ctrl-Y** and **Ctrl-Q** type the MCI command characters, shown as `\` and `{`. **Ctrl-R** repaints the screen (and finds the cursor again).
+  **On a Commodore (PETSCII, 40 or 80 columns)** the editor works the same way with the keys a C64 has: **F4** (or Ctrl-X) opens the bar, **F3** (or Ctrl-P)
+  is the preview, **F6** (or Ctrl-R) repaints, **F5** and **F7** page up and down, **HOME** goes to the start of the message, **CLR/HOME** erases the whole
+  message (it asks Y/N), **INST/DEL** delete and backspace, and the Commodore graphics can be typed and are kept. There is no line and column display, and
+  Ctrl-Q is not available (on a C64 it is cursor down); Ctrl-Y gives `\`. The local console keeps F1, F2, F5 and F7 for itself, so use the cursor keys there.
 - **The line editor** (everyone else): type a line at a time; a period at the start of a line begins a **dot command**. Every dot command shows its
   name and waits for Enter (`.S` Enter saves, `.D 3` Enter deletes line 3). `.H` shows help; `.M` (MCI Read) shows the lines through MCI; `.V` switches
-  to the visual editor (ANSI only). Ctrl-Y and Ctrl-Q are typed as `\` and `{` here too.
+  to the visual editor. Ctrl-Y and Ctrl-Q are typed as `\` and `{` here too.
 
 ## P-Files (games and programs)
 

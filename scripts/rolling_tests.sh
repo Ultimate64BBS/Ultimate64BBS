@@ -8,9 +8,21 @@ mkdir -p "$SNAP/results" || exit 1
 for d in src tests scripts system tools docs sdk examples; do [ -e "$d" ] && cp -r "$d" "$SNAP/"; done
 cp build.sh "$SNAP/"; mkdir -p "$SNAP/build"
 cd "$SNAP" || exit 1
-for t in profsim twoboard usersim boardsim cfgsim mcisim cmdsim pfadmsim muxsim maintsim sim sha lz4sim bootsim; do
-    python3 tests/$t.py > "results/$t.log" 2>&1
-    echo "$t exit $?" >> results/summary.log
+# every test runs at the same time in a copy of the snapshot of its own (the tests build into build/, so they must not share it);
+# the slowest ones first. summary.log: "<test> exit <code> <seconds>s". Set SEQ=1 to run them one after another.
+run_one() {
+    t=$1
+    mkdir -p "work/$t" && cp -r src tests scripts system build.sh "work/$t/" && mkdir -p "work/$t/build"
+    for d in tools docs sdk examples; do [ -e "$d" ] && cp -r "$d" "work/$t/"; done
+    start=$(date +%s)
+    (cd "work/$t" && python3 tests/$t.py > "../../results/$t.log" 2>&1)
+    code=$?
+    echo "$t exit $code $(( $(date +%s) - start ))s" >> results/summary.log
+}
+for t in boardsim cfgsim usersim twoboard profsim maintsim pfadmsim muxsim mcisim cmdsim sim bootsim lz4sim sha; do
+    if [ -n "$SEQ" ]; then run_one $t; else run_one $t & fi
 done
+wait
+rm -rf work
 echo ALLDONE >> results/summary.log
 echo "$SNAP"

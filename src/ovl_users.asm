@@ -572,7 +572,7 @@ _lv9    clc
         clc
         rts
 
-; ea_msg: A/Y = the name of a section of MAIN's MODULE.TXT (plain text, one line): its words are the note (v108). A section that
+; ea_msg: A/Y = the name of a section of GLOBAL's MODULE.TXT (plain text, one line): its words are the note (v108). A section that
 ; is missing shows its name. ea_msgok: the same, but good news: it is shown in green
 ea_msg  sta ZP_STR
         sty ZP_STR+1
@@ -586,7 +586,7 @@ _c      lda (ZP_STR),y
 _e      sty sc_nlen
         lda which
         pha
-        lda #SCR_PROMPT
+        lda #SCR_DENIED
         sta which
         jsr tb_fetch
         bcs _x

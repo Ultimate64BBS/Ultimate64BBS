@@ -11,7 +11,7 @@ U64BBS/
   SYSTEM/          shipped. An upgrade replaces this folder.
     OVERLAYS/*.OVL   the board's own code (overlays), made for one build of the board
     MODULES/
-      MAIN/ LOGON/ LOGOFF/ CONSOLE/ TERMTYPE/ NEWUSER/ EDITOR/   the default screens and menus of each module
+      MAIN/ GLOBAL/ LOGON/ LOGOFF/ CONSOLE/ TERMTYPE/ NEWUSER/ EDITOR/   the default screens and menus of each module
       PFILES/PFADM/                              PFiles that ship with the board (the area editor)
   LOCAL/           yours. Never shipped, never overwritten. Back up this folder.
     OVERLAYS/*.OVL   your own overlay, if you have one (see below)
@@ -44,7 +44,7 @@ is used. PFiles follow the same rule (`LOCAL/MODULES/PFILES/NAME`, then `SYSTEM/
 - To change a shipped screen or menu, copy it from `SYSTEM/MODULES/<module>` into the same module of `LOCAL` and
   edit the copy.
 - To add to a shipped one without copying it all: `LOCAL/MODULES/<module>/MODULE.TXT` (the same name as the shipped
-  file) holds only the `[NAME]` sections you change or add; the rest still comes from the shipped one. And a `NAME.MEN` in `LOCAL/MODULES/MAIN` holds only the command lines you add, redefine or switch off (`off`)
+  file) holds only the `[NAME]` sections you change or add; the rest still comes from the shipped one. And a `NAME.MEN` in `LOCAL/MODULES/MAIN` (`GLOBAL.MEN` in `LOCAL/MODULES/GLOBAL`) holds only the command lines you add, redefine or switch off (`off`)
   that win over those of `NAME.MEN` (see [design.md](design.md)).
 - The lists `NAME.LST` (the entries of an area) belong to you: the area commands (`A`, `AL`, `AT`, `K`, `ML`,
   `X`) write them to `LOCAL/MODULES/MAIN/`. None ship: a new board starts with empty areas, and the first `A`

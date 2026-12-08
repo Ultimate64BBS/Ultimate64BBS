@@ -87,7 +87,7 @@ def login(n, name=b"bob", ask=lambda b: b):
     return steps
 
 
-BUNDLES = [P("MODULE.TXT", m) for m in ("TERMTYPE", "MAIN", "LOGOFF", "CONSOLE", "NEWUSER")]
+BUNDLES = [P("MODULE.TXT", m) for m in ("TERMTYPE", "MAIN", "LOGOFF", "CONSOLE", "NEWUSER", "GLOBAL")]
 ALL_SCREENS = BUNDLES
 
 
@@ -313,6 +313,61 @@ def editor_scenario(prg, fs):
     f = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/EDITOR.TXT")
     f = bytes(f) if f is not None else None
     ok &= check("S wrote the text, a CR after each line", f is not None and f.startswith(b"first\rHELLO\r") and f.count(b"\r") >= 4, str(f))
+    return ok
+
+
+def ep_scenario(prg, fs):
+    """EP (entry XEP, EP.OVL): the caller's preferences. Local time: the board's clock moved by the caller's hours, set with = and -
+    (days, months, years and leap years roll over); editor: line or visual. Both are kept in the spare bytes of his user record."""
+    print("scenario EP: preferences")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"EP 1 entry XEP\r\nXED 1 entry XED\r\n"
+    labels = sim.read_labels(prg)
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ")
+    def at(clock, text):
+        def f(r, mc):
+            for i, c in enumerate(clock):
+                mc.mem[labels["clk_buf"] + i] = c
+            r.uci.time_text = bytes(clock)                  # (the board reads the clock again every second: it gets this one too)
+            mc.mem[labels["clk_ok"]] = 1
+            mc.mem[labels["clk_last"]] = mc.mem[0xA2]       # (the board reads the clock again a second from now: not before the keys are handled)
+            r.send(0, 1, text)
+        return f
+    def seen(txt, n=1):
+        return lambda r: strip(r).count(txt) >= n
+    A = b"Mon 2026/12/07 19:14:12"
+    B = b"Thu 2026/12/31 22:14:12"
+    C = b"Wed 2028/03/01 01:14:12"
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"bob") + [
+        (lambda r: prompts(r) >= 1, at(A, b"ep\r")),
+        (seen(b"to continue."), at(A, b"1")),
+        (seen(b"Press RETURN if the time is correct."), at(A, b"-")),
+        (seen(b"6:14p  (-1 hours)"), at(A, b"=" * 6)),
+        (seen(b"Tue  8-Dec-2026  12:14a  (+5 hours)"), at(B, b"=")),
+        (seen(b"Fri  1-Jan-2027  4:14a  (+6 hours)"), at(C, b"-" * 8)),
+        (seen(b"Tue 29-Feb-2028  11:14p  (-2 hours)"), at(C, b"\r")),
+        (seen(b"to continue.", 2), at(C, b"2")),
+        (seen(b"Visual editor (ANSI)"), at(C, b"\r")),
+        (lambda r: prompts(r) >= 2, send_xed := (lambda r, mc: r.send(0, 1, b"xed\r"))),
+        (seen(b"Line Editor"), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-300:])
+    ok &= check("EP clears the screen and shows the table with the local time", b"Edit Preferences" in d and re.search(rb"1\) Local time\s*: Mon  7-Dec-2026  7:14p  \(\+0 hours\)", d) is not None and re.search(rb"2\) Editor\s*: Line editor", d) is not None and b"\x1b[2J" in relay.data_for(1), d[-600:])
+    ok &= check("= and - move the time by an hour, past midnight into the next day", b"Mon  7-Dec-2026  6:14p  (-1 hours)" in d and b"Tue  8-Dec-2026  12:14a  (+5 hours)" in d, d[-900:])
+    ok &= check("the year rolls over, and a leap day is found", b"Fri  1-Jan-2027  4:14a  (+6 hours)" in d and b"Tue 29-Feb-2028  11:14p  (-2 hours)" in d, d[-900:])
+    ok &= check("Enter keeps the hours, the table shows them; 2 switches the editor", d.count(b"(-2 hours)") >= 3 and re.search(rb"2\) Editor\s*: Visual editor \(ANSI\)", d) is not None, d[-900:])
+    f = [v for k, v in getattr(uci, "files", {}).items() if k.endswith("/DATA/USERS.SEQ")]
+    f = bytes(f[0]) if f else b""
+    recs = [f[8 + i * 64: 8 + (i + 1) * 64] for i in range((len(f) - 8) // 64)] if len(f) > 8 else []
+    mine = [r for r in recs if r[2:5].lower() == b"bob"]
+    ok &= check("the user record has the timezone (-2) and the editor (1) in bytes 60 and 61", len(mine) == 1 and mine[0][60] == 254 and mine[0][61] == 1, str([r[58:64].hex() for r in recs]))
+    ok &= check("the line editor still starts after EP", d.count(b"Line Editor") >= 1, d[-300:])
     return ok
 
 
@@ -1400,13 +1455,13 @@ def localmodule_scenario(prg, fs):
 
 
 def localmen_scenario(prg, fs):
-    """LOCAL/MODULES/MAIN/GLOBAL.MEN: its lines add to the shipped GLOBAL.MEN, redefine a name (even at a higher level) and
+    """LOCAL/MODULES/GLOBAL/GLOBAL.MEN: its lines add to the shipped GLOBAL.MEN, redefine a name (even at a higher level) and
     switch one off; the commands it does not mention stay"""
     print("scenario LOCAL GLOBAL.MEN: add XY, redefine PW (level 3), switch WHO off, MR stays")
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
     vfs = dict(fs)
-    vfs[b"LOCAL/MODULES/MAIN/GLOBAL.MEN"] = b"; mine\r\nXY   0  screen WHO\r\nPW   3  entry PW\r\nWHO  0  off\r\n"
+    vfs[b"LOCAL/MODULES/GLOBAL/GLOBAL.MEN"] = b"; mine\r\nXY   0  screen WHO\r\nPW   3  entry PW\r\nWHO  0  off\r\n"
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -1730,6 +1785,7 @@ def main():
     ok &= page_scenario(prg, fs)
     ok &= editor_scenario(prg, fs)
     ok &= editor2_scenario(prg, fs)
+    ok &= ep_scenario(prg, fs)
     ok &= mail_scenario(prg, fs)
     ok &= mailread_scenario(prg, fs)
     ok &= ea_scenario(prg, fs)

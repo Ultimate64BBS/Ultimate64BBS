@@ -1,56 +1,6 @@
 [ROW]
 c7%3cc6 %10nc5: :2c7%d:0n1
 
-[HELP]
-f1c6z5Global Commands.39}z0n2
-
-[ZHO]
-O|Log off|Log off (O! = no ask).
-
-[ZHPW]
-PW|Password|Change password.
-
-[ZHSQ]
-SQ|Sec Quest|Change your question.
-
-[ZHEU]
-EU|Edit info|Edit profile, banner.
-
-[ZHF]
-F|Feedback|Note for the sysop.
-
-[ZHMS]
-MS|Write mail|Write to a user.
-
-[ZHMR]
-MR|Read mail|Read your messages.
-
-[HELPQ]
-n1c6Show the ways to talk to other callersc5? c7(Y/n) 
-[HELPC]
-f1c6z5Talking to other callers.39}z0n2
-
-[ZCC]
-C|Chat|Chat with the sysop.
-
-[ZCCC]
-CC|Conference|Chat with callers.
-
-[ZCHI]
-HI|Hide|Hide from the WHO list.
-
-[ZCMUF]
-MUF|Muffle|Muffle online messages.
-
-[ZCOLM]
-OLM|Message|Send an online message.
-
-[ZCWHO]
-WHO|Who is on|Who is online.
-
-[HELPCQ]
-q1
-
 [MAINMENU]
 f1c6z5v49}.39}z0n2
 
@@ -114,23 +64,11 @@ V|Vote|Vote on topics.
 [MAINMENUQ]
 n1c6Show the global commandsc5? c7(Y/n) 
 
-[WHO]
-n1c6z5Port Handle   .22}Logon.28}Module.39}z0n1c70.5}c6v108}.22}c5v113}.28}c3v118}n1c71.5}c6v109}.22}c5v114}.28}c3v119}v100}c7v123}n1c72.5}c6v110}.22}c5v115}.28}c3v120}v101}c7v124}n1c73.5}c6v111}.22}c5v116}.28}c3v121}v102}c7v125}n1c74.5}c6v112}.22}c5v117}.28}c3v122}v103}c7v126}n1q1
-
 [LOGIN]
 n1c6Enter your Handle or c7NEWc6 to register.n1c5: c7
 
 [PASSWORD]
 n2c6Passwordc5: c7
-
-[SURE]
-n1c6Are you surec5? c7(y/N) 
-
-[YES]
-c7Yesn1
-
-[NO]
-c7Non1
 
 [APO]
 n1c6
@@ -168,30 +106,6 @@ V|Vote|Vote on topics.
 [UNKNOWN]
 n1c1Unknown command. Press ? for help.n1q1
 
-[OLM]
-n1c6z5Port Handle   .22}Logon.28}Module.39}z0n1c70.5}c6v108}.22}c5v113}.28}c3v118}n1c71.5}c6v109}.22}c5v114}.28}c3v119}n1c72.5}c6v110}.22}c5v115}.28}c3v120}n1c73.5}c6v111}.22}c5v116}.28}c3v121}n1c74.5}c6v112}.22}c5v117}.28}c3v122}n1n1c6Send to portc5: c7
-
-[OLMMSG]
-n1c6Messagec5: c7
-
-[OLMSENT]
-n1c6Message to c7v123}c6 at c7v126}c5:n2c7v124}v125}n1
-
-[OLMNO]
-n1c1That port is not available.
-
-[OLMRX]
-n1c6Message from c7v123}c6 at c7v126}c5:n2c7v124}v125}n2c6Press c7Yc6 to reply or c7Enterc6 to continuen1c5: c7
-[EUASK]
-n1c6v108}c6 (Enter keeps it, - clears it)c5: c7
-[EUASK1]
-n1c6Fromc5: c7v112}
-[EUASK2]
-n1c6Bannerc5: c7v113}v116}
-[EUASK3]
-n1c6Real namec5: c7v114}
-[EUASK4]
-n1c6Emailc5: c7v115}
 [BADUSER]
 n1n1c1Invalid handle.n1
 [BADLOGIN]
@@ -205,183 +119,3 @@ V|Vote|Vote on topics.
 n1c6Mainc5: c7
 [IDLEOUT]
 n1c2You have been logged off for being idle.n1
-[ULIST]
-f1c6z5Num Handle           Lv Calls.39}z0n1c7v130}c6v150}c7v170}n1c7v131}c6v151}c7v171}n1c7v132}c6v152}c7v172}n1c7v133}c6v153}c7v173}n1c7v134}c6v154}c7v174}n1c7v135}c6v155}c7v175}n1c7v136}c6v156}c7v176}n1c7v137}c6v157}c7v177}n1c7v138}c6v158}c7v178}n1c7v139}c6v159}c7v179}n1c7v140}c6v160}c7v180}n1c7v141}c6v161}c7v181}n1c7v142}c6v162}c7v182}n1c7v143}c6v163}c7v183}n1c7v144}c6v164}c7v184}n1c7v145}c6v165}c7v185}n1c7v146}c6v166}c7v186}n1c7v147}c6v167}c7v187}n1c7v148}c6v168}c7v188}n1c7v149}c6v169}c7v189}n1c6Page c7v90} c6of c7v91}c6  c7<c6prev c7>c6next c7#c6user c7Qc6uitc5: c7
-[ULDET]
-f1c6z5User details.39}z0n2c6Number.12}c5:c7 v110}n1c6Handle.12}c5:c7 v108}n1c6Level.12}c5:c7 v109}n1c6Calls.12}c5:c7 v111}n1c6From.12}c5:c7 v112}n1c6Banner.12}c5:c7 v113}v116}n2c7<c6prev c7>c6next c7#c6user c7Qc6uitc5: c7
-
-[EAWHO]
-n1c6Edit Accountc5: c6Enter a user handle or number.n1c5: c7
-
-[EANAME]
-n1c6New handlec5: c7v108}
-
-[EALVL]
-n1c6New level (0-3)c5: c7v108}
-
-[PWOLD]
-n1c6Current passwordc5: c7
-
-[PWNEW]
-n1c6New passwordc5: c7
-
-[PWAGAIN]
-n1c6Againc5: c7
-
-[EADEL]
-n1c6Delete v108}c5? c7(y/N) 
-
-[EAMSG]
-n1c2v119}c6v108}n1q1
-[DENIED]
-n1c1Sorry, you have not been cleared to usen1that command.n1q1
-
-[CHATWHY]
-n1c6Enter a reason for wanting to chat.n1c5: c7
-
-[CHATAWAY]
-n1c6The Sysop is not available for chat right now.n1Leave a message instead (Enter to skip).n1c5: c7
-
-[MAILTO]
-n1c6To (account/handle)c5: c7
-
-[MAILSUBJ]
-c6Subjectc5: c7
-
-[MAILCANC]
-c6Cancelled.c7n1
-
-[MAILNOUSR]
-c1No such user.c7n1
-
-[MAILFBQ]
-n1c6Want to leave feedbackc5? c7(y/N) 
-
-[MAILYES]
-Yesn1
-
-[MAILCONT]
-n1c6Please include your name and contact information.n1
-
-[MAILNO]
-Non1
-
-[MAILSENT]
-c6Mail sent.c7n1
-
-[MAILFAIL]
-c1Send failed.c7n1
-
-[MAILNEW]
-n1c6You have new mail. Type MR to read it.c7n1
-
-[MAILNONE]
-n1c6You have no mail.c7n1
-
-[MAILRQ]
-n1c6[N]ext [D]elete [R]eply [Q]uitc5? c7
-
-[MAILBYE]
-Quitn1
-
-[MAILDEL]
-n1c6Deleted.c7n1
-
-[MAILEND]
-c6No more mail.c7n1
-
-[MAILGONE]
-c1Message gone.c7n1
-
-[EDCMD]
-c6Commandc5: c7
-
-[EDHEAD]
-n1c6Editing.. U64BBS Line Editorn1Type text; .H for help, .S to save.n1ENTER ends a paragraph.c7n1
-
-[EDCLEAR]
-Text cleared.n1
-
-[EDNONE]
-No text.n1
-
-[EDFULL]
-The text is full.n1
-
-[EDUNK]
-Unknown: .H helps.n1
-
-[EDSURE]
-c6Are you surec5? c7(y/N) 
-
-[EDYES]
-Yesn1
-
-[EDNO]
-Non1
-
-[EDNUMON]
-Line numbers on.n1
-
-[EDNUMOFF]
-Line numbers off.n1
-
-[EDWRAPON]
-Word wrap on.n1
-
-[EDWRAPOFF]
-Word wrap off.n1
-
-[EDDEL]
-Deleted.n1
-
-[EDSAVED]
-Saved.n1
-
-[EDSFAIL]
-Could not save.n1
-
-[PWBAD]
-c1That is not your password.c7n1q1
-
-[PWSHORT]
-c1At least 4 characters.c7n1q1
-
-[PWDIFF]
-c1The two do not match.c7n1q1
-
-[PWDONE]
-c2Password changed.c7n1q1
-
-[PWNONE]
-c1That account is deleted.c7n1q1
-[ENNOACC]
-No such account.
-[ENLVL1]
-Its level cannot be changed.
-[ENLVL03]
-The level must be 0 to 3.
-[ENDELD]
-That account is deleted.
-[ENLVLOK]
-Level changed.
-[ENNAMEOK]
-Handle changed.
-[ENDELOK]
-Account deleted.
-[ENSHORT3]
-At least 3 characters.
-[ENTAKEN]
-That handle is taken.
-[ENBAD]
-That handle is not allowed.
-[ENSYS]
-Lower its level first.
-[ENONLINE]
-That account is online.
-[ENPWSHORT]
-At least 4 characters.
-[ENPWDONE]
-Password changed.
-[ENPWDIFF]
-The two do not match.

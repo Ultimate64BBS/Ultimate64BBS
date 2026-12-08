@@ -31,7 +31,8 @@ Back up the machine file and every board's folder. An upgrade replaces `U64BBS.P
 
 | Module | Holds |
 | --- | --- |
-| `MAIN` | `MODULE.TXT` (menus, prompts, lists, mail, chat, the editor), `MAIN.MEN`, `GLOBAL.MEN`, `MAIN.<ext>` (shown on arriving at the main menu) |
+| `MAIN` | `MODULE.TXT` (the main menu, prompts, logon and idle messages), `MAIN.MEN`, `MAIN.<ext>` (shown on arriving at the main menu) |
+| `GLOBAL` | `GLOBAL.MEN` (the commands that work at every prompt), `MODULE.TXT` (the help lists, WHO, OLM, user lists, EU/EA/EP/PW, mail, chat and the editor messages) |
 | `LOGON` | `LOGON.<ext>` (before the handle prompt), `WELCOME.<ext>` (after a logon) |
 | `NEWUSER` | `MODULE.TXT` (sign-up and the security question), `NEWUSER.<ext>` (banner shown after a caller types `NEW`) |
 | `LOGOFF`, `CONSOLE`, `TERMTYPE` | `MODULE.TXT` each (goodbye text, console messages, terminal detection notices) |
@@ -43,7 +44,7 @@ Back up the machine file and every board's folder. An upgrade replaces `U64BBS.P
 ## Overlays
 
 The board keeps its rarely used code in overlay files in `SYSTEM/OVERLAYS` (`SETUP`, `SHA`, `USERS`, `INIT`, `REG`, `TALK`, `ED`,
-`MAIL`, `ED2`, `ED3`, `ED4`, `CC`, `MAINT`, `MENU`, `BOARDS`, `BEDIT`). Always install `U64BBS.PRG` and all overlays from the same release.
+`MAIL`, `ED2`, `ED3`, `EP`, `CC`, `MAINT`, `MENU`, `BOARDS`, `BEDIT`). Always install `U64BBS.PRG` and all overlays from the same release.
 
 ## Machine file keys (`/FLASH/CONFIG/U64BBS.CFG`)
 

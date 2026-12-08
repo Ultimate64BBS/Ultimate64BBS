@@ -1516,4 +1516,5 @@ m_mgone
 m_rep   .null "Re: "
 
 msg_flush = m_flush
+MSG_DEF = SCR_DENIED        ; the messages are sections of the GLOBAL module
         .include "msg.inc"

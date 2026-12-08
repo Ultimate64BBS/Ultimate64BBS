@@ -6,7 +6,7 @@
 ; nothing here may call another overlay.
 
         .enc "none"
-MOD_COUNT = 5           ; the modules (board.asm)
+MOD_COUNT = 6           ; the modules (board.asm)
 OVL_BASE = $E000
         * = OVL_BASE
         .text "OV"
@@ -269,7 +269,9 @@ cmd_load:
         sta cmd_menu
         lda #>CMD_MENU_TAB
         sta cmd_menu+1
-_glob   lda ar_end              ; the global table follows the menu's
+_glob   lda #5                  ; GLOBAL.MEN is in the GLOBAL module
+        sta cl_bm
+        lda ar_end              ; the global table follows the menu's
         sta cmd_dst
         sta cmd_glob
         lda ar_end+1
@@ -294,6 +296,7 @@ _comp   jsr cmd_compile
         jsr cl_stock
 ; the areas: every "area NAME" command and every entry NAME of the tables read so far that has a NAME.MEN
 _areas  lda #1
+        sta cl_bm               ; (the areas are read from MAIN again)
         sta ar_cnt
         lda cmd_menu
         sta ar_tab
@@ -415,8 +418,6 @@ _g      lda ai_ext,x
         bne _g
 _fd     lda #<ai_fn
         ldy #>ai_fn
-        lda #<ai_fn
-        ldy #>ai_fn
         jsr cl_read
         bcc _mine
         ldx ar_i                ; no NAME.MEN: with a NAME.LST the area uses the commands of the one it was opened from
@@ -463,8 +464,6 @@ _i7     lda ai_ext,x
         iny
         bne _i7
 _i8     lda #<ai_fn
-        ldy #>ai_fn
-        lda #<ai_fn
         ldy #>ai_fn
         jsr cl_read
         bcs _nomen
@@ -708,9 +707,9 @@ cl_read:
         pha
         tya
         pha
-        lda #1
+        lda cl_bm               ; the module: MAIN, but GLOBAL for GLOBAL.MEN (cmd_load)
         jsr set_bundle
-        lda ai_inarea           ; (MAIN.MEN and GLOBAL.MEN are in MENU)
+        lda ai_inarea           ; (the MEN files of MAIN and GLOBAL are in the module's folder)
         beq _hd
         lda ar_i                ; the area is read in its module's folder: its parent's, or its own name at the main menu
         beq _own
@@ -765,6 +764,7 @@ _nl     stx cl_loc
 _r      rts
 
 lo_len      .word 0
+cl_bm       .byte 1                 ; the module cl_read reads from (1 MAIN, 5 GLOBAL)
 n_menucmd   .null "MAIN.MEN"
 n_globcmd   .null "GLOBAL.MEN"
 

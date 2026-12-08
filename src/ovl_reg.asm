@@ -1421,4 +1421,5 @@ s_pwdiff    .null "PWDIFF"
 s_pwdone    .null "PWDONE"
 s_pwnone    .null "PWNONE"
 msg_flush   rts
+MSG_DEF = SCR_DENIED        ; (PW* are in GLOBAL; BADLOGIN is MAIN's and set below, the NEWUSER ones by sq_say)
         .include "msg.inc"

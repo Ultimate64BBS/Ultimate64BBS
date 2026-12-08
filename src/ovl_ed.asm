@@ -49,7 +49,22 @@ ed_kop  jsr ed_state_in
         jsr ed_flush
         jmp ed_state_out
 ed_begin
-        jsr ed_state_in         ; (MAIL.OVL puts the mail fields there before it starts the editor)
+        lda cmd_opp             ; the command EP is "entry XEP": EP.OVL (the preferences) runs instead
+        sta ZP_STR
+        lda cmd_opp+1
+        sta ZP_STR+1
+        ldy #2
+_ep     lda (ZP_STR),y
+        cmp ep_nm,y
+        bne _ed
+        dey
+        bpl _ep
+        lda #OVL_EP
+        sta ov_ns
+        lda #8
+        sta ov_no
+        rts
+_ed     jsr ed_state_in         ; (MAIL.OVL puts the mail fields there before it starts the editor)
         ldx #0                  ; a clean state page (the mail fields from $90 stay)
         txa
 _z      sta ED_ST,x
@@ -421,6 +436,7 @@ _hit    lda ed_cmds+1,x
         rts
 _go     jmp (e_jp)
 e_jp    .word 0
+ep_nm   .text "XEP"
 e_cmd   .byte 0
 e_len_keep .byte 0
 e_len_done .byte 0
@@ -889,4 +905,5 @@ m_sfail
         #named "EDSFAIL"
 
 msg_flush = ed_flush
+MSG_DEF = SCR_DENIED        ; the messages are sections of the GLOBAL module
         .include "msg.inc"

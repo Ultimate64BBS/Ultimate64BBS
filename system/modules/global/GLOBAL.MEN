@@ -6,6 +6,7 @@
 C, CHAT      1  entry TALK
 CC, CONF     1  entry CONF
 EU           0  entry INFO
+EP           0  entry XEP
 F, FEEDBACK  1  entry FEEDBACK
 HI, HIDE     1  entry HIDE
 MR           1  entry READMAIL

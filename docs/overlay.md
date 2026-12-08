@@ -52,8 +52,8 @@ of the board, an overlay included, can therefore hash a password at any time wit
 | 6 | `ED.OVL` | `OVL_ED` | the line editor: every key of the text typed in state B_ED, and the dot commands (`ovl_ed.asm`) |
 | 7 | `MAIL.OVL` | `OVL_MAIL` | mail and feedback: one file per message in `LOCAL/DATA/USERS/NNN/MAIL`, the commands `MS`, `ML`, `R` and the new-mail notice (`ovl_mail.asm`) |
 | 8 | `ED2.OVL` | `OVL_ED2` | the editor's help and the further dot commands (chained from ED.OVL) |
-| 9 | `ED3.OVL` | `OVL_ED3` | the editor's help screens (chained from ED2.OVL) |
-| 10 | `ED4.OVL` | `OVL_ED4` | the editor's `.Q`: quote the last message read (chained from ED2.OVL) |
+| 9 | `ED3.OVL` | `OVL_ED3` | the editor's help screens (op 1, 4) and `.Q`, quote the last message read (op 7); chained from ED2.OVL |
+| 10 | `EP.OVL` | `OVL_EP` | EP, the caller's preferences: local time (the clock moved by whole hours) and editor (ED.OVL chains here when the operand is XEP) |
 | 11 | `CC.OVL` | `OVL_CC` | the conference (`CC`/`CONF`): callers chat line by line (`ovl_cc.asm`) |
 | 12 | `MAINT.OVL` | `OVL_MAINT` | the nightly maintenance (`ovl_maint.asm`, see `maintenance.md`) and the multi-board services. Ops: 1 the nightly tick (once a minute from `clock_tick`), 2 the sysop command `MAINT`, 3 the paging sound, 4 the boards list at start (the machine file's `BOARD=` lines into `bd_tab`, the active ones into `bd_ai`), 5 board `bd_sel`'s settings into the core (folder and `BBS.CFG`), 6 the relay hello for every active board, 7 F1 peek during a local call, 8 the boot console's `Board N Folder` line |
 | 13 | `MENU.OVL` | `OVL_MENU` | the command lists of the main menu and the global help (`ovl_menu.asm`, called by `menu_build`): the section of every command the caller's level reaches, as text or as a data row `cmd|name|description` made with the `[ROW]` section |

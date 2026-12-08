@@ -1189,6 +1189,7 @@ _cd     txa
         clc                     ; (the caller takes a set carry for a failed overlay)
         rts
 msg_flush  rts
+MSG_DEF = SCR_DENIED        ; the messages are sections of the GLOBAL module
         .include "msg.inc"
 
 ; g_delyes: "Delete <handle>?" was answered Y: the account is flagged

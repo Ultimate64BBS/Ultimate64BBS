@@ -47,7 +47,8 @@ Sizes are measured from addresses, so they include data tables and the padding b
 | `$B000-$B3FF` | per-node text buffers (omsg, inbox, lbuf, rg_name, rg_pw; cleared at start) | |
 | `$B400-$B4FF` | PFile tables (pfile.asm) | |
 | `$B500-$B5FF` | PFile scratch (pfile.asm) | |
-| `$B600-$BFFF` | command tables (menu, then global) | |
+| `$B600-$BDFF` | command tables (menu, then global; CMD_END = $BE) | |
+| `$BEF4-$BFFF` | `bd_tab`, the F3 boards table (268 bytes) | moved out of the core image on 2026-12-07 (+273 core headroom) |
 | `$C000-$C3FF` | uci variables (last label $C036; the bytes after it are not all free: the last label may be a buffer, and src/bss.inc uses some pockets) | |
 | `$C400-$C6FF` | mux variables (last label $C42D; the bytes after it are not all free: the last label may be a buffer, and src/bss.inc uses some pockets) | |
 | `$C700-$CAFF` | node input rings | |
@@ -86,7 +87,7 @@ A variable block reserves its whole declared area, because its last label may be
 | `dos_prof` (64) | the board's folder as a path |
 | `ur_n`, `ur_hdr` | the user count and header |
 | `$B400` (512) | PFile tables and scratch |
-| `$B600` (2,560) | the compiled menus |
+| `$B600` (2,048) | the compiled menus |
 | `CMD_VARS` (`$9F00`, 256) | the command parser variables |
 | `$CB00` (256) | the PFile state block |
 | `sc_dlen` (96), `sc_dname` (512) | the screen cache directory and names |

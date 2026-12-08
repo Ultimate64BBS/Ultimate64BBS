@@ -6,7 +6,7 @@ Everything the sysop changes lives in `LOCAL`; `SYSTEM` holds what ships. A file
 | --- | --- | --- |
 | screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `LOCAL/MODULES/<module>/` | `SYSTEM/MODULES/<module>/` |
 | sections of `MODULE.TXT` | `LOCAL/MODULES/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
-| command lists | `MAIN.MEN`, `GLOBAL.MEN` (only your lines: add, redefine, or `off` to switch a shipped command off; the shipped file is read behind it) | `MAIN.MEN`, `GLOBAL.MEN` |
+| command lists | `MAIN.MEN` in `MODULES/MAIN`, `GLOBAL.MEN` in `MODULES/GLOBAL` (only your lines: add, redefine, or `off` to switch a shipped command off; the shipped file is read behind it) | `MAIN.MEN`, `GLOBAL.MEN` |
 | overlays | `LOCAL` (when it is for this build) | `SYSTEM/OVERLAYS` |
 | PFiles | `LOCAL/MODULES/PFILES/<NAME>/` | `SYSTEM/MODULES/PFILES/<NAME>/` |
 
@@ -37,7 +37,7 @@ table has not got, add it here first.
 
 ## The modules that have a MODULE.TXT
 
-Each module has its own MODULE.TXT (stock in `SYSTEM/MODULES/<MODULE>/`, yours in `LOCAL/MODULES/<MODULE>/`, yours first), read into a 9,216-byte buffer: TERMTYPE (the terminal detection notices: ANSI, ASCII, CGFX), MAIN (menus, prompts, lists, mail, chat, editor), LOGOFF, CONSOLE, **NEWUSER** (what a new caller sees at New and the security question: NEWHANDLE, NEWPASS, NEWAGAIN, NEWDONE, NEWFROM, NEWTAKEN, NEWMISS, NEWSHORT, NEWNAME, NEWCLOSE, NEWFULL, NEWQ, NEWA, NEWAA, NEWADIFF, NEWREDO, NEWREVIEW, BADANS, SQASK, SQASKU, SQDONE, SQGONE, SQNONE, FORGOT, FORGOTQ, FYNO, FYYES, FYQUIT; since 2026-12-04 these are not in MAIN's file, so a LOCAL copy of MAIN does not carry them). A section is found in the module of the screen that shows it; the messages an overlay says (the `#named` ones) are sections of MAIN.
+Each module has its own MODULE.TXT (stock in `SYSTEM/MODULES/<MODULE>/`, yours in `LOCAL/MODULES/<MODULE>/`, yours first), read into a 9,216-byte buffer: TERMTYPE (the terminal detection notices: ANSI, ASCII, CGFX), MAIN (the main menu, prompts, the logon and idle messages), **GLOBAL** (the commands that work at every prompt: `GLOBAL.MEN`, the help lists, WHO, OLM, user lists, EU/EA/EP/PW, mail, chat and the editor messages), LOGOFF, CONSOLE, **NEWUSER** (what a new caller sees at New and the security question: NEWHANDLE, NEWPASS, NEWAGAIN, NEWDONE, NEWFROM, NEWTAKEN, NEWMISS, NEWSHORT, NEWNAME, NEWCLOSE, NEWFULL, NEWQ, NEWA, NEWAA, NEWADIFF, NEWREDO, NEWREVIEW, BADANS, SQASK, SQASKU, SQDONE, SQGONE, SQNONE, FORGOT, FORGOTQ, FYNO, FYYES, FYQUIT; since 2026-12-04 these are not in MAIN's file, so a LOCAL copy of MAIN does not carry them). A section is found in the module of the screen that shows it; the messages an overlay says (the `#named` ones) are sections of MAIN.
 
 **A banner for New.** `NEWUSER/NEWUSER.ASC` (or `.ANS`, `.P80`, `.P40`, in `LOCAL/MODULES/NEWUSER/` or `SYSTEM/MODULES/NEWUSER/`, as `LOGON.ASC` is for the logon; the "Choose a handle" prompt is the section NEWHANDLE) is shown once when a caller types NEW, before "Choose a handle"; without a file nothing is shown. In New a refused handle is asked again (it never goes back to the logon prompt) and the fifth failed try of the call (a handle or a password that will not do) says goodbye.
 

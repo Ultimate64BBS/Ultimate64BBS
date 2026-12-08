@@ -192,7 +192,7 @@ per board:
 | What | Put it in | Falls back to |
 | --- | --- | --- |
 | Screens and `MODULE.TXT` sections | `<board folder>/MODULES/<module>/` | `SYSTEM/MODULES/<module>/` |
-| Menu files (`MAIN.MEN`, `GLOBAL.MEN`, area lists) | `<board folder>/MODULES/MAIN/` | the shipped lists |
+| Menu files (`MAIN.MEN`, `GLOBAL.MEN`, area lists) | `<board folder>/MODULES/MAIN/` (`GLOBAL.MEN`: `.../MODULES/GLOBAL/`) | the shipped lists |
 | PFiles (games and tools) | `<board folder>/MODULES/PFILES/<NAME>/` | `SYSTEM/MODULES/PFILES/<NAME>/` |
 
 A PFile in a board's folder with the name of a shipped one replaces it for that board (counted as **Changed** on the boot

@@ -97,7 +97,7 @@ sysop tools) and callers will use different ones at the same time. The core had 
 ### Menus as text files
 
 - One command file per menu or context in `SYSTEM/MODULES/MAIN/` (`MAIN.MEN`, a module's own file), plus
-  `GLOBAL.MEN` for commands that work everywhere (`WHO`, `OLM`, `O`, `O!`).
+  `GLOBAL.MEN` (in `SYSTEM/MODULES/GLOBAL/`, the module of the commands that work everywhere) (`WHO`, `OLM`, `O`, `O!`).
 - A line is: key or word, minimum access level, action (`screen`, `module`, `entry`, `back`, `hangup`).
 - Four access levels (`UL_*` in `src/users.asm`, stored in the user record): **0** new (registered, the sysop has not
   validated him yet), **1** user, **2** assistant sysop, **3** sysop. A command's level is the lowest level that may
@@ -265,7 +265,7 @@ The SHA-256 workspace used to sit at `$C800`, on top of the rings of nodes 1 and
 
 ### Your own commands: a LOCAL NAME.MEN
 
-A command file `NAME.MEN` (`MAIN.MEN`, `GLOBAL.MEN`, an area's) in `LOCAL/MODULES/<module>` holds only the lines the sysop
+A command file `NAME.MEN` (`MAIN.MEN`, `GLOBAL.MEN` in `LOCAL/MODULES/GLOBAL`, an area's) in `LOCAL/MODULES/<module>` holds only the lines the sysop
 changes, in the same format as the shipped one. When the file read comes from LOCAL, `cl_stock` (INIT.OVL) reads the shipped
 file of that name as well (SYSTEM alone) and compiles it behind the LOCAL lines. A shipped command whose name a LOCAL line
 also has is shadowed (name length 0, level `$FF`: `cmd_scan` never matches it and the help list skips it), so a LOCAL line

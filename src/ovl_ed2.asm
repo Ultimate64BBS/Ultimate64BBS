@@ -941,19 +941,22 @@ _n      iny
 _r      rts
 
 ; --- H and ?: the help is its own overlay ---
-h_cmd   lda #OVL_ED3
+h_cmd   lda #1                  ; ED3.OVL op 1: the help
         bne h_go
-q_cmd   lda #OVL_ED4
-h_go    pha
+q_cmd   lda #7                  ; ED3.OVL op 7: .Q
+h_go    sta h_op
+        lda #OVL_ED3
+        pha
         lda #0
         sta e_len
         jsr ed_flush
         jsr ed_state_out
         pla
         sta ov_ns
-        lda #1
+        lda h_op
         sta ov_no
         rts
+h_op    .byte 0
 
 e2_let  .text "H?FCK$J>MQ", 0
 e2_arg  .byte 0, 0, 1, 1, 1, 1, 1, 0, 1, 0

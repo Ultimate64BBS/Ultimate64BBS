@@ -36,7 +36,7 @@ JIFFY  = $A2            ; low byte of the jiffy clock (TI), kept by kfree.asm
 
 ; per node screen progress
         .include "states.asm"
-MOD_COUNT  = 5
+MOD_COUNT  = 6
 
 print   .macro
         lda #<\1
@@ -1001,7 +1001,7 @@ ctx_c   .byte 0
 bctx    .byte 0                 ; the board whose caches are in the core
 con_host .byte 1                ; 1: the console shows the host view (F4: the host, then every board)
 con_bd  .byte 0                 ; the board of the local console
-CTX_N = 14
+CTX_N = 15
 ctx_tab .word cf_name, 25
         .word cf_prof, 41
         .word cf_via, 18
@@ -1009,7 +1009,8 @@ ctx_tab .word cf_name, 25
         .word ur_n, 1
         .word ur_hdr, 64
         .word $B400, $0200      ; the PFile tables and scratch
-        .word $B600, $0A00      ; the compiled menus
+        .word $B600, $0800      ; the compiled menus (CMD_END: bd_tab is above them)
+        .word bund_ok, 3 * (MOD_COUNT + 1) ; the module bundles' lengths: each board has its own (its MODULE.TXT files differ)
         .word CMD_VARS, $0100
         .word $CB00, $0100      ; the PFile state block
         .word sc_dlen, 96       ; the screen cache directory
@@ -1319,7 +1320,7 @@ _e      lda sfx,x
         pla
         jmp load_dir
 
-; set_bundle: A = module (0 TERMTYPE, 1 MAIN, 2 LOGOFF, 3 CONSOLE, 4 NEWUSER) -> sc_name = MODULE.TXT and the folder
+; set_bundle: A = module (0 TERMTYPE, 1 MAIN, 2 LOGOFF, 3 CONSOLE, 4 NEWUSER, 5 GLOBAL) -> sc_name = MODULE.TXT and the folder
 set_bundle:
         tax
         lda mod_first,x
@@ -1347,7 +1348,8 @@ note_time:
 _n      rts
 
 ; bund_off: where the bundle of each module starts in REU bank RB_SCREENS (a bundle is at most TR_LEN bytes)
-bund_off    .byte 0, >TR_LEN, 2 * >TR_LEN, 3 * >TR_LEN, 4 * >TR_LEN
+bund_off    .byte 0, >TR_LEN, 2 * >TR_LEN, 3 * >TR_LEN, 4 * >TR_LEN, 5 * >TR_LEN    ; (one per module: MOD_COUNT)
+        .cerror * - bund_off != MOD_COUNT, "bund_off needs one entry per module"
 ; bund_reu: X = module -> the REU transfer for its bundle (the buffer TR_BASE <-> bank RB_SCREENS)
 bund_reu:
         lda #<TR_BASE
@@ -4798,7 +4800,7 @@ kvg_s   .byte 0
 kvg_c   .byte 0
 bd_cx   .byte 0
 ; the boards of F3 (BOARDS.OVL and BEDIT.OVL: their table has to stay while the other one is loaded)
-bd_tab  .fill 268               ; 4 boards of 67 bytes: BBS name, folder, flags (uiutil.inc)
+bd_tab  = $BEF4                 ; 4 boards of 67 bytes (268): BBS name, folder, flags (uiutil.inc). In the tail of the command table page range (CMD_END)
 bd_n    .byte 0
 bd_def  .byte 0
 bd_dirty .byte 0
@@ -5269,7 +5271,6 @@ tmp_c       .byte 0
 var         .byte 0         ; screen variant being loaded or shown (VAR_xxx)
 got         .byte 0
 fromb       .byte 0                ; the screen about to begin is a section of a MODULE.TXT
-bund_ok     .fill MOD_COUNT+1, 0   ; the module has a MODULE.TXT (1)
 bm_t0       .word 0                ; menu_build: the start of the table
 bm_bl       .byte 0                ; menu_build: the bundle (address, length)
 bm_bh       .byte 0
@@ -5282,6 +5283,7 @@ bm_name     .fill 10, 0
 bm_pfx      .byte 0
 bm_rl       .byte 0
 bm_nl       .byte 0
+bund_ok     .fill MOD_COUNT+1, 0   ; the module has a MODULE.TXT (1)   (bund_ok, bund_llo, bund_lhi are one block: a board's own, in ctx_tab)
 bund_llo    .fill MOD_COUNT+1, 0   ; its length
 bund_lhi    .fill MOD_COUNT+1, 0
 mod         .byte 0
@@ -5391,9 +5393,9 @@ m_nofile    .text 13, "(SCREEN FILE MISSING)", 13, 0
 scrname .macro
         .text \1, 0
 .endm
-mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 1, 1, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 4, 1, 1, 1, 1, 1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 4, 4, 4, 1, 1, 1, 1, 1, 4, 4, 4, 4    ; module of each screen (4: NEWUSER, 5: LOGON, no bundle)
+mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 5, 5, 1, 1, 5, 5, 5, 6, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 4, 1, 1, 1, 1, 5, 5, 5, 5, 1, 5, 5, 5, 5, 5, 5, 6, 4, 5, 5, 5, 5, 1, 5, 5, 1, 5, 4, 4, 5, 5; module of each screen (4: NEWUSER, 5: GLOBAL, 6: LOGON, no bundle)
             .cerror * - mod_tab != SCR_COUNT, "mod_tab needs one entry per screen"
-mod_first   .byte 0, 3, 6, 7, 21               ; the first screen of each module
+mod_first   .byte 0, 3, 6, 7, 21, 39               ; the first screen of each module
 n_bundle    .text "MODULE.TXT"
 scr_names
         #scrname "ANSI"
@@ -5471,6 +5473,7 @@ scr_dirs
         #scrdir "LOGOFF"
         #scrdir "CONSOLE"
         #scrdir "NEWUSER"
+        #scrdir "GLOBAL"
         #scrdir "LOGON"
 
 ; file name endings per variant, 8 bytes each: length, text, padded
@@ -5507,9 +5510,9 @@ RDTIM = rdtim              ; the board has no KERNAL: kfree.asm keeps the clock
         .include "view.asm"
         .include "kfree.asm"
 CMD_VARS = $9F00            ; the parser's variables (about 240 bytes). NOT $9E00: that page is node 4's output buffer (OBUF_HI + 4)
-CMD_MENU_TAB = $B600        ; the compiled menu table ($B600-$BBFF), then the global one ($BC00-$BFFF)
+CMD_MENU_TAB = $B600        ; the compiled menu table, then the global one behind it; both must end below $BE00 (bd_tab is at $BEF4-$BFFF)
 CMD_GLOB_TAB = $BC00
-CMD_END = $C0
+CMD_END = $BE
         .include "cmd.asm"
         .include "ovl.asm"
         .include "pfile.asm"

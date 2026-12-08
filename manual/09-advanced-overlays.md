@@ -46,7 +46,8 @@ releases.
 | 5 | `TALK.OVL` | paging the sysop and chat between callers |
 | 6 | `ED.OVL` | the line editor |
 | 7 | `MAIL.OVL` | mail and feedback |
-| 8-10 | `ED2.OVL`, `ED3.OVL`, `ED4.OVL` | the editor's further commands, help screens and quoting |
+| 8-9 | `ED2.OVL`, `ED3.OVL` | the editor's further commands, help screens and quoting |
+| 10 | `EP.OVL` | the `EP` command: the caller's preferences |
 | 11 | `CC.OVL` | the conference (`CC`, `J`) |
 | 12 | `MAINT.OVL` | the nightly maintenance |
 | 13 | `MENU.OVL` | builds the command lists of the menu and help |

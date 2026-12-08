@@ -1,6 +1,8 @@
 ; msg.inc - msg_say, included in every overlay that says a message of the board (so a sysop can change its words and colours).
 ; The routine is small, so each overlay has its own copy and the core stays small.
 
+; (MSG_DEF, the screen whose module holds the overlay's messages, is set by the overlay before it includes this file)
+
 ; msg_say: A/Y = the name (0 at its end) of a section of MAIN's MODULE.TXT: say it to node cur now, in the state the node
 ; is in. C=1: the board has no such section (the caller says its own text). The words and colours of the board's
 ; messages live in MODULE.TXT, so a sysop changes them there.
@@ -57,4 +59,4 @@ _nm     jsr msg_flush
 _s      jsr msg_say
         clc
         rts
-msg_which   .byte SCR_PROMPT
+msg_which   .byte MSG_DEF

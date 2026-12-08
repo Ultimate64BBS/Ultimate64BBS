@@ -178,8 +178,8 @@ Newest first inside each section. Dates are the day the decision was made.
    compare `md5sum dist/U64BBS.prg dist/SYSTEM/OVERLAYS/*.OVL | sort -k2 | md5sum` on both sides; if it still
    differs, send once more and wait. Never upload a half-synced set.
 3. `c64_deploy` the overlays folder to `/flash/U64BBS/SYSTEM/OVERLAYS`, the PRG to `/flash`; module text
-   (`MODULE.TXT`, `GLOBAL.MEN`, `MAIN.MEN`) goes to `/flash/U64BBS/SYSTEM/MODULES/MAIN`, `HELP.TXT` to
-   `.../MODULES/EDITOR`. `GLOBAL.MEN` is under `MODULES/MAIN`, not under `SYSTEXT/MENU`.
+   (`MODULE.TXT`, `MAIN.MEN`) goes to `/flash/U64BBS/SYSTEM/MODULES/MAIN`, the global commands and messages (`GLOBAL.MEN`,
+   `MODULE.TXT`) to `.../MODULES/GLOBAL` (module 5 since 2026-12-07), `HELP.TXT` to `.../MODULES/EDITOR`.
 4. `c64_system reset`, wait 9 s, `c64_program run_prg /flash/U64BBS.prg`, wait about 40 s, then `read_screen`.
 - Keep file names stable when rebuilding (a build number is printed inside the program instead).
 - The sysop tests with SyncTERM (ANSI/CGFX). A node whose password has not been accepted shows as "Logging on" on
@@ -188,7 +188,7 @@ Newest first inside each section. Dates are the day the decision was made.
 ### Terminals and callers
 - Pasting a user name and password types fast: the logon must take every waiting key per pass (the `_e` paste loop).
 - Ctrl-Y cannot be typed in SyncTERM's ANSI mode; use the backslash (see above).
-- Help for global commands (`?`) is built from `[ZH<name>]` sections in `system/modules/main/MODULE.TXT`; keep the
+- Help for global commands (`?`) is built from `[ZH<name>]` sections in `system/modules/global/MODULE.TXT`; keep the
   columns aligned (name padded to 3, label padded to 10) or the screen looks ragged on the caller's terminal.
 
 ### Boot ROM (src/boot.asm, 2026-12-05)
@@ -257,3 +257,9 @@ Newest first inside each section. Dates are the day the decision was made.
 - **Do not write files into a board's folders on the SD card while the board runs (2026-12-07).** Copying a MODULE.TXT into PROD while callers were on made the other board (STOCK) print junk after its screens, ANSI and PETSCII; a reboot cleared it. Change files with the board stopped, or only use F5 afterwards; the F5 for every board is in progress.
 - **F5 with several boards (owner, 2026-12-07):** the host view reloads every board, and only when nobody is online on any board; a board's view reloads that board (screens, menus, PFiles) when nobody is on it; otherwise `Callers online: no setup/reload`. The overlays (shared) are read again only when nobody is online anywhere. The report is `Data reloaded for all boards` / `for this board` (no PFile count). One board still uses the old F5 (the light PFile reload with callers online). F3 and F5 on the status screen show dark gray while callers are online, F5 stays normal with several boards. Core headroom after this: 3 bytes.
 - **No default board (owner, 2026-12-07):** the Default row, the `*` in the board list and the `D` flag of `BOARD=` lines are gone (an old `,YD` is read as `Y`). The console's first board view and `PROFILE=` are the first active board of the list. Removing it freed 80 bytes in BEDIT.OVL and 68 in BOARDS.OVL. cfgsim keys changed (the editor has 7 rows: Folder, BBS name, Color, IP-Relay, Active, Remove, BACK).
+
+### Lessons from the GLOBAL module (2026-12-07)
+- A new module needs an entry in every per-module table: `scr_dirs`, `mod_first`, `bund_off` (REU offset of its bundle; a missing entry reads a random byte and the bundle lands on other modules' bundles: the build now checks it), `MOD_COUNT` in board.asm and ovl_init.asm, the test's `BUNDLES` list.
+- The per-board core caches are `ctx_tab` (swapped by `ctx_go`). `bund_ok`/`bund_llo`/`bund_lhi` (the bundle lengths) are in it: before, the last board loaded decided the lengths for all, which only worked while every board's MODULE.TXT had the same size as the shipped one.
+- Nothing that is not a per-board cache may sit inside a `ctx_tab` range: `bd_tab` ($BEF4-$BFFF) is above the compiled menus, whose range ends at $BDFF.
+- The simulator does not catch these: it has one board layout and small files. Check the real board by reading `bund_llo` (build/U64BBS.lab) after a start.

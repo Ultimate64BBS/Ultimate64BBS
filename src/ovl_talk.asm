@@ -769,5 +769,6 @@ tk_x    .byte 0
 
 tk_rts  rts
 msg_flush = tk_rts
+MSG_DEF = SCR_DENIED        ; the messages are sections of the GLOBAL module
         .include "msg.inc"
 s_gst   .byte 'G', 'u', 'e', 's', 't'

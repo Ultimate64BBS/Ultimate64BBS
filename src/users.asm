@@ -18,7 +18,9 @@
 ;   18-25   salt        random bytes, different for every user
 ;   26-57   hash        SHA-256 of salt + password
 ;   58-59   calls       number of logons
-;   60-63   spare       (last logon, later)
+;   60      timezone    EP: the hours the caller's clock differs from the board's (signed, -12 to +14)
+;   61      editor      EP: 0 the line editor, 1 the visual one (not built yet)
+;   62-63   spare       (last logon, later)
 ;
 ; Names are compared without regard to case; passwords too (they are kept as capitals, as on C-Net). Text is ASCII
 ; whatever terminal the caller has (a PETSCII caller's letters are converted when typed).

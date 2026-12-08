@@ -12,6 +12,7 @@ to rename them, change the level, or switch one off.
 | `C`, `CHAT` | 1 | page the sysop |
 | `CC`, `CONF` | 1 | currently an alias of `J` (join a conference); this may change in a later release, for example to chat directly from user to user |
 | `EU` | 0 | edit your profile (edited in place; the handle is read-only; real name, location and email are required) |
+| `EP` | 0 | edit your preferences: `1` the local time (the board's clock moved by whole hours, -12 to +14: `=` adds an hour, `-` subtracts one, Enter keeps it), `2` the editor (line or visual); Enter leaves |
 | `F`, `FEEDBACK` | 1 | send feedback to the sysop |
 | `HI`, `HIDE` | 1 | hide yourself from WHO |
 | `MR` | 1 | read mail |

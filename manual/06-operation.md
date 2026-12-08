@@ -66,6 +66,7 @@ Commands are typed at the menu prompt. Every command has a minimum access level:
 | `NIGHT` | 3 | run the nightly maintenance now (see *Maintenance*) |
 | `P` | 1 | the P-Files menu (games and other programs); the area editor lives there for the sysop |
 | `EU` | 0 | edit your own profile |
+| `EP` | 0 | edit your preferences: the local time (the board's clock moved by whole hours) and which editor you use |
 | `PW`, `SQ` | 0 | change your password or your security question |
 | `HI`, `MUF` | 1 | hide yourself from WHO, or muffle messages |
 | `MS`, `MR` | 1 | write and read mail |

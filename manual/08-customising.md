@@ -10,7 +10,7 @@ edit files in `SYSTEM`**: copy the file into `LOCAL` (same module folder, same n
 | --- | --- | --- |
 | Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `LOCAL/MODULES/<module>/` | `SYSTEM/MODULES/<module>/` |
 | Text sections of `MODULE.TXT` | `LOCAL/MODULES/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
-| Command lists | `LOCAL/MODULES/MAIN/MAIN.MEN` and `GLOBAL.MEN` (only your lines; the shipped file is read behind yours) | the shipped lists |
+| Command lists | `LOCAL/MODULES/MAIN/MAIN.MEN` and `LOCAL/MODULES/GLOBAL/GLOBAL.MEN` (only your lines; the shipped file is read behind yours) | the shipped lists |
 | P-Files | `LOCAL/MODULES/PFILES/<NAME>/` | `SYSTEM/MODULES/PFILES/<NAME>/` |
 | Overlays | `LOCAL` (only for the same build; the overlays are loaded once and shared by all boards, so not one board's own) | `SYSTEM/OVERLAYS` |
 
@@ -124,7 +124,10 @@ Ideally keep a second instance of the board, on a second Ultimate, to test on. (
 ## A checklist for a board with its own look
 
 1. Start a board with an empty folder once and note every screen a caller sees.
-2. Copy the `MODULE.TXT` of MAIN, NEWUSER, LOGOFF, CONSOLE and TERMTYPE into `LOCAL/MODULES/<module>/`.
+2. Copy the `MODULE.TXT` of MAIN, GLOBAL, NEWUSER, LOGOFF, CONSOLE and TERMTYPE into `LOCAL/MODULES/<module>/`.
+   (GLOBAL holds the messages of the commands that work everywhere: help, WHO, OLM, EU/EA/EP/PW, mail, chat, the editor. A board made before
+   2026-12-07 kept them in MAIN and NEWUSER: run `python3 scripts/migrate_global.py <the MODULES folder>` once to move them; until then
+   the board shows the stock texts and has no global commands, because `GLOBAL.MEN` is read from `MODULES/GLOBAL` only.)
 3. Edit words and colours; keep each file under 9,216 bytes.
 4. Add logon, welcome and banner art for ANSI and PETSCII.
 5. Start the board with your folder, press F5, and walk through as a new caller on ANSI and on PETSCII.

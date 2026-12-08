@@ -34,8 +34,8 @@ OVL_BOARDS = 15             ; F3: the host and its boards (ovl_boards.asm)
 OVL_BEDIT  = 14             ; F3: the editor of one board and the relay screens (ovl_bedit.asm). (The paging sound is MAINT.OVL op 3.)
 OVL_MENU   = 13             ; the command lists of the main menu and the help (ovl_menu.asm)
 OVL_MAINT  = 12             ; the nightly maintenance: old logs are deleted (ovl_maint.asm)
-OVL_ED4    = 10             ; the editor's .Q (ovl_ed4.asm)
-OVL_ED3    = 9              ; the editor's help (ovl_ed3.asm)
+OVL_EP     = 10             ; EP, the caller's preferences (ovl_ep.asm); ED4.OVL (.Q) went into ED3.OVL on 2026-12-07, which freed this slot
+OVL_ED3    = 9              ; the editor's help and .Q (ovl_ed3.asm)
 OVL_REG    = 4              ; new users and PW: reg_ovl does ovl_call with ovl_op = OP_*
 OP_REGNAME  = 10
 OP_REGPASS  = 11
@@ -94,7 +94,7 @@ _bad    php
         plp
         rts
 
-pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_ED4, OVL_CC, OVL_MAINT, OVL_MENU, OVL_BOARDS, OVL_BEDIT
+pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_EP, OVL_CC, OVL_MAINT, OVL_MENU, OVL_BOARDS, OVL_BEDIT
 pl_n = * - pl_tab
 
 ; sha_load: SHA.OVL from SYSTEM to SHA_BASE (it stays there). C=1: missing, or made for another build
@@ -483,8 +483,8 @@ ovl_names   .text "SETUP.OVL"
             .fill 16-7, 0
             .text "ED3.OVL"
             .fill 16-7, 0
-            .text "ED4.OVL"
-            .fill 16-7, 0
+            .text "EP.OVL"
+            .fill 16-6, 0
             .text "CC.OVL"
             .fill 16-6, 0
             .text "MAINT.OVL"

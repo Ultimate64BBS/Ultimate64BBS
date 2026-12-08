@@ -4280,10 +4280,10 @@ s_crlf      .byte 13, 10, 0
             .cerror (>s_cr) != (>s_crlf), "dc_nl: the two strings must be in one page"
 
 ; area_prompt: the prompt of an area: its TITLE (or its name) in the colours of the main prompt
-area_prompt:                    ; the prompt in an area: a breadcrumb, made by MENU.OVL (op 20, ovl_menu.asm mp_run)
-        lda #20
+area_prompt:                    ; the prompt in an area: a breadcrumb, made by MAINT.OVL (op 12, ovl_maint.asm mp_run)
+        lda #12
         sta ovl_op
-        lda #OVL_MENU
+        lda #OVL_MAINT
         jsr ovl_call
         lda #0
         sta ovl_op

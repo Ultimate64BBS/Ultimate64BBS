@@ -9,6 +9,7 @@
 ;      active boards in bd_ai (bd_na of them). C=1: no machine file or no board in it.
 ;   5  the board bd_sel is made the current one: dos_prof and cf_prof are its folder; cf_name, cf_via, cf_tp, cf_sp and cf_col are what its BBS.CFG
 ;      says (the defaults for what it does not say). C=1: its folder is not there.
+;  12  the prompt in an area as a breadcrumb (area_prompt in board.asm; it was in MENU.OVL)
 ;  11  the board's colour palette: the section PALETTE (ANSI) and PALETTEP (PETSCII) of PALETTE.TXT (the board's LOCAL/MODULES, else SYSTEM/MODULES), lines like "t=6 PTEXT": a role
 ;      letter g-z, =, a colour 0-9 a-f (the name after it is for people), into pal_tab (20 ANSI values, 20 PETSCII ones). A role that is missing is 0.
 ; Nothing else is touched. No caller is sent away: deleting a few files takes a moment.
@@ -33,6 +34,10 @@ mt_entry
         lda ovl_op
         cmp #11
         beq pal_load            ; 11: the board's palette
+        cmp #12
+        bne _n12
+        jmp mp_run              ; 12: the prompt in an area (the core's area_prompt)
+_n12
         cmp #3
         beq sd_entry            ; 3: the paging sound (below, it was SOUND.OVL)
         cmp #8
@@ -1246,3 +1251,243 @@ pk_regs pha                     ; the 64 registers of node 0 (the screens' own),
         sta reu_len+1
         pla
         jmp reu_do
+
+; mp_run (op 12): the prompt in an area as a breadcrumb: [P-Files/Games]: put at TR_BASE, ms_ points to it.
+; The chain is the areas from the one the main menu opened down to this one; each shows its title (ar_title
+; looks in the table of the area of node cur, so n_area is set to each area in turn and put back).
+mp_run:
+        jsr mp_fb
+        jmp mp_run2
+; mp_fb: the bundle of MAIN's MODULE.TXT into the transient buffer (mp_bn = its length, mp_hb = 1; 0: none)
+mp_fb:
+        lda #SCR_PROMPT         ; the parts of the prompt are its sections APO (open), APS (between two areas), APC (close)
+        sta which
+        tax
+        lda mod_tab,x
+        tax
+        lda bund_ok,x
+        beq _nb
+        lda bund_llo,x
+        sta reu_len
+        sta mp_bn
+        lda bund_lhi,x
+        sta reu_len+1
+        sta mp_bn+1
+        jsr bund_reu
+        lda #RC_FETCH
+        jsr reu_do
+        lda #1
+        sta mp_hb
+        rts
+_nb     lda #0
+        sta mp_hb
+        rts
+mp_run2 ldx cur
+        lda n_area,x
+        sta mp_a
+        ldy #0
+_c      sta mp_ch,y             ; this area, its parent, ... up to the first one
+        iny
+        tax
+        lda ar_par,x
+        bne _c
+        sty mp_k
+        lda #<MENU_BUF
+        sta mp_o
+        lda #>MENU_BUF
+        sta mp_o+1
+        ldx #0
+        jsr mp_part
+_lp     dec mp_k
+        ldx mp_k
+        lda mp_ch,x
+        ldx cur
+        sta n_area,x
+        jsr ar_title
+        lda al_rl
+        ldy al_y
+        jsr mp_title
+        lda mp_k
+        beq _end
+        ldx #1
+        jsr mp_part
+        jmp _lp
+_end    ldx cur
+        lda mp_a
+        sta n_area,x
+        ldx #2
+        jsr mp_part
+        lda #<MENU_BUF
+        sta ms_lo
+        lda #>MENU_BUF
+        sta ms_hi
+        lda mp_o
+        sec
+        sbc #<MENU_BUF
+        sta ms_len_lo
+        lda mp_o+1
+        sbc #>MENU_BUF
+        sta ms_len_hi
+        clc
+        rts
+
+; mp_put: AY = a zero ended text, appended at mp_o
+mp_put  sta ZP_STR
+        sty ZP_STR+1
+        lda mp_o
+        sta ZP_RG
+        lda mp_o+1
+        sta ZP_RG+1
+        ldy #0
+_p      lda (ZP_STR),y
+        beq _d
+        sta (ZP_RG),y
+        iny
+        bne _p
+_d      tya
+        clc
+        adc mp_o
+        sta mp_o
+        bcc _x
+        inc mp_o+1
+_x      rts
+
+; mp_part: X = 0 open, 1 between, 2 close, 3 before the number of a title "(n) name", 4 before its name -> the section APO/APS/APC/APN/APT of the bundle appended at mp_o; none: the plain text
+mp_part:
+        stx mp_x
+        lda mp_hb
+        beq _d
+        lda #'A'
+        sta sc_name
+        lda #'P'
+        sta sc_name+1
+        lda mp_ltr,x
+        sta sc_name+2
+        lda #3
+        sta sc_nlen
+        lda #<TR_BASE
+        sta ms_lo
+        lda #>TR_BASE
+        sta ms_hi
+        lda mp_bn
+        sta ms_len_lo
+        lda mp_bn+1
+        sta ms_len_hi
+        jsr sect_find
+        bcs _d
+        jmp mp_cpy
+_d      ldx mp_x
+        lda mp_dl,x
+        ldy #>mp_dt
+        jmp mp_put
+mp_ltr  .byte 'O', 'S', 'C', 'N', 'T'
+mp_dl   .byte <mp_dt, <mp_dt+4, <mp_dt+6, <mp_dt+9, <mp_dt+11
+        .align 16
+mp_dt   .byte $19, 'n', '1', 0, '/', 0, ':', ' ', 0, '(', 0, ')', ' ', 0
+mp_x    .byte 0
+mp_hb   .byte 0
+mp_bn   .word 0
+; mp_cpy: the section at ms_ is copied to mp_o (mp_o moves behind it)
+mp_cpy  lda ms_lo
+        sta ZP_STR
+        lda ms_hi
+        sta ZP_STR+1
+        lda mp_o
+        sta ZP_RG
+        lda mp_o+1
+        sta ZP_RG+1
+        ldy #0
+_c      lda ms_len_lo
+        ora ms_len_hi
+        beq _e
+        lda (ZP_STR),y
+        sta (ZP_RG),y
+        inc ZP_STR
+        bne _a
+        inc ZP_STR+1
+_a      inc ZP_RG
+        bne _b
+        inc ZP_RG+1
+_b      lda ms_len_lo
+        bne _f
+        dec ms_len_hi
+_f      dec ms_len_lo
+        jmp _c
+_e      lda ZP_RG
+        sta mp_o
+        lda ZP_RG+1
+        sta mp_o+1
+        rts
+mp_ch   .fill 8, 0
+mp_a    .byte 0
+mp_k    .byte 0
+mp_o    .word 0
+
+; mp_title: AY = the title of an area, appended at mp_o. A title of the form "(n) name" is put out as "(", the section APN, the digits,
+; the section APT (default ") "), the name; the sections colour the number and the name. Any other title goes out as it is.
+mp_title:
+        sta mp_tp
+        sty mp_tp+1
+        jsr mp_zs
+        ldy #0
+        lda (ZP_STR),y
+        cmp #'('
+        bne _pl
+        iny
+_dg     lda (ZP_STR),y
+        cmp #')'
+        beq _nm
+        cmp #'0'
+        bcc _pl
+        cmp #':'
+        bcs _pl
+        iny
+        cpy #6
+        bcc _dg
+_pl     lda mp_tp
+        ldy mp_tp+1
+        jmp mp_put
+_nm     cpy #2                  ; (at least one digit)
+        bcc _pl
+        sty mp_y
+        ldx #3
+        jsr mp_part
+        jsr mp_zs
+        ldy #1
+_cd     lda (ZP_STR),y
+        cmp #')'
+        beq _cz
+        sta mp_nb-1,y
+        iny
+        bne _cd
+_cz     lda #0
+        sta mp_nb-1,y
+        lda #<mp_nb
+        ldy #>mp_nb
+        jsr mp_put
+        ldx #4
+        jsr mp_part
+        jsr mp_zs
+        ldy mp_y
+        iny
+        lda (ZP_STR),y
+        cmp #' '
+        bne _nn
+        iny
+_nn     tya
+        clc
+        adc mp_tp
+        pha
+        lda mp_tp+1
+        adc #0
+        tay
+        pla
+        jmp mp_put
+mp_zs   lda mp_tp
+        sta ZP_STR
+        lda mp_tp+1
+        sta ZP_STR+1
+        rts
+mp_tp   .word 0
+mp_y    .byte 0
+mp_nb   .fill 6, 0

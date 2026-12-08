@@ -16,11 +16,8 @@ OVL_BASE = $E000
 ; section with Q added. The bundle is in the transient buffer (ms_); the text is put together at
 ; MENU_BUF and ms_ points to it. C=0.
 mb_run:
-        lda ovl_op              ; 20: the prompt in an area (the core's area_prompt)
-        cmp #20
-        bne _m21
-        jmp mp_run
-_m21    cmp #21
+        lda ovl_op
+        cmp #21
         bne _m22
         jmp ab_run
 _m22    cmp #22
@@ -621,12 +618,6 @@ br_p    .fill 2, 0
 br_st   .fill 3, 0
 br_ln   .fill 3, 0
 
-; mp_run (op 20): the prompt in an area as a breadcrumb: [P-Files/Games]: put at TR_BASE, ms_ points to it.
-; The chain is the areas from the one the main menu opened down to this one; each shows its title (ar_title
-; looks in the table of the area of node cur, so n_area is set to each area in turn and put back).
-mp_run:
-        jsr mp_fb
-        jmp mp_run2
 ; mp_fb: the bundle of MAIN's MODULE.TXT into the transient buffer (mp_bn = its length, mp_hb = 1; 0: none)
 mp_fb:
         lda #SCR_PROMPT         ; the parts of the prompt are its sections APO (open), APS (between two areas), APC (close)
@@ -651,110 +642,6 @@ mp_fb:
 _nb     lda #0
         sta mp_hb
         rts
-mp_run2 ldx cur
-        lda n_area,x
-        sta mp_a
-        ldy #0
-_c      sta mp_ch,y             ; this area, its parent, ... up to the first one
-        iny
-        tax
-        lda ar_par,x
-        bne _c
-        sty mp_k
-        lda #<MENU_BUF
-        sta mp_o
-        lda #>MENU_BUF
-        sta mp_o+1
-        ldx #0
-        jsr mp_part
-_lp     dec mp_k
-        ldx mp_k
-        lda mp_ch,x
-        ldx cur
-        sta n_area,x
-        jsr ar_title
-        lda al_rl
-        ldy al_y
-        jsr mp_put
-        lda mp_k
-        beq _end
-        ldx #1
-        jsr mp_part
-        jmp _lp
-_end    ldx cur
-        lda mp_a
-        sta n_area,x
-        ldx #2
-        jsr mp_part
-        lda #<MENU_BUF
-        sta ms_lo
-        lda #>MENU_BUF
-        sta ms_hi
-        lda mp_o
-        sec
-        sbc #<MENU_BUF
-        sta ms_len_lo
-        lda mp_o+1
-        sbc #>MENU_BUF
-        sta ms_len_hi
-        clc
-        rts
-
-; mp_put: AY = a zero ended text, appended at mp_o
-mp_put  sta ZP_STR
-        sty ZP_STR+1
-        lda mp_o
-        sta ZP_RG
-        lda mp_o+1
-        sta ZP_RG+1
-        ldy #0
-_p      lda (ZP_STR),y
-        beq _d
-        sta (ZP_RG),y
-        iny
-        bne _p
-_d      tya
-        clc
-        adc mp_o
-        sta mp_o
-        bcc _x
-        inc mp_o+1
-_x      rts
-
-; mp_part: X = 0 open, 1 between, 2 close -> the section APO/APS/APC of the bundle appended at mp_o; none: the plain text
-mp_part:
-        stx mp_x
-        lda mp_hb
-        beq _d
-        lda #'A'
-        sta sc_name
-        lda #'P'
-        sta sc_name+1
-        lda mp_ltr,x
-        sta sc_name+2
-        lda #3
-        sta sc_nlen
-        lda #<TR_BASE
-        sta ms_lo
-        lda #>TR_BASE
-        sta ms_hi
-        lda mp_bn
-        sta ms_len_lo
-        lda mp_bn+1
-        sta ms_len_hi
-        jsr sect_find
-        bcs _d
-        jmp mp_cpy
-_d      ldx mp_x
-        lda mp_dl,x
-        ldy #>mp_dt
-        jmp mp_put
-mp_ltr  .byte 'O', 'S', 'C'
-mp_dl   .byte <mp_dt, <mp_dt+4, <mp_dt+6
-mp_dt   .byte $19, 'n', '1', 0, '/', 0, ':', ' ', 0
-mp_x    .byte 0
-mp_hb   .byte 0
-mp_bn   .word 0
 ; mp_cpy: the section at ms_ is copied to mp_o (mp_o moves behind it)
 mp_cpy  lda ms_lo
         sta ZP_STR
@@ -786,9 +673,9 @@ _e      lda ZP_RG
         lda ZP_RG+1
         sta mp_o+1
         rts
-mp_ch   .fill 8, 0
-mp_a    .byte 0
-mp_k    .byte 0
+mp_x    .byte 0
+mp_hb   .byte 0
+mp_bn   .word 0
 mp_o    .word 0
 
 ; ab_run (op 21): a banner for an area. sc_name/sc_nlen hold the area's name; tries NAME.ANS for ANSI callers,

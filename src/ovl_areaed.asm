@@ -22,6 +22,7 @@ ae_entry:
         sta ap
         sta ea_res
         sta ae_ok
+        sta NM                  ; (every message that names an entry sets it in the same call)
         lda ovl_op
         beq _cmd
         cmp #4
@@ -595,7 +596,32 @@ ae_prompt
         lda p_hi,x
         tay
         lda p_lo,x
-        jsr put_v108            ; v108 = the question (the screen AEQ of GLOBAL's MODULE.TXT shows it in the board's colours, then v109)
+        jsr put_v108            ; (Y = the end of the question)
+        lda SV
+        cmp #7
+        bne _nlv
+        lda SV+14               ; the level question names the level it keeps: "(Enter keeps 2)"
+        clc
+        adc #'0'
+        sta bi_gstr + 8 * 32,y
+        iny
+        lda #')'
+        sta bi_gstr + 8 * 32,y
+        lda #0
+        sta bi_gstr + 8 * 32 + 1,y
+_nlv    ldy #0                  ; v119: a blank line in front of the first question of a command only
+        lda ovl_op              ; (1: a line was typed at the previous question)
+        cmp #1
+        beq _nb
+        lda #13
+        sta bi_gstr + 19 * 32
+        lda #10
+        iny
+        sta bi_gstr + 19 * 32,y
+        iny
+_nb     lda #0
+        sta bi_gstr + 19 * 32,y
+        ; v108 = the question (the screen AEQ of GLOBAL's MODULE.TXT shows it in the board's colours, then v109)
         jsr ae_pre              ; the answer starts with the value it has now (or the default): it is in the line, and shown, to be edited
         sty ln
         jsr om_base
@@ -936,22 +962,22 @@ _none   lda #<m_none
         rts
 _ok     clc
         rts
-m_badname .null "Bad name (8 letters/digits)."
+m_badname .null "Bad name."
 s_crlf  .byte 13, 10, 0
 
 p_lo    .byte <q0, <q2, <q3, <q4, <q5, <q7, <q8, <q9, <q1, <q11
 p_hi    .byte >q0, >q2, >q3, >q4, >q5, >q7, >q8, >q9, >q1, >q11
 q0      .null "Name"
-q1      .null "Level 0-3 (Enter keeps)"
+q1      .null "Level 0-3 (Enter keeps "
 q2      .null "Title"
-q3      .null "New area name (8 max)"
+q3      .null "New area name"
 q4      .null "Title"
 q5      .null "Item number"
 q7      .null "Title"
 q8      .null "Move item number"
 q9      .null "To place number"
 m_cancel .null "Cancelled."
-m_noroom .null "Eight areas at most."
+m_noroom .null "Areas full."
 q11     .null "Delete files too? (Y/N)"
 ae_fk   .byte 0
 m_done .null "Done."

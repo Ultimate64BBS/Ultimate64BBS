@@ -33,7 +33,9 @@ _op5   cmp #5
 _op7   cmp #7
         bne _op0
         jmp ae_kset
-_op0        ldx cur
+_op0        lda #0
+        sta NM                  ; (no entry name in front of the messages of X and the listings)
+        ldx cur
         lda n_area,x
         bne _a
         lda #<m_nolist
@@ -220,6 +222,8 @@ _fe     jsr ae_pre13
         ldx #0
         jsr pa_files            ; the names at TR_BASE, zero ended, a last zero
         bcc ae_scan
+        lda #0
+        sta NM                  ; (no entry name in front of these)
         lda #<m_nofold
         ldy #>m_nofold
         jmp ae_msg
@@ -295,6 +299,8 @@ _bn     inc bi
         jmp _bl
 _bd     lda nadd
         bne _sv
+        lda #0
+        sta NM
         lda #<m_nonew
         ldy #>m_nonew
         jmp ae_msg
@@ -791,6 +797,8 @@ _ns     ldx cur
         ldx fmode
         cpx #2
         bne _ms
+        lda #0
+        sta NM                  ; (no entry name in front of these)
         lda #<m_nofold
         ldy #>m_nofold
 _ms     jmp ae_msg

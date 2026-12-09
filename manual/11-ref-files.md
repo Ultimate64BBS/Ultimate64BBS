@@ -37,7 +37,7 @@ Back up the machine file and every board's folder. An upgrade replaces `U64BBS.P
 | `NEWUSER` | `MODULE.TXT` (sign-up and the security question), `NEWUSER.<ext>` (banner shown after a caller types `NEW`) |
 | `LOGOFF`, `CONSOLE`, `TERMTYPE` | `MODULE.TXT` each (goodbye text, console messages, terminal detection notices) |
 | `EDITOR` | `HELP.TXT`, the editor's help |
-| `PFILES` | `PFILES.MEN` (the P-Files area), the installed P-Files; `PFADM` is the area editor |
+| `PFILES` | `PFILES.MEN` (the P-Files area), the installed P-Files; the area editor is built in (AREAED.OVL) |
 
 `<ext>` is `ASC` (all callers), `ANS` (ANSI), `P80` and `P40` (PETSCII at 80 and 40 columns); the more specific file wins.
 

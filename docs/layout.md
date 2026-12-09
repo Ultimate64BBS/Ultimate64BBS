@@ -12,7 +12,6 @@ U64BBS/
     OVERLAYS/*.OVL   the board's own code (overlays), made for one build of the board
     MODULES/
       MAIN/ GLOBAL/ LOGON/ LOGOFF/ CONSOLE/ TERMTYPE/ NEWUSER/ EDITOR/   the default screens and menus of each module
-      PFILES/PFADM/                              PFiles that ship with the board (the area editor)
   LOCAL/           yours. Never shipped, never overwritten. Back up this folder.
     OVERLAYS/*.OVL   your own overlay, if you have one (see below)
     MODULES/

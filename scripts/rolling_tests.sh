@@ -20,7 +20,7 @@ run_one() {
     fails=$(grep -c "FAIL" "results/$t.log")
     echo "$t exit $code $(( $(date +%s) - start ))s fails=$fails" >> results/summary.log
 }
-for t in boardsim cfgsim usersim twoboard profsim maintsim pfadmsim muxsim mcisim cmdsim sim bootsim lz4sim sha; do
+for t in boardsim cfgsim usersim twoboard profsim maintsim muxsim mcisim cmdsim sim bootsim lz4sim sha; do
     if [ -n "$SEQ" ]; then run_one $t; else run_one $t & fi
 done
 wait

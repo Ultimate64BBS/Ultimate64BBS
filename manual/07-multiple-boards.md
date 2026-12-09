@@ -155,14 +155,14 @@ Starting in 05
 | `Host Settings` | the machine file that was read |
 | `System Folder` | the system folder, and below it what the system folder supplied: `Overlays` (the overlay files loaded; SHA stays in memory and is not counted), `Modules` (screen bundles and shipped PFiles), `Menus` (menu areas) |
 | `Board N Folder` | the folder of board number N, as in the F3 list |
-| `Changed` | what this board has of its own that replaces what the system supplies: `Modules` (its own screens and its own copy of a shipped PFile such as PFADM) and `Menus` (its own menu files). `Overlays` is always 0 for now: a board cannot have its own overlays yet |
+| `Changed` | what this board has of its own that replaces what the system supplies: `Modules` (its own screens and its own copy of a shipped PFile) and `Menus` (its own menu files). `Overlays` is always 0 for now: a board cannot have its own overlays yet |
 | `Added Modules` | PFiles of its own that the system does not ship |
 | `Loading ....` | one dot for every step finished; the line is erased before the counts are shown |
 | `Enter skips, Space pauses` | the start waits a few seconds so you can read the screen. Enter starts now. Space pauses (the word Paused shows); Space again resumes |
 | `Starting in 05` | counts down to 0 (only in a build made with `BOOTSECS=5`; the default build has no wait), then the board starts |
 
 A "module" here is what you think of as a feature: a folder under `MODULES` with its screens and menu text and, perhaps, a
-PFile program. For example PFADM, the shipped PFile admin tool, is a module in `system/modules/pfiles/PFADM`.
+PFile program. 
 
 The length of the wait is set when the program is built (`BOOTSECS`, default 0: no wait; a build with 5 shows the countdown); it cannot be changed in a menu.
 

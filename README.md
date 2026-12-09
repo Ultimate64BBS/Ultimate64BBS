@@ -93,7 +93,7 @@ sysop copies onto the board as one folder. The menu that lists them is called **
 | --- | --- | --- |
 | The board | this repo | the BBS itself: the program, the screens, the menus and the shipped PFiles |
 | The PFile SDK | `sdk/` | the build and check tools (`pfbuild.py`, `pfcheck.py`) and `u64bbs.inc`. The contract is [docs/pfile-sdk.md](docs/pfile-sdk.md); the author's guide is [sdk/README.md](sdk/README.md) |
-| Sample PFiles | `examples/` | small commented PFiles that teach the SDK: `hello.asm`, and `pfadm.asm` (the area editor, which the board ships as `PFADM`) |
+| Sample PFiles | `examples/` | small commented PFiles that teach the SDK: `hello.asm` |
 | Shipped PFiles | `system/modules/pfiles/` | PFiles that come with the board |
 | Other PFiles | [Ultimate64BBSPFiles](https://github.com/Ultimate64BBS/Ultimate64BBSPFiles) | PFiles by their authors, one folder each (for example Minesweeper, `MINES/`), each with its own README, tests and release. They build against this repo's `sdk/` |
 
@@ -128,8 +128,8 @@ the board and zips `U64BBS.PRG` with the `U64BBS/SYSTEM/...` folders; it never t
 | `src/install.asm`, `scripts/mkpak.py`, `scripts/mkd81.py` | The old disk installer. Not part of a release (the board no longer fits its packs). |
 | `src/socktest.asm`, `muxdemo`, `stattest`, `logread`, `fsbench`, `pathtest`, `probe` | Test and demo programs. |
 | `system/modules/` | The shipped modules: screens, menus and PFiles (the board's `SYSTEM/MODULES` folder). |
-| `sdk/`, `examples/` | The PFile SDK (`u64bbs.inc`, `pfbuild.py`) and example PFiles (`hello.asm`, `pfadm.asm`: the area editor, shipped in `system/modules/pfiles/PFADM/`). |
+| `sdk/`, `examples/` | The PFile SDK (`u64bbs.inc`, `pfbuild.py`) and example PFiles (`hello.asm`). |
 | `scripts/` | Build and release tools: `ovl.py` (overlays), `release.py`, `memmap.py` (the memory map), the `migrate_*.py` data migrations. |
-| `tests/` | 6502 simulator tests (`pip install py65`): `python3 tests/boardsim.py`, `cfgsim.py`, `mcisim.py`, `muxsim.py`, `sim.py`, `sha.py`, `lz4sim.py`, `cmdsim.py`, `maintsim.py`, `pfadmsim.py`, `usersim.py`, `profsim.py`, `twoboard.py` (two boards at once). `boardsim.py` takes about 6 minutes; run everything with `sh scripts/rolling_tests.sh <dir>` (a snapshot, results in `<dir>/results/summary.log`). CI runs sha, lz4sim, cmdsim, mcisim, muxsim, sim, cfgsim, boardsim, profsim and twoboard. The simulators build with `BOOTSECS=0` (no boot countdown). |
+| `tests/` | 6502 simulator tests (`pip install py65`): `python3 tests/boardsim.py`, `cfgsim.py`, `mcisim.py`, `muxsim.py`, `sim.py`, `sha.py`, `lz4sim.py`, `cmdsim.py`, `maintsim.py`, `usersim.py`, `profsim.py`, `twoboard.py` (two boards at once). `boardsim.py` takes about 6 minutes; run everything with `sh scripts/rolling_tests.sh <dir>` (a snapshot, results in `<dir>/results/summary.log`). CI runs sha, lz4sim, cmdsim, mcisim, muxsim, sim, cfgsim, boardsim, profsim and twoboard. The simulators build with `BOOTSECS=0` (no boot countdown). |
 | `docs/` | `profiles-plan.md` (the boards and the multi-board runtime), `install.md`, `design.md`, `mux-protocol.md`, `measurements.md`, `memory-map.md`, `overlay.md`, `areas.md`, `layout.md`, `pfile-sdk.md`, `socket-test.md`, `backlog.md`, `maintenance.md`, `decisions.md` (decisions and lessons learned). |
 | `release/`, `build/`, `dist/` | Output; ignored by git. |

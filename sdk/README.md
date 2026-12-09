@@ -9,7 +9,7 @@ is in [manual/10-advanced-pfiles.md](../manual/10-advanced-pfiles.md).
 | --- | --- | --- |
 | The board | `../` | the BBS: the program, the screens, the menus and the shipped PFiles ([README](../README.md)) |
 | The PFile SDK | `sdk/` (this folder) | `pfbuild.py`, `pfcheck.py`, `u64bbs.inc`; the contract is [docs/pfile-sdk.md](../docs/pfile-sdk.md) |
-| Sample PFiles | `examples/` | `hello.asm` (the smallest PFile) and `pfadm.asm` (the area editor, shipped as `PFADM`) |
+| Sample PFiles | `examples/` | `hello.asm` (the smallest PFile) |
 | Shipped PFiles | `system/modules/pfiles/` | PFiles that come with the board |
 | Other PFiles | [Ultimate64BBSPFiles](https://github.com/Ultimate64BBS/Ultimate64BBSPFiles) | real PFiles by their authors, one folder each (Minesweeper, `MINES/`), built against this `sdk/` |
 

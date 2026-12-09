@@ -33,7 +33,7 @@ PETSCII callers `NAME.P80` (80 columns only) then `NAME.P40`.
 | termtype/MODULE.TXT [CGFX] | cached | Backspace shows Commodore graphics |
 | newuser/MODULE.TXT, NEWUSER.ASC | cached, disk | what a caller sees at New: the handle, password and security question prompts, the review |
 | editor/HELP.TXT | disk | the line editor's help |
-| main/MAIN.MEN, GLOBAL.MEN, pfiles/PFILES.MEN | disk | the command lists (see ../docs/areas.md and ../docs/local.md); `pfiles/PFADM/` is the area editor PFile (`PFADM.PF`, `PFILE.INF`) |
+| main/MAIN.MEN, GLOBAL.MEN, pfiles/PFILES.MEN | disk | the command lists (see ../docs/areas.md and ../docs/local.md) |
 
 A missing detection screen is skipped silently.
 

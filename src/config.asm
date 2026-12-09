@@ -44,7 +44,6 @@ cf_f        .byte 0
 cf_named    .byte 0
 cf_a        .word 0
 cf_x        .byte 0
-cf_st       .byte 0
 cf_n        .byte 0
 cf_o        .byte 0
 cf_max      .byte 0
@@ -86,12 +85,6 @@ fkeys       .text "NAME", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
             .text "TPORT", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
             .text "SPORT", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
             .text "COLOR", 0, 0, 0, 0, 0, 0, 0, 0
-flabel      .text "BBS name", 0
-            .text "Relay host", 0
-            .text "Relay port", 0
-            .text "System folder", 0
-            .text "Profile folder", 0
-flab_off    .byte 0, 9, 20, 31, 45
 n_cfg       .text "U64BBS.CFG", 0       ; the machine file: SYSDIR= and PROFILE=, always /FLASH/CONFIG/U64BBS.CFG
 n_cfgold    .text "U64BBSCFG.SEQ", 0    ; what it was called before profiles: read once, then written as the two new files
 n_pcfg      .text "BBS.CFG", 0          ; the profile's own file: NAME=, HOST=, PORT= (in the profile folder)

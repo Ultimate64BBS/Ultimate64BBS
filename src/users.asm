@@ -58,8 +58,6 @@ ur_n       .byte 0              ; users in the table
 ur_idx     .byte 0
 ur_i       .byte 0
 ur_t       .byte 0
-ur_st      .byte 0
-ur_x       .byte 0
 n_usr      .text "USERS.SEQ", 0
 n_sysdata  .text "PROF/DATA", 0
 n_syslocal .text "PROF", 0

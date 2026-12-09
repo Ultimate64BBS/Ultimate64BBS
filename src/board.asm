@@ -5061,7 +5061,6 @@ sw_want     .fill 6, 0      ; the state that follows it
 which       .byte 0
 tmp_a       .byte 0
 lc          .byte 0
-ck_i        .byte 0
 tries       .fill 6, 0              ; empty user names entered so far, per node
 
 ; --- seconds, idle timeout and account lockout ---
@@ -5085,7 +5084,6 @@ lk_cnt      .fill LK_SLOTS, 0       ; failed passwords
 lk_lo       .fill LK_SLOTS, 0       ; locked until (seconds)
 lk_hi       .fill LK_SLOTS, 0
 lk_next     .byte 0
-lk_slot     .byte 0
 
 ; tick_secs: count whole seconds (60 jiffies a second, 50 on a PAL machine)
 tick_secs:
@@ -5372,7 +5370,6 @@ busy_flag   .byte 0
 stat_on     .byte 1         ; F1 turns the status screen on and off
 stat_dirty  .byte 1         ; draw it again (the screen was cleared)
 last_sig    .byte 0
-wait_lo     .byte 0
 sysop_auto  .byte 0         ; 1: F8 logs the console on as the sysop, 0: F7 asks for a name
 local_on    .byte 0         ; 1 while the sysop is on the local console (node 0)
 clk_last    .byte 0
@@ -5384,7 +5381,6 @@ drop_err    .byte 0
 drop_why    .byte 0
 link_why    .byte 0         ; the UCI status behind link_err ($FF: no answer in time)
 clk_buf     .fill 24, 32
-wait_hi     .byte 0
 old_border  .byte 0
 old_bg      .byte 0
 old_ink     .byte 0

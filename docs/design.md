@@ -212,7 +212,7 @@ that waits does not hold the node: the board keeps only the place it reached, go
 loads the same screen again when the key (or the caller's answer) arrives. `^Q #0 NAME}` (C-Net's
 `#0 PFILES:Name/Name.rexx`: the part after the last `/` and the extension are dropped) runs the PFile NAME and the
 screen goes on where it was when the PFile leaves; with no such PFile the command does nothing. `^Q *n f}` (C-Net's "display file f, n ORed with the MCI environment")
-shows the file f, a path below the board's folder (for example `*64 LOCAL/MODULES/PFILES/MYPFILE/IMAGES/ALPHA.ANS}`;
+shows the file f, a path below the board's folder (for example `*64 LOCAL/MODULES/AREAS/GAMES/MYPFILE/IMAGES/ALPHA.ANS}`;
 upper-cased, up to 47 characters, name up to 16), with n ORed into the flags (64 shows it as it is), then the screen
 goes on; a missing file shows nothing. The loading is done by SETUP.OVL (op 3) with the screen put aside as for
 `{#0}`, so it works in the screens that may wait (WELCOME and the module screens) and is ignored in a screen a PFile

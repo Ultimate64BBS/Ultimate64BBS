@@ -211,8 +211,10 @@ def main():
     free_sha = 0xF000 + shasz
     out.append("`$E000-$FFF9` is RAM while the ROMs are banked out (8186 bytes): the overlay window takes `$E000-$EFFF`; "
                f"SHA-256 (SHA.OVL, {shasz} bytes) stays resident at `$F000` and may grow up to `$F9FF` (its variables start at `$FA00`). "
-               f"Free there: `${free_sha:04X}-$F9FF` ({0xFA00 - free_sha} bytes), `$FBC0-$FBFF` (64), `$FC54-$FC5F` (12: after the PFile service table, `$FC00-$FC53`) "
-               "and `$FE60-$FFF9` (410 bytes, after the screen cache names). "
+               f"Free there: `${free_sha:04X}-$F919` ({0xF91A - free_sha} bytes). `$F91A-$F9FF` holds the log line, DOS and user buffers, `$FA00-$FBBF` SHA's variables, "
+               "`$FBC0-$FBEF` the profile folder (dos_prof) and `$FBF0-$FBFF` the name of the entry picked in a list (it_nm); `$FC00-$FC53` is the PFile service table "
+               "(`$FC54-$FC5F`: 12 bytes, not checked); `$FE60-$FFF9` is taken by the config buffer, the area names, the command line and the overlay tables "
+               "(src/bss.inc lists every buffer: a new one goes there, by hand). "
                "The vectors at `$FFFA-$FFFF` are the board's own.\n")
 
     text = "\n".join(out)

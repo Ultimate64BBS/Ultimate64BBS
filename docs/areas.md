@@ -12,15 +12,19 @@ Main:  p            -> P-Files            -> 1  ANSI Games      -> 1  Minesweepe
 
 ## Files
 
-All in the folder of the area's **module** (shipped in `SYSTEM/MODULES/<module>/`, yours in `LOCAL/MODULES/<module>/`).
-Every area has a folder of its own, named like it: `P` opens `PFILES` and its files are in `MODULES/PFILES/`; an area below it
-(`ANSIGAME`) has `MODULES/ANSIGAME/` (a flat layout: area names are unique on a board). `AL` makes the folder. A new feature, say mail, is a module
-of its own: `P, ...  area MAIL` in `MAIN.MEN` and `MODULES/MAIL/MAIL.MEN`.
+Every area has a folder of its own, **`MODULES/AREAS/<NAME>/`** (shipped in `SYSTEM/MODULES/AREAS/`, yours in `LOCAL/MODULES/AREAS/`;
+a flat layout: area names are unique on a board, up to 8 letters and digits). `P` opens `PFILES`, so its files are in `MODULES/AREAS/PFILES/`;
+an area below it (`GAMES`) has `MODULES/AREAS/GAMES/`. `AL` makes the folder (the board also makes `AREAS` itself at start-up).
+Inside an area's folder:
+
+- the PFile programs it lists, one folder each: `MODULES/AREAS/GAMES/MINES/MINES.PF` (the PFile's own pictures and data files go in
+  its folder too). The PFiles listed by the main menu are directly in `MODULES/AREAS/<NAME>/`. A PFile name is unique on the board.
+- `FILES/`: the files of the area's **file entries** (`ITEM ... file NAME`), see below.
 
 | File | Contents |
 | --- | --- |
 | `<NAME>.MEN` | the commands of the area, same format as `MAIN.MEN`; its presence makes `NAME` an area. (An area with only a `<NAME>.LST` is also an area: it takes the commands of the area it was opened from.) |
-| `<NAME>.LST` | the entries the area commands `A`, `AL`, `AT`, `K`, `ML` and `X` write (`LOCAL/MODULES/<MODULE>/`); the board makes it, none ship |
+| `<NAME>.LST` | the entries the area commands `A`, `AL`, `AT`, `K`, `ML`, `X` and `AO` write (`LOCAL/MODULES/AREAS/<NAME>/`); the board makes it, none ship. At start-up the board keeps the text of each list in the REU (bank 100, at most 2,047 bytes and 60 entries per list) and reads it from there when the list is shown: a list can be long, it costs no program memory |
 | `<NAME>.ANS`, `<NAME>.P80`, `<NAME>.P40`, `<NAME>.ASC` | optional art shown before the list (MCI codes allowed): `.ANS` for ANSI callers, `.P80` then `.P40` for PETSCII (40 columns: `.P40` only), `.ASC` for the rest; no file, no art |
 
 An area's entries are `ITEM` lines of its `.MEN`. The list is built from them, numbered in file order, and
@@ -38,19 +42,21 @@ ITEM  1  pfile MINES Minesweeper       <level> <kind> <NAME> <description>
 ```
 
 - `ITEM <level> <kind> NAME description`: the kind is required (2026-12-09; there is no guessing any more) and is one of
-  `pfile` (starts the PFile `LOCAL/MODULES/PFILES/NAME/NAME.PF`, or `SYSTEM/MODULES/PFILES/NAME/NAME.PF` for one that ships),
-  `area` (opens the area `NAME.MEN` in the module's folder) or `file` (shows a text file; not built yet, see `gfiles-plan.md`).
+  `pfile` (starts the PFile `MODULES/AREAS/<the area>/NAME/NAME.PF`, in `LOCAL` or else `SYSTEM`),
+  `area` (opens the area `NAME.MEN`) or `file` (shows `NAME.ANS`, `.P80`, `.P40` or `.ASC` from the area's `FILES` folder, any size; the name
+  may have 12 letters; the file is streamed to the caller, so there is no size limit). Only `pfile` and `area` entries are compiled into
+  the command table; `file` entries are read from the list when needed.
   The number is the lowest level that sees the entry. The line must be named `ITEM`. The old word `item` is not an action any more.
 - The main menu enters an area with `P, PFILES  1  area PFILES`.
 - Files need **CRLF** line endings.
-- Names are up to 8 letters and digits. A board holds **8 areas** (the main menu counts as one) and **16 PFile parts**.
+- Names are up to 8 letters and digits (a `file` entry may have 12). A board holds **8 areas** (the main menu counts as one) and **16 PFile parts**.
 - `?` lists the commands that have a `[ZM<name>]` section in `MODULE.TXT`, for example `[ZML]` and `[ZMQ]`. Add a
   section there for every command you want shown.
 
 ## Adding a game
 
-1. Put the PFile in `LOCAL/MODULES/PFILES/<NAME>/<NAME>.PF` (build it with `sdk/pfbuild.py`).
-2. Add `ITEM  1  pfile <NAME> <description>` to an area's `.MEN`.
+1. Put the PFile in `LOCAL/MODULES/AREAS/<AREA>/<NAME>/<NAME>.PF` (`AREA` is the area that will list it; build the PFile with `sdk/pfbuild.py`).
+2. Add the entry with `A` (it lists the PFile folders that can be added) or write `ITEM  0  pfile <NAME> <description>` to the area's `.LST`.
 3. Restart the board (or F5). Start-up compiles every area and loads every PFile it names.
 
 ## Adding an area
@@ -61,3 +67,11 @@ Create `CGFX.MEN` like the one above, then add `ITEM 1 area CGFX CGFX Games` to 
 
 `Q` in a PFile returns to the area it was started from and shows its list again. In an area `Q` goes to the
 parent (P-Files, then Main) and `Q!` straight to Main.
+
+## The area editor (sysop, in the area)
+
+`A` adds an entry (in a G-Files area one file; `A` alone lists the folders or files that can be added), `AL` links an area, `AT n`
+changes the title and level of entry `n`, `ML` moves, `X` alphabetizes, `AO` adopts every file of the area's `FILES` folder that the list does not
+have yet (one `file` entry each, the name as the title). `K` removes entries: `K 3` one (a file entry then asks whether its files go too),
+and a set removes list entries only (their files stay): `K *` all, `K 2-5` a range, `K 1,4,7` a list, `K 1-3,7` both. The level of a new
+entry is asked last (0-3; Enter keeps what is shown). Names of a PFile or an area are 8 letters; of a file entry 12.

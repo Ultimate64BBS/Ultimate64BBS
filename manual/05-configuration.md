@@ -52,7 +52,7 @@ in `SYSTEM`. With several boards each board has its own `LOCAL`, so one board ca
 | Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `LOCAL/MODULES/<module>/` | `SYSTEM/MODULES/<module>/` |
 | Text and prompts (sections of `MODULE.TXT`) | `LOCAL/MODULES/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
 | Command lists (`MAIN.MEN`; `GLOBAL.MEN`) | `LOCAL/MODULES/MAIN/`; `LOCAL/MODULES/GLOBAL/` (only your lines: add a command, redefine one, or switch a shipped one off with `off`) | the shipped lists |
-| PFiles (games and tools) | `LOCAL/MODULES/PFILES/<NAME>/` | `SYSTEM/MODULES/PFILES/<NAME>/` |
+| PFiles (games and tools) | `LOCAL/MODULES/AREAS/<AREA>/<NAME>/` | `SYSTEM/MODULES/AREAS/<AREA>/<NAME>/` |
 
 `LOCAL/DATA` (accounts, logs, mail, stores) is the board's data, not an override: it is always used. **Back up `LOCAL` (every
 board's folder) and `/FLASH/CONFIG`** and you have your whole board.

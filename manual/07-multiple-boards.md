@@ -193,7 +193,7 @@ per board:
 | --- | --- | --- |
 | Screens and `MODULE.TXT` sections | `<board folder>/MODULES/<module>/` | `SYSTEM/MODULES/<module>/` |
 | Menu files (`MAIN.MEN`, `GLOBAL.MEN`, area lists) | `<board folder>/MODULES/MAIN/` (`GLOBAL.MEN`: `.../MODULES/GLOBAL/`) | the shipped lists |
-| PFiles (games and tools) | `<board folder>/MODULES/PFILES/<NAME>/` | `SYSTEM/MODULES/PFILES/<NAME>/` |
+| PFiles (games and tools) | `<board folder>/MODULES/AREAS/<AREA>/<NAME>/` | `SYSTEM/MODULES/AREAS/<AREA>/<NAME>/` |
 
 A PFile in a board's folder with the name of a shipped one replaces it for that board (counted as **Changed** on the boot
 screen). A PFile the system does not ship counts as **Added**. A PFile is only run by the board whose folder holds it, and
@@ -224,7 +224,7 @@ strange ways (for example empty lists, or errors while loading). If a second boa
 
 | Symptom | Check |
 | --- | --- |
-| The board's PFiles menu is empty after a start | Press F5 on the console with that board in view. If it stays empty, the board's folder has no `MODULES/PFILES/...` and the system folder has none either, or the REU is too small for the number of boards |
+| The board's PFiles menu is empty after a start | Press F5 on the console with that board in view. If it stays empty, the board's folder has no `MODULES/AREAS/...` and the system folder has none either, or the REU is too small for the number of boards |
 | Callers get "all systems are currently offline" | No board of this Ultimate is connected to the relay: is the Ultimate on, is `HOST` the relay's address, is the board past its boot countdown? See *The relay and your network* |
 | A second board is not in the relay's menu | It is not active (F3), or the start has not finished, or the relay's menu ports clash with another Ultimate's. The relay refuses a board whose name or port is already in use by another registration |
 | The second board starts with strange errors or empty lists | The REU is too small for the number of boards (see *REU size*) |

@@ -8,7 +8,7 @@ Everything the sysop changes lives in `LOCAL`; `SYSTEM` holds what ships. A file
 | sections of `MODULE.TXT` | `LOCAL/MODULES/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
 | command lists | `MAIN.MEN` in `MODULES/MAIN`, `GLOBAL.MEN` in `MODULES/GLOBAL` (only your lines: add, redefine, or `off` to switch a shipped command off; the shipped file is read behind it) | `MAIN.MEN`, `GLOBAL.MEN` |
 | overlays | `LOCAL` (when it is for this build) | `SYSTEM/OVERLAYS` |
-| PFiles | `LOCAL/MODULES/PFILES/<NAME>/` | `SYSTEM/MODULES/PFILES/<NAME>/` |
+| PFiles | `LOCAL/MODULES/AREAS/<AREA>/<NAME>/` | `SYSTEM/MODULES/AREAS/<AREA>/<NAME>/` |
 
 `LOCAL/DATA` (users, logs, stores, profiles) is data, not an override: it is always used.
 

@@ -120,7 +120,7 @@ Mail, feedback and the test file are written in one of two editors. Each caller 
 ## P-Files (games and programs)
 
 A P-File is a program written for the board (see the PFile SDK in the repository, `docs/pfile-sdk.md`). Install one
-by copying its files into `LOCAL/MODULES/PFILES/` and adding an entry with the area editor (`A` in the P-Files menu).
+by copying its files into `LOCAL/MODULES/AREAS/<AREA>/` (the area that will list it) and adding an entry with the area editor (`A` in the P-Files menu).
 Only one caller at a time can be inside a P-File marked single-player. After adding or changing a P-File press F5.
 
 ## Maintenance

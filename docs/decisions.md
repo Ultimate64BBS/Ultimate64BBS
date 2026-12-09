@@ -241,6 +241,27 @@ Newest first inside each section. Dates are the day the decision was made.
 - The F1 screen flashed because the seconds were part of `status_sig`; now only `status_tick` rewrites the clock and uptime cells.
 - (Superseded 2026-12-07: all active boards run side by side now, see "Several boards on one C64U".)
 
+### Area lists on demand, G-Files, the editor (2026-12-09)
+
+- **Layout:** every area is `MODULES/AREAS/<NAME>/` (`NAME.MEN`, `NAME.LST`, `FILES/` for the area's file entries); the PFile programs an area lists
+  are folders inside it (`AREAS/GAMES/MINES/MINES.PF`; the main menu's PFiles are directly in `AREAS/<NAME>/`); PFile names are unique on the board.
+  PFile data stays in `DATA/PFILES/<NAME>`. A PFile reads its own folder through `pf_own` (`area/NAME`, from `pf_ar`, the area index of each PFile).
+- **Lists:** `file` entries are not compiled (cmd_compile drops them); INIT's `ai_stash` copies every area's `.LST` text (2,047 bytes at most) into REU
+  bank 100 (`LST_BANK`, 8 pages of 256 bytes per area, `bk_off*4 + area*8`) and AREALST.OVL (slot 37) shows a list or picks the n-th entry from it; GFILE.OVL
+  (slot 36) streams the file of a file entry. Names of file entries: 12 letters (the screen loader's names are 16 with the ending).
+- **Lesson: a memory map that says "free" is a claim to check.** `$FBC0-$FBFF` was listed as free but holds `dos_prof` (the profile folder): putting a
+  buffer there broke every DOS path at once (no art, "No files in folder"). `src/bss.inc` is the list of what is in use; `scripts/memmap.py` now says so.
+  The same for `$F91A-$F9FF` (log line, DOS and user buffers): never put debug bytes there, in the stack page or in the cassette buffer.
+- **Lesson: `set_bundle` overwrites `sc_name` and `sc_nlen`** (it sets `MODULE.TXT`, 10 letters). `pa_mrd` set the name first, then called it, and
+  asked for a file name cut to 10 letters: the editor saw every list as empty and `A`/`AO` overwrote lists. Set the name after the call.
+- **Lesson: a directory read can bring more than 255 bytes.** `api_files` parsed one page of a block and dropped the rest (the last files of a folder never
+  showed). `pf_nxb`/`pf_used` (in kfcode.asm, which has room at `$A000`) walk the whole block with a page counter. Names are kept to 16 characters.
+- **Lesson: a zero-page pointer is not yours.** `$F9/$FB/$FD` belong to the area editor between its calls (S, D, T); a core routine that used `$FB` as a
+  pointer (`pf_adir`) made the board reboot while the editor asked a question. It now patches its own store address (`pf_ast`).
+- **Lesson: a changed shared routine needs every caller checked.** INIT's own call of `pf_adir` still set the old pointer after the routine changed: the board
+  crashed in the boot. Overlays and the PRG must be deployed from the same build (the build number is checked: "not for this build").
+- **Console code at `$A000`** has room for 1,280 bytes (`kf_len`): small core helpers that are not time critical can live in kfcode.asm when the core is full.
+
 ## The visual ANSI editor (2026-12-08)
 - Owner asked for a C-Net VISED style editor, chosen per caller in EP (user record byte 61), ANSI only; the line editor stays for PETSCII, ASCII and the console. Details: `docs/overlay.md`, "The visual editor".
 - **Decision: a second overlay bank instead of merging overlays.** All 16 board slots were taken, so slot 31 (the top of the PFile range) lives in REU bank 31, which needs a 2 MB REU; PFile parts take slots from 30 down. More slots can be had the same way.

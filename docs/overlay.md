@@ -65,6 +65,8 @@ of the board, an overlay included, can therefore hash a password at any time wit
 | 33 | `VISED.OVL` | `OVL_VISED` | the visual ANSI editor (`ovl_vised.asm`, about 3,200 bytes): see the section below |
 | 34 | `AREAED.OVL` | `OVL_AREAED` | the area editor, first part: `A`, `AL`, `AT`, `K`, `ML` with their prompts (state `B_AEI`; the state of a node's questions is in `rg_pw`) (`ovl_areaed.asm`) |
 | 35 | `AREAED2.OVL` | `OVL_AREAED2` | the area editor, second part: `AO` (adopt orphans: files of the area's folder become entries) and `X` (alphabetize); AREAED chains to it with `ov_chain` (`ovl_areaed2.asm`). Both include `ovl_areaed.inc` |
+| 36 | `GFILE.OVL` | `OVL_GFILE` | shows a file entry of an area (`ovl_gfile.asm`, about 350 bytes): the file of the area's `FILES` folder (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) is streamed from the disk to the caller in 250 byte pieces, any size |
+| 37 | `AREALST.OVL` | `OVL_AREALST` | the list of an area (op 24) and the choice of an entry by number (op 25) (`ovl_arealst.asm`, about 670 bytes): it reads the area's list text from the REU (bank 100, `LST_BANK`; INIT.OVL's `ai_stash` put it there) in 256 byte windows, so a list has no limit of its own except 60 entries and 2,047 bytes |
 
 No board slot is free (0-15 are used). Slots 16-31 hold the parts of PFiles (REU bank 14, `pfile.asm`; `pf_pn` starts at `PF_MAX-1`, so a board has room for 16 PFile parts).
 

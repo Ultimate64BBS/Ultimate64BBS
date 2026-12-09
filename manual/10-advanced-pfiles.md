@@ -9,7 +9,7 @@ them. The authoritative technical contract is `docs/pfile-sdk.md` in the reposit
 
 ### What you install
 
-A P-File is one folder, `LOCAL/MODULES/PFILES/<NAME>/` (a name of up to eight letters and digits), holding:
+A P-File is one folder, `LOCAL/MODULES/AREAS/<AREA>/<NAME>/` (`AREA` is the area that lists it; a name of up to eight letters and digits), holding:
 
 | File | Contents |
 | --- | --- |
@@ -19,7 +19,7 @@ A P-File is one folder, `LOCAL/MODULES/PFILES/<NAME>/` (a name of up to eight le
 
 ### Install
 
-1. Copy the folder to `LOCAL/MODULES/PFILES/` on the board.
+1. Copy the folder to `LOCAL/MODULES/AREAS/<AREA>/` on the board.
 2. Add it to a menu: with the area editor (inside the P-Files area, `A` adds an entry), or by hand with an `ITEM` line in an
    area's `.MEN` file, for example `ITEM  1  pfile MINES Minesweeper`. A P-File can also be started straight from a command
    line: `G, GAME  1  pfile NAME`.
@@ -34,7 +34,7 @@ sandbox on a 6510. Install only what you trust, and keep a backup of `LOCAL` fir
 ### How it behaves
 
 - A P-File's saved data (high scores, a message wall) is in `LOCAL/DATA/PFILES/<NAME>/<NAME>.BIN`, not in its folder.
-  Back that up too. To share a P-File, zip its folder under `LOCAL/MODULES/PFILES/`; the saved data stays with your board.
+  Back that up too. To share a P-File, zip its folder under `LOCAL/MODULES/AREAS/<AREA>/`; the saved data stays with your board.
 - Many P-Files play **one game at a time** (a "door"): a second caller who starts one is told it is in use; the other
   callers are not affected.
 - A caller in a P-File is not shown on F2 and gets none of your keys.
@@ -161,7 +161,7 @@ In the repository:
 2. Write `pf_enter` (the caller starts it) and `pf_input` (every line, or key after `api_mode` 1). Both must `clc` before
    returning, with A = `PF_STAY` or `PF_LEAVE`.
 3. Build and check: `python3 sdk/pfbuild.py mygame.asm MYGAME --title "My Game"`. It prints the `ITEM` line to use.
-4. Copy `LOCAL/MODULES/PFILES/MYGAME/` to the board, add the line to an area's `.MEN`, press F5.
+4. Copy `LOCAL/MODULES/AREAS/GAMES/MYGAME/` to the board, add the line to an area's `.MEN`, press F5.
 
 ### Example
 

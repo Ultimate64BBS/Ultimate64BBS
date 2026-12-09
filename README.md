@@ -94,7 +94,7 @@ sysop copies onto the board as one folder. The menu that lists them is called **
 | The board | this repo | the BBS itself: the program, the screens, the menus and the shipped PFiles |
 | The PFile SDK | `sdk/` | the build and check tools (`pfbuild.py`, `pfcheck.py`) and `u64bbs.inc`. The contract is [docs/pfile-sdk.md](docs/pfile-sdk.md); the author's guide is [sdk/README.md](sdk/README.md) |
 | Sample PFiles | `examples/` | small commented PFiles that teach the SDK: `hello.asm` |
-| Shipped PFiles | `system/modules/pfiles/` | PFiles that come with the board |
+| Shipped areas | `system/modules/areas/` | the P-Files and G-Files area menus that come with the board |
 | Other PFiles | [Ultimate64BBSPFiles](https://github.com/Ultimate64BBS/Ultimate64BBSPFiles) | PFiles by their authors, one folder each (for example Minesweeper, `MINES/`), each with its own README, tests and release. They build against this repo's `sdk/` |
 
 The **ABI** is the service-table version a PFile was written for; its `PFILE.INF` states it. The board refuses a PFile

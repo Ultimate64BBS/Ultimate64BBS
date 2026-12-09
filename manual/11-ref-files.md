@@ -15,7 +15,8 @@ The program and the shipped files live in the system folder; the machine file is
   BBS.CFG                        the board's own settings: NAME, VIA, TPORT, SPORT, COLOR
   OVERLAYS/*.OVL                 (an overlay of yours: only the first board's folder is read, the overlays are shared)
   MODULES/<MODULE>/              the board's versions of screens, menus and MODULE.TXT; the lists the area commands write
-  MODULES/PFILES/<NAME>/         the P-Files you installed on this board
+  MODULES/AREAS/<AREA>/          one folder per area: <AREA>.MEN, <AREA>.LST, FILES/ (file entries)
+  MODULES/AREAS/<AREA>/<NAME>/   the P-Files that area lists
   DATA/                          written by the board
     USERS.SEQ                    the accounts
     USERS/<NNN>/                 one folder per account: PROFILE.TXT, SECQ.SEQ, MAIL/

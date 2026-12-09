@@ -56,7 +56,7 @@ def systext():
     for mod in os.listdir(d):
         if os.path.isdir(os.path.join(d, mod)):
             for f in os.listdir(os.path.join(d, mod)):
-                if os.path.isfile(os.path.join(d, mod, f)):       # (the shipped PFiles, SYSTEM/MODULES/PFILES/<NAME>/, are not screens)
+                if os.path.isfile(os.path.join(d, mod, f)):       # (the shipped PFiles, SYSTEM/MODULES/AREAS/<AREA>/<NAME>/, are not screens)
                     fs[P(f, mod.upper())] = open(os.path.join(d, mod, f), "rb").read()
     fs[b"SYSTEM/MODULES/PALETTE.TXT"] = open(os.path.join(d, "PALETTE.TXT"), "rb").read()      # (the board-wide palette)
     fs[P("MODULE.TXT", "TERMTYPE")] = (                  # (a fixed copy: the tests do not depend on how the sysop words these notices)
@@ -711,7 +711,7 @@ def pfile_scenario(prg, fs):
     print("scenario PFile: hello")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = men
-    vfs[b"LOCAL/MODULES/PFILES/HELLO/HELLO.PF"] = pf
+    vfs[b"LOCAL/MODULES/AREAS/HELLO/HELLO.PF"] = pf
     vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
@@ -745,7 +745,7 @@ def files_scenario(prg, fs):
     print("scenario api_files: a folder listing for a PFile")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"LS 1 pfile LISTPF\r\nUL 1 entry UL\r\n"
-    b0 = b"LOCAL/MODULES/PFILES/"
+    b0 = b"LOCAL/MODULES/AREAS/"
     vfs[b0 + b"LISTPF/LISTPF.PF"] = pf
     vfs[b0 + b"LISTPF/ANSI.LST"] = b"x"
     vfs[b0 + b"LISTPF/ONE.ANS"] = b"x"
@@ -781,7 +781,7 @@ def parts_scenario(prg, fs):
     print("scenario api_part: parts of a PFile, nested")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"PT 1 pfile PART\r\nUL 1 entry UL\r\n"
-    d0 = b"LOCAL/MODULES/PFILES/PART/"
+    d0 = b"LOCAL/MODULES/AREAS/PART/"
     vfs[d0 + b"PART.PF"] = pfs[0]
     vfs[d0 + b"PART1.PF"] = pfs[1]
     vfs[d0 + b"PART2.PF"] = pfs[2]
@@ -815,7 +815,7 @@ def showown_scenario(prg, fs):
     print("scenario SHOWOWN: a random picture, no repeats")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile SHOWOWN\r\nUL 1 entry UL\r\n"
-    d0 = b"LOCAL/MODULES/PFILES/SHOWOWN/"
+    d0 = b"LOCAL/MODULES/AREAS/SHOWOWN/"
     vfs[d0 + b"SHOWOWN.PF"] = pf
     names = [b"ALPHA", b"BRAVO2", b"CHARLIE"]
     vfs[d0 + b"ANSI.LST"] = b"\r\n".join(names) + b"\r\n"
@@ -856,7 +856,7 @@ def welcome_art_scenario(prg, fs):
     ok = True
     for ans in (b"y", b"n"):
         vfs = dict(fs)
-        d0 = b"LOCAL/MODULES/PFILES/SHOWOWN/"
+        d0 = b"LOCAL/MODULES/AREAS/SHOWOWN/"
         vfs[d0 + b"SHOWOWN.PF"] = pf
         vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile SHOWOWN\r\nUL 1 entry UL\r\n"     # (a PFile is known to the board by a menu line)
         vfs[d0 + b"ANSI.LST"] = b"ONE\r\n"
@@ -931,7 +931,7 @@ def petwelcome_scenario(prg, fs):
     pf = open(os.path.join(ROOT, "build", "SHOWOWN.PF"), "rb").read()
     print("scenario WELCOME.ASC on a PETSCII caller")
     vfs = dict(fs)
-    d0 = b"LOCAL/MODULES/PFILES/SHOWOWN/"
+    d0 = b"LOCAL/MODULES/AREAS/SHOWOWN/"
     vfs[d0 + b"SHOWOWN.PF"] = pf
     vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile SHOWOWN\r\nUL 1 entry UL\r\n"
     vfs[P("WELCOME.ASC", "LOGON")] = WELCOME_ART
@@ -956,7 +956,7 @@ def sketch_scenario(prg, fs):
     print("scenario SKETCH: draw, corners, erase, quit")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"SK 1 pfile SKETCH\r\nUL 1 entry UL\r\n"
-    d0 = b"LOCAL/MODULES/PFILES/SKETCH/"
+    d0 = b"LOCAL/MODULES/AREAS/SKETCH/"
     vfs[d0 + b"SKETCH.PF"] = pf
     vfs[d0 + b"ART/FRAME.ANS"] = b"\x1b[2J\x1b[H<<FRAME>>"
     vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
@@ -1302,7 +1302,7 @@ def runpf_scenario(prg, fs):
     for target, present in ((b"PFILES:HELLO/Hello.rexx", True), (b"NOSUCH", False)):
         vfs = dict(fs)
         vfs[P("MAIN.MEN", "MAIN")] = b"HI 1 pfile HELLO\r\nUL 1 entry UL\r\n"
-        vfs[b"LOCAL/MODULES/PFILES/HELLO/HELLO.PF"] = pf
+        vfs[b"LOCAL/MODULES/AREAS/HELLO/HELLO.PF"] = pf
         vfs[P("WELCOME.ASC", "LOGON")] = b"Go? \x19g0\x11t70 #Y}\x11je 1}NOGO\r\n\x11ja 2}\x111}\x11#0 " + target + b"}BACK\r\n\x112}END\r\n"
         steps = [
             (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
@@ -1534,7 +1534,7 @@ def view_scenario(prg, fs):
     pf = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"HI 1 pfile HELLO\r\nUL 1 entry UL\r\n"
-    vfs[b"LOCAL/MODULES/PFILES/HELLO/HELLO.PF"] = pf
+    vfs[b"LOCAL/MODULES/AREAS/HELLO/HELLO.PF"] = pf
     M.clear()
     mark.clear()
     steps = [
@@ -1701,7 +1701,7 @@ def showown_pet_scenario(prg, fs):
     print("scenario SHOWOWN, PETSCII caller")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile SHOWOWN\r\nUL 1 entry UL\r\n"
-    d0 = b"LOCAL/MODULES/PFILES/SHOWOWN/"
+    d0 = b"LOCAL/MODULES/AREAS/SHOWOWN/"
     vfs[d0 + b"SHOWOWN.PF"] = pf
     vfs[d0 + b"PETS.LST"] = b"ONE\r\n"
     vfs[d0 + b"PETSCII/ONE.P40"] = b"<<ONE>>"
@@ -1736,7 +1736,7 @@ def maintop_scenario(prg, fs):
                            os.path.join(ROOT, "examples", "hello.asm")], stdout=subprocess.DEVNULL)
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"HI 1 pfile HELLO\r\nUL 1 entry UL\r\n"
-    vfs[b"LOCAL/MODULES/PFILES/HELLO/HELLO.PF"] = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
+    vfs[b"LOCAL/MODULES/AREAS/HELLO/HELLO.PF"] = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
     vfs[b"LOCAL/MODULES/MAIN/MAIN.ASC"] = b"<<TOP>>\r\n"
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     tops = lambda r: strip(r).count(b"<<TOP>>")

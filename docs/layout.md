@@ -38,7 +38,7 @@ menus, PFiles). New features (G-files, mail, the user list) become new modules n
 ## One rule
 
 A file is looked up in `LOCAL/MODULES/<module>/` first and then in `SYSTEM/MODULES/<module>/`. The first one found
-is used. PFiles follow the same rule (`LOCAL/MODULES/PFILES/NAME`, then `SYSTEM/MODULES/PFILES/NAME`). So:
+is used. PFiles follow the same rule (`LOCAL/MODULES/AREAS/<area>/NAME`, then `SYSTEM/MODULES/AREAS/<area>/NAME`, `<area>` being the area that lists it). So:
 
 - To change a shipped screen or menu, copy it from `SYSTEM/MODULES/<module>` into the same module of `LOCAL` and
   edit the copy.
@@ -57,7 +57,7 @@ log) and the shipped one is used. Replace the overlays together with `U64BBS.PRG
 
 - **Upgrade:** replace `U64BBS.PRG` and `SYSTEM/`. Nothing else changes; `LOCAL/` is not in a release.
 - **Back up:** copy `LOCAL/` (with several boards: every board's folder) and the machine file `/FLASH/CONFIG/U64BBS.CFG`. That is all the site's own data.
-- **Share a PFile:** zip its `LOCAL/MODULES/PFILES/NAME/` folder. Its saved records are in
+- **Share a PFile:** zip its `LOCAL/MODULES/AREAS/<area>/NAME/` folder. Its saved records are in
   `LOCAL/DATA/PFILES/NAME/NAME.BIN`, which stays with your board.
 
 ## Deleting an account

@@ -11,7 +11,7 @@ edit files in `SYSTEM`**: copy the file into `LOCAL` (same module folder, same n
 | Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `LOCAL/MODULES/<module>/` | `SYSTEM/MODULES/<module>/` |
 | Text sections of `MODULE.TXT` | `LOCAL/MODULES/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
 | Command lists | `LOCAL/MODULES/MAIN/MAIN.MEN` and `LOCAL/MODULES/GLOBAL/GLOBAL.MEN` (only your lines; the shipped file is read behind yours) | the shipped lists |
-| P-Files | `LOCAL/MODULES/PFILES/<NAME>/` | `SYSTEM/MODULES/PFILES/<NAME>/` |
+| P-Files | `LOCAL/MODULES/AREAS/<AREA>/<NAME>/` | `SYSTEM/MODULES/AREAS/<AREA>/<NAME>/` |
 | Overlays | `LOCAL` (only for the same build; the overlays are loaded once and shared by all boards, so not one board's own) | `SYSTEM/OVERLAYS` |
 
 `LOCAL/DATA` (accounts, logs, mail, P-File stores) is data, not an override, and is always used.
@@ -133,7 +133,7 @@ in the repository for the file formats.
 
 ## P-Files
 
-A P-File is a program for the board, in its own folder `LOCAL/MODULES/PFILES/<NAME>/` with a `PFILE.INF` and the
+A P-File is a program for the board, in its own folder `LOCAL/MODULES/AREAS/<AREA>/<NAME>/` (`AREA` is the area that lists it) with a `PFILE.INF` and the
 program parts. Copy the folder in, add it to an area with the area editor, then press F5. Developers: the PFile SDK
 is `docs/pfile-sdk.md` in the repository, and the chapter *Advanced: the P-File SDK* explains it. How the board's own code is split into overlays is in *Advanced: overlays*.
 

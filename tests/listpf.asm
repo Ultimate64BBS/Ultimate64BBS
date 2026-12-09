@@ -1,4 +1,4 @@
-; listpf.asm - test PFile: prints the folders of LOCAL/MODULES/PFILES, a bar, then everything in LOCAL/MODULES/PFILES/LISTPF, then the count
+; listpf.asm - test PFile: prints the folders of LOCAL/MODULES/AREAS, a bar, then everything in LOCAL/MODULES/AREAS/LISTPF, then the count
         .enc "none"
         .include "../sdk/u64bbs.inc"
         * = $E000
@@ -74,8 +74,8 @@ _ee     iny
 _n      dec PF_STATE+1
         bne _l
 _no     rts
-n_a     .null "LOCAL/MODULES/PFILES"
-n_b     .null "LOCAL/MODULES/PFILES/LISTPF"
+n_a     .null "LOCAL/MODULES/AREAS"
+n_b     .null "LOCAL/MODULES/AREAS/LISTPF"
 s_bar   .null "|"
 s_ref   .null "REFUSED"
 s_bad   .null ""

@@ -3839,18 +3839,14 @@ _40     ldx #B_EAS
 ae_in   lda #1                  ; B_AEI: a line typed at a prompt of the area editor
         .byte $2C
 ae_start lda #0                 ; the command itself (ovl_op 0)
-        sta ovl_op
-        lda #OVL_AREAED
-        jsr ovl_call
-        bcs _aeu
+        ldx #OVL_AREAED
+        jsr ov_run              ; (a missing overlay leaves its message in v108: ea_res)
         lda pf_rl               ; (the list was written: the lists are read again)
         beq _aer
         jsr pf_rebuild
 _aer    lda ea_res              ; 0: the overlay asked something (it set the state), else its answer is in v108
         bne ea_show_msg
         rts
-_aeu    jsr ovl_unavail
-        jmp ea_show_msg
 ea_show_msg  lda #SCR_EAMSG          ; the overlay left its text in v108
         ldx #B_MAIN
         jmp start_screen
@@ -3997,15 +3993,9 @@ ar_nptr:
         sta ZP_STR+1
         rts
 
-; ar_dir: A = an area (1 or more) -> the module folder of its files in sc_dir/sc_dlen2: the name of the area
-; at the top of its chain (the one the main menu opens), so ANSIGAME, opened from PFILES, is in PFILES
-ar_dir: tax
-_up     lda ar_par,x
-        beq _top
-        tax
-        bne _up
-_top    txa
-        jsr ar_nptr
+; ar_dir: A = an area (1 or more) -> the folder of its files in sc_dir/sc_dlen2: MODULES/<its name>. Every area has a folder of its
+; own (AL makes it), the sub-areas too: ANSIGAME, opened from PFILES, has MODULES/ANSIGAME
+ar_dir: jsr ar_nptr
         ldy #0
 _c      lda (ZP_STR),y
         sta sc_dir,y
@@ -4180,8 +4170,10 @@ _ce     lda #0
         jsr ar_find
         bcc area_go
         bcs area_unk
-_np     cmp #CA_ITEM | CA_PFILE
-        bne area_unk            ; (the kind file is not built yet)
+_np     cmp #CA_ITEM | CA_FILE
+        beq area_file           ; a file of the area: NAME.ANS, .P80, .P40 or .ASC, shown like the area's art
+        cmp #CA_ITEM | CA_PFILE
+        bne area_unk
         lda #<it_nm
         sta cmd_opp
         lda #>it_nm
@@ -4201,7 +4193,7 @@ area_show:
         sta ovl_op
         lda #OVL_MENU
         jsr ovl_call
-        lda #1
+as_go   lda #1
         jsr set_bundle
         ldx cur
         lda n_area,x
@@ -4287,6 +4279,13 @@ _show   lda #B_MAIN             ; the prompt follows
         sta want
         jsr begin_screen
         jmp run_sync
+
+; area_file: the entry kind file (it_nm = its name): shown like the area's art, from the folder of the area; the prompt follows
+area_file:
+        lda #1                  ; (MENU.OVL ops 21 and 24 see the flag: the name is it_nm, and no list follows; op 24 clears it)
+        sta af_f
+        bne as_go
+af_f    .byte 0
 
 ; area_list (the entries of the area as a numbered list, appended at ($F7)) is MENU.OVL op 24 (ovl_arealist.inc)
 

@@ -13,8 +13,8 @@ Main:  p            -> P-Files            -> 1  ANSI Games      -> 1  Minesweepe
 ## Files
 
 All in the folder of the area's **module** (shipped in `SYSTEM/MODULES/<module>/`, yours in `LOCAL/MODULES/<module>/`).
-The module of an area is the area the main menu opens, so `P` opens `PFILES` and its files are in
-`MODULES/PFILES/`; the areas below it (`ANSIGAME`) are in the same folder. A new feature, say mail, is a module
+Every area has a folder of its own, named like it: `P` opens `PFILES` and its files are in `MODULES/PFILES/`; an area below it
+(`ANSIGAME`) has `MODULES/ANSIGAME/` (a flat layout: area names are unique on a board). `AL` makes the folder. A new feature, say mail, is a module
 of its own: `P, ...  area MAIL` in `MAIN.MEN` and `MODULES/MAIL/MAIL.MEN`.
 
 | File | Contents |

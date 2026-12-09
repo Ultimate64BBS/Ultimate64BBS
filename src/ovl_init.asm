@@ -394,7 +394,7 @@ _i4     lda #<ai_fn
         ldy #>ai_fn
         jsr cl_read
         bcs _nomen              ; no list either: not an area
-        lda ai_sx               ; the source: SRC.MEN
+        lda ai_sx               ; the source: SRC.MEN (read in its own folder: ai_sb)
         sta ai_x
         asl a
         asl a
@@ -402,6 +402,7 @@ _i4     lda #<ai_fn
         clc
         adc ai_x
         tax
+        sta ai_sb
         ldy #0
 _i5     lda ar_name,x
         beq _i6
@@ -419,6 +420,8 @@ _i7     lda ai_ext,x
 _i8     lda #<ai_fn
         ldy #>ai_fn
         jsr cl_read
+        ldx #$FF                ; (its own folder again)
+        stx ai_sb
         bcs _nomen
         pha
         lda ai_sx
@@ -664,16 +667,20 @@ cl_read:
         jsr set_bundle
         lda ai_inarea           ; (the MEN files of MAIN and GLOBAL are in the module's folder)
         beq _hd
-        lda ar_i                ; the area is read in its module's folder: its parent's, or its own name at the main menu
-        beq _own
-        jsr ar_dir
-        jmp _hd
-_own    ldy #0
+        ldy #0                  ; the area is read in a folder of its own, named like it (or like the area whose commands it uses: ai_sb)
+        ldx ai_sb
+        bpl _o3
 _o1     lda ai_nm,y
         sta sc_dir,y
         beq _o2
         iny
         bne _o1
+_o3     lda ar_name,x
+        sta sc_dir,y
+        beq _o2
+        inx
+        iny
+        bne _o3
 _o2     sty sc_dlen2
         lda #0
         sta sc_cwdok
@@ -1080,6 +1087,7 @@ ai_fn       .fill 14, 0
 ai_ext      .null ".MEN"
 ai_extl     .null ".LST"
 ai_sx       .byte 0
+ai_sb       .byte $FF       ; the offset in ar_name of the folder cl_read uses (the source of the commands), or $FF: the area's own
 ai_src      .byte 0
 pf_j        .byte 0
 

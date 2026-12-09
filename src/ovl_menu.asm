@@ -688,7 +688,16 @@ mp_o    .word 0
 ; NAME.P80 then NAME.P40 for PETSCII (40 columns: P40 only) with scr_dyn. Found: raw = 1 and the text is the
 ; screen (ms_); not found: sc_nlen is as it was.
 ab_run:
-        lda sc_nlen
+        lda af_f                ; a file entry (area_file): its name is it_nm
+        beq _ab
+        ldy #0
+_fn     lda it_nm,y
+        sta sc_name,y
+        beq _fd
+        iny
+        bne _fn
+_fd     sty sc_nlen
+_ab     lda sc_nlen
         sta ab_n
         ldx cur
         lda nterm,x

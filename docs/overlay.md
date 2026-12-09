@@ -63,6 +63,8 @@ of the board, an overlay included, can therefore hash a password at any time wit
 
 | 32 | `VISEDP.OVL` | `OVL_VISEDP` | the visual editor for PETSCII callers, pet40 and pet80 (`ovl_visedp.asm`, about 3,100 bytes), in REU bank 64 (2026-12-09: was slot 30) |
 | 33 | `VISED.OVL` | `OVL_VISED` | the visual ANSI editor (`ovl_vised.asm`, about 3,200 bytes): see the section below |
+| 34 | `AREAED.OVL` | `OVL_AREAED` | the area editor, first part: `A`, `AL`, `AT`, `K`, `ML` with their prompts (state `B_AEI`; the state of a node's questions is in `rg_pw`) (`ovl_areaed.asm`) |
+| 35 | `AREAED2.OVL` | `OVL_AREAED2` | the area editor, second part: `AO` (adopt orphans: files of the area's folder become entries) and `X` (alphabetize); AREAED chains to it with `ov_chain` (`ovl_areaed2.asm`). Both include `ovl_areaed.inc` |
 
 No board slot is free (0-15 are used). Slots 16-31 hold the parts of PFiles (REU bank 14, `pfile.asm`; `pf_pn` starts at `PF_MAX-1`, so a board has room for 16 PFile parts).
 

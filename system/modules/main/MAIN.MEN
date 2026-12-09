@@ -2,7 +2,7 @@
 ; Same format as GLOBAL.MEN.
 ?, H, HELP   0  entry MENU
 B, BASE      0  screen UNDERCON
-G, GFILES    0  screen UNDERCON
+G, GFILES    0  area GFILES
 J            1  entry CONF
 LIST, L      0  screen UNDERCON
 N, NEWS      0  screen UNDERCON
@@ -13,3 +13,4 @@ V, VOTE      0  screen UNDERCON
 EA           3  entry EA
 #  0  select
 ITEM  0  item PFILES P-Files
+ITEM  0  item GFILES G-Files

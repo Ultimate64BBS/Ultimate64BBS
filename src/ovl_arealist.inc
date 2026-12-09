@@ -1,6 +1,11 @@
 ; area_list: the entries of the area as a numbered list, appended at ($F7)
 area_list:
+        lda af_f                ; a file was shown (area_file): no list after it
+        beq _go
         lda #0
+        sta af_f
+        rts
+_go     lda #0
         sta al_side
         sta al_h
         ldx cur

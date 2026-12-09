@@ -1,11 +1,10 @@
 TITLE  9  title Boards
 ?, H, HELP  0  entry MENU
-Q, BACK  0  back
+Q, BACK, /  0  back
 L, LIST  0  entry BASE L
 S, SCAN, LST  0  list
 <, PREV  0  entry BASE P
 >, NEXT  0  entry BASE X
-ROOT  0  entry BASE O
 #  0  select
 R, READ  0  entry BASE R
 N, RN, NEW  0  entry BASE N

@@ -101,6 +101,8 @@ _n      pla
 
 ; cmd_isname: C=1 if A can be part of a name: a letter or ?
 cmd_isname:
+        cmp #'/'                ; / is a name too: it is Q (BACK, one level out)
+        beq _y
         cmp #'<'                ; < = > ? are names too: < and > are PREV and NEXT in the message bases
         bcc _a
         cmp #'?' + 1

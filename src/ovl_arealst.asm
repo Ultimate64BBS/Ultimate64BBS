@@ -276,7 +276,7 @@ as_ti   .fill 17, 0
 
 ; ---- C-Net style movement in the Boards tree (the commands of BOARDS.MEN: entry BASE L, P, X, O)
 ; L lists the boards of the list this base is in (the caller stays in the base; S scans its items), < goes to the previous base of that list and >
-; to the next one (folders are passed over), : goes to the root list of the area, / (the same as Q) to the list the base is in.
+; to the next one (folders are passed over), a number goes to that board of the list (as_select), Q to the list the base is in.
 as_sub  lda cmd_opp             ; A = the letter after the entry name in cmd_opp (BASE L), capital
         sta ZP_STR
         lda cmd_opp+1
@@ -326,17 +326,11 @@ as_boards
         jsr as_two
         jsr as_rows
         jmp as_rst
-as_root lda #0
-        sta fs_d
-        jsr fs_pd
-        ldx cur
-        lda #0
-        sta n_fold,x
-        jmp as_al
 ; as_move: A = 0 the next base of the list, 1 the previous one
 as_move sta as_dir
         jsr as_par
         lda #0
+        sta as_h
         sta off
         sta off+1
         sta as_fnd
@@ -348,7 +342,8 @@ _nx     jsr nx_item
         cmp n_level,x
         beq _v
         bcs _nx
-_v      lda as_kd
+_v      inc as_h                ; (the number of the entry in the list)
+        lda as_kd
         cmp #CA_ITEM | CA_BASE
         bne _nx
         jsr as_cmp
@@ -373,12 +368,16 @@ _end    jsr as_rst
         lda #<m_nomv
         ldy #>m_nomv
         jmp ob_msg
-_go     jsr as_nb
+_go     lda as_bn
+        jsr as_pfx
+        jsr as_nb
         lda #0
         sta ms_req
         jmp as_msgs
 ; as_cand: the entry in LW is the candidate (its name to it_nm, its title to as_ti)
-as_cand ldx #0
+as_cand lda as_h
+        sta as_bn
+        ldx #0
         ldy as_nm
 _c      lda LW,y
         beq _d
@@ -396,7 +395,18 @@ _d      lda #0
         sta as_got
         rts
 ; as_cmp: C=0 when the entry in LW is the base the node is in
-as_cmp  jsr ar_fn
+as_cmp  ldx cur                 ; (not ar_fn: it leaves ZP_STR alone while n_fold is 0, which the walk sets for a base at the root of the area)
+        txa
+        asl a
+        asl a
+        asl a
+        asl a
+        adc cur
+        adc #<rg_name
+        sta ZP_STR
+        lda #>rg_name
+        adc #0
+        sta ZP_STR+1
         ldy #0
         ldx as_nm
 _l      lda LW,x
@@ -632,11 +642,15 @@ _end    sec
 s_item  .text "ITEM"
 
 as_select
+        lda #0
+        sta as_inb
         ldx cur
         lda n_fold,x
-        cmp #2                  ; (in a base there is nothing to select)
-        bcs _none
-        lda #0
+        cmp #2
+        bcc _ok
+        sta as_inb              ; in a base: a number is a board of the list the base is in (as_par walks that list, as_rst puts n_fold back)
+        jsr as_par
+_ok     lda #0
         sta as_h
         sta off
         sta off+1
@@ -664,7 +678,22 @@ _cp     lda LW,y
         bcc _cp
 _ce     lda #0
         sta it_nm,x
-        lda as_kd
+        lda as_inb
+        beq _out
+        lda as_kd               ; in a base only another base can be the answer: no push, the caller stays in the list the base was in
+        cmp #CA_ITEM | CA_BASE
+        bne _none
+        jsr as_ttl
+        lda al_y
+        jsr as_pfx
+        jsr as_rst
+        jsr as_nb
+        lda #0
+        sta ms_req
+        lda #CA_ITEM | CA_FOLDER
+        sta al_h
+        rts
+_out    lda as_kd
         ldy #1
         cmp #CA_ITEM | CA_BASE
         bne _nb2
@@ -681,11 +710,64 @@ _nb2    sta al_h
         ldx cur
         sta n_fold,x
         jsr as_ttl              ; (the title is kept: LW changes with the next line)
-        jsr as_nb
+        lda as_kd
+        cmp #CA_ITEM | CA_BASE
+        bne _nn
+        lda al_y
+        jsr as_pfx
+_nn     jsr as_nb
 _rt     rts
-_none   lda #0
+_none   lda as_inb
+        beq _z
+        jsr as_rst
+_z      lda #0
         sta al_h
         rts
+
+; as_pfx: A = the number of the board in its list: as_ti becomes "(n)title", 16 characters at most (the prompt shows it like the title of an area)
+as_pfx  ldx #0
+_t10    cmp #10
+        bcc _o
+        sbc #10
+        inx
+        bne _t10
+_o      ora #'0'
+        pha
+        lda #'('
+        sta as_pb
+        ldy #1
+        txa
+        beq _no
+        ora #'0'
+        sta as_pb,y
+        iny
+_no     pla
+        sta as_pb,y
+        iny
+        lda #')'
+        sta as_pb,y
+        iny
+        ldx #0
+_cp     cpy #16
+        bcs _z2
+        lda as_ti,x
+        beq _z2
+        sta as_pb,y
+        iny
+        inx
+        bne _cp
+_z2     lda #0
+        sta as_pb,y
+        ldx #0
+_bk     lda as_pb,x
+        sta as_ti,x
+        beq _r2
+        inx
+        bne _bk
+_r2     rts
+as_pb   .fill 18, 0
+as_inb  .byte 0
+as_bn   .byte 0
 
 ; as_list: the entries as a numbered list, appended at ($F7)
 as_list ldx cur
@@ -702,11 +784,9 @@ as_list ldx cur
         lda #1
         bne as_move
 _n1     cmp #'X'
-        bne _n2
+        bne as_msgs
         lda #0
         beq as_move
-_n2     cmp #'O'
-        beq as_root
 as_msgs lda #28                 ; in a message base: MSGS.OVL (the headers, or the command in ms_req)
         sta ovl_op
         lda #OVL_MSGS

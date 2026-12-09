@@ -271,7 +271,7 @@ Newest first inside each section. Dates are the day the decision was made.
 - Not done: the mail Date display and WHO still ignore the timezone; ED2's help text does not yet mention `.V` and the Ctrl-X keys (the visual editor has no help page); the preview does not run through the board's word wrap setting.
 
 ## Message bases: movement, posting (2026-12-10)
-- C-Net's own help and menus decided the commands (`D:/SysText/help/base|scan|read|ranges`, `menu/base`): L lists the boards, S scans items, `<` `>` previous and next board, `/` the previous list (Q), `:` the root list (ROOT here). See `docs/message-bases-plan.md`.
+- C-Net's own help and menus decided the commands (`D:/SysText/help/base|scan|read|ranges`, `menu/base`): L lists the boards, S scans items, `<` `>` previous and next board, `/` the previous list (Q), a number goes to that board of the list. See `docs/message-bases-plan.md`.
 - **Decision: GFILE.OVL became part of AREALST.OVL** (a file entry runs AREALST op 21; `gfile_part.asm`) to free slot 36 without costing core bytes: a new overlay needs 9 core bytes (8 in the name table, 1 in `pl_tab`), and the core had 8. MSGS2.OVL took the slot.
 - **Lesson: `dos_send` clobbers `dos_dn`.** A write loop that subtracts `dos_dn` from the length after `dos_write` loops forever (the sim showed the same 512 bytes written again and again). Keep the chunk length in your own variable (mail does: `m_wc`).
 - **Lesson: the editor falls back to MAIL.OVL for the deliver step** whenever `e_ovl` was cleared (the `.A` question and the help pages zero it). A post therefore sets `e_pur = 2` and MAIL.OVL's deliver forwards to MSGS2.OVL. MAIL.OVL is now 3,583 bytes.

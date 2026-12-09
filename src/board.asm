@@ -3254,7 +3254,10 @@ _eb2    cmp #B_CC
 _eb3    cmp #B_EUB
         bne _eb4
         jmp eu_enter
-_eb4    cmp #B_RQ               ; the security question typed (omsg)
+_eb4    cmp #B_AEI
+        bne _eb5
+        jmp ae_in
+_eb5    cmp #B_RQ               ; the security question typed (omsg)
         bne _enl
         lda llen,x              ; (kept to 27 characters, as it is typed)
         cmp #28
@@ -3718,6 +3721,8 @@ _nsq    cmp #'T'
         beq tk_start            ; TALK: page the sysop (TALK.OVL)
         cmp #'X'
         beq ed_start            ; XED: the line editor (ED.OVL)
+        cmp #'A'
+        beq ae_start            ; AREAED: A, AL, AT, K, ML, X on the list of the area (AREAED.OVL)
         cmp #'C'
         beq cc_start            ; CONF: the conference (CC.OVL)
         cmp #'W'
@@ -3831,6 +3836,21 @@ _w      ldx cur
         tya
 _40     ldx #B_EAS
         jmp start_screen
+ae_in   lda #1                  ; B_AEI: a line typed at a prompt of the area editor
+        .byte $2C
+ae_start lda #0                 ; the command itself (ovl_op 0)
+        sta ovl_op
+        lda #OVL_AREAED
+        jsr ovl_call
+        bcs _aeu
+        lda pf_rl               ; (the list was written: the lists are read again)
+        beq _aer
+        jsr pf_rebuild
+_aer    lda ea_res              ; 0: the overlay asked something (it set the state), else its answer is in v108
+        bne ea_show_msg
+        rts
+_aeu    jsr ovl_unavail
+        jmp ea_show_msg
 ea_show_msg  lda #SCR_EAMSG          ; the overlay left its text in v108
         ldx #B_MAIN
         jmp start_screen
@@ -3878,7 +3898,7 @@ pw_start:
         ldx #B_EAS
         jmp start_screen
 
-lg_st   .byte B_OLMM, B_EUB, B_PGR, B_CC, B_RQ     ; (the lines of up to 47 characters)
+lg_st   .byte B_OLMM, B_EUB, B_PGR, B_CC, B_RQ, B_AEI     ; (the lines of up to 47 characters)
 lg_n = * - lg_st
 
 ; the typing states whose line goes to REG.OVL, and the op of each (a new one costs two bytes here)

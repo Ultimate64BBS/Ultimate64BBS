@@ -28,7 +28,7 @@ register ranges (`v60`-`v69` numeric, `v70`-`v74` string) and the status variabl
 - `EA` accepts a handle as well as a number.
 - Nothing in the board writes files while nobody is logged on (the manual says hard reboots are safe then), and what the
   nightly maintenance at the default hour (04:00) does if the board is rebooted during it.
-- Installation chapter: say to quit the board before copying `U64BBS.PRG`, and that overlays in `LOCAL/OVERLAYS` made
+- Installation chapter: say to quit the board before copying `U64BBS.PRG`, and that overlays in `BOARD/OVERLAYS` made
   for an older build are skipped with a message on the console and in the log.
 - Advanced chapters: the P-File service table in chapter 9 was copied from `docs/pfile-sdk.md` and not compared with
   `sdk/u64bbs.inc`.

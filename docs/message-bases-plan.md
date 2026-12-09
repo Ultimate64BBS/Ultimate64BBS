@@ -100,6 +100,8 @@ transfer. Upload goes to a holding folder the sysop approves. Not planned in det
 
 ## Stages
 
+**Stage 0 is built (2026-12-09)**, with one change from the text below: the folder's list, art and files are flat in `AREAS/<FOLDER>/` (not under the area), and the PFile programs of a folder are in the folder of the **area** (`AREAS/PFILES/<NAME>`). The folder's list is read from the disk each time it is shown (REU bank 101, per node), INIT compiles the folder's entries into the area's table. Games and ANSI Animation are folders on the Golden Temple board.
+
 0. **Folders for what exists.** `folder` kind, `n_fold`, the prompt path, `Q` up; the editor's `AF`; ANSI Animation and Games become folders of
    G-Files and P-Files (their lists move to `<AREA>/<FOLDER>/<FOLDER>.LST`; the PFile programs move from `AREAS/GAMES/<NAME>` to `AREAS/PFILES/<NAME>`;
    `AL` stays for a real sub-area if one is ever wanted). Frees two area slots at once: **3 of 8 used, MAIN, PFILES, GFILES**.

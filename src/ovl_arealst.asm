@@ -16,7 +16,119 @@ as_entry
         lda ovl_op
         cmp #25
         beq as_select
+        cmp #26
+        beq as_folder
         jmp as_list
+
+; as_folder (op 26, the first thing area_show does): a caller who is in a folder gets its list read from the disk (AREAS/<FOLDER>/<FOLDER>.LST) into
+; his own pages of the REU (bank LST_BANK + 1, page bk_off * 4 + node * 8: ops 24 and 25 read them), so what the area editor wrote is there at once.
+; It is done before the art is read (TR_BASE). Then the strings of the list (MENU.OVL op 22), which area_show used to call itself.
+as_folder
+        ldx cur
+        lda n_fold,x
+        beq _mn
+        jsr ar_fn               ; ZP_STR = the folder's name
+        ldy #0
+_a      lda (ZP_STR),y
+        beq _b
+        sta PF_SCRATCH,y
+        iny
+        bne _a
+_b      ldx #0
+_c      lda s_lst,x
+        sta PF_SCRATCH,y
+        beq _d
+        inx
+        iny
+        bne _c
+_d      jsr pa_mrd              ; A/Y = the text (C=1: no file, an empty text)
+        sta reu_c64
+        sta ZP_STR
+        sty reu_c64+1
+        sty ZP_STR+1
+        ldy #0
+        ldx #0
+_s1     lda (ZP_STR),y
+        beq _s2
+        iny
+        bne _s1
+        inc ZP_STR+1
+        inx
+        cpx #8
+        bcc _s1
+        dec ZP_STR+1            ; 2,048 bytes and no end: cut at 2,047
+        ldy #$FF
+        lda #0
+        sta (ZP_STR),y
+        ldx #7
+_s2     iny
+        sty reu_len
+        bne _s3
+        inx
+_s3     stx reu_len+1
+        lda #0
+        sta reu_off
+        lda bk_off
+        asl a
+        asl a
+        sta as_t
+        lda cur
+        asl a
+        asl a
+        asl a
+        clc
+        adc as_t
+        sta reu_off+1
+        lda #LST_BANK + 1
+        sta reu_bank
+        lda #RC_STASH
+        jsr reu_do
+_mn     lda #22
+        sta ovl_op
+        lda #OVL_MENU
+        jmp ovl_call
+s_lst   .null ".LST"
+
+; ob_put / ob_str / ob_dec: the text to ($F7) (they were in the core)
+ob_put: sty al_y
+        ldy #0
+        sta ($F7),y
+        inc $F7
+        bne _r
+        inc $F8
+_r      ldy al_y
+        rts
+
+ob_str: sta ZP_STR
+        sty ZP_STR+1
+        ldy #0
+_l      lda (ZP_STR),y
+        beq _d
+        jsr ob_put
+        iny
+        bne _l
+_d      rts
+
+ob_dec: cmp #10
+        bcs _t
+        pha
+        lda #' '
+        jsr ob_put
+        pla
+        ora #'0'
+        jmp ob_put
+_t      ldx #'0'
+_l      cmp #10
+        bcc _u
+        sbc #10
+        inx
+        bne _l
+_u      pha
+        txa
+        jsr ob_put
+        pla
+        ora #'0'
+        jmp ob_put
 
 ; as_fetch: the window at off
 as_fetch
@@ -26,12 +138,19 @@ as_fetch
         sta reu_c64+1
         lda off
         sta reu_off
-        lda bk_off              ; the page: 64 for each board, 8 for each area
+        lda bk_off              ; the page: 64 for each board, 8 for each area (or each node, in a folder: bank LST_BANK + 1)
         asl a
         asl a
         sta as_t
         ldx cur
-        lda n_area,x
+        ldy #LST_BANK
+        lda n_fold,x
+        beq _ar
+        iny
+        txa
+        bpl _pg                 ; (always)
+_ar     lda n_area,x
+_pg     sty reu_bank
         asl a
         asl a
         asl a
@@ -40,8 +159,6 @@ as_fetch
         clc
         adc off+1
         sta reu_off+1
-        lda #LST_BANK
-        sta reu_bank
         lda #0
         sta reu_len
         lda #1
@@ -135,6 +252,13 @@ _lk     jsr as_sp
         cmp #'A'
         beq _kd
         ldx #CA_ITEM | CA_FILE
+        cmp #'F'                ; (FOLDER or FILE)
+        bne _kd
+        lda LW+1,y
+        and #$DF
+        cmp #'O'
+        bne _kd
+        ldx #CA_ITEM | CA_FOLDER
 _kd     stx as_kd
 _kw     lda LW,y
         beq _ag
@@ -195,7 +319,38 @@ _ce     lda #0
         sta it_nm,x
         lda as_kd
         sta al_h
-        rts
+        cmp #CA_ITEM | CA_FOLDER
+        bne _rt
+        ldx cur                 ; a folder: the caller is in it now (its name in rg_name, its title in bi_name; area_select shows the list)
+        lda #1
+        sta n_fold,x
+        jsr ar_fn
+        ldy #0
+_fn     lda it_nm,y
+        sta (ZP_STR),y
+        beq _ft
+        iny
+        bne _fn
+_ft     lda cur
+        asl a
+        asl a
+        asl a
+        asl a
+        adc cur
+        tax
+        ldy as_tt
+        lda #16
+        sta as_t
+_tl     lda LW,y
+        beq _te
+        sta bi_name,x
+        inx
+        iny
+        dec as_t
+        bne _tl
+_te     lda #0
+        sta bi_name,x
+_rt     rts
 _none   lda #0
         sta al_h
         rts
@@ -266,13 +421,14 @@ _l3     ldy #0
 _l2     lda #<AL_2
         ldy #>AL_2
 _l4     jsr ob_str
-        lda as_kd               ; an entry of the kind area is marked
-        eor #CA_ITEM | CA_AREA
-        cmp #1
-        lda #0
-        rol a
-        eor #1
-        sta al_dir
+        ldx #0                  ; an entry of the kind area or folder is marked
+        lda as_kd
+        cmp #CA_ITEM | CA_AREA
+        beq _mk
+        cmp #CA_ITEM | CA_FOLDER
+        bne _mk2
+_mk     inx
+_mk2    stx al_dir
         lda as_tt               ; the title (LW is at a page start)
         ldy #>LW
         jsr ob_str

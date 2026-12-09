@@ -87,7 +87,7 @@ keys are echoed back to them. F3 locks their keyboard if you need to, and F7 the
 
 `EA` opens the account editor. Search by handle or number, then pick the item to change. Field 1 (the handle) is
 shown in grey and cannot be changed from the editor; fields 2 to 4 (real name, location, email) must not be empty.
-Changes take effect at once and are saved to the account's own folder under `LOCAL/DATA/USERS`.
+Changes take effect at once and are saved to the account's own folder under `BOARD/DATA/USERS`.
 
 Access levels: 0 new (waiting for the sysop), 1 user, 2 assistant sysop, 3 sysop. What each level may do is set
 by the level numbers in the `.MEN` files.
@@ -120,30 +120,30 @@ Mail, feedback and the test file are written in one of two editors. Each caller 
 ## P-Files (games and programs)
 
 A P-File is a program written for the board (see the PFile SDK in the repository, `docs/pfile-sdk.md`). Install one
-by copying its files into `LOCAL/MODULES/AREAS/<AREA>/` (the area that will list it) and adding an entry with the area editor (`A` in the P-Files menu).
+by copying its files into `BOARD/MODULES/AREAS/<AREA>/` (the area that will list it) and adding an entry with the area editor (`A` in the P-Files menu).
 Only one caller at a time can be inside a P-File marked single-player. After adding or changing a P-File press F5.
 
 ## Maintenance
 
 Once a day (default 04:00) the board deletes daily log files older than `LOGDAYS` (default 30, never less than 7).
-Settings are in `LOCAL/DATA/MAINT.CFG` (see *Configuration*). With several boards the maintenance does not yet run for every board (see *Running several boards*). The `MAINT` command runs it now. The log gets the
+Settings are in `BOARD/DATA/MAINT.CFG` (see *Configuration*). With several boards the maintenance does not yet run for every board (see *Running several boards*). The `MAINT` command runs it now. The log gets the
 line `MAINT OLD LOGS DELETED` when files were deleted. Mail, accounts and messages are never deleted.
 
 ## Logs
 
-The board writes one text file per day to `LOCAL/DATA/LOG/YYYYMMDD.TXT`: logons, logoffs, failed passwords,
+The board writes one text file per day to `BOARD/DATA/LOG/YYYYMMDD.TXT`: logons, logoffs, failed passwords,
 sysop actions. Read them on a PC by copying them off the Ultimate (FTP).
 
 ## Routine
 
-- **Daily:** read the day's log (`LOCAL/DATA/LOG/`) for failed logons and errors.
-- **Regularly:** back up `LOCAL` (each board's folder) and the machine file (see *Backup*).
+- **Daily:** read the day's log (`BOARD/DATA/LOG/`) for failed logons and errors.
+- **Regularly:** back up `BOARD` (each board's folder) and the machine file (see *Backup*).
 - **Occasionally:** check the free space on the flash, SD card or USB drive that holds the board.
 
 ## Backup
 
 Back up regularly, and always before you make any change to the board, the relay or the PC they run on.
 
-Everything of yours is under `LOCAL` (with several boards, each board's folder) and the machine file `/FLASH/CONFIG/U64BBS.CFG`. Copy those to a PC
+Everything of yours is under `BOARD` (with several boards, each board's folder) and the machine file `/FLASH/CONFIG/U64BBS.CFG`. Copy those to a PC
 (FTP is enough; do it regularly) and you can restore the board on a fresh Ultimate. `SYSTEM` and `U64BBS.PRG` come back from the
 release zip.

@@ -89,6 +89,9 @@ act_tab .text "SCREEN"
         .text "FILE"
         .fill 4, 0
         .byte CA_FILE
+        .text "FOLDER"
+        .fill 2, 0
+        .byte CA_FOLDER
         .text "LIST"
         .fill 4, 0
         .byte CA_LIST

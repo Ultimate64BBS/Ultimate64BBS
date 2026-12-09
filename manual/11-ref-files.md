@@ -1,7 +1,7 @@
 # Reference: files and folders
 
 The program and the shipped files live in the system folder; the machine file is outside it; every board has a folder of its own
-(this manual calls the folder of a single board `LOCAL`).
+(this manual calls the folder of a single board `BOARD`).
 
 ```
 /FLASH/CONFIG/U64BBS.CFG         the machine file (setup menu, F3): host settings and the list of boards; plain text, KEY=value
@@ -10,7 +10,7 @@ The program and the shipped files live in the system folder; the machine file is
   SYSTEM/                        shipped: an upgrade replaces this folder; never edit it
     OVERLAYS/*.OVL               the board's own code, made for one build; shared by all boards
     MODULES/<MODULE>/            the stock screens, menus and MODULE.TXT of each module
-  LOCAL/                         the folder of a board that was upgraded or made with the default name
+  BOARD/                         the folder of a board that was upgraded or made with the default name
 /SD/PROD/                        another board's folder: any path, one folder for each board
   BBS.CFG                        the board's own settings: NAME, VIA, TPORT, SPORT, COLOR
   OVERLAYS/*.OVL                 (an overlay of yours: only the first board's folder is read, the overlays are shared)

@@ -35,7 +35,7 @@ _cmd    ldx cur
         ldy #>m_nolist
         bne ae_msg
 _a      jsr ae_sub
-        ldx #7
+        ldx #8
 _f      cmp t_sub,x
         beq _g
         dex
@@ -45,10 +45,13 @@ _f      cmp t_sub,x
         bne ae_msg
 _g      lda #0
         sta fm
-        cpx #7                  ; F: A for one file (the entry kind file)
-        bne _g1
+        cpx #7                  ; F: A for one file (the entry kind file), D: A for a folder (fm = 2)
+        bcc _g1
         inc fm
-        ldx #0
+        cpx #8
+        bne _g3
+        inc fm
+_g3     ldx #0
 _g1     cpx #5
         bcc _h
         lda #OVL_AREAED2        ; X and O are in the second part
@@ -66,6 +69,9 @@ _h      lda cmd_arg             ; nothing typed after the command: ask for it
         sta SV+16
         cpx #0
         bne _pr
+        lda fm
+        cmp #2
+        beq _pr                 ; (AD: no list of what can be added)
         lda #OVL_AREAED2        ; A: the folders (F: the files) that can be added are listed first (AREAED2 op 3, F op 5), then it asks
         sta ov_chain
         lda #3
@@ -113,15 +119,16 @@ ae_run  txa
         lda t_jmp,x
         pha
         rts                     ; (the routine of the letter, through the stack)
-t_sub   .text "ALTKMXOF"
+t_sub   .text "ALTKMXOFD"
 t_jmp   .word ae_add-1, ae_al-1, ae_at-1, ae_kill-1, ae_move-1
 
 ; ---- A folder [level] [title]
 ae_add  jsr ae_tok
         jsr ae_name
         bcs _ba
-        lda fm                  ; (a file name may have 12 letters, a PFile's 8)
-        bne _n
+        lda fm                  ; (a file name may have 12 letters, a PFile's 8, a folder's 8)
+        cmp #1
+        beq _n
         cpy #9                  ; (Y = the length)
         bcc _n
 _ba     lda #<m_ua
@@ -165,6 +172,10 @@ _ok     lda #<k_pfile
         beq _kk
         lda #<k_file
         ldy #>k_file
+        cpx #2
+        bne _kk
+        lda #<k_folder
+        ldy #>k_folder
 _kk     sta T
         sty T+1
         jsr ae_mk
@@ -175,6 +186,9 @@ _kk     sta T
         adc #1
         sta enum
         inc ae_ok
+        lda fm
+        cmp #2
+        beq ae_chain6           ; a folder: its list gets a TITLE line, like an area's (AREAED2 op 6)
         lda #<m_added
         ldy #>m_added
         jmp ae_msg
@@ -248,6 +262,7 @@ _ent    lda #<k_area
         adc #1
         sta enum
         inc ae_ok
+ae_chain6
         lda #OVL_AREAED2        ; then its list gets a TITLE line when it has none (AREAED2 op 6)
         sta ov_chain
         lda #6

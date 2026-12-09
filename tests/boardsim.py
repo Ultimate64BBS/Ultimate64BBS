@@ -735,6 +735,88 @@ def pfile_scenario(prg, fs):
     ok &= check("the store was written to disk (2048 bytes, record 0 = 1, count 2)", store is not None and len(store) == 2048 and store[0] == 1 and store[1] == 2, repr(store[:8]) if store else "no file")
     return ok
 
+def folder_scenario(prg, fs):
+    """a folder inside an area: the P-Files area lists GAMES as a folder (ITEM 0 folder GAMES Games); its list is AREAS/GAMES/GAMES.LST; its PFile
+    (HELLO) is loaded at start-up and its program is in the folder of the AREA (AREAS/PFILES/HELLO); the caller enters the folder with its number,
+    starts the PFile with its number, Q goes up one level at a time"""
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-o", os.path.join(ROOT, "build", "HELLO.PF"),
+                           os.path.join(ROOT, "examples", "hello.asm")], stdout=subprocess.DEVNULL)
+    pf = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario folders: an area with a folder, a PFile in it, Q up")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
+    a0 = b"LOCAL/MODULES/AREAS/"
+    vfs[a0 + b"PFILES/PFILES.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, LST 0 list\r\n# 0 select\r\n"
+    vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
+    vfs[a0 + b"GAMES/GAMES.LST"] = b"TITLE 9 title Games\r\nITEM 0 pfile HELLO Hello World\r\n"
+    vfs[a0 + b"PFILES/HELLO/HELLO.PF"] = pf
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, s: strip(r).count(s)
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"pf\r")),
+        (lambda r: n(r, b"Card Games") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"Hello World") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"Hello from a PFile") >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: n(r, b"Bye!") >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: n(r, b"Card Games") >= 2, lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: n(r, b"Main: ") >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-500:])
+    ok &= check("the area lists the folder by its title", b"Card Games" in d, d[-500:])
+    ok &= check("its number enters the folder: the folder's list and its PFile", b"Hello World" in d, d[-500:])
+    ok &= check("the PFile of the folder runs (its program is in the area's folder)", b"Hello from a PFile" in d and b"Bye!" in d, d[-500:])
+    ok &= check("Q: the PFile ends, Q leaves the folder (the area's list again), Q leaves the area (main prompt)", n(relay, b"Card Games") >= 2 and n(relay, b"Main: ") >= 2, d[-300:])
+    return ok
+
+def folder_edit_scenario(prg, fs):
+    """the area editor inside a folder works on the folder's list (AREAS/GAMES/GAMES.LST): A adds an entry, K removes one, and the folder shows it at once"""
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-o", os.path.join(ROOT, "build", "HELLO.PF"),
+                           os.path.join(ROOT, "examples", "hello.asm")], stdout=subprocess.DEVNULL)
+    pf = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario folder editor: K and A in a folder")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
+    a0 = b"LOCAL/MODULES/AREAS/"
+    vfs[a0 + b"PFILES/PFILES.MEN"] = (b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, LST 0 list\r\n# 0 select\r\n"
+                                      b"A, ADD 3 entry AREAED A\r\nK, KILL 3 entry AREAED K\r\nAD 3 entry AREAED D\r\n")
+    vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
+    vfs[a0 + b"GAMES/GAMES.LST"] = b"ITEM 0 pfile HELLO Hello World\r\n"
+    vfs[a0 + b"PFILES/HELLO/HELLO.PF"] = pf
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, s: strip(r).count(s)
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"pf\r")),
+        (lambda r: n(r, b"Card Games") >= 1, lambda r, mc: r.send(0, 1, b"ad newf 1 Fresh\r")),
+        (lambda r: n(r, b"Added") >= 1, lambda r, mc: r.send(0, 1, b"l\r")),
+        (lambda r: n(r, b"Fresh") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"Hello World") >= 1, lambda r, mc: r.send(0, 1, b"k 1\r")),
+        (lambda r: n(r, b"Removed") >= 1, lambda r, mc: r.send(0, 1, b"l\r")),
+        (lambda r: n(r, b"Card Games: ") >= 3, lambda r, mc: r.send(0, 1, b"a hello 2 Again\r")),
+        (lambda r: n(r, b"Added") >= 2, lambda r, mc: r.send(0, 1, b"l\r")),
+        (lambda r: n(r, b"Again") >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    lst = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/MODULES/AREAS/GAMES/GAMES.LST")
+    ok = check("finished", done and finished, d[-500:])
+    ok &= check("K removes the entry of the folder's list", b"Removed" in d, d[-500:])
+    ok &= check("A adds one to the folder's list (not the area's)", b"Added" in d and b"Again" in d, d[-500:])
+    al = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/MODULES/AREAS/PFILES/PFILES.LST")
+    nl = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/MODULES/AREAS/NEWF/NEWF.LST")
+    ok &= check("AD adds a folder entry to the area's list and makes the folder's own list", al is not None and b"folder NEWF Fresh" in al and nl is not None and b"TITLE" in nl, repr((al, nl)))
+    ok &= check("the folder's file has the new entry, the area's list is as it was", lst is not None and b"HELLO Again" in lst and b"HELLO World" not in lst, repr(lst))
+    return ok
+
 def files_scenario(prg, fs):
     """api_files: folders only, then everything of a folder, and a path with a dot is refused; api_read_own is covered by SHOWOWN"""
     subprocess.check_call(["64tass", "-b", "-C", "-B", "-I", os.path.join(ROOT, "sdk"), "-o", os.path.join(ROOT, "build", "LISTPF.PF"),
@@ -2000,6 +2082,8 @@ def main():
     ok &= ea_scenario(prg, fs)
     ok &= pw_scenario(prg, fs)
     ok &= pfile_scenario(prg, fs)
+    ok &= folder_scenario(prg, fs)
+    ok &= folder_edit_scenario(prg, fs)
     ok &= mainmenu_scenario(prg, fs)
     ok &= menucols_scenario(prg, fs)
     ok &= numlogin_scenario(prg, fs)

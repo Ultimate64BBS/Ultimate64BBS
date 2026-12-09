@@ -12,7 +12,7 @@ Main:  p            -> P-Files            -> 1  ANSI Games      -> 1  Minesweepe
 
 ## Files
 
-Every area has a folder of its own, **`MODULES/AREAS/<NAME>/`** (shipped in `SYSTEM/MODULES/AREAS/`, yours in `LOCAL/MODULES/AREAS/`;
+Every area has a folder of its own, **`MODULES/AREAS/<NAME>/`** (shipped in `SYSTEM/MODULES/AREAS/`, yours in `BOARD/MODULES/AREAS/`;
 a flat layout: area names are unique on a board, up to 8 letters and digits). `P` opens `PFILES`, so its files are in `MODULES/AREAS/PFILES/`;
 an area below it (`GAMES`) has `MODULES/AREAS/GAMES/`. `AL` makes the folder (the board also makes `AREAS` itself at start-up).
 Inside an area's folder:
@@ -24,7 +24,7 @@ Inside an area's folder:
 | File | Contents |
 | --- | --- |
 | `<NAME>.MEN` | the commands of the area, same format as `MAIN.MEN`; its presence makes `NAME` an area. (An area with only a `<NAME>.LST` is also an area: it takes the commands of the area it was opened from.) |
-| `<NAME>.LST` | the entries the area commands `A`, `AL`, `AT`, `K`, `ML`, `X` and `AO` write (`LOCAL/MODULES/AREAS/<NAME>/`); the board makes it, none ship. At start-up the board keeps the text of each list in the REU (bank 100, at most 2,047 bytes and 60 entries per list) and reads it from there when the list is shown: a list can be long, it costs no program memory |
+| `<NAME>.LST` | the entries the area commands `A`, `AL`, `AT`, `K`, `ML`, `X` and `AO` write (`BOARD/MODULES/AREAS/<NAME>/`); the board makes it, none ship. At start-up the board keeps the text of each list in the REU (bank 100, at most 2,047 bytes and 60 entries per list) and reads it from there when the list is shown: a list can be long, it costs no program memory |
 | `<NAME>.ANS`, `<NAME>.P80`, `<NAME>.P40`, `<NAME>.ASC` | optional art shown before the list (MCI codes allowed): `.ANS` for ANSI callers, `.P80` then `.P40` for PETSCII (40 columns: `.P40` only), `.ASC` for the rest; no file, no art |
 
 An area's entries are `ITEM` lines of its `.MEN`. The list is built from them, numbered in file order, and
@@ -42,7 +42,7 @@ ITEM  1  pfile MINES Minesweeper       <level> <kind> <NAME> <description>
 ```
 
 - `ITEM <level> <kind> NAME description`: the kind is required (2026-12-09; there is no guessing any more) and is one of
-  `pfile` (starts the PFile `MODULES/AREAS/<the area>/NAME/NAME.PF`, in `LOCAL` or else `SYSTEM`),
+  `pfile` (starts the PFile `MODULES/AREAS/<the area>/NAME/NAME.PF`, in `BOARD` or else `SYSTEM`),
   `area` (opens the area `NAME.MEN`) or `file` (shows `NAME.ANS`, `.P80`, `.P40` or `.ASC` from the area's `FILES` folder, any size; the name
   may have 12 letters; the file is streamed to the caller, so there is no size limit). Only `pfile` and `area` entries are compiled into
   the command table; `file` entries are read from the list when needed.
@@ -53,9 +53,18 @@ ITEM  1  pfile MINES Minesweeper       <level> <kind> <NAME> <description>
 - `?` lists the commands that have a `[ZM<name>]` section in `MODULE.TXT`, for example `[ZML]` and `[ZMQ]`. Add a
   section there for every command you want shown.
 
+## Folders
+
+An area has 8 slots on a board (MAIN counts), so groups of entries are **folders**, not areas: `ITEM 0 folder GAMES Games` in an area's list. A folder is a list of its own
+(`MODULES/AREAS/GAMES/GAMES.LST`, its art `GAMES.ASC/.ANS` and its `FILES` folder next to it) and takes no slot. The caller enters it with its number, the prompt
+shows `[P-Files/Games]`, `Q` goes up to the area (`Q!` to Main). Its entries are `pfile` or `file` (no folder in a folder). **A PFile listed in a folder lives in the folder
+of the AREA** (`AREAS/PFILES/MINES/MINES.PF`, not in the folder's own); INIT compiles the entries of every folder behind the area's own, so the PFiles are loaded and
+named. The area editor works on the list in view: inside a folder `A`, `K`, `AT`, `ML`, `X`, `AO` change the folder's list; **`AD name [0-3] [title]`** (in the area) adds a
+folder and makes its list.
+
 ## Adding a game
 
-1. Put the PFile in `LOCAL/MODULES/AREAS/<AREA>/<NAME>/<NAME>.PF` (`AREA` is the area that will list it; build the PFile with `sdk/pfbuild.py`).
+1. Put the PFile in `BOARD/MODULES/AREAS/<AREA>/<NAME>/<NAME>.PF` (`AREA` is the area that will list it; build the PFile with `sdk/pfbuild.py`).
 2. Add the entry with `A` (it lists the PFile folders that can be added) or write `ITEM  0  pfile <NAME> <description>` to the area's `.LST`.
 3. Restart the board (or F5). Start-up compiles every area and loads every PFile it names.
 

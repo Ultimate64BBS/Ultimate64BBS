@@ -1819,6 +1819,7 @@ node_wipe:
         sta n_ea,x
         sta n_ask,x
         sta n_area,x
+        sta n_fold,x
         sta n_level,x
         sta n_uidx,x
         sta n_wel,x
@@ -4004,6 +4005,7 @@ ar_nptr:
 ; own (AL makes it), the sub-areas too, all of them flat in MODULES/AREAS: PFILES, GFILES, ANSIGAME (opened from PFILES), ...
 n_areas .text "AREAS/"
 ar_dir: jsr ar_nptr
+        jsr ar_fn               ; (in a folder: the folder's name)
         ldx #0
 _p      lda n_areas,x
         sta sc_dir,x
@@ -4022,6 +4024,25 @@ _d      stx sc_dlen2
         sta sc_cwdok
         rts
 
+; ar_fn: node cur is in a folder: ZP_STR = the folder's name (rg_name + cur * 17: free after the registration), else it is left as it is.
+; A folder is a list inside the area (its files are in MODULES/AREAS/<FOLDER>, the programs of its PFiles in the folder of the area).
+ar_fn   ldx cur
+        lda n_fold,x
+        beq _r
+        txa
+        asl a
+        asl a
+        asl a
+        asl a
+        adc cur
+        adc #<rg_name
+        sta ZP_STR
+        lda #>rg_name
+        adc #0
+        sta ZP_STR+1
+_r      rts
+n_fold      .fill 6, 0              ; 1: the node is in a folder of its area (the name is in rg_name, the title in bi_name)
+
 ; ar_ct: ZP_CT = the command table of the area of this node (C=1: none)
 ar_ct:  ldx cur
         lda n_area,x
@@ -4039,46 +4060,6 @@ _ok     clc
         rts
 
 ; the text goes to ($F7)
-ob_put: sty al_y
-        ldy #0
-        sta ($F7),y
-        inc $F7
-        bne _r
-        inc $F8
-_r      ldy al_y
-        rts
-
-ob_str: sta ZP_STR
-        sty ZP_STR+1
-        ldy #0
-_l      lda (ZP_STR),y
-        beq _d
-        jsr ob_put
-        iny
-        bne _l
-_d      rts
-
-ob_dec: cmp #10
-        bcs _t
-        pha
-        lda #' '
-        jsr ob_put
-        pla
-        ora #'0'
-        jmp ob_put
-_t      ldx #'0'
-_l      cmp #10
-        bcc _u
-        sbc #10
-        inx
-        bne _l
-_u      pha
-        txa
-        jsr ob_put
-        pla
-        ora #'0'
-        jmp ob_put
-
 area_start:
         lda cmd_opp
         ldy cmd_opp+1
@@ -4086,6 +4067,8 @@ area_start:
         bcs area_unk
 area_go ldx cur
         sta n_area,x
+        lda #0
+        sta n_fold,x            ; (an area is entered at its own list, not in a folder)
         jsr set_area_name
         jmp area_show
 area_unk:
@@ -4095,6 +4078,15 @@ area_unk:
 
 area_back:
         ldx cur
+        lda n_fold,x            ; in a folder: Q goes up to the area's own list (Q! goes on to the main menu)
+        beq _ab0
+        lda #0
+        sta n_fold,x
+        lda cmd_bang
+        bne _ab0
+        jsr set_area_name
+        jmp area_show
+_ab0    ldx cur
         ldy n_area,x
         lda ar_par,y            ; one level up
         ldy cmd_bang            ; Q! goes all the way to the main prompt
@@ -4151,7 +4143,9 @@ _dn     lda al_n
         jsr ar_find
         bcc area_go
         bcs area_unk
-_np     cmp #CA_ITEM | CA_FILE
+_np     cmp #CA_ITEM | CA_FOLDER
+        beq area_show           ; a folder: AREALST.OVL entered it (n_fold, its name and title)
+        cmp #CA_ITEM | CA_FILE
         beq area_file           ; a file of the area: NAME.ANS, .P80, .P40 or .ASC, shown like the area's art
         cmp #CA_ITEM | CA_PFILE
         bne area_unk
@@ -4163,9 +4157,9 @@ _np     cmp #CA_ITEM | CA_FILE
 
 ; area_show: the art of the area (NAME.ASC, if there is one), the list of its entries, then its prompt
 area_show:
-        lda #22                 ; the strings of the list (MENU.OVL)
+        lda #26                 ; a folder's list is read first, then the strings of the list (MENU.OVL op 22) (AREALST.OVL)
         sta ovl_op
-        lda #OVL_MENU
+        lda #OVL_AREALST
         jsr ovl_call
 as_go   lda #1
         jsr set_bundle
@@ -4175,6 +4169,7 @@ as_go   lda #1
         ldx cur
         lda n_area,x
         jsr ar_nptr
+        jsr ar_fn               ; (the folder's own art: AREAS/<FOLDER>/<FOLDER>.ASC)
         ldy #0
 _n      lda (ZP_STR),y
         beq _nd
@@ -4264,7 +4259,7 @@ area_file:
         bne as_go
 af_f    .byte 0
 
-; area_list (the entries of the area as a numbered list, appended at ($F7)) is MENU.OVL op 24 (ovl_arealist.inc)
+; area_list (the entries of the area as a numbered list, appended at ($F7)) is AREALST.OVL op 24
 
 
 ; dc_nl: a new line to the caller of node cur (CR LF; PETSCII: CR)
@@ -4366,7 +4361,7 @@ _e      lda #0
         sta bi_name,x
         rts
 
-; who_area: X = a port that is in an area or a PFile: its name (at most 8 characters) to (ZP_RG)
+; who_area: X = a port that is in an area or a PFile: ZP_STR = its name (the caller copies at most 8 characters)
 who_area:
         lda cur
         pha
@@ -4395,16 +4390,7 @@ _ar     lda n_area,x
         sta ZP_STR+1
 _cp     pla
         sta cur
-        ldy #0
-_l      lda (ZP_STR),y
-        beq _e
-        sta (ZP_RG),y
-        iny
-        cpy #8
-        bcc _l
-_e      lda #0
-        sta (ZP_RG),y
-        rts
+        rts                     ; (the caller copies it: ar_title uses ZP_RG, which is ZP_CT)
 
 al_y        .byte 0
 s_asc       .byte 46, 65, 83, 67, 0                     ; .ASC
@@ -4563,6 +4549,8 @@ status_sig:
         rol a
         ldx #4                  ; (the module of each node: the status screen names it)
 _w      adc node_where,x
+        rol a
+        adc n_area,x
         rol a
         dex
         bne _w

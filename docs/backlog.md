@@ -6,7 +6,7 @@ Ideas and open work, roughly in the order we expect to do them. Not a commitment
 
 - Done: account lockout (5 failed logons lock the account for 10 minutes; the console logon is exempt; hardware-tested with a TESTCON build).
 - Idle timeout: switched off (the code stays, `idle_warn_s` and `idle_out_s` in board.asm are 0; the setup items are gone). To be rebuilt as part of the access levels.
-- Done: dated system log `LOCAL/DATA/LOG/YYYYMMDD.TXT` (call, logon, bad password, locked, idle, log off, relay hangup, new user, board start).
+- Done: dated system log `BOARD/DATA/LOG/YYYYMMDD.TXT` (call, logon, bad password, locked, idle, log off, relay hangup, new user, board start).
 - Sysop tools: `UL` (user list, level 1) and `EA n` (set an account's level 0-3, level 3; your own account too, but not its level) are built, main menu only. Delete (`D` in `EA`) and validate (set the level: 0 new, 1 user) are built; still to do: an explicit lock flag; a level change reaches a caller who is online at his next logon.
 - Node watch for the sysop: built as F2 View (watch, type into it, chat, F7 then Y logs the caller off; see the README and `design.md`).
 - Account existence is visible to callers: an unknown handle gets "Invalid handle." straight away, and a locked account gets the LOCKED screen before any password prompt. Hiding it means asking for a password for every handle and answering one generic "Invalid login" (and treating a locked account the same way). Accepted as is: New registration answers "That handle is taken.", so existence is public anyway.
@@ -47,7 +47,7 @@ Done and deployed: folder safety check, Folder-first add screen, BBS.CFG fill, l
 
 Next, in this order:
 1. cfgsim: scenarios 1b (first run flow: port field must be cleared first; the board must dial after RUN), then add scenarios for the folder check (system folder, another board's folder, nesting, below the system folder is allowed) and for the add screen with a BBS.CFG fill, and the BBS name on the list. Run one scenario at a time: `python3 /tmp/runsc.py <scenario> <next>` style helper (regenerate it: it copies main()'s header and the scenario's lines into tests/_one.py), tests/_probe.py prints a screen for a key string (use MSYS_NO_PATHCONV=1 in git bash).
-2. The other sims (sim, boardsim, usersim, muxsim, maintsim, pfadmsim, cmdsim, mcisim): they start the board without a machine file (U64BBS.CFG), so it stops in F3. Give the shared helpers (tests/sim.py seed_dos / muxsim.run) a default machine file: SYSDIR=/FLASH/U64BBS, PROFILE=/FLASH/U64BBS/LOCAL, BOARD=/FLASH/U64BBS/LOCAL,YD, HOST/PORT from the old BBS.CFG key. Then run the whole suite with `sh scripts/rolling_tests.sh /tmp/rtN` and fix what it finds (usersim already failed before today's work).
+2. The other sims (sim, boardsim, usersim, muxsim, maintsim, pfadmsim, cmdsim, mcisim): they start the board without a machine file (U64BBS.CFG), so it stops in F3. Give the shared helpers (tests/sim.py seed_dos / muxsim.run) a default machine file: SYSDIR=/FLASH/U64BBS, PROFILE=/FLASH/U64BBS/BOARD, BOARD=/FLASH/U64BBS/BOARD,YD, HOST/PORT from the old BBS.CFG key. Then run the whole suite with `sh scripts/rolling_tests.sh /tmp/rtN` and fix what it finds (usersim already failed before today's work).
 3. Docs: done 2026-12-07.
 4. The multi-board runtime: built 2026-12-07 (see below).
 

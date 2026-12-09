@@ -215,6 +215,7 @@ ae_pname
         ldx cur
         lda n_area,x
         jsr ar_nptr
+        jsr ar_fn               ; (in a folder: the list of the folder)
         ldy #0
 _c      lda (ZP_STR),y
         beq ae_ext
@@ -535,6 +536,7 @@ _o      pla
 ; ---- the data
 k_pfile .null "pfile"
 k_file  .null "file"
+k_folder .null "folder"
 k_area  .null "area"
 m_nolist .null "No list here."
 m_unk   .null "Unknown command."

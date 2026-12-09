@@ -4,14 +4,14 @@ Status (2026-12-07): **built**: the machine file and board folders, F3 (host, bo
 
 ## Why
 
-Today `LOCAL` is a yes/no/P switch and one fixed folder below the board's folder. The sysop wants:
+Today `BOARD` is a yes/no/P switch and one fixed folder below the board's folder. The sysop wants:
 
 - A live board (**PROD**: all customisations, users, PFiles, message bases) and a copy (**DEV**) to try things on, picked at start-up.
 - An **EMPTY** board with no customisations and one account (the sysop) for testing the stock board.
 - The program on `/FLASH` and the BBS's own data somewhere else (for example `/SD/PROD`): update the program without going near the data, back up or swap the data by copying one folder.
 
-So `LOCAL` stops being a switch and becomes a **profile**: a folder, given by a path, that holds everything that is the sysop's.
-The `P` mode of the old `Use LOCAL (Y/N/P)` goes away. `LOCAL=Y` becomes a profile called LOCAL, `N` is an empty profile.
+So `BOARD` stops being a switch and becomes a **profile**: a folder, given by a path, that holds everything that is the sysop's.
+The `P` mode of the old `Use BOARD (Y/N/P)` goes away. `BOARD=Y` becomes a profile called BOARD, `N` is an empty profile.
 
 ## Layout
 
@@ -41,7 +41,7 @@ The `P` mode of the old `Use LOCAL (Y/N/P)` goes away. `LOCAL=Y` becomes a profi
 
 - `SYSDIR` is the only place shipped files live; every profile reads them from there. `SYSTEM` is never edited.
 - A profile is the only place anything of the sysop's lives. A backup is that folder plus the small machine file.
-- `LOCAL/` as a fixed name disappears; `DATA/` sits directly in the profile (this replaces the earlier idea of moving `LOCAL/DATA` to `/DATA`).
+- `BOARD/` as a fixed name disappears; `DATA/` sits directly in the profile (this replaces the earlier idea of moving `BOARD/DATA` to `/DATA`).
 - A path is absolute (`/SD/PROD`) or relative to `SYSDIR` (`PROD`).
 
 ## The machine file: `/FLASH/CONFIG/U64BBS.CFG`
@@ -133,7 +133,7 @@ Settings of the running profile (`S` writes them to that profile's `BBS.CFG`; th
 
 - Host and Port are hidden when Relay is N; Address and Baud when SwiftLink is N. The NODES line is read-only.
 - `R` only removes the registration line; the folder and its data are never touched.
-- As today, setup, switching and removing wait until no caller is online. `BBSDIR` and `Use LOCAL` are gone from setup.
+- As today, setup, switching and removing wait until no caller is online. `BBSDIR` and `Use BOARD` are gone from setup.
 
 ## SwiftLink and the user port: parked (owner, 2026-12-06)
 
@@ -144,15 +144,15 @@ A board whose callers come by relay "off" is then a sysop-only board (console an
 
 ## What changes in the code
 
-- `LOCAL` is hard-coded in about 15 path strings (core and overlays: `log.asm`, `users.asm`, `pfile.asm`, `screen.asm`'s places table, `ovl_ed*`, `ovl_mail`,
-  `ovl_maint`, `ovl_menu`, `ovl_reg`, `ovl_users`, `ovl_init`) and `LOCAL/DATA/...` in the tests.
+- `BOARD` is hard-coded in about 15 path strings (core and overlays: `log.asm`, `users.asm`, `pfile.asm`, `screen.asm`'s places table, `ovl_ed*`, `ovl_mail`,
+  `ovl_maint`, `ovl_menu`, `ovl_reg`, `ovl_users`, `ovl_init`) and `BOARD/DATA/...` in the tests.
 - Every file access must say whether it is under `SYSDIR` (places 1, 4, 6: shipped) or the profile (places 0, 2, 3, 5: the sysop's). Paths get
   longer, so the 32-byte slots of the places table need to grow (or a limit of about 24 characters).
 - The overlays' fixed strings (`DATA/USERS/000`, ...) are built from the profile root, set once at start-up, instead of fixed text.
-- The setup (F3) and the install code (`install.asm`, `config.asm`, `ovl_setup.asm`) move from one `BBSDIR`/`LOCAL` pair to the machine file plus the profile's `BBS.CFG`.
+- The setup (F3) and the install code (`install.asm`, `config.asm`, `ovl_setup.asm`) move from one `BBSDIR`/`BOARD` pair to the machine file plus the profile's `BBS.CFG`.
 - The selector and the create prompt are used only at start-up: put them in an overlay.
-- **Migration** of an existing board: read the old `U64BBSCFG.SEQ` once, write `U64BBS.CFG` (SYSDIR = the old `BBSDIR`, one profile for `LOCAL`, default it) and a
-  `BBS.CFG` in `LOCAL`; `LOCAL/DATA` moves to `LOCAL/DATA` unchanged (it already is below the profile). `LOCAL=N` becomes an empty profile.
+- **Migration** of an existing board: read the old `U64BBSCFG.SEQ` once, write `U64BBS.CFG` (SYSDIR = the old `BBSDIR`, one profile for `BOARD`, default it) and a
+  `BBS.CFG` in `BOARD`; `BOARD/DATA` moves to `BOARD/DATA` unchanged (it already is below the profile). `BOARD=N` becomes an empty profile.
 
 ## Open points
 

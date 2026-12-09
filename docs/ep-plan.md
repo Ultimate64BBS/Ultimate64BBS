@@ -11,7 +11,7 @@ stays for PETSCII and ASCII.
 
 ## Findings
 - EU is core entry `INFO` (`eu_start` in board.asm): table screens `EUTAB`/`EUTAB8`, the USERS overlay fills the lines
-  (`ea_fill`, op 7), REG saves a field (`eu_save`) into `LOCAL/DATA/PROFILE/NNN.TXT`.
+  (`ea_fill`, op 7), REG saves a field (`eu_save`) into `BOARD/DATA/PROFILE/NNN.TXT`.
 - The user record (users.asm, 64 bytes) has **4 spare bytes, 60-63**: preferences go there (60 = timezone offset as a signed
   byte, 61 = editor, 62-63 spare). They live in the REU user table, so no per-node core variable is needed: an overlay reads
   the record of `n_uidx` itself (the shared `ur_rec` must not be clobbered).

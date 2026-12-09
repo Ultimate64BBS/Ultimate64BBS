@@ -1,7 +1,7 @@
 # Nightly maintenance (MAINT.OVL)
 
 Like C-Net's auto-maintenance, the board cleans up by itself once a day. Version 1 does one job: it deletes
-the old daily log files (`LOCAL/DATA/LOG/YYYYMMDD.TXT`). Nobody is sent away and sign-ins are not blocked: deleting
+the old daily log files (`BOARD/DATA/LOG/YYYYMMDD.TXT`). Nobody is sent away and sign-ins are not blocked: deleting
 a few files takes a moment.
 
 - **When:** the board reads the Ultimate's clock about once a second. At the start of each minute `clock_tick`
@@ -10,7 +10,7 @@ a few files takes a moment.
 - **How:** ten files are deleted per minute (`MT_MAX`); `mt_more` stays set until a minute finds nothing old, so a
   large backlog is cleared over a few minutes. Only the first page of the folder listing is looked at per slice.
   Only names of the form `YYYYMMDD.TXT` (20yy) are touched; everything else in the folder stays.
-- **Settings:** `LOCAL/DATA/MAINT.CFG`, read every minute (a missing file means the defaults):
+- **Settings:** `BOARD/DATA/MAINT.CFG`, read every minute (a missing file means the defaults):
 
   ```
   HOUR=4          the hour (0-23) the run starts, default 4

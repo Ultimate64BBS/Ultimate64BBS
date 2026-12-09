@@ -16,7 +16,7 @@ the default-no one (the owner's correction, 2026-12-04: the word and the letters
 shown is part of the prompt's text in `MODULE.TXT`, not a different prompt.
 
 The answer is echoed as the word (`Yes`, `No`) as `ky_say_yes` / `ky_say_no` do today. Every wording and colour is a
-section of `MODULE.TXT` (LOCAL first), so the sysop can change it.
+section of `MODULE.TXT` (BOARD first), so the sysop can change it.
 
 ## Rules (proposed)
 

@@ -1,7 +1,7 @@
 # Configuration
 
 There are three places to configure the board: the **setup menu** (the host and its boards), the files in the **board's folder**
-(`LOCAL` on a board with one folder; what callers see), and the **maintenance settings** file.
+(`BOARD` on a board with one folder; what callers see), and the **maintenance settings** file.
 
 ## The setup menu (F3)
 
@@ -38,23 +38,23 @@ on a PC.
 Saving restarts the link to the relay with the new host and port. The file must stay under 255 bytes.
 
 An older board (before the machine file existed) has `/FLASH/CONFIG/U64BBSCFG.SEQ`: the first start reads it once and writes
-the new files. The old `Use LOCAL (Y, N or P)` setting is gone; the folder of your files is simply the board's folder
-(`LOCAL` below the system folder on a board that was upgraded).
+the new files. The old `Use BOARD (Y, N or P)` setting is gone; the folder of your files is simply the board's folder
+(`BOARD` below the system folder on a board that was upgraded).
 
-## Making the board your own: LOCAL
+## Making the board your own: BOARD
 
-Everything the sysop changes lives in the board's own folder, called `LOCAL` in this manual (on a board with its own folder
-such as `/SD/PROD` read `LOCAL` as that folder); `SYSTEM` holds what ships. A file in `LOCAL` hides the file of the same name
-in `SYSTEM`. With several boards each board has its own `LOCAL`, so one board can look different from another:
+Everything the sysop changes lives in the board's own folder, called `BOARD` in this manual (on a board with its own folder
+such as `/SD/PROD` read `BOARD` as that folder); `SYSTEM` holds what ships. A file in `BOARD` hides the file of the same name
+in `SYSTEM`. With several boards each board has its own `BOARD`, so one board can look different from another:
 
 | What | Put it in | Instead of |
 | --- | --- | --- |
-| Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `LOCAL/MODULES/<module>/` | `SYSTEM/MODULES/<module>/` |
-| Text and prompts (sections of `MODULE.TXT`) | `LOCAL/MODULES/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
-| Command lists (`MAIN.MEN`; `GLOBAL.MEN`) | `LOCAL/MODULES/MAIN/`; `LOCAL/MODULES/GLOBAL/` (only your lines: add a command, redefine one, or switch a shipped one off with `off`) | the shipped lists |
-| PFiles (games and tools) | `LOCAL/MODULES/AREAS/<AREA>/<NAME>/` | `SYSTEM/MODULES/AREAS/<AREA>/<NAME>/` |
+| Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `BOARD/MODULES/<module>/` | `SYSTEM/MODULES/<module>/` |
+| Text and prompts (sections of `MODULE.TXT`) | `BOARD/MODULES/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
+| Command lists (`MAIN.MEN`; `GLOBAL.MEN`) | `BOARD/MODULES/MAIN/`; `BOARD/MODULES/GLOBAL/` (only your lines: add a command, redefine one, or switch a shipped one off with `off`) | the shipped lists |
+| PFiles (games and tools) | `BOARD/MODULES/AREAS/<AREA>/<NAME>/` | `SYSTEM/MODULES/AREAS/<AREA>/<NAME>/` |
 
-`LOCAL/DATA` (accounts, logs, mail, stores) is the board's data, not an override: it is always used. **Back up `LOCAL` (every
+`BOARD/DATA` (accounts, logs, mail, stores) is the board's data, not an override: it is always used. **Back up `BOARD` (every
 board's folder) and `/FLASH/CONFIG`** and you have your whole board.
 
 The shipped screens are plain text with a few control codes. `^Y` (byte 0x19) starts a command such as a colour (`^Yc6` is
@@ -71,12 +71,12 @@ NIGHT        3  entry NIGHT
 WOF          1  pfile WOF
 ```
 
-A `LOCAL` copy needs only your lines. A name you list replaces the shipped command of that name; `SQ  0  off` switches a
+A `BOARD` copy needs only your lines. A name you list replaces the shipped command of that name; `SQ  0  off` switches a
 shipped command off; a new name adds a command.
 
 ## Maintenance settings
 
-The nightly maintenance reads `LOCAL/DATA/MAINT.CFG` (optional; without it the defaults apply):
+The nightly maintenance reads `BOARD/DATA/MAINT.CFG` (optional; without it the defaults apply):
 
 ```
 HOUR=4          the hour (0-23) the run starts; default 4

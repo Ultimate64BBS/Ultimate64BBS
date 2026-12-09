@@ -11,7 +11,7 @@ A release has these files:
 | `SHA256SUMS.txt` | the checksums of the release files |
 
 The zip holds `U64BBS.PRG` (the program) and the folder `U64BBS/SYSTEM` (shipped screens, menus, overlays and the area
-editor). It holds no `LOCAL` folder: that is yours.
+editor). It holds no `BOARD` folder: that is yours.
 
 ## Installing
 
@@ -36,14 +36,14 @@ on as the sysop without questions once an account exists.
 
 ## Updating to a new release
 
-**Back up first.** Back up your machine regularly, and always before you make any change, an upgrade included (at least `LOCAL`, every board's folder, and the machine file; see *Backup* in the chapter *Operation*).
+**Back up first.** Back up your machine regularly, and always before you make any change, an upgrade included (at least `BOARD`, every board's folder, and the machine file; see *Backup* in the chapter *Operation*).
 
 Then replace `U64BBS.PRG` and the `SYSTEM` folder with those of the new release. Your settings (`/FLASH/CONFIG`), the accounts
-and logs (`LOCAL/DATA`) and everything of yours (`LOCAL`) are not in the release and stay as they are. F5 on the console
+and logs (`BOARD/DATA`) and everything of yours (`BOARD`) are not in the release and stay as they are. F5 on the console
 reloads the screens without restarting; a new program or overlay needs a restart. Never edit files in `SYSTEM`: put your
-version in the same place under `LOCAL/MODULES`, so an upgrade can replace `SYSTEM` safely.
+version in the same place under `BOARD/MODULES`, so an upgrade can replace `SYSTEM` safely.
 
-**The one migration step:** before you replace `SYSTEM`, keep a copy of the old one. After the upgrade, compare the old `SYSTEM` with the new `SYSTEM` (a file comparison tool such as WinMerge or `diff` is enough) and look for new keys: sections added to a `MODULE.TXT`, new screens and new menu lines. A new section shows in the stock style until you write your own version of it in `LOCAL`, so a board with its own look should style each new one to match. Nothing else needs converting: accounts and data are not changed by an upgrade.
+**The one migration step:** before you replace `SYSTEM`, keep a copy of the old one. After the upgrade, compare the old `SYSTEM` with the new `SYSTEM` (a file comparison tool such as WinMerge or `diff` is enough) and look for new keys: sections added to a `MODULE.TXT`, new screens and new menu lines. A new section shows in the stock style until you write your own version of it in `BOARD`, so a board with its own look should style each new one to match. Nothing else needs converting: accounts and data are not changed by an upgrade.
 
 Always replace the program and **all** the overlays together from the same release: an overlay is made for one build of the
 board and is refused by another.

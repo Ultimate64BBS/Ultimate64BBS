@@ -15,11 +15,11 @@ Answer in any order, short is fine. The manual chapters are in this folder; plea
 
 ## Installation and upgrades
 8. (deferred: needs feedback from real installers; add a troubleshooting section once it arrives)
-9. (answered: the only migration step is to compare the old SYSTEM with the new one and style new keys in LOCAL)
+9. (answered: the only migration step is to compare the old SYSTEM with the new one and style new keys in BOARD)
 
 ## Operation
 10. (answered: callers page the sysop; the sysop breaks in with F2 and F5 at will)
-11. (answered: the daily log, backups of LOCAL, disk space)
+11. (answered: the daily log, backups of BOARD, disk space)
 12. (answered: none so far)
 13. (answered: EA, item 6 Level; what level 2 may do is up to the sysop, set per command in the .MEN files)
 

@@ -79,4 +79,4 @@ user info, clock) so the backend can be swapped.
 
 ## Migrating a C-Net user file
 
-`scripts/migrate_cnet.py bbs.udata4 OUTDIR` converts a C-Net user file (672 byte records) to `OUTDIR/USERS.SEQ` (put it in `LOCAL/DATA`) and `OUTDIR/USERS/NNN/PROFILE.TXT` (into `LOCAL/DATA/USERS`). The first record becomes the sysop (level 3), the others level 1; passwords are saved as salted SHA-256 of the capitals. `scripts/migrate_data.py` is the separate one-time move of the board's own data to the current folder layout (see `data-layout-plan.md`).
+`scripts/migrate_cnet.py bbs.udata4 OUTDIR` converts a C-Net user file (672 byte records) to `OUTDIR/USERS.SEQ` (put it in `BOARD/DATA`) and `OUTDIR/USERS/NNN/PROFILE.TXT` (into `BOARD/DATA/USERS`). The first record becomes the sysop (level 3), the others level 1; passwords are saved as salted SHA-256 of the capitals. `scripts/migrate_data.py` is the separate one-time move of the board's own data to the current folder layout (see `data-layout-plan.md`).

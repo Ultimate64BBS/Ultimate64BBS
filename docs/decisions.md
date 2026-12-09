@@ -18,9 +18,9 @@ Newest first inside each section. Dates are the day the decision was made.
 
 ### Nightly maintenance (2026-12-02)
 - The board cleans up by itself once a day, like C-Net's auto-maintenance. **Version 1 deletes only old log files**
-  (`LOCAL/DATA/LOG/YYYYMMDD.TXT`). Sysop's rule: "logs can be pruned but nothing else": no mail, user or message is
+  (`BOARD/DATA/LOG/YYYYMMDD.TXT`). Sysop's rule: "logs can be pruned but nothing else": no mail, user or message is
   ever deleted by maintenance. BBSs do not see the activity they once did.
-- 04:00 by default, 30 days by default (`LOCAL/DATA/MAINT.CFG`: `HOUR=`, `LOGDAYS=`, at least 7 days).
+- 04:00 by default, 30 days by default (`BOARD/DATA/MAINT.CFG`: `HOUR=`, `LOGDAYS=`, at least 7 days).
 - **Nobody is kicked off and sign-ins stay open.** Deleting a few files takes a moment; the first design (send
   callers away, block sign-ins) was dropped once the job was only log pruning.
 - Ten files per minute (`MT_MAX`), `mt_more` carries a backlog over to the next minute. Only the first page of the
@@ -120,7 +120,7 @@ Newest first inside each section. Dates are the day the decision was made.
   prompt code and the table-driven preload in `ovl.asm` gave **75 bytes** of headroom.
 - **No entries.** An area whose list is empty shows the section `[ALN]` ("There are no entries.") instead of a bare header.
 - `MS` takes a handle or a number (`ms 1`); the security question and its answer text can be set at registration or later.
-- The release zip has no README and no `LOCAL` folder (`release.py` asserts that); the tests load the stock `system/modules/` and no C-Net
+- The release zip has no README and no `BOARD` folder (`release.py` asserts that); the tests load the stock `system/modules/` and no C-Net
   screens; the PFile test fixture is `tests/showown.asm` (the RANDIMG add-on lives in the Golden Temple repo).
 
 ### Screen and prompt standards (2026-12-05)

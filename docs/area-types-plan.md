@@ -55,7 +55,7 @@ PFile", `screen.asm` special-cases the module `PFILES`, the area editor PFADM is
 2. **Every area has its own folder**: `MODULES/<AREA>/<AREA>.MEN` and `.LST` (plus its art and `MODULE.TXT` sections).
    `MODULES/PFILES/` holds only program folders (`<NAME>/<NAME>.PF`). `P-Files` is an ordinary area, `Games` a sub-area with its
    own folder. No fallback to the old location: GOLDEN and STOCK files are moved by hand once.
-3. **No special case for the name `PFILES`** in the code (`screen.asm` `LOCAL=P`, the place tables in `ovl_init.asm`): it names
+3. **No special case for the name `PFILES`** in the code (`screen.asm` `BOARD=P`, the place tables in `ovl_init.asm`): it names
    the program store, not an area.
 4. **The area editor is built in** (a shared overlay for `A`, `AL`, `AT`, `K`, `ML`, `X` on any area, aware of the three kinds), and
    PFADM is removed from `system/modules/pfiles/`. Needs overlay space (all 16 slots are used): decide where it lives first.

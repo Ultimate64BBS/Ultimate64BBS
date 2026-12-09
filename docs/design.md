@@ -212,7 +212,7 @@ that waits does not hold the node: the board keeps only the place it reached, go
 loads the same screen again when the key (or the caller's answer) arrives. `^Q #0 NAME}` (C-Net's
 `#0 PFILES:Name/Name.rexx`: the part after the last `/` and the extension are dropped) runs the PFile NAME and the
 screen goes on where it was when the PFile leaves; with no such PFile the command does nothing. `^Q *n f}` (C-Net's "display file f, n ORed with the MCI environment")
-shows the file f, a path below the board's folder (for example `*64 LOCAL/MODULES/AREAS/GAMES/MYPFILE/IMAGES/ALPHA.ANS}`;
+shows the file f, a path below the board's folder (for example `*64 BOARD/MODULES/AREAS/GAMES/MYPFILE/IMAGES/ALPHA.ANS}`;
 upper-cased, up to 47 characters, name up to 16), with n ORed into the flags (64 shows it as it is), then the screen
 goes on; a missing file shows nothing. The loading is done by SETUP.OVL (op 3) with the screen put aside as for
 `{#0}`, so it works in the screens that may wait (WELCOME and the module screens) and is ignored in a screen a PFile
@@ -225,9 +225,9 @@ show a random picture, list add-on folders (PFADM does) and so on. The board its
 add-on (a random ANSI picture, never one twice until all were shown) is part of the Golden Temple BBS repo.
 
 
-### Your own screens and help: LOCAL/MODULES/<module>/MODULE.TXT
+### Your own screens and help: BOARD/MODULES/<module>/MODULE.TXT
 
-Your own `MODULE.TXT` goes in the same module folder of `LOCAL` (`LOCAL/MODULES/MAIN/MODULE.TXT` next to the shipped
+Your own `MODULE.TXT` goes in the same module folder of `BOARD` (`BOARD/MODULES/MAIN/MODULE.TXT` next to the shipped
 `SYSTEM/MODULES/MAIN/MODULE.TXT`). Put only the sections you change in it: a `[NAME]` section there replaces the
 section of the same name in the shipped file, a section that exists only in yours is added, and everything else
 still comes from the shipped one, so an upgrade can overwrite `SYSTEM` without losing anything. End the file with a
@@ -263,15 +263,15 @@ Fixed RAM areas above the program (each library declares its own with `.virtual`
 
 The SHA-256 workspace used to sit at `$C800`, on top of the rings of nodes 1 and 2: two callers logging on at once could corrupt each other's typing. It sat at `$CE00` for a while, which is where the MCI registers of the nodes live (a hash on one node cleared another node's registers); it is at `$FA00` now.
 
-### Your own commands: a LOCAL NAME.MEN
+### Your own commands: a BOARD NAME.MEN
 
-A command file `NAME.MEN` (`MAIN.MEN`, `GLOBAL.MEN` in `LOCAL/MODULES/GLOBAL`, an area's) in `LOCAL/MODULES/<module>` holds only the lines the sysop
-changes, in the same format as the shipped one. When the file read comes from LOCAL, `cl_stock` (INIT.OVL) reads the shipped
-file of that name as well (SYSTEM alone) and compiles it behind the LOCAL lines. A shipped command whose name a LOCAL line
-also has is shadowed (name length 0, level `$FF`: `cmd_scan` never matches it and the help list skips it), so a LOCAL line
+A command file `NAME.MEN` (`MAIN.MEN`, `GLOBAL.MEN` in `BOARD/MODULES/GLOBAL`, an area's) in `BOARD/MODULES/<module>` holds only the lines the sysop
+changes, in the same format as the shipped one. When the file read comes from BOARD, `cl_stock` (INIT.OVL) reads the shipped
+file of that name as well (SYSTEM alone) and compiles it behind the BOARD lines. A shipped command whose name a BOARD line
+also has is shadowed (name length 0, level `$FF`: `cmd_scan` never matches it and the help list skips it), so a BOARD line
 adds a name, or redefines it at any level (a caller below the new level is refused, he does not fall back to the shipped
-line). The action `off` (`SQ  0  off`) hides the name: it is unknown and not listed. Names the LOCAL file does not
-mention stay as shipped. A LOCAL file with no shipped one behind it is a sysop's own area. An area that uses the commands
+line). The action `off` (`SQ  0  off`) hides the name: it is unknown and not listed. Names the BOARD file does not
+mention stay as shipped. A BOARD file with no shipped one behind it is a sysop's own area. An area that uses the commands
 of another (no `.MEN`, only a `.LST`) uses that one's `.MEN`. Keep a `TITLE` of yours in the area's `.LST`: the one that
 comes last wins. Read at start-up and by F5, like the other menu files. (This replaces the old `NAME.LOC` files.)
 

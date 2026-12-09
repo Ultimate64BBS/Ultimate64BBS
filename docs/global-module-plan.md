@@ -21,7 +21,7 @@ NEWUSER holds the EU and EA table screens (`EUTAB`, `EUTAB8`, `EAUSER`, `EAUSER8
 ## The new module
 `system/modules/global/` with a `GLOBAL.MEN` (moved from MAIN) and a `MODULE.TXT` that holds the sections of the global commands:
 HELP, HELPC, WHO, SURE/YES/NO, OLM*, ULIST/ULDET, DENIED, the EU/EA/PW screens and messages, the MAIL, ED, EP and chat sections, `ZH*`
-and `ZC*`. `MAIN.MEN` and the menu/logon screens stay in MAIN. Boards override it like any module: `LOCAL/MODULES/GLOBAL/` or
+and `ZC*`. `MAIN.MEN` and the menu/logon screens stay in MAIN. Boards override it like any module: `BOARD/MODULES/GLOBAL/` or
 `<board>/MODULES/GLOBAL/` holds only what they change.
 
 ## What the core needs (the hard part)
@@ -49,7 +49,7 @@ Either way the version notes tell the sysop. Tests that seed `MODULES/MAIN/GLOBA
 
 ## Steps
 0. Free core and INIT bytes (no behaviour change; tests as usual).
-1. Add the module with an empty bundle; preload, F5 reload and `LOCAL`/board override work for it (cfgsim, a new scenario).
+1. Add the module with an empty bundle; preload, F5 reload and `BOARD`/board override work for it (cfgsim, a new scenario).
 2. Move `GLOBAL.MEN`; `cmd_load` reads it from the new folder; fall back to MAIN's for old boards for one release.
 3. Point the moved screens at the module (`mod_tab`) and move their sections.
 4. Move the overlays' named sections (`msg_which`) command by command: EP, then PW, EU/EA, mail, editor, chat.

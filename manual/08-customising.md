@@ -1,27 +1,29 @@
 # Customising the board
 
-## The rule: SYSTEM ships, LOCAL is yours
+## The rule: SYSTEM ships, BOARD is yours
 
-Everything that comes in the release lives in `U64BBS/SYSTEM`. Everything you change lives in `U64BBS/LOCAL`. A file in
-`LOCAL` wins over the same file in `SYSTEM`, so an upgrade can replace `SYSTEM` without touching your work. **Never
-edit files in `SYSTEM`**: copy the file into `LOCAL` (same module folder, same name) and edit the copy.
+**Names:** there are two layers, **SYSTEM** (what ships) and the **board's own folder** (yours). `BOARD` is the name these documents use for the board's own folder; on a real board it is the folder named in its `BOARD=` line (for example `GOLDEN`, `stock` or `/SD/PROD`). (The program and its tests still call that folder `LOCAL` internally; it is the same thing.) A file there is read first, then the one in `SYSTEM`. There is no third layer, and each board has its own folder (the overlay window and `SYSTEM` are shared).
+
+Everything that comes in the release lives in `U64BBS/SYSTEM`. Everything you change lives in `U64BBS/BOARD`. A file in
+`BOARD` wins over the same file in `SYSTEM`, so an upgrade can replace `SYSTEM` without touching your work. **Never
+edit files in `SYSTEM`**: copy the file into `BOARD` (same module folder, same name) and edit the copy.
 
 | What | Put your version in | Falls back to |
 | --- | --- | --- |
-| Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `LOCAL/MODULES/<module>/` | `SYSTEM/MODULES/<module>/` |
-| Text sections of `MODULE.TXT` | `LOCAL/MODULES/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
-| Command lists | `LOCAL/MODULES/MAIN/MAIN.MEN` and `LOCAL/MODULES/GLOBAL/GLOBAL.MEN` (only your lines; the shipped file is read behind yours) | the shipped lists |
-| P-Files | `LOCAL/MODULES/AREAS/<AREA>/<NAME>/` | `SYSTEM/MODULES/AREAS/<AREA>/<NAME>/` |
-| Overlays | `LOCAL` (only for the same build; the overlays are loaded once and shared by all boards, so not one board's own) | `SYSTEM/OVERLAYS` |
+| Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `BOARD/MODULES/<module>/` | `SYSTEM/MODULES/<module>/` |
+| Text sections of `MODULE.TXT` | `BOARD/MODULES/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
+| Command lists | `BOARD/MODULES/MAIN/MAIN.MEN` and `BOARD/MODULES/GLOBAL/GLOBAL.MEN` (only your lines; the shipped file is read behind yours) | the shipped lists |
+| P-Files | `BOARD/MODULES/AREAS/<AREA>/<NAME>/` | `SYSTEM/MODULES/AREAS/<AREA>/<NAME>/` |
+| Overlays | `BOARD` (only for the same build; the overlays are loaded once and shared by all boards, so not one board's own) | `SYSTEM/OVERLAYS` |
 
-`LOCAL/DATA` (accounts, logs, mail, P-File stores) is data, not an override, and is always used.
+`BOARD/DATA` (accounts, logs, mail, P-File stores) is data, not an override, and is always used.
 
 After a change, press **F5** on the console: the screens are read again at once, even with callers online. The command
 lists (`.MEN` files) are read when the board starts.
 
 ### One folder for each board
 
-There is no longer a Use LOCAL switch. A board's folder (`LOCAL` on a board with one folder) holds everything that is
+There is no longer a Use BOARD switch. A board's folder (`BOARD` on a board with one folder) holds everything that is
 yours; to see the stock board, start a board whose folder is empty. With several boards each has its own folder and so its
 own look: see *Running several boards*.
 
@@ -44,7 +46,7 @@ text with codes
 
 A section name has at most nine letters or digits. The modules that have one: `MAIN` (menus, prompts, lists, mail,
 chat, the editor), `NEWUSER` (what a new caller sees, the security question), `LOGOFF`, `CONSOLE`, `TERMTYPE` (the
-terminal detection notices). Copy the stock file into `LOCAL/MODULES/<module>/` and change what you want, or carry
+terminal detection notices). Copy the stock file into `BOARD/MODULES/<module>/` and change what you want, or carry
 just the sections you change.
 
 **Two limits:**
@@ -98,7 +100,7 @@ copying every one of them. The roles (the stock colour is in the last column):
 
 `j`, `v`, `w`, `x`, `y` and `z` are free for your own roles. The palette is two sections of the file `PALETTE.TXT`: `[PALETTE]` for ANSI callers and `[PALETTEP]` for PETSCII callers (the numbers are the same 16 colours as above). A
 line is `t=6 PTEXT`: the role letter, `=`, a colour 0-9 or a-f, and a name for people (every stock name starts with `P`, for palette).
-Copy the shipped `PALETTE.TXT` into the board's `LOCAL/MODULES` folder (a file there is used instead of the shipped one, as a whole; a role you leave out is black) and change the colours. A number in a screen (`\c6`) still works, so mixed files are fine.
+Copy the shipped `PALETTE.TXT` into the board's `BOARD/MODULES` folder (a file there is used instead of the shipped one, as a whole; a role you leave out is black) and change the colours. A number in a screen (`\c6`) still works, so mixed files are fine.
 
 To read a file by role name, `python3 scripts/palnames.py --expand <file>` turns `\ct` into `\c<PTEXT>`, and `--compact` turns it back
 before the file goes on the board (the board only knows the letters). `python3 scripts/palettize.py <file>` rewrites a `MODULE.TXT` of yours from numbers to roles by the same rules the stock files were rewritten with (check the result: `c6` is "text"
@@ -116,7 +118,7 @@ P, PFILES  1  area PFILES
 ```
 
 Actions are `screen NAME` (show a screen), `entry NAME` (run a board function), `area NAME` (open a menu of its own),
-`item` (an entry in an area), `hangup`. In `LOCAL` write only your lines: a name in your file replaces the shipped
+`item` (an entry in an area), `hangup`. In `BOARD` write only your lines: a name in your file replaces the shipped
 command of that name, and `SQ  0  off` switches a shipped command off.
 
 How a command appears in the `?` list is the section `[ZM<name>]` (main menu) or `[ZH<name>]` (global help): a data
@@ -133,7 +135,7 @@ in the repository for the file formats.
 
 ## P-Files
 
-A P-File is a program for the board, in its own folder `LOCAL/MODULES/AREAS/<AREA>/<NAME>/` (`AREA` is the area that lists it) with a `PFILE.INF` and the
+A P-File is a program for the board, in its own folder `BOARD/MODULES/AREAS/<AREA>/<NAME>/` (`AREA` is the area that lists it) with a `PFILE.INF` and the
 program parts. Copy the folder in, add it to an area with the area editor, then press F5. Developers: the PFile SDK
 is `docs/pfile-sdk.md` in the repository, and the chapter *Advanced: the P-File SDK* explains it. How the board's own code is split into overlays is in *Advanced: overlays*.
 
@@ -147,20 +149,20 @@ user (number, handle, level, calls, From and Banner; never the real name or emai
 
 A caller can set a security question and answer at sign-up or later (`SQ`, or item 6 of `EU`). After a wrong password
 the board shows the question; the right answer lets the caller set a new password. The answer is stored only as a
-salted SHA-256 hash, so you cannot read it; deleting `LOCAL/DATA/USERS/<number>/SECQ.SEQ` removes an account's question.
+salted SHA-256 hash, so you cannot read it; deleting `BOARD/DATA/USERS/<number>/SECQ.SEQ` removes an account's question.
 
 ## Changing a screen safely
 
-Ideally keep a second instance of the board, on a second Ultimate, to test on. (Testing in another folder on the same Ultimate means taking the live board down while you test, which costs you downtime.) Make and try your change there. When it looks right, send the file to your live board over FTP, into `LOCAL/MODULES/<module>/`, and press F5 on the console to reload it. Keep a copy of the file you are replacing, and back up `LOCAL` first.
+Ideally keep a second instance of the board, on a second Ultimate, to test on. (Testing in another folder on the same Ultimate means taking the live board down while you test, which costs you downtime.) Make and try your change there. When it looks right, send the file to your live board over FTP, into `BOARD/MODULES/<module>/`, and press F5 on the console to reload it. Keep a copy of the file you are replacing, and back up `BOARD` first.
 
 ## A checklist for a board with its own look
 
 1. Start a board with an empty folder once and note every screen a caller sees.
-2. Copy the `MODULE.TXT` of MAIN, GLOBAL, NEWUSER, LOGOFF, CONSOLE and TERMTYPE into `LOCAL/MODULES/<module>/`.
+2. Copy the `MODULE.TXT` of MAIN, GLOBAL, NEWUSER, LOGOFF, CONSOLE and TERMTYPE into `BOARD/MODULES/<module>/`.
    (GLOBAL holds the messages of the commands that work everywhere: help, WHO, OLM, EU/EA/EP/PW, mail, chat, the editor. A board made before
    2026-12-07 kept them in MAIN and NEWUSER: run `python3 scripts/migrate_global.py <the MODULES folder>` once to move them; until then
    the board shows the stock texts and has no global commands, because `GLOBAL.MEN` is read from `MODULES/GLOBAL` only.)
 3. Edit words and colours; keep each file under 9,216 bytes.
 4. Add logon, welcome and banner art for ANSI and PETSCII.
 5. Start the board with your folder, press F5, and walk through as a new caller on ANSI and on PETSCII.
-6. Back up `LOCAL`.
+6. Back up `BOARD`.

@@ -36,7 +36,12 @@ _rp     clc
         jmp ovl_call
 _n10        cmp #1                  ; 1: the lists only (the sysop changed an area), the screens stay as they are
         beq _lists
-        jsr preload             ; 3: the screens of the modules (start-up: counted for the boot console)
+        cmp #7                  ; 7: the lists, after the screens (MENU.OVL op 27 comes back with it)
+        beq _lists
+        lda #27                 ; 3: the screens of the modules first (MENU.OVL op 27, start-up: counted for the boot console)
+        sta ovl_op
+        lda #OVL_MENU
+        jmp ovl_call
 _lists  jsr cmd_load
         lda ovl_op
         cmp #1
@@ -90,98 +95,6 @@ pf_exts .null ".BIN"
         .fill 2, 0
         .null ".SEQ"
 ; (s_bell, the short bell, is in the core: board.asm)
-
-
-; --- read the MODULE.TXT of every module at start-up (and for R) ---
-preload:
-        lda #0
-        sta mod
-_pl     lda mod
-        jsr set_bundle
-        lda #0                  ; the sysop's own MODULE.TXT (LOCAL/MODULES/<module>) first: the sections in it are found before the shipped ones
-        sta lo_len
-        sta lo_len+1
-        lda #10
-        sta sc_mods             ; (LOCAL/MODULES alone)
-        jsr scr_dyn
-        php
-        lda #0
-        sta sc_mods
-        plp
-        bcs _nl
-        inc ovr_scr             ; (the board has its own file of this module)
-        lda ms_len_lo           ; a line break after it, so the next file starts on a line of its own
-        clc
-        adc #<TR_BASE
-        sta ZP_STR
-        lda ms_len_hi
-        adc #>TR_BASE
-        sta ZP_STR+1
-        ldy #0
-        lda #$0A
-        sta (ZP_STR),y
-        lda ms_len_lo
-        clc
-        adc #1
-        sta lo_len
-        sta reu_len
-        lda ms_len_hi
-        adc #0
-        sta lo_len+1
-        sta reu_len+1
-        ldx mod
-        jsr bund_reu
-        lda #RC_STASH
-        jsr reu_do
-_nl     lda mod
-        jsr set_bundle
-        lda JIFFY
-        sta t0
-        lda #1
-        sta sc_mods             ; (the shipped one: SYSTEM/MODULES alone)
-        jsr scr_dyn             ; the bundle into the transient buffer ...
-        php
-        lda #0
-        sta sc_mods
-        jsr note_time
-        plp
-        ldx mod
-        bcs _miss
-        lda ms_len_lo           ; ... and from there into the REU, after LOCAL.TXT
-        sta reu_len
-        clc
-        adc lo_len
-        sta bund_llo,x
-        lda ms_len_hi
-        sta reu_len+1
-        adc lo_len+1
-        cmp #>TR_LEN    ; LOCAL + SYSTEM longer than the screen buffer: what does not fit is not used (it is
-        bcc _fit                    ; the end of the shipped file, which a LOCAL copy of it hides anyway)
-        lda #<TR_LEN
-        sta bund_llo,x
-        lda #>TR_LEN
-_fit    sta bund_lhi,x
-        inc c_scn
-        lda #1
-        sta bund_ok,x
-        jsr bund_reu
-        lda reu_off
-        clc
-        adc lo_len
-        sta reu_off
-        lda reu_off+1
-        adc lo_len+1
-        sta reu_off+1
-        lda #RC_STASH
-        jsr reu_do
-        jmp _nx
-_miss   lda #0
-        sta bund_ok,x
-_nx     inc mod
-        lda mod
-        cmp #MOD_COUNT
-        bcc _pl
-        rts
 
 
 ; cmd_load: read MAIN.MEN and GLOBAL.MEN from SYSTEXT/MENU and compile them (start-up and reload).
@@ -559,21 +472,10 @@ _hl     sta ai_tx
         jsr ai_stash
         plp
         bcs _put
-        lda ar_end              ; over the end mark of the table
-        sec
-        sbc #1
-        sta cmd_dst
-        lda ar_end+1
-        sbc #0
-        sta cmd_dst+1
-        lda #CMD_END
-        sta cmd_limit
         lda ai_tx
         ldy ai_tx+1
-        jsr cmd_compile
+        jsr ai_app
         bcs _no
-        sta ar_end
-        sty ar_end+1
 _put    ldx ar_cnt
         lda ai_src
         sta ar_src,x
@@ -601,8 +503,123 @@ _n      lda ai_nm,y
         inx
         iny
         bne _n
-_nd     inc ar_cnt
+_nd     jsr ai_fold             ; the entries of its folders are compiled behind its own
+        inc ar_cnt
 _no     rts
+
+; ai_app: the text at A/Y is compiled behind the table (over its end mark). C=1: the tables are full
+ai_app  pha
+        tya
+        pha
+        lda ar_end
+        sec
+        sbc #1
+        sta cmd_dst
+        lda ar_end+1
+        sbc #0
+        sta cmd_dst+1
+        lda #CMD_END
+        sta cmd_limit
+        pla
+        tay
+        pla
+        jsr cmd_compile
+        bcs _r
+        sta ar_end
+        sty ar_end+1
+_r      rts
+
+; ai_fold: the area just read has a list with entries of the kind folder (records CA_ITEM | CA_FOLDER in its table): each folder's list
+; (MODULES/AREAS/<FOLDER>/<FOLDER>.LST, read like an area's) is compiled behind the table, so that its PFiles are loaded and named in the area. A TITLE
+; in it is not the area's own. Only the records the area itself had are looked at (a folder in a folder is not followed).
+ai_fold lda ai_t+1
+        beq _x
+        lda ar_end
+        sec
+        sbc #1
+        sta ai_fe
+        lda ar_end+1
+        sbc #0
+        sta ai_fe+1
+        lda ai_t
+        sta ai_fp
+        lda ai_t+1
+        sta ai_fp+1
+_r      lda ai_fp
+        sta ZP_CT
+        lda ai_fp+1
+        sta ZP_CT+1
+        cmp ai_fe+1
+        bne _c
+        lda ZP_CT
+        cmp ai_fe
+        beq _x
+_c      ldy #0
+        lda (ZP_CT),y
+        beq _x
+        sta ai_rl2
+        ldy #2
+        lda (ZP_CT),y
+        cmp #CA_ITEM | CA_FOLDER
+        bne _n
+        ldy #3                  ; the operand follows the name (ITEM): the folder's name, then its title
+        lda (ZP_CT),y
+        clc
+        adc #4
+        tay
+        ldx #0
+_m      lda (ZP_CT),y
+        beq _me
+        cmp #' '
+        beq _me
+        cpx #8
+        beq _me
+        sta ai_nm,x
+        inx
+        iny
+        bne _m
+_me     lda #0
+        sta ai_nm,x
+        tay
+_f1     lda ai_nm,y
+        beq _f2
+        sta ai_fn,y
+        iny
+        bne _f1
+_f2     ldx #0
+_f3     lda ai_extl,x
+        sta ai_fn,y
+        beq _f4
+        inx
+        iny
+        bne _f3
+_f4     lda #<ai_fn
+        ldy #>ai_fn
+        jsr cl_read
+        bcs _n
+        pha
+        lda ar_end
+        sec
+        sbc #1
+        sta ai_t
+        lda ar_end+1
+        sbc #0
+        sta ai_t+1
+        pla
+        jsr ai_app
+        bcs _x
+        jsr ai_hidt
+_n      lda ai_fp
+        clc
+        adc ai_rl2
+        sta ai_fp
+        bcc _r
+        inc ai_fp+1
+        bne _r
+_x      rts
+ai_fe   .word 0
+ai_fp   .word 0
+ai_rl2  .byte 0
 
 ; cl_stock: the commands just compiled came from a LOCAL file (cl_loc = 1; cl_ts = where they start, ar_end = where they
 ; end): the shipped file of the same name (A/Y, SYSTEM alone) is compiled behind them. A shipped command whose name a
@@ -811,7 +828,6 @@ _nl     stx cl_loc
         clc
 _r      rts
 
-lo_len      .word 0
 cl_bm       .byte 1                 ; the module cl_read reads from (1 MAIN, 5 GLOBAL)
 n_menucmd   .null "MAIN.MEN"
 n_globcmd   .null "GLOBAL.MEN"

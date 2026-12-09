@@ -1,6 +1,8 @@
 # Folder layout
 
-> **Several boards (2026-12-07):** `LOCAL` is the folder of one board. A board's folder can be anywhere (`/SD/PROD`) and holds `BBS.CFG`, `MODULES`, `DATA` (and `OVERLAYS`, see overlay.md); the system folder (`SYSDIR`) holds `SYSTEM`. Each board has its own `LOCAL`-style folder and reads it before `SYSTEM`. See install.md (the machine file) and profiles-plan.md.
+**Names:** there are two layers, **SYSTEM** (what ships) and the **board's own folder** (yours). `BOARD` is the name these documents use for the board's own folder; on a real board it is the folder named in its `BOARD=` line (for example `GOLDEN`, `stock` or `/SD/PROD`). (The program and its tests still call that folder `LOCAL` internally; it is the same thing.) A file there is read first, then the one in `SYSTEM`. There is no third layer, and each board has its own folder (the overlay window and `SYSTEM` are shared).
+
+> **Several boards (2026-12-07):** `BOARD` is the folder of one board. A board's folder can be anywhere (`/SD/PROD`) and holds `BBS.CFG`, `MODULES`, `DATA` (and `OVERLAYS`, see overlay.md); the system folder (`SYSDIR`) holds `SYSTEM`. Each board has its own `BOARD`-style folder and reads it before `SYSTEM`. See install.md (the machine file) and profiles-plan.md.
 
 Everything below the board's folder (`/FLASH/U64BBS` by default, set in setup) is split by **who owns it**, so
 an upgrade replaces what is shipped and never touches what is yours. Inside each owner, every feature is a
@@ -12,7 +14,7 @@ U64BBS/
     OVERLAYS/*.OVL   the board's own code (overlays), made for one build of the board
     MODULES/
       MAIN/ GLOBAL/ LOGON/ LOGOFF/ CONSOLE/ TERMTYPE/ NEWUSER/ EDITOR/   the default screens and menus of each module
-  LOCAL/           yours. Never shipped, never overwritten. Back up this folder.
+  BOARD/           yours. Never shipped, never overwritten. Back up this folder.
     OVERLAYS/*.OVL   your own overlay, if you have one (see below)
     MODULES/
       MAIN/ LOGON/ ...  your versions of screens and menus, and the lists the area commands write
@@ -37,36 +39,36 @@ menus, PFiles). New features (G-files, mail, the user list) become new modules n
 
 ## One rule
 
-A file is looked up in `LOCAL/MODULES/<module>/` first and then in `SYSTEM/MODULES/<module>/`. The first one found
-is used. PFiles follow the same rule (`LOCAL/MODULES/AREAS/<area>/NAME`, then `SYSTEM/MODULES/AREAS/<area>/NAME`, `<area>` being the area that lists it). So:
+A file is looked up in `BOARD/MODULES/<module>/` first and then in `SYSTEM/MODULES/<module>/`. The first one found
+is used. PFiles follow the same rule (`BOARD/MODULES/AREAS/<area>/NAME`, then `SYSTEM/MODULES/AREAS/<area>/NAME`, `<area>` being the area that lists it). So:
 
-- To change a shipped screen or menu, copy it from `SYSTEM/MODULES/<module>` into the same module of `LOCAL` and
+- To change a shipped screen or menu, copy it from `SYSTEM/MODULES/<module>` into the same module of `BOARD` and
   edit the copy.
-- To add to a shipped one without copying it all: `LOCAL/MODULES/<module>/MODULE.TXT` (the same name as the shipped
-  file) holds only the `[NAME]` sections you change or add; the rest still comes from the shipped one. And a `NAME.MEN` in `LOCAL/MODULES/MAIN` (`GLOBAL.MEN` in `LOCAL/MODULES/GLOBAL`) holds only the command lines you add, redefine or switch off (`off`)
+- To add to a shipped one without copying it all: `BOARD/MODULES/<module>/MODULE.TXT` (the same name as the shipped
+  file) holds only the `[NAME]` sections you change or add; the rest still comes from the shipped one. And a `NAME.MEN` in `BOARD/MODULES/MAIN` (`GLOBAL.MEN` in `BOARD/MODULES/GLOBAL`) holds only the command lines you add, redefine or switch off (`off`)
   that win over those of `NAME.MEN` (see [design.md](design.md)).
 - The lists `NAME.LST` (the entries of an area) belong to you: the area commands (`A`, `AL`, `AT`, `K`, `ML`,
-  `X`) write them to `LOCAL/MODULES/MAIN/`. None ship: a new board starts with empty areas, and the first `A`
+  `X`) write them to `BOARD/MODULES/MAIN/`. None ship: a new board starts with empty areas, and the first `A`
   creates the list.
 
-Overlays follow the rule too: `LOCAL/OVERLAYS/REG.OVL` replaces `SYSTEM/OVERLAYS/REG.OVL`. An overlay is made for one build of the
-board, so one in `LOCAL` that is not for the running build is skipped (the board says so on the console and in the
+Overlays follow the rule too: `BOARD/OVERLAYS/REG.OVL` replaces `SYSTEM/OVERLAYS/REG.OVL`. An overlay is made for one build of the
+board, so one in `BOARD` that is not for the running build is skipped (the board says so on the console and in the
 log) and the shipped one is used. Replace the overlays together with `U64BBS.PRG`.
 
 ## Upgrading and backing up
 
-- **Upgrade:** replace `U64BBS.PRG` and `SYSTEM/`. Nothing else changes; `LOCAL/` is not in a release.
-- **Back up:** copy `LOCAL/` (with several boards: every board's folder) and the machine file `/FLASH/CONFIG/U64BBS.CFG`. That is all the site's own data.
-- **Share a PFile:** zip its `LOCAL/MODULES/AREAS/<area>/NAME/` folder. Its saved records are in
-  `LOCAL/DATA/PFILES/NAME/NAME.BIN`, which stays with your board.
+- **Upgrade:** replace `U64BBS.PRG` and `SYSTEM/`. Nothing else changes; `BOARD/` is not in a release.
+- **Back up:** copy `BOARD/` (with several boards: every board's folder) and the machine file `/FLASH/CONFIG/U64BBS.CFG`. That is all the site's own data.
+- **Share a PFile:** zip its `BOARD/MODULES/AREAS/<area>/NAME/` folder. Its saved records are in
+  `BOARD/DATA/PFILES/NAME/NAME.BIN`, which stays with your board.
 
 ## Deleting an account
 
-`EA n`, then `D`, flags the account (its record stays so numbers never move) and deletes its files in `LOCAL/DATA/USERS/NNN`: the mail, the profile and the security question, then the folders when they are empty.
+`EA n`, then `D`, flags the account (its record stays so numbers never move) and deletes its files in `BOARD/DATA/USERS/NNN`: the mail, the profile and the security question, then the folders when they are empty.
 
 ## Profiles
 
-`LOCAL/DATA/USERS/NNN/PROFILE.TXT` (NNN = the account number, three digits) holds four CRLF lines: where he is from, his banner, his real name, his email. The REG overlay reads and writes them (MENU.OVL also reads line 2 for WHO), so they cost no RAM while a caller is online. **The banner is 26 characters at most**: typing stops there (`line_key`), the save cuts it (`eu_enter`), and WHO shows it on the line under the handle (v123-v126, with the line end and indent in v100-v103). `EU` edits all four for the caller himself; `EA n` shows the four of any account (rows 4-7) and the sysop edits them there. v2 (real name) of a logged-on caller is the first 16 characters of his real name, his handle when there is none (loaded at logon, refreshed when he changes it with `EU`).
+`BOARD/DATA/USERS/NNN/PROFILE.TXT` (NNN = the account number, three digits) holds four CRLF lines: where he is from, his banner, his real name, his email. The REG overlay reads and writes them (MENU.OVL also reads line 2 for WHO), so they cost no RAM while a caller is online. **The banner is 26 characters at most**: typing stops there (`line_key`), the save cuts it (`eu_enter`), and WHO shows it on the line under the handle (v123-v126, with the line end and indent in v100-v103). `EU` edits all four for the caller himself; `EA n` shows the four of any account (rows 4-7) and the sysop edits them there. v2 (real name) of a logged-on caller is the first 16 characters of his real name, his handle when there is none (loaded at logon, refreshed when he changes it with `EU`).
 
 ## Edit screens
 

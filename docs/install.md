@@ -34,7 +34,7 @@ U64BBS/SYSTEM/OVERLAYS/*.OVL  (SETUP, SHA, USERS, INIT, REG, TALK, ED, MAIL, ED2
 2. Run `U64BBS.PRG` from the Ultimate's file browser, or `LOAD"U64BBS",8,1` and `RUN`.
 3. The first run has no machine file and opens the setup menu (below). Set the host, add a board, choose RUN, and the board starts (after the boot countdown, 5 seconds by default; Enter starts at once, Space pauses).
 
-Each board creates its `DATA` folder in its own folder (`LOCAL/DATA` for the default `LOCAL`: the accounts, a folder of each account's profile, mail and security question in `DATA/USERS`, the PFiles' stores in `DATA/PFILES`, the daily log in `DATA/LOG`) by itself. See [layout.md](layout.md) for what each folder is for.
+Each board creates its `DATA` folder in its own folder (`BOARD/DATA` for the default `BOARD`: the accounts, a folder of each account's profile, mail and security question in `DATA/USERS`, the PFiles' stores in `DATA/PFILES`, the daily log in `DATA/LOG`) by itself. See [layout.md](layout.md) for what each folder is for.
 
 ## Settings
 
@@ -72,9 +72,9 @@ BOARD=/SD/PROD,YD
 BOARD=/SD/STOCK,Y
 ```
 
-An older board has `/FLASH/CONFIG/U64BBSCFG.SEQ` (`NAME`, `HOST`, `PORT`, `BBSDIR`, `LOCAL`): the first start reads it once
-and writes the machine file and the board's `BBS.CFG`. `BBSDIR` becomes `SYSDIR`, and `LOCAL=Y` becomes a board with the
-folder `LOCAL`; the `LOCAL=Y/N/P` switch is gone.
+An older board has `/FLASH/CONFIG/U64BBSCFG.SEQ` (`NAME`, `HOST`, `PORT`, `BBSDIR`, `BOARD`): the first start reads it once
+and writes the machine file and the board's `BBS.CFG`. `BBSDIR` becomes `SYSDIR`, and `BOARD=Y` becomes a board with the
+folder `BOARD`; the `BOARD=Y/N/P` switch is gone.
 
 ### Adding a board in F3
 
@@ -98,6 +98,6 @@ local call it ends the call).
 ## Updating
 
 Replace `U64BBS.PRG` and the `SYSTEM` folder with the ones of the new release. The machine file
-(`/FLASH/CONFIG`), the accounts and logs (`DATA`) and everything of yours (`LOCAL`) are not in the release and
+(`/FLASH/CONFIG`), the accounts and logs (`DATA`) and everything of yours (`BOARD`) are not in the release and
 stay as they are. F5 reloads the screens without restarting. Never edit files in `SYSTEM`: put your version in
-`LOCAL/MODULES` (same module, same name), so an upgrade can overwrite `SYSTEM` safely.
+`BOARD/MODULES` (same module, same name), so an upgrade can overwrite `SYSTEM` safely.

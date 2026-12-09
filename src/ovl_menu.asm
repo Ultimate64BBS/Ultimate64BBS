@@ -30,8 +30,15 @@ _m25    cmp #25
         bne _m26
         jmp rp_sys              ; 25 and 26: the boot console's lines (INIT.OVL ops 9 and 10 hand over to them)
 _m26    cmp #26
-        bne _mb
+        bne _m27
         jmp rp_board
+_m27    cmp #27
+        bne _mb
+        jsr preload             ; 27: the MODULE.TXT of every module into the REU (INIT.OVL op 3 hands over), then INIT.OVL op 7: the lists
+        lda #7
+        sta ovl_op
+        lda #OVL_INIT
+        jmp ovl_call
 _mb     jsr hp_try              ; HELP <topic>: the topic's file instead of the command list (C=0: done)
         bcs _mb1
         rts
@@ -942,7 +949,28 @@ _mod    lda tmp_a               ; the module slot: bi_gstr + 576 + port * 32
         beq _inar
         lda n_area,x
         beq _inmod
-_inar   jsr who_area            ; (X = the port; (ZP_RG) = the module slot)
+_inar   jsr who_area            ; (X = the port) ZP_STR = the name
+        lda tmp_a               ; the module slot again (who_area uses ZP_RG)
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc #<(bi_gstr+576)
+        sta ZP_RG
+        lda #>(bi_gstr+576)
+        adc #0
+        sta ZP_RG+1
+        ldy #0
+_wc     lda (ZP_STR),y
+        beq _we
+        sta (ZP_RG),y
+        iny
+        cpy #8
+        bcc _wc
+_we     lda #0
+        sta (ZP_RG),y
         jmp _next
 _inmod  lda node_where,x        ; mod_names + where * 8
         asl a
@@ -1398,6 +1426,98 @@ rp_board
 rp_x    jsr print_str           ; (print_str and CHROUT keep X)
         lda #0
         jmp LINPRT
+
+lo_len      .word 0             ; the length of the board's own MODULE.TXT of the module being read (preload)
+; --- read the MODULE.TXT of every module at start-up (and for R) ---
+preload:
+        lda #0
+        sta mod
+_pl     lda mod
+        jsr set_bundle
+        lda #0                  ; the sysop's own MODULE.TXT (LOCAL/MODULES/<module>) first: the sections in it are found before the shipped ones
+        sta lo_len
+        sta lo_len+1
+        lda #10
+        sta sc_mods             ; (LOCAL/MODULES alone)
+        jsr scr_dyn
+        php
+        lda #0
+        sta sc_mods
+        plp
+        bcs _nl
+        inc ovr_scr             ; (the board has its own file of this module)
+        lda ms_len_lo           ; a line break after it, so the next file starts on a line of its own
+        clc
+        adc #<TR_BASE
+        sta ZP_STR
+        lda ms_len_hi
+        adc #>TR_BASE
+        sta ZP_STR+1
+        ldy #0
+        lda #$0A
+        sta (ZP_STR),y
+        lda ms_len_lo
+        clc
+        adc #1
+        sta lo_len
+        sta reu_len
+        lda ms_len_hi
+        adc #0
+        sta lo_len+1
+        sta reu_len+1
+        ldx mod
+        jsr bund_reu
+        lda #RC_STASH
+        jsr reu_do
+_nl     lda mod
+        jsr set_bundle
+        lda JIFFY
+        sta t0
+        lda #1
+        sta sc_mods             ; (the shipped one: SYSTEM/MODULES alone)
+        jsr scr_dyn             ; the bundle into the transient buffer ...
+        php
+        lda #0
+        sta sc_mods
+        jsr note_time
+        plp
+        ldx mod
+        bcs _miss
+        lda ms_len_lo           ; ... and from there into the REU, after LOCAL.TXT
+        sta reu_len
+        clc
+        adc lo_len
+        sta bund_llo,x
+        lda ms_len_hi
+        sta reu_len+1
+        adc lo_len+1
+        cmp #>TR_LEN    ; LOCAL + SYSTEM longer than the screen buffer: what does not fit is not used (it is
+        bcc _fit                    ; the end of the shipped file, which a LOCAL copy of it hides anyway)
+        lda #<TR_LEN
+        sta bund_llo,x
+        lda #>TR_LEN
+_fit    sta bund_lhi,x
+        inc c_scn
+        lda #1
+        sta bund_ok,x
+        jsr bund_reu
+        lda reu_off
+        clc
+        adc lo_len
+        sta reu_off
+        lda reu_off+1
+        adc lo_len+1
+        sta reu_off+1
+        lda #RC_STASH
+        jsr reu_do
+        jmp _nx
+_miss   lda #0
+        sta bund_ok,x
+_nx     inc mod
+        lda mod
+        cmp #MOD_COUNT
+        bcc _pl
+        rts
 
         .enc "pet"              ; console text: the mixed case character set (as in board.asm)
         .cdef " @", $20

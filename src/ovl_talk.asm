@@ -432,6 +432,23 @@ _hm     lda #' '
         sta bi_gstr,x
         inx
         ldy tmp_a
+        lda n_area,y            ; in an area: its name (4 characters) instead of Main
+        beq _md
+        jsr ar_nptr
+        lda #4
+        sta tmp_b
+        ldy #0
+_a1     lda (ZP_STR),y
+        bne _a2
+        dey                     ; (the name is over: spaces)
+        lda #' '
+_a2     sta bi_gstr,x
+        inx
+        iny
+        dec tmp_b
+        bne _a1
+        beq _hz
+_md     ldy tmp_a
         lda node_where,y        ; the module, 4 characters
         asl a
         asl a

@@ -27,14 +27,14 @@ Limits, all of them hard:
 
 ## Package (what a sysop receives)
 
-One folder, `LOCAL/MODULES/AREAS/<AREA>/<NAME>/` (`AREA` is the area that lists the PFile, `AREAS/<NAME>/` for the main menu; name: letters and digits, up to 8):
+One folder, `BOARD/MODULES/AREAS/<AREA>/<NAME>/` (`AREA` is the area that lists the PFile, `AREAS/<NAME>/` for the main menu; name: letters and digits, up to 8):
 
 | File | Contents |
 | --- | --- |
 | `<NAME>.PF` | the code, assembled for `$E000` with the header below (at most 4080 bytes: `pfcheck` refuses more, and the board never loads a part of 4096 bytes or more) |
 | `PFILE.INF` | made by `pfbuild.py`: title, ABI, version, size and CRC-32 so a copy can be checked against what the author published |
 
-Install: copy the folder to `LOCAL/MODULES/AREAS/<AREA>/` and add an `ITEM` line to an area's `.MEN` (see `areas.md`):
+Install: copy the folder to `BOARD/MODULES/AREAS/<AREA>/` and add an `ITEM` line to an area's `.MEN` (see `areas.md`):
 `ITEM  1  pfile NAME Description`. A PFile can also be started directly by a command line
 (`G, GAME  1  pfile NAME`). At start (and on F5) the board loads every PFile that is named, into REU bank 14
 (one 4 KB slot each, 16 in all). The PFile's own screens can come from its own folder.
@@ -113,7 +113,7 @@ Registers: A, X, Y as listed; all registers are free to be changed unless stated
 | 19 | `api_menu_write` | PF_SCRATCH = `NAME.LST` or `NAME.MEN`, AY = the text | C=1 failed, or a `.MEN` that is there already | write the list or menu of an area |
 | 20 | `api_module_ok` | AY = a name | C=0 when `MODULES/AREAS/<area>/NAME/NAME.PF` is there | does a PFile of this name exist |
 | 21 | `api_files` | PF_SCRATCH = a folder below the board's (capitals, digits, `/ _ -`, 40 characters at most, no dots), X = 1 folders only | AY = the names (zero ended each, an extra zero at the end, 16 characters at most), X = count (99 at most); C=1 not there or refused | list a folder. The text is in the transient buffer (copy what you keep; the next file read overwrites it) |
-| 22 | `api_read_own` | PF_SCRATCH = a file name | AY = its text (zero ended); C=1 not there | read a file from the PFile's own folder (`LOCAL/MODULES/AREAS/<area>/NAME`, then `SYSTEM/MODULES/AREAS/<area>/NAME`): a picture list, a data file that ships with it |
+| 22 | `api_read_own` | PF_SCRATCH = a file name | AY = its text (zero ended); C=1 not there | read a file from the PFile's own folder (`BOARD/MODULES/AREAS/<area>/NAME`, then `SYSTEM/MODULES/AREAS/<area>/NAME`): a picture list, a data file that ships with it |
 | 23 | `api_show` | AY = a name (12 characters at most), or SUB/NAME | C=1 none for this caller | show `NAME.ANS` (ANSI callers) or `NAME.P80` then `NAME.P40` (PETSCII, 80 columns) or `NAME.P40` from the PFile's own folder, or from a folder of it when the name is `SUB/NAME` (SUB at most 7 characters: `IMAGES/ALPHA`), as it is; returns when it is shown (ASCII callers get C=1) |
 | 24 | `api_after` | A = jiffies 1..255 | | after that long this node's `pf_input` gets A = 0, Y = $FF (a timer; other nodes are not held, this caller's keys wait) |
 | 25 | `api_muf` | A = 1 muffle, 0 allow | A = the old setting | muffle online messages and mail notices for this caller while the PFile runs (like the MUF command). The board puts the caller's own setting back when the PFile ends, however it ends |
@@ -126,7 +126,7 @@ Output is queued; a call never waits for the caller. A handler may print up to 4
 off and the board logs it. Reaching another caller's state is not possible, only `api_msg` and the store.
 
 The **store** is 64 records of 32 bytes (2 KB) per PFile, kept in the REU and written to
-`LOCAL/DATA/PFILES/<NAME>/<NAME>.BIN` (not in the PFile's folder, which never changes at run time) by the board after a change (at most once a minute and at shutdown). High score tables,
+`BOARD/DATA/PFILES/<NAME>/<NAME>.BIN` (not in the PFile's folder, which never changes at run time) by the board after a change (at most once a minute and at shutdown). High score tables,
 a message wall or a shared board are built on it. A handler runs to the end before the next one starts, so
 `get` then `put` inside one event cannot be interleaved with another caller's.
 
@@ -146,7 +146,7 @@ Write a PFile in four steps:
    **must `clc`** before returning: carry set means an error and the caller is sent back. A in the return: `PF_STAY`
    (0) or `PF_LEAVE` (1).
 3. `python3 sdk/pfbuild.py mygame.asm MYGAME --title "My Game"` builds and checks it and prints the `ITEM` line.
-4. Copy `LOCAL/MODULES/AREAS/GAMES/MYGAME/` to the board, add the line to an area `.MEN`, restart the board.
+4. Copy `BOARD/MODULES/AREAS/GAMES/MYGAME/` to the board, add the line to an area `.MEN`, restart the board.
 
 Everything a PFile keeps between two events goes into `PF_STATE` (256 bytes, per node) or the store; its own
 code area is restored from the REU every time.

@@ -26,7 +26,7 @@ edits and reloads without rebuilding anything.
   the idle warning and idle logoff are off for now (a caller idle in a PFile for 300 seconds goes back to the main menu).
 - Terminal detection per call: ANSI first, else ASCII or Commodore graphics, then 40 or 80 columns.
 - Screens from `SYSTEM/MODULES/<module>/` (see [system/README.md](system/README.md)), cached per module,
-  with per-terminal overrides, and a board's own versions in its folder (`LOCAL/MODULES/...` for a single board).
+  with per-terminal overrides, and a board's own versions in its folder (`BOARD/MODULES/...` for a single board).
 - A dated text log in the board's `DATA/LOG/YYYYMMDD.TXT`.
 - A boot console that shows what was loaded (the system folder, then each board's own and added modules) with a short
   countdown (`BOOTSECS`, 5 seconds; Enter starts at once, Space pauses).

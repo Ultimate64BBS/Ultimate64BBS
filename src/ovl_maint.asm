@@ -1305,7 +1305,24 @@ _lp     dec mp_k
 _end    ldx cur
         lda mp_a
         sta n_area,x
-        ldx #2
+        lda n_fold,x            ; in a folder: its title (bi_name of the node) comes last
+        beq _nf
+        ldx #1
+        jsr mp_part
+        lda cur
+        asl a
+        asl a
+        asl a
+        asl a
+        adc cur
+        adc #<bi_name
+        pha
+        lda #>bi_name
+        adc #0
+        tay
+        pla
+        jsr mp_title
+_nf     ldx #2
         jsr mp_part
         lda #<MENU_BUF
         sta ms_lo

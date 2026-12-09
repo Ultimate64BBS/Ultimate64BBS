@@ -111,6 +111,8 @@ _e      rts
 ae_name ldy #0
 _a      lda TB,y
         beq _e
+        cmp #'.'                ; (NAME.ANS: the ending is left off)
+        beq _e
         cmp #'0'
         bcc _bad
         cmp #'9'+1
@@ -119,7 +121,7 @@ _a      lda TB,y
         bcc _bad
         cmp #'Z'+1
         bcs _bad
-_ok     cpy #8
+_ok     cpy #12
         bcs _bad
         sta NM,y
         iny
@@ -236,9 +238,35 @@ _x      lda s_lst,x
 _d      rts
 s_lst   .null ".LST"
 
+; ae_swin: the name of the area of this node is kept and NM takes its place (PF_SCRATCH is not touched); ae_swout puts it back
+ae_swin ldx cur
+        lda n_area,x
+        jsr ar_nptr
+        ldy #8
+_s      lda (ZP_STR),y
+        sta SN,y
+        lda NM,y
+        sta (ZP_STR),y
+        dey
+        bpl _s
+        rts
+ae_swout
+        ldx cur
+        lda n_area,x
+        jsr ar_nptr
+        ldy #8
+_s      lda SN,y
+        sta (ZP_STR),y
+        dey
+        bpl _s
+        rts
+
 ; ae_load: the list of the caller's area is read and its entries are found (cnt, TBL). ae_nf = 1: there is no such file
 ae_load jsr ae_pname
         jsr pa_mrd
+        php
+        pla
+        lsr a
         lda #0
         rol a
         sta ae_nf

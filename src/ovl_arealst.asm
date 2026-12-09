@@ -1,0 +1,321 @@
+; ovl_arealst.asm - AREALST.OVL: the entries of an area, read from the text of its list (NAME.LST) that INIT keeps in the REU (bank
+; 100 (LST_BANK), 2 KB for each area: page (board position * 64 + area * 8)), not from the compiled menu table. ovl_op 24: the numbered list of the
+; entries of the area of this node, appended at ($F7) (area_show). ovl_op 25: the n-th visible entry (al_y): its name in it_nm, and A =
+; its kind (CA_ITEM | CA_PFILE / CA_AREA / CA_FILE), 0 when there is no such entry (area_select). The text is read in windows of 256 bytes
+; at PF_SCRATCH, one line at a time: a line is in the window when it is parsed.
+
+        .enc "none"
+        * = OVL_BASE
+        .text "OV"
+        .word BUILD
+        jmp as_entry
+
+LW      = PF_SCRATCH
+
+as_entry
+        lda ovl_op
+        cmp #25
+        beq as_select
+        jmp as_list
+
+; as_fetch: the window at off
+as_fetch
+        lda #<LW
+        sta reu_c64
+        lda #>LW
+        sta reu_c64+1
+        lda off
+        sta reu_off
+        lda bk_off              ; the page: 64 for each board, 8 for each area
+        asl a
+        asl a
+        sta as_t
+        ldx cur
+        lda n_area,x
+        asl a
+        asl a
+        asl a
+        clc
+        adc as_t
+        clc
+        adc off+1
+        sta reu_off+1
+        lda #LST_BANK
+        sta reu_bank
+        lda #0
+        sta reu_len
+        lda #1
+        sta reu_len+1
+        lda #RC_FETCH
+        jmp reu_do
+
+; as_sp: Y over the spaces
+as_sp   lda LW,y
+        cmp #' '
+        bne _r
+        iny
+        bne as_sp
+_r      rts
+
+; nx_item: the next ITEM line of the text -> C=0: as_lv (level), as_kd (kind), as_nm / as_ne (the name in the window), as_tt (the title; the
+; name when there is none), the line is zero ended in the window. C=1: no more.
+nx_item
+_ag     lda off+1               ; the text of an area is 2 KB at most
+        cmp #8
+        bcs _end
+        jsr as_fetch
+        ldy #0
+_sk     lda LW,y
+        cmp #13
+        beq _s1
+        cmp #10
+        bne _sd
+_s1     iny
+        bne _sk
+        beq _end
+_sd     cmp #0
+        beq _end
+        sty as_y0
+_fe     lda LW,y                ; the end of the line
+        beq _le
+        cmp #13
+        beq _le
+        cmp #10
+        beq _le
+        iny
+        bne _fe
+        dey
+_le     lda #0
+        sta LW,y
+        tya
+        clc
+        adc off
+        sta off
+        bcc _p
+        inc off+1
+_p      ldy as_y0
+        ldx #0
+_ci     lda LW,y
+        and #$DF
+        cmp s_item,x
+        bne _ag                 ; (not an ITEM line: the next one)
+        iny
+        inx
+        cpx #4
+        bcc _ci
+        jsr as_sp
+        lda #0
+        sta as_lv
+_lv     lda LW,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _lk
+        tax
+        lda as_lv
+        asl a
+        sta as_t
+        asl a
+        asl a
+        clc
+        adc as_t
+        stx as_t
+        clc
+        adc as_t
+        sta as_lv
+        iny
+        bne _lv
+_lk     jsr as_sp
+        lda LW,y
+        and #$DF
+        ldx #CA_ITEM | CA_PFILE
+        cmp #'P'
+        beq _kd
+        ldx #CA_ITEM | CA_AREA
+        cmp #'A'
+        beq _kd
+        ldx #CA_ITEM | CA_FILE
+_kd     stx as_kd
+_kw     lda LW,y
+        beq _ag
+        cmp #' '
+        beq _kx
+        iny
+        bne _kw
+_kx     jsr as_sp
+        lda LW,y
+        beq _ag                 ; (no name)
+        sty as_nm
+_nw     lda LW,y
+        beq _nt
+        cmp #' '
+        beq _nt
+        iny
+        bne _nw
+_nt     sty as_ne
+        jsr as_sp
+        lda LW,y
+        bne _tt
+        ldy as_nm               ; no title: the name
+_tt     sty as_tt
+        clc
+        rts
+_end    sec
+        rts
+s_item  .text "ITEM"
+
+as_select
+        lda #0
+        sta as_h
+        sta off
+        sta off+1
+_sl     jsr nx_item
+        bcs _none
+        lda as_lv
+        ldx cur
+        cmp n_level,x
+        beq _v
+        bcs _sl
+_v      inc as_h
+        lda as_h
+        cmp al_y
+        bne _sl
+        ldx #0
+        ldy as_nm
+_cp     lda LW,y
+        beq _ce
+        cmp #' '
+        beq _ce
+        sta it_nm,x
+        iny
+        inx
+        cpx #15
+        bcc _cp
+_ce     lda #0
+        sta it_nm,x
+        lda as_kd
+        sta al_h
+        rts
+_none   lda #0
+        sta al_h
+        rts
+
+; as_list: the entries as a numbered list, appended at ($F7)
+as_list lda af_f                ; a file was shown (area_file): no list after it
+        beq _go
+        lda #0
+        sta af_f
+        rts
+_go     lda #0
+        sta al_side
+        sta al_h
+        sta al_n
+        sta off
+        sta off+1
+        ldx cur
+        lda ncols,x             ; 80 columns: two entries to a line
+        cmp #60
+        lda #0
+        rol a
+        sta al_two
+_rec    jsr nx_item
+        bcs _done
+        lda as_lv
+        ldx cur
+        cmp n_level,x
+        beq _vv
+        bcs _rec
+_vv     lda al_h
+        bne _row
+        inc al_h
+        lda #<AL_H
+        ldy #>AL_H
+        jsr ob_str
+_row    inc al_n
+        lda #<AL_1
+        ldy #>AL_1
+        jsr ob_str
+        lda al_n
+        jsr ob_dec
+        lda al_side
+        beq _l2
+        lda #<s_t45             ; right column: its own tab, then AL_2 without its tab
+        ldy #>s_t45
+        jsr ob_str
+        ldy #0
+        lda AL_2
+        cmp #$11
+        bne _l3
+_ft     iny
+        lda AL_2,y
+        beq _l3
+        cmp #'}'
+        bne _ft
+        iny
+        .byte $2C               ; (bit: skip the ldy #0)
+_l3     ldy #0
+        tya
+        clc
+        adc #<AL_2
+        pha
+        lda #>AL_2
+        adc #0
+        tay
+        pla
+        jmp _l4
+_l2     lda #<AL_2
+        ldy #>AL_2
+_l4     jsr ob_str
+        lda as_kd               ; an entry of the kind area is marked
+        eor #CA_ITEM | CA_AREA
+        cmp #1
+        lda #0
+        rol a
+        eor #1
+        sta al_dir
+        lda as_tt               ; the title (LW is at a page start)
+        ldy #>LW
+        jsr ob_str
+        lda al_dir
+        beq _nodir
+        lda #<AL_D
+        ldy #>AL_D
+        jsr ob_str
+_nodir  lda al_two
+        beq _eol
+        lda al_side
+        eor #1
+        sta al_side
+        beq _eol                ; (the right column ends the line)
+        lda #<s_t40
+        ldy #>s_t40
+        jsr ob_str
+        jmp _rec
+_eol    lda #<AL_3
+        ldy #>AL_3
+        jsr ob_str
+        jmp _rec
+_done   lda al_side             ; a left column without a right one: end the line
+        beq _dx
+        lda #<AL_3
+        ldy #>AL_3
+        jmp ob_str
+_dx     lda al_h                ; no entry shown at all: the note (the section ALN, blank in LOCAL: none)
+        bne _dy
+        lda #<AL_N
+        ldy #>AL_N
+        jmp ob_str
+_dy     rts
+s_t40       .byte $11, '.', '4', '0', '}', 0
+s_t45       .byte $11, '.', '4', '5', '}', 0
+al_two      .byte 0
+al_side     .byte 0
+off         .word 0
+as_t        .byte 0
+as_y0       .byte 0
+as_lv       .byte 0
+as_kd       .byte 0
+as_nm       .byte 0
+as_ne       .byte 0
+as_tt       .byte 0
+as_h        .byte 0

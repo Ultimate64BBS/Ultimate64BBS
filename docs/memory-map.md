@@ -70,7 +70,7 @@ A variable block reserves its whole declared area, because its last label may be
 | `$75D5-$75FF` | 43 | program headroom |
 | `$CFFC-$CFFF` | 4 | free |
 
-`$E000-$FFF9` is RAM while the ROMs are banked out (8186 bytes): the overlay window takes `$E000-$EFFF`; SHA-256 (SHA.OVL, 2330 bytes) stays resident at `$F000` and may grow up to `$F9FF` (its variables start at `$FA00`). Free there: `$F91A-$F9FF` (230 bytes), `$FBC0-$FBFF` (64), `$FC54-$FC5F` (12: after the PFile service table, `$FC00-$FC53`) and `$FE60-$FFF9` (410 bytes, after the screen cache names). The vectors at `$FFFA-$FFFF` are the board's own.
+`$E000-$FFF9` is RAM while the ROMs are banked out (8186 bytes): the overlay window takes `$E000-$EFFF`; SHA-256 (SHA.OVL, 2330 bytes) stays resident at `$F000` and may grow up to `$F9FF` (its variables start at `$FA00`). Free there: `$F91A-$F9FF` (230 bytes), `$FBF0-$FBFF` (16, after dos_prof: it_nm uses them), `$FC54-$FC5F` (12: after the PFile service table, `$FC00-$FC53`) and `$FE60-$FFF9` (410 bytes, after the screen cache names). The vectors at `$FFFA-$FFFF` are the board's own.
 
 
 ## Several boards: what is switched, and where the REU banks are (2026-12-07)

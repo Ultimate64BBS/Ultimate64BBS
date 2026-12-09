@@ -20,6 +20,7 @@ STATE_BANK  = 12                ; REU bank of the state blocks: node n at n * 25
 STORE_BANK  = 13                ; REU bank of the stores: PFile n at n * 2048, 64 records of 32 bytes
 TR_BUF      = TR_BASE           ; the transient buffer, free between screens (chunks of a store file)
 
+pf_path     = PF_SCRATCH + 192  ; 40 bytes: the argument of a PFile, and the path pa_modok checks (in the scratch page: only valid during one event)
         .virtual $B400
 pf_nslot    .fill 6             ; the PFile each node is in
 pf_names    .fill PF_MAX * PF_NAMELEN
@@ -33,10 +34,10 @@ pf_vec      .word ?
 pf_rnd      .word ?
 ps_key      .byte ?
 ps_buf      .word ?
-pf_path     .fill 40
 pf_tmpnm    .fill PF_NAMELEN    ; the name of the PFile while the tables are rebuilt
 pf_rl       .byte ?             ; 1: the area lists were changed, rebuild them after this event
 pf_argp     .word ?             ; where pf_enter finds its argument
+pf_ar       .fill PF_MAX        ; per PFile: the index of the area whose list names it (its folder is AREAS/<area>/<name>; area 0, MAIN: AREAS/<name>)
 pf_pfirst   .fill PF_MAX        ; per PFile: the slot index of its part 1 (parts 2 and 3 follow downwards), 0 none
 pf_pn       .byte ?             ; the next free slot index for a part (counts down from 15; the INIT overlay sets it)
 pf_cur      .byte ?             ; the slot index in the window while a PFile (or a part) runs
@@ -909,7 +910,8 @@ _p4     lda #<pm_dir
 _ok     rts
 pm_px   .word 0
 pm_ck    .word 0
-n_mods   .text "PROF/MODULES/AREAS/PFILES/"
+n_mods   .text "PROF/MODULES/AREAS/"
+pm_nx   .byte 0
 n_binext .null ".BIN"
 n_dmods  .null "PROF/DATA/PFILES"
 n_local  .null "PROF"
@@ -979,14 +981,17 @@ _lst    cmp #'L'
         clc
         rts
 pm_men  .byte 0
+pm_nl   .byte 0
 pm_len  .word 0
 pm_tp   .word 0
 
 pa_mrd  jsr pm_chk
         bcs pm_no
-        sty sc_nlen
+        sty pm_nl
         lda #1
-        jsr set_bundle
+        jsr set_bundle          ; (it sets the name MODULE.TXT: the name of the file is put back)
+        lda pm_nl
+        sta sc_nlen
         ldx cur
         lda n_area,x
         beq _nm
@@ -1073,35 +1078,39 @@ _nx     lda #$14                ; one read can bring several entries: each is an
         jsr _cmd
         bcs _end
         lda uci_resp_len
+        ora uci_resp_len+1
         beq _end
-        ldx uci_resp_len        ; (a page at most)
+        lda uci_resp_len        ; (the whole block: more than a page is read with a page counter; pf_nxb and pf_used are in kfcode.asm)
+        sta pf_len
         lda uci_resp_len+1
-        beq _pl
-        ldx #255
-_pl     stx pf_len
+        sta pf_lh
         lda #0
         sta pf_rx
+        sta pf_rp
+        lda #>uci_resp
+        sta _g1+2
+        sta _g2+2
 _en     lda ZP_STR
         sta pf_sp
         lda ZP_STR+1
         sta pf_sp+1
         ldx pf_rx
-        cpx pf_len
+        jsr pf_used
         bcs _nx                 ; this block is used up: read again
-        lda uci_resp,x
+_g1     lda uci_resp,x
         sta pf_at
-        inx
+        jsr pf_nxb
         ldy #0
-_cp     cpx pf_len
+_cp     jsr pf_used
         bcs _z
-        lda uci_resp,x
+_g2     lda uci_resp,x
         cmp #$21                ; the next attribute byte (or a separator) ends the name
         bcc _z
-        cpy #13
+        cpy #17                 ; (12 letters and a 4 character ending)
         bcs _cs
         sta (ZP_STR),y
         iny
-_cs     inx
+_cs     jsr pf_nxb
         jmp _cp
 _z      stx pf_rx
         lda #0
@@ -1155,7 +1164,8 @@ _c      inc pf_fcnt
         cmp #99
         bcs _end
         jmp _en
-_end    ldy #0
+_end    jsr dos_close           ; (the folder is closed: a file opened next, the list of the editor, fails while it is open)
+        ldy #0
         tya
         sta (ZP_STR),y
         ldx pf_fcnt
@@ -1164,6 +1174,8 @@ _end    ldy #0
         clc
         rts
 _fail   jmp pm_no
+pf_g1   = _g1
+pf_g2   = _g2
 _cmd    sta dos_hdr+1
         lda #$01
         sta dos_hdr
@@ -1175,7 +1187,16 @@ _cmd    sta dos_hdr+1
         jmp dos_send
 
 ; pf_own: sc_dir = the name of the PFile this node is in
-pf_own  ldx cur
+pf_own  lda #<sc_dir
+        sta pf_ast+1
+        lda #>sc_dir
+        sta pf_ast+2
+        ldx cur
+        ldy pf_nslot,x
+        lda pf_ar,y
+        jsr pf_adir             ; sc_dir = AREA/
+        sty pf_t
+        ldx cur
         lda pf_nslot,x
         asl a
         asl a
@@ -1183,14 +1204,13 @@ pf_own  ldx cur
         clc
         adc pf_nslot,x
         tax
-        ldy #0
+        ldy pf_t
 _o      lda pf_names,x
         beq _od
         sta sc_dir,y
         inx
         iny
-        cpy #8
-        bcc _o
+        bne _o                  ; (the names end with a zero)
 _od     lda pf_sub              ; a prefix (api_show "SUB/NAME"): a folder of the PFile's
         beq _ox
         lda #'/'
@@ -1206,6 +1226,7 @@ _ix     lda pf_pfx,x
 _ox     sty sc_dlen2
         rts
 pf_sub  .byte 0                 ; the length of the prefix (0: none)
+pf_t    .byte 0
 pf_pfx  .fill 8
 
 ; pf_oget: scr_dyn for sc_name/sc_nlen from the folder of the PFile: LOCAL/MODULES/PFILES/<it>, then SYSTEM/MODULES/PFILES/<it>
@@ -1428,11 +1449,23 @@ _fail   sec
 pa_modok sta ZP_STR
         sty ZP_STR+1
         ldx #0
-_m      lda n_mods,x            ; PROF/MODULES/AREAS/PFILES/NAME
+_m      lda n_mods,x            ; PROF/MODULES/AREAS/<area>/NAME
         sta pf_path,x
         inx
-        cpx #26
+        cpx #19
         bcc _m
+        lda #<(pf_path+19)
+        sta pf_ast+1
+        lda #>(pf_path+19)
+        sta pf_ast+2
+        ldx cur
+        lda n_area,x
+        jsr pf_adir
+        tya
+        clc
+        adc #19
+        sta pm_nx
+        tax
         ldy #0
 _a      lda (ZP_STR),y
         beq _d
@@ -1450,10 +1483,12 @@ _d      lda #0
         ldy #>pf_path
         jsr pf_cd
         bcs _no
-        ldy #0                  ; NAME.PF (the name is in pf_path after LOCAL/MODULES/PFILES/)
-_f      lda pf_path+26,y
+        ldy #0                  ; NAME.PF (the name is in pf_path after the area's folder)
+        ldx pm_nx
+_f      lda pf_path,x
         beq _fe
         sta sc_name,y
+        inx
         iny
         bne _f
 _fe     ldx #0

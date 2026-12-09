@@ -24,11 +24,8 @@ _m22    cmp #22
         bne _m23
         jmp al_run
 _m23    cmp #23
-        bne _m24
-        jmp fw_run              ; 23: the WHO list (fill_who in the core calls it)
-_m24    cmp #24
         bne _m25
-        jmp area_list           ; 24: the entries of an area (area_show in the core calls it)
+        jmp fw_run              ; 23: the WHO list (fill_who in the core calls it)
 _m25    cmp #25
         bne _m26
         jmp rp_sys              ; 25 and 26: the boot console's lines (INIT.OVL ops 9 and 10 hand over to them)
@@ -688,15 +685,6 @@ mp_o    .word 0
 ; NAME.P80 then NAME.P40 for PETSCII (40 columns: P40 only) with scr_dyn. Found: raw = 1 and the text is the
 ; screen (ms_); not found: sc_nlen is as it was.
 ab_run:
-        lda af_f                ; a file entry (area_file): its name is it_nm
-        beq _ab
-        ldy #0
-_fn     lda it_nm,y
-        sta sc_name,y
-        beq _fd
-        iny
-        bne _fn
-_fd     sty sc_nlen
 _ab     lda sc_nlen
         sta ab_n
         ldx cur
@@ -1367,7 +1355,6 @@ hp_p1   .null "PROF/MODULES/HELP/"
 hp_p2   .null "SYSTEM/MODULES/HELP/"
 hp_ext  .null ".TXT"
 hp_no   .text $19, "n1No help on that topic. HELP LIST shows the topics.", $19, "n1", 0
-        .include "ovl_arealist.inc"
 
 ; the boot console's report. Counts are in the core: c_scn (module screens of the system), c_pfs (PFiles of the system folder),
 ; ovr_scr (screens of the board's own), ovr_men (its menu files), c_pfl (its own PFiles), ar_cnt (menu areas)

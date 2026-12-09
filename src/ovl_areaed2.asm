@@ -20,13 +20,19 @@ ae_entry2
         bne _op3
         jmp ae_delf
 _op3   cmp #3
-        bne _op5
+        bne _op6
         jmp ae_lsdir
+_op6   cmp #6
+        bne _op5
+        jmp ae_title
 _op5   cmp #5
-        bne _op0
+        bne _op7
         lda #2                  ; F: the files of the area's folder that no entry has
         sta fmode
         jmp ae_files
+_op7   cmp #7
+        bne _op0
+        jmp ae_kset
 _op0        ldx cur
         lda n_area,x
         bne _a
@@ -203,7 +209,14 @@ _d      lda sc_dir,y
         beq _dd
         iny
         bne _d
-_dd     jsr ae_pre13
+_dd     ldx #0                  ; the files of the entries are in the FILES folder of the area
+_fx     lda s_ff,x
+        sta PF_SCRATCH+13,y
+        beq _fe
+        inx
+        iny
+        bne _fx
+_fe     jsr ae_pre13
         ldx #0
         jsr pa_files            ; the names at TR_BASE, zero ended, a last zero
         bcc ae_scan
@@ -212,6 +225,7 @@ _dd     jsr ae_pre13
         jmp ae_msg
 ae_scan lda #0
         sta nb
+        sta nskip
         lda #<TR_BASE
         sta S
         lda #>TR_BASE
@@ -220,8 +234,10 @@ _nx     ldy #0
         lda (S),y
         beq _sd
         jsr ae_nmget
+        bcc _ga
+        inc nskip               ; (a name that cannot be an entry: more than 8 letters, or not letters and digits)
         bcs _sk
-        jsr ae_addbt
+_ga     jsr ae_addbt
 _sk     ldy #0
 _a1     lda (S),y
         beq _a2
@@ -292,14 +308,17 @@ _m1     lda s_added,y
         bcc _m1
         lda nadd
         jsr ae_dec
-        lda #'.'
+        ldx #0
+_m4     lda s_ents,x
         sta OUT,y
+        beq _m5
+        inx
         iny
-        lda #0
-        sta OUT,y
-        lda #<OUT
+        bne _m4
+_m5     lda #<OUT
         ldy #>OUT
         jmp ae_msg
+s_ents  .null " entries."
 _fl     jmp ae_fail
 s_added .text "Added "
 s_added_e
@@ -342,7 +361,7 @@ _u      cmp #'0'
         bcc _bad
         cmp #'Z'+1
         bcs _bad
-_ok     cpy #8
+_ok     cpy #12
         bcs _bad
         sta NM,y
         iny
@@ -463,7 +482,8 @@ _hit    sec
         rts
 _no     clc
         rts
-m_nofold .null "No folder."
+m_nofold .null "No files in folder."
+m_nofl2 .null "No folders to add."
 m_nonew  .null "No new files."
 nb      .byte 0
 nadd    .byte 0
@@ -492,7 +512,14 @@ _p1     lda sc_dir,x
         inx
         iny
         bne _p1
-_p2     lda #<PB
+_p2     ldx #0                  ; the files of the entries are in the FILES folder of the area
+_p3     lda s_ff,x
+        sta PB,y
+        beq _p4
+        inx
+        iny
+        bne _p3
+_p4     lda #<PB
         ldy #>PB
         jsr dos_dir
         lda #0
@@ -546,6 +573,7 @@ _no     lda #<m_gone
         ldy #>m_gone
         jmp ae_msg
 n_lomod_ .text "PROF/MODULES/"
+s_ff    .null "/FILES"
 ; ---- the folders that can be added with A: the PFile folders (LOCAL/MODULES/PFILES) that this list does not have yet, listed before the question
 ; (AREAED op 4 asks it afterwards)
 ae_lsdir
@@ -553,17 +581,32 @@ ae_lsdir
         sta fmode
         ldy #0
 _p      lda s_pfd,y
-        sta PF_SCRATCH+13,y
         beq _pd
+        sta PF_SCRATCH+13,y
         iny
         bne _p
-_pd     jsr ae_pre13
+_pd     sty ae_ty
+        ldx cur
+        lda n_area,x
+        jsr ar_nptr             ; AREAS/<this area>: its program folders
+        ldx #0
+        ldy ae_ty
+_q2     lda (ZP_STR,x)
+        sta PF_SCRATCH+13,y
+        beq _qd
+        inc ZP_STR
+        bne _q3
+        inc ZP_STR+1
+_q3     iny
+        bne _q2
+_qd     jsr ae_pre13
         ldx #1                  ; folders only
         jsr pa_files
         bcc _sc
         jmp ae_back
 _sc     jmp ae_scan
-s_pfd   .null "AREAS/PFILES"
+s_pfd   .null "AREAS/"
+ae_ty   .byte 0
 ae_pre13
         ldy #12
 _q      lda n_lomod_,y
@@ -577,7 +620,19 @@ ae_nmget
         lda fmode
         cmp #1
         beq ae_fdn
-        jmp ae_fbase
+        jsr ae_fbase
+        bcs _gr
+        lda fmode
+        beq _gr
+        ldy #0                  ; F: the whole name with its ending is kept (the list shows it)
+_gf     lda (S),y
+        sta NM,y
+        beq _gd
+        iny
+        cpy #16
+        bcc _gf
+_gd     clc
+_gr     rts
 ae_fdn  ldy #0
 _b      lda (S),y
         beq _e
@@ -594,7 +649,7 @@ _u      cmp #'0'
         bcc _bad
         cmp #'Z'+1
         bcs _bad
-_ok     cpy #8
+_ok     cpy #12
         bcs _bad
         sta NM,y
         iny
@@ -616,9 +671,9 @@ ae_pfl  ldx cur
         ldx cur
         lda ncols,x
         cmp #60
-        lda #6
+        lda #5
         bcs _pr
-        lda #3
+        lda #2
 _pr     sta per
         lda #0
         sta bi
@@ -634,23 +689,41 @@ _cp     lda (T),y
         beq _cd
         iny
         bne _cp
-_cd     lda fmode
+_cd     ldy #0                  ; (NM = the name without an ending, for the checks)
+_dt     lda NM,y
+        beq _dd
+        cmp #'.'
+        beq _dz
+        cmp #'a'                ; (the entries are in capitals: the check is too)
+        bcc _du
+        cmp #'z'+1
+        bcs _du
+        and #$DF
+        sta NM,y
+_du     iny
+        bne _dt
+_dz     lda #0
+        sta NM,y
+_dd     lda fmode
         cmp #1
         bne _lh                 ; (a folder is only offered when it holds NAME.PF)
         lda #<NM
         ldy #>NM
         jsr pa_modok
         bcs _nx
+        bcc _lh
 _lh     jsr ae_listhas
         bcs _nx
-        ldy #0                  ; the name, padded to 10
-_n1     lda NM,y
+        ldx bi                  ; the name as it is in the folder, ending and all, padded to 14
+        jsr ae_btp
+        ldy #0
+_n1     lda (T),y
         beq _n2
         sta PB,y
         iny
         bne _n1
 _n2     lda #' '
-_n3     cpy #10
+_n3     cpy #14
         bcs _n4
         sta PB,y
         iny
@@ -676,13 +749,51 @@ _go     lda #0
         jsr node_puts
 _nx     inc bi
         jmp _lp
-_end    ldx cur
+_end    lda nskip
+        beq _ns
+        ldx #0                  ; "n skipped: ..." (a name of more than 8 letters or digits cannot be an entry: rename the file)
+        stx nsk2
+        sec
+_t10    sbc #10
+        bcc _t1
+        inc nsk2
+        bcs _t10
+_t1     adc #10
+        pha
+        ldy #0
+        lda nsk2
+        beq _no0
+        clc
+        adc #'0'
+        sta PB,y
+        iny
+_no0    pla
+        clc
+        adc #'0'
+        sta PB,y
+        iny
+        ldx #0
+_sm1    lda s_skip,x
+        sta PB,y
+        beq _sm2
+        inx
+        iny
+        bne _sm1
+_sm2    ldx cur
+        lda #<PB
+        ldy #>PB
+        jsr node_puts
+_ns     ldx cur
         lda nadd
         bne _sm
-        lda #<s_none
-        ldy #>s_none
-        jsr node_puts
-        ldx cur
+        lda #<m_nofl2           ; nothing to offer: no question
+        ldy #>m_nofl2
+        ldx fmode
+        cpx #2
+        bne _ms
+        lda #<m_nofold
+        ldy #>m_nofold
+_ms     jmp ae_msg
 _sm     lda #<s_crlf2
         ldy #>s_crlf2
         jsr node_puts
@@ -692,11 +803,210 @@ ae_back lda #OVL_AREAED
         sta ov_chain+1
         clc
         rts
-s_avail .text 13, 10, "Folders you can add:", 13, 10, 0
-s_none  .null "(none left)"
+s_avail .text 13, 10, "You can add:", 13, 10, 0
 s_crlf2 .byte 13, 10, 0
 fmode   .byte 0
+nskip   .byte 0
+nsk2    .byte 0
+s_skip  .null " skipped (names over 8 letters: rename them)"
 per     .byte 0
+; ---- AL, last step (op 6): the list of the new area (NM) has a TITLE line: written when it has none (the title is the plain DS)
+ae_title
+        jsr ae_cname
+        jsr ae_swin             ; (the area is called NAME for a moment)
+        jsr pa_mrd              ; -> A/Y = its text (empty when there is no list)
+        sta S
+        sty S+1
+        ldy #4
+_c5     lda (S),y
+        cmp s_tt,y
+        bne _mk
+        dey
+        bpl _c5
+        bmi _dn                 ; (it has one)
+_mk     ldy #0
+_c1     lda s_tt,y
+        beq _c2
+        sta OUT,y
+        iny
+        bne _c1
+_c2     ldx #0
+_c3     lda DS,x
+        beq _c4
+        sta OUT,y
+        inx
+        iny
+        bne _c3
+_c4     lda #13
+        sta OUT,y
+        iny
+        lda #10
+        sta OUT,y
+        iny
+        sty ex                  ; the old text after it
+        ldy #0
+_c6     lda (S),y
+        beq _c7
+        pha
+        tya
+        pha
+        clc
+        adc ex
+        tax
+        pla
+        tay
+        pla
+        sta OUT,x
+        iny
+        bne _c6
+_c7     tya
+        clc
+        adc ex
+        tax
+        lda #0
+        sta OUT,x
+        lda #<OUT
+        ldy #>OUT
+        jsr pa_mwr
+_dn     jsr ae_swout
+        lda #<m_added
+        ldy #>m_added
+        jmp ae_msg
+s_tt    .null "TITLE  9  title "
 m_gonef .null "Removed and deleted."
 
         .include "ovl_areaed.inc"
+
+; ---- K with a set: * (all), X-Y (a range), X,Y (a list), mixed (1-3,7); the files of file entries are left alone
+KF       = $8800                ; a flag for each entry (BT is not in use here)
+ae_kset jsr ae_load
+        lda cnt
+        bne _lo
+        lda #<m_none
+        ldy #>m_none
+        jmp ae_msg
+_lo     ldx #63
+        lda #0
+_cf     sta KF,x
+        dex
+        bpl _cf
+        ldy #0
+_it     lda TB,y
+        cmp #'*'
+        bne _nn
+        iny
+        ldx #0
+_all    lda #1
+        sta KF,x
+        inx
+        cpx cnt
+        bcc _all
+        bcs _sp
+_nn     jsr ks_num              ; the first number (C=1: none)
+        bcs _bd
+        sta ks_a
+        sta ks_b
+        lda TB,y
+        cmp #'-'
+        bne _rg
+        iny
+        jsr ks_num
+        bcs _bd
+        sta ks_b
+_rg     lda ks_a
+        beq _bd
+        cmp ks_b
+        beq _ro
+        bcs _bd
+_ro     lda ks_b
+        cmp cnt
+        beq _ok2
+        bcs _bd
+_ok2    ldx ks_a
+        dex
+_mk     lda #1
+        sta KF,x
+        inx
+        cpx ks_b
+        bcc _mk
+_sp     lda TB,y
+        beq _go
+        cmp #','
+        bne _bd
+        iny
+        bne _it
+_bd     lda #<m_nonum
+        ldy #>m_nonum
+        jmp ae_msg
+_go     lda #0
+        sta ks_n
+        ldx cnt
+_dl     dex
+        bmi _sv
+        lda KF,x
+        beq _dl
+        stx pk
+        jsr ae_del
+        ldx pk
+        inc ks_n
+        jmp _dl
+_sv     lda ks_n
+        beq _bd
+        jsr ae_save
+        bcs _fl
+        ldy #0
+_m1     lda s_rem,y
+        sta OUT,y
+        iny
+        cpy #s_rem_e-s_rem
+        bcc _m1
+        lda ks_n
+        jsr ae_dec
+        ldx #0
+_m2     lda s_ent,x
+        sta OUT,y
+        beq _m3
+        inx
+        iny
+        bne _m2
+_m3     lda #<OUT
+        ldy #>OUT
+        jmp ae_msg
+_fl     jmp ae_fail
+s_ent   .null " entries (their files stay)."
+s_rem   .text "Removed "
+s_rem_e
+ks_a    .byte 0
+ks_b    .byte 0
+ks_n    .byte 0
+; ks_num: the number at TB,Y (1-99) -> A, Y after it; C=1: there is none
+ks_num  lda #0
+        sta nv
+        sty nt
+_d      lda TB,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _e
+        sta nd
+        lda nv
+        cmp #10
+        bcs _x
+        asl a
+        sta ks_t
+        asl a
+        asl a
+        clc
+        adc ks_t
+        adc nd
+        sta nv
+        iny
+        bne _d
+_e      cpy nt
+        beq _x
+        lda nv
+        clc
+        rts
+_x      sec
+        rts
+ks_t    .byte 0

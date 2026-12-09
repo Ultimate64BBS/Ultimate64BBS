@@ -119,8 +119,12 @@ t_jmp   .word ae_add-1, ae_al-1, ae_at-1, ae_kill-1, ae_move-1
 ; ---- A folder [level] [title]
 ae_add  jsr ae_tok
         jsr ae_name
+        bcs _ba
+        lda fm                  ; (a file name may have 12 letters, a PFile's 8)
+        bne _n
+        cpy #9                  ; (Y = the length)
         bcc _n
-        lda #<m_ua
+_ba     lda #<m_ua
         ldy #>m_ua
         jmp ae_msg
 _n      lda #1
@@ -178,8 +182,10 @@ _kk     sta T
 ; ---- AL name [title]
 ae_al   jsr ae_tok
         jsr ae_name
+        bcs _ba
+        cpy #9                  ; (Y = the length)
         bcc _n
-        lda #<m_ual
+_ba     lda #<m_ual
         ldy #>m_ual
         jmp ae_msg
 _n      lda #1
@@ -229,51 +235,7 @@ _ro     jsr ae_cname            ; the folder of the new area is MODULES/NAME: it
         lda #<m_full
         ldy #>m_full
         jmp ae_msg
-_ok     lda ae_nf2
-        beq _ent                ; (the list is there)
-        ldy #0                  ; its list: TITLE  9  title (n) title, n = the number of the entry in this list
-        ldx #0
-_t1     lda s_title,x
-        sta OUT,y
-        inx
-        iny
-        cpx #s_title_e-s_title
-        bcc _t1
-        lda cnt
-        clc
-        adc #1
-        jsr ae_dec
-        lda #')'
-        sta OUT,y
-        iny
-        lda #' '
-        sta OUT,y
-        iny
-        ldx #0
-_t2     lda DS,x
-        beq _t3
-        sta OUT,y
-        inx
-        iny
-        bne _t2
-_t3     lda #13
-        sta OUT,y
-        iny
-        lda #10
-        sta OUT,y
-        iny
-        lda #0
-        sta OUT,y
-        jsr ae_cname
-        jsr ae_swin
-        lda #<OUT
-        ldy #>OUT
-        jsr pa_mwr              ; (writes into the folder of the new area, makes it when it is not there)
-        php
-        jsr ae_swout
-        plp
-        bcs ae_fail
-        jsr ae_load             ; (the transient buffer was used: the list of the area again)
+_ok
 _ent    lda #<k_area
         sta T
         lda #>k_area
@@ -286,11 +248,13 @@ _ent    lda #<k_area
         adc #1
         sta enum
         inc ae_ok
+        lda #OVL_AREAED2        ; then its list gets a TITLE line when it has none (AREAED2 op 6)
+        sta ov_chain
+        lda #6
+        sta ov_chain+1
         lda #<m_added
         ldy #>m_added
         jmp ae_msg
-s_title .text "TITLE  9  title ("
-s_title_e
 
 ; ae_pick: the first argument is an entry number: the list is read -> X = the entry (0 based), pk = its number.
 ; A wrong one ends the command (the return into the routine of the letter is dropped).
@@ -319,31 +283,31 @@ _x      tax
         txa
         jmp ae_msg
 
-; ae_swin: the name of the area of this node is kept and NM takes its place (PF_SCRATCH is not touched); ae_swout puts it back
-ae_swin ldx cur
-        lda n_area,x
-        jsr ar_nptr
-        ldy #8
-_s      lda (ZP_STR),y
-        sta SN,y
-        lda NM,y
-        sta (ZP_STR),y
-        dey
-        bpl _s
-        rts
-ae_swout
-        ldx cur
-        lda n_area,x
-        jsr ar_nptr
-        ldy #8
-_s      lda SN,y
-        sta (ZP_STR),y
-        dey
-        bpl _s
-        rts
-
 ; ---- K n: a file entry asks whether its files (NAME.ANS .P80 .P40 .ASC) go too
-ae_kill jsr ae_pick
+ae_kill lda ap                  ; K * or K 2-5 or K 1,4,7: several entries (a number alone goes on below)
+        pha
+        jsr ae_tok
+        ldy #0
+_wc     lda TB,y
+        beq _one
+        cmp #'*'
+        beq _set
+        cmp #','
+        beq _set
+        cmp #'-'
+        beq _set
+        iny
+        bne _wc
+_set    pla                     ; (the saved argument position): AREAED2.OVL removes the set (its op 7)
+        lda #OVL_AREAED2
+        sta ov_chain
+        lda #7
+        sta ov_chain+1
+        clc
+        rts
+_one    pla
+        sta ap
+        jsr ae_pick
         stx pk
         jsr ae_pl
         lda D
@@ -361,7 +325,7 @@ ae_kill jsr ae_pick
 _nm     lda (S),y
         cmp #$21
         bcc _nd
-        cpx #8
+        cpx #12
         bcs _nd
         sta NM,x
         inx
@@ -455,7 +419,7 @@ _nn     lda (S),y
         beq _nd
         cmp #10
         beq _nd
-        cpx #8
+        cpx #12
         bcs _nd
         sta NM,x
         inx
@@ -653,14 +617,7 @@ ae_pre  lda #0
         lda SV
         cmp #7
         bne _n7
-        lda SV+14
-        clc
-        adc #'0'
-        sta PB
-        lda #0
-        sta PB+1
-        ldy #1
-        rts
+        rts                     ; the level: nothing in the line, a 0-3 typed replaces it, Enter alone keeps it
 _n7     lda SV+1
         cmp #1
         bne _no
@@ -673,6 +630,8 @@ _n7     lda SV+1
 _nm     lda SV+2,y
         beq _nd
         cmp #' '
+        beq _nd
+        cmp #'.'
         beq _nd
         sta PB,y
         iny
@@ -906,8 +865,12 @@ _d      lda #0
         cpx #4
         beq _num
         jsr ae_name
+        bcs _bq
+        lda fm
+        bne _nm
+        cpy #9
         bcc _nm
-        lda #<m_badname
+_bq     lda #<m_badname
         ldy #>m_badname
         sec
         rts
@@ -963,8 +926,8 @@ s_crlf  .byte 13, 10, 0
 
 p_lo    .byte <q0, <q2, <q3, <q4, <q5, <q7, <q8, <q9, <q1, <q11
 p_hi    .byte >q0, >q2, >q3, >q4, >q5, >q7, >q8, >q9, >q1, >q11
-q0      .null "Folder name: "
-q1      .null "Level 0-3: "
+q0      .null "Name: "
+q1      .null "Level 0-3 (Enter keeps): "
 q2      .null "Title: "
 q3      .null "New area name (8 max): "
 q4      .null "Title: "

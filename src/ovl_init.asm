@@ -238,8 +238,8 @@ _glob   lda #5                  ; GLOBAL.MEN is in the GLOBAL module
         ldy #>n_globcmd
         jsr cl_read
         bcc _comp
-        lda #<cmd_default       ; no file: the built-in commands
-        ldy #>cmd_default
+        lda #<(n_menucmd+8)     ; no file: no commands (an empty text)
+        ldy #>(n_menucmd+8)
 _comp   jsr cmd_compile
         bcs _areas
         sta ar_end
@@ -307,6 +307,76 @@ _anx    lda ai_p
         jmp _ar
 _anext  inc ar_i
         jmp _ai
+
+; ai_hidt: the TITLE records from ai_t to the end of the table are made inert (the area has the commands of another one)
+ai_hidt lda ai_t
+        sta ZP_CT
+        lda ai_t+1
+        sta ZP_CT+1
+_h1     ldy #0
+        lda (ZP_CT),y
+        beq _hx
+        pha
+        ldy #2
+        lda (ZP_CT),y
+        cmp #CA_TITLE
+        bne _h2
+        lda #CA_OFF
+        sta (ZP_CT),y
+_h2     pla
+        clc
+        adc ZP_CT
+        sta ZP_CT
+        bcc _h1
+        inc ZP_CT+1
+        bne _h1
+_hx     rts
+
+; ai_stash: the text at AY (zero ended) goes to the REU, to the area ar_cnt (AREALST.OVL reads it): bank LST_BANK, page bk_off * 4 + ar_cnt * 8,
+; at most 2,047 bytes.
+ai_stash:
+        lda ai_tx
+        sta ZP_STR
+        sta reu_c64
+        lda ai_tx+1
+        sta ZP_STR+1
+        sta reu_c64+1
+        ldy #0
+        ldx #0
+_s1     lda (ZP_STR),y
+        beq _s2
+        iny
+        bne _s1
+        inc ZP_STR+1
+        inx
+        cpx #8
+        bcc _s1
+        dec ZP_STR+1            ; 2,048 bytes and no end: cut at 2,047
+        ldy #$FF
+        lda #0
+        sta (ZP_STR),y
+        ldx #7
+_s2     iny
+        sty reu_len
+        bne _s3
+        inx
+_s3     stx reu_len+1
+        lda #0
+        sta reu_off
+        lda bk_off
+        asl a
+        asl a
+        sta reu_off+1
+        lda ar_cnt
+        asl a
+        asl a
+        asl a
+        ora reu_off+1           ; (64 for each board, 8 for each area: no common bits)
+        sta reu_off+1
+        lda #LST_BANK
+        sta reu_bank
+        lda #RC_STASH
+        jmp reu_do
 
 ; ai_reg: the operand at ai_op starts with an area name (ai_f = 1: it is an area even without NAME.MEN)
 ai_reg: lda ai_op
@@ -460,7 +530,11 @@ _have   sta ai_tx               ; the text
         lda #<ai_fn             ; a LOCAL NAME.MEN: the shipped one is added behind it
         ldy #>ai_fn
         jsr cl_stock
-        ldx #0                  ; NAME.LST: the entries the sysop commands maintain, appended to the same table
+        lda ai_src              ; an area that uses the commands of another one: that one's TITLE is not its own (its list may have one)
+        cmp ar_cnt
+        beq _nh
+        jsr ai_hidt
+_nh     ldx #0                  ; NAME.LST: the entries the sysop commands maintain, appended to the same table
         ldy #0
 _l1     lda ai_nm,y
         beq _l2
@@ -476,9 +550,15 @@ _l2     lda ai_extl,x
 _l3     lda #<ai_fn
         ldy #>ai_fn
         jsr cl_read
-        bcs _put                ; no list
-        sta ai_tx
+        bcc _hl
+        lda #<(n_menucmd+8)           ; no list: an empty text is stored
+        ldy #>(n_menucmd+8)
+_hl     sta ai_tx
         sty ai_tx+1
+        php
+        jsr ai_stash
+        plp
+        bcs _put
         lda ar_end              ; over the end mark of the table
         sec
         sbc #1
@@ -736,11 +816,6 @@ cl_bm       .byte 1                 ; the module cl_read reads from (1 MAIN, 5 G
 n_menucmd   .null "MAIN.MEN"
 n_globcmd   .null "GLOBAL.MEN"
 
-cmd_default                 ; the global commands when GLOBAL.MEN is not there
-        .text "?, H, HELP   0  screen HELP", 10
-        .text "WHO          0  screen WHO", 10
-        .text "OLM          1  entry OLM", 10
-        .text "O, OFF       0  hangup", 10, 0
 
 
 ; --- PFiles (see pfile.asm and docs/pfile-sdk.md) ---
@@ -880,14 +955,23 @@ pf_gm   .byte 2
 pf_rd2:
         lda #0
         sta pf_ok
-        ldy #0
-_n      lda pf_nm,y
+        lda #<sc_dir            ; sc_dir = <area>/<name>: the PFile is in the folder of the area that names it (area 0, MAIN: directly in AREAS)
+        sta pf_ast+1
+        lda #>sc_dir
+        sta pf_ast+2
+        lda pf_j
+        jsr pf_adir
+ldx #0
+_n      lda pf_nm,x
+        sta sc_name,x
         beq _nd
-        sta sc_name,y
         sta sc_dir,y
+        inx
         iny
         bne _n
 _nd     sty sc_dlen2
+        txa
+        tay
         lda pf_dig              ; a part: NAME1.PF .. NAME3.PF in the folder of NAME
         beq _e0
         sta sc_name,y
@@ -929,6 +1013,9 @@ _got    lda ms_lo
         bcs _out
 _sz     lda pf_dig
         bne _rd                 ; (a part has no name)
+        ldx pf_count
+        lda pf_j
+        sta pf_ar,x
         lda pf_count            ; the name, in the table
         asl a
         asl a

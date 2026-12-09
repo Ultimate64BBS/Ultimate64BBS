@@ -223,8 +223,11 @@ _ik     lda cmd_tn,x
         lda cmd_aact
         ora #CA_ITEM
         sta cmd_aact
-_ikn
-        jsr cmd_ws
+_ikn    lda cmd_aact            ; an entry of the kind file is not compiled: AREALST.OVL reads the lists from their text
+        cmp #CA_ITEM | CA_FILE
+        bne _ikm
+        jmp _skip
+_ikm    jsr cmd_ws
         ldx #0                  ; the operand: the rest of the line up to a comment
 _op     jsr cmd_peek
         beq _ope

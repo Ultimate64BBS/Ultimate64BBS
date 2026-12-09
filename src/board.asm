@@ -1786,8 +1786,8 @@ rl_any  .byte 0
 rl_ref  .byte 0
 rl_t    .byte 0
         .enc "pet"
-s_rlall     .text "Data reloaded for all boards", 13, 0
-s_rlthis    .text "Data reloaded for this board", 13, 0
+s_rlall     .text "All boards reloaded", 13, 0
+s_rlthis    .text "This board reloaded", 13, 0
 s_rllive    .text "Callers online. PFiles reloaded.", 13, 0
 s_rlbad     .text "A PFile did not load: restart!", 13, 0
         .enc "none"
@@ -3941,7 +3941,7 @@ ar_tab      .fill 16, 0             ; the command table of each area (area 0 = M
 ; ar_name: 72 bytes at $FF60, see bss.inc  its name, 9 bytes each
 ar_par      .fill 8, 0              ; the area it was opened from
 ar_src      .fill 8, 0              ; the area whose NAME.MEN holds its commands (its own, or its parent's); 0 none
-it_nm       .fill 10, 0
+it_nm       = $FBF0             ; the name of the entry picked (16 bytes; $FBC0-$FBEF is dos_prof)
 al_n        .byte 0
 al_h        .byte 0
 al_rl       .byte 0
@@ -4137,47 +4137,13 @@ _d      lda cmd_arg,y
 _dn     lda al_n
         beq area_unk
         sta al_y
-        jsr ar_ct
-        bcs area_unk
         lda #0
         sta al_h
-_r      ldy #0
-        lda (ZP_CT),y
-        beq area_unk
-        sta al_rl
-        ldy #2
-        lda (ZP_CT),y
-        cmp #CA_ITEM            ; (an entry of any kind)
-        bcc _nx
-        ldy #1
-        lda (ZP_CT),y
-        ldx cur
-        cmp n_level,x
-        beq _v
-        bcs _nx
-_v      inc al_h
+        lda #25                 ; the n-th entry of the list text (AREALST.OVL): it_nm and its kind in al_h
+        sta ovl_op
+        lda #OVL_AREALST
+        jsr ovl_call
         lda al_h
-        cmp al_y
-        bne _nx
-        ldy #3
-        lda (ZP_CT),y
-        clc
-        adc #4
-        tay
-        ldx #0
-_cp     lda (ZP_CT),y
-        beq _ce
-        cmp #' '
-        beq _ce
-        sta it_nm,x
-        iny
-        inx
-        cpx #9
-        bcc _cp
-_ce     lda #0
-        sta it_nm,x
-        ldy #2                  ; the kind of the entry decides what it is
-        lda (ZP_CT),y
         cmp #CA_ITEM | CA_AREA
         bne _np
         lda #<it_nm
@@ -4194,13 +4160,6 @@ _np     cmp #CA_ITEM | CA_FILE
         lda #>it_nm
         sta cmd_opp+1
         jmp pf_start
-_nx     lda ZP_CT
-        clc
-        adc al_rl
-        sta ZP_CT
-        bcc _r
-        inc ZP_CT+1
-        jmp _r
 
 ; area_show: the art of the area (NAME.ASC, if there is one), the list of its entries, then its prompt
 area_show:
@@ -4228,7 +4187,10 @@ _nd     sty sc_nlen             ; a banner NAME.ANS / .P80 / .P40 (MENU.OVL, op 
         lda #21
         sta ovl_op
         lda #OVL_MENU
-        jsr ovl_call
+        ldx af_f
+        beq _oc
+        lda #OVL_GFILE          ; a file entry: GFILE.OVL shows it (any size)
+_oc     jsr ovl_call
         lda raw
         bne _have
         ldy sc_nlen
@@ -4273,9 +4235,9 @@ _have   clc
         sta $F7
         bcc _rl
         inc $F8
-_rl     lda #24                 ; the list of the entries (MENU.OVL)
+_rl     lda #24                 ; the list of the entries (AREALST.OVL)
         sta ovl_op
-        lda #OVL_MENU
+        lda #OVL_AREALST
         jsr ovl_call
         sec
         lda $F7

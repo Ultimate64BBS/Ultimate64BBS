@@ -501,12 +501,12 @@ n_places   .null "PROF/MODULES"             ; 0
            .fill 32-13, 0
            .null "SYSTEM/MODULES"            ; 1
            .fill 32-15, 0
-           .null "PROF/MODULES/AREAS/PFILES" ; 2
-           .fill 32-26, 0
+           .null "PROF/MODULES/AREAS"       ; 2 (a PFile: <area>/<name> below it)
+           .fill 32-19, 0
            .null "PROF/DATA"                ; 3 (the data of the board: <folder>/<file> below it)
            .fill 32-10, 0
-           .null "SYSTEM/MODULES/AREAS/PFILES" ; 4
-           .fill 32-28, 0
+           .null "SYSTEM/MODULES/AREAS"     ; 4
+           .fill 32-21, 0
            .null "PROF/OVERLAYS"            ; 5 (an overlay of yours)
            .fill 32-14, 0
            .null "SYSTEM/OVERLAYS"           ; 6 (the shipped overlays)

@@ -566,6 +566,43 @@ _k      iny
 dec_lo  .byte <10000, <1000, <100, <10, <1
 dec_hi  .byte >10000, >1000, >100, >10, >1
 
+; pa_files helpers (pfile.asm): the next byte of a directory block (page counter on the wrap), and "at the end of the block?"
+pf_nxb  inx
+        bne _nb
+        inc pf_rp
+        inc pf_g1+2
+        inc pf_g2+2
+_nb     rts
+pf_used lda pf_rp               ; C=1: (pf_rp, X) is at the end of the block (pf_lh, pf_len)
+        cmp pf_lh
+        bne _ur
+        cpx pf_len
+_ur     rts
+pf_lh   .byte 0
+pf_rp   .byte 0
+
+; pf_adir: A = an area index -> "NAME/" at (ZP_CT), Y = its length (area 0, MAIN: nothing, the PFile is directly in AREAS)
+pf_adir ldy #0
+        tax
+        beq _r
+        sta pf_t
+        asl a
+        asl a
+        asl a
+        clc
+        adc pf_t
+        tax
+_a1     lda ar_name,x
+        bne _st
+        lda #'/'
+_st     sta $FFFF,y             ; (the place is set by the caller: pf_ast)
+        inx
+        iny
+        cmp #'/'
+        bne _a1
+_r      rts
+pf_ast  = _st
+
 kf_end:
 kf_len = kf_end - kf_base
         .cerror kf_len > 1280, "console code too big, bytes: ", kf_len

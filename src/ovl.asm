@@ -271,19 +271,19 @@ _nl     lda ovl_want            ; the name, upper case as the mixed case console
         asl a
         asl a
         asl a
-        asl a
         tax
 _pn     jsr ovl_nc
         beq _pd
-        cmp #'A'
-        bcc _po
-        cmp #'['
-        bcs _po
-        ora #$80
-_po     jsr CHROUT
+        jsr ov_pc
         inx
         bne _pn
-_pd     ldx ov_ty
+_pd     ldx #0                  ; (the names in the table have no .OVL)
+_p2     lda s_dovl,x
+        beq _pe
+        jsr ov_pc
+        inx
+        bne _p2
+_pe     ldx ov_ty
         lda ov_sl,x
         ldy ov_sh,x
         jsr print_str
@@ -369,6 +369,15 @@ _bad    sec
 ovl_hd  .text "OV"
         .word BUILD
 
+; ov_pc: A = a letter of a file name -> the console (upper case as the mixed case console shows it)
+ov_pc   cmp #'A'
+        bcc _po
+        cmp #'['
+        bcs _po
+        ora #$80
+_po     jmp CHROUT
+s_dovl  .text ".OVL", 0
+
 ; ovl_reuset: the REU transfer for the slot in ovl_want: window <-> bank OVL_BANK
 ovl_reuset:
         lda #<OVL_BASE
@@ -395,7 +404,8 @@ ovl_reuset:
         ldx ovl_want            ; (the callers index their tables with X = the slot)
         rts
 ovl_bk  .byte OVL_BANK, PF_BANK, OVL_BANK3      ; the bank of the slots 0-15, 16-31 (PFile parts), 32-47
-; ovl_nc: the name byte X of the slot in ovl_want (X = slot * 16 + n, 8 bits: slots 16 and up wrap, so 32-47 have a table of their own)
+; ovl_nc: the name byte X of the slot in ovl_want (X = slot * 8 + n, 8 bits: slots 32 and up wrap, so they have a table of their own, ovl_names2).
+; The names are 8 bytes each, without ".OVL" (ovl_read and ovl_say add it): 7 letters at most
 ovl_nc  lda ovl_want
         cmp #32
         bcs _v
@@ -410,16 +420,22 @@ ovl_read:
         asl a
         asl a
         asl a
-        asl a
         tax
         ldy #0
 _n      jsr ovl_nc
-        sta sc_name,y
         beq _d
+        sta sc_name,y
         inx
         iny
         bne _n
-_d      sty sc_nlen
+_d      ldx #0                  ; + ".OVL"
+_x      lda s_dovl,x
+        sta sc_name,y
+        beq _dx
+        inx
+        iny
+        bne _x
+_dx     sty sc_nlen
         lda #0
         sta sc_dlen2            ; the folder itself
         sta sc_cwdok
@@ -483,42 +499,42 @@ reu_ready   .byte 0         ; 1 once the REU is known to be there
 ovl_inreu   .fill OVL_SLOTS, 0
 ovl_llo     .fill OVL_SLOTS, 0
 ; ovl_lhi: the high bytes of the image lengths, OVL_SLOTS = 48 bytes at $FFBC (bss.inc), cleared at start
-ovl_names   .text "SETUP.OVL"
-            .fill 16-9, 0
-            .text "SHA.OVL"
-            .fill 16-7, 0
-            .text "USERS.OVL"
-            .fill 16-9, 0
-            .text "INIT.OVL"
-            .fill 16-8, 0
-            .text "REG.OVL"
-            .fill 16-7, 0
-            .text "TALK.OVL"
-            .fill 16-8, 0
-            .text "ED.OVL"
-            .fill 16-6, 0
-            .text "MAIL.OVL"
-            .fill 16-8, 0
-            .text "ED2.OVL"
-            .fill 16-7, 0
-            .text "ED3.OVL"
-            .fill 16-7, 0
-            .text "EP.OVL"
-            .fill 16-6, 0
-            .text "CC.OVL"
-            .fill 16-6, 0
-            .text "MAINT.OVL"
-            .fill 16-9, 0
-            .text "MENU.OVL"
-            .fill 16-8, 0
-            .text "BEDIT.OVL"
-            .fill 16-9, 0
-            .text "BOARDS.OVL"
-            .fill 16-10, 0
-ovl_names2  .text "VISEDP.OVL"
-            .fill 16-10, 0
-            .text "VISED.OVL"
-            .fill 16-9, 0
+ovl_names   .text "SETUP"
+            .fill 8-5, 0
+            .text "SHA"
+            .fill 8-3, 0
+            .text "USERS"
+            .fill 8-5, 0
+            .text "INIT"
+            .fill 8-4, 0
+            .text "REG"
+            .fill 8-3, 0
+            .text "TALK"
+            .fill 8-4, 0
+            .text "ED"
+            .fill 8-2, 0
+            .text "MAIL"
+            .fill 8-4, 0
+            .text "ED2"
+            .fill 8-3, 0
+            .text "ED3"
+            .fill 8-3, 0
+            .text "EP"
+            .fill 8-2, 0
+            .text "CC"
+            .fill 8-2, 0
+            .text "MAINT"
+            .fill 8-5, 0
+            .text "MENU"
+            .fill 8-4, 0
+            .text "BEDIT"
+            .fill 8-5, 0
+            .text "BOARDS"
+            .fill 8-6, 0
+ovl_names2  .text "VISEDP"
+            .fill 8-6, 0
+            .text "VISED"
+            .fill 8-5, 0
 s_unavail   .text "Not available right now.", 0     ; (must fit a 32 byte string slot)
         .enc "pet"              ; console text: the mixed case character set
 s_ovl0      .text " not found (LOCAL, SYSTEM)", 0

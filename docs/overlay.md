@@ -69,7 +69,7 @@ No board slot is free (0-15 are used). Slots 16-31 hold the parts of PFiles (REU
 ### Slots 32 and up: the overlay banks from 64 (2026-12-09)
 The board always runs on a 16 MB REU (`REU_REQ_K`, the boot refuses a smaller one), so the overlays above slot 31 need no fallback. Sixteen slots share a bank, 4 KB each, at the offset `(slot & 15) x $1000`.
 `ovl_reuset` takes the bank from the table `ovl_bk` (indexed by `slot >> 4`): slots 0-15 bank 15, 16-31 bank 14 (PFile parts, shifted per board), **32-47 bank 64** (`OVL_BANK3`). A bank from 64 up is never shifted: four boards use the banks below 64, so one copy serves every board.
-For slots 48-63 add the bank 65 to `ovl_bk` and a name table (the name table is indexed by `slot x 16` in 8 bits, which wraps for slots of 16 and up, so slots 32-47 have `ovl_names2`, chosen in `ovl_nc`). `OVL_SLOTS` is 48; its per-slot tables are `ovl_inreu` and `ovl_llo` in the core and `ovl_lhi` at `$FFBC` (bss.inc, cleared at start).
+For slots 48-63 add the bank 65 to `ovl_bk` and a name table (the names are 8 bytes each, 7 letters at most, without `.OVL`, which `ovl_read` and `ovl_say` add; the table is indexed by `slot x 8` in 8 bits, which wraps at slot 32, so slots 32 and up have `ovl_names2`, chosen in `ovl_nc`; a new overlay costs 8 bytes of core for its name). `OVL_SLOTS` is 48; its per-slot tables are `ovl_inreu` and `ovl_llo` in the core and `ovl_lhi` at `$FFBC` (bss.inc, cleared at start).
 VISED (slot 33) and VISEDP (slot 32) are read at start-up like every other overlay; there is no 2 MB test any more. (They were slots 31 and 30 in bank 31 until 2026-12-09.)
 
 ### The visual editor (VISED.OVL, VISEDP.OVL)

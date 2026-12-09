@@ -24,7 +24,18 @@ T        = $FD
 
 ; ae_msg: AY = the answer (the core shows v108)
 ae_msg  jsr put_v108
-        clc
+        ldy #$FF                ; v119: the name of the entry worked on (NM) and a space; EAMSG shows it before the text. (NM stays: a chained part uses it)
+_n      iny
+        lda NM,y
+        sta bi_gstr + 19 * 32,y
+        bne _n
+        tya
+        beq _e
+        lda #' '
+        sta bi_gstr + 19 * 32,y
+        lda #0
+        sta bi_gstr + 19 * 32 + 1,y
+_e      clc
         rts
 
 ; ae_sub: the second word of the operand ("AREAED K"): its first letter in capitals (0 none)
@@ -543,7 +554,7 @@ m_unk   .null "Unknown command."
 m_ua    .null "Usage: A folder [0-3] [title]"
 m_ual   .null "Usage: AL name [0-3] [title]"
 m_uml   .null "Usage: ML from to"
-m_nomod .null "This directory has no valid PFile."
+m_nomod .null "No valid PFile there."
 m_used  .null "That name is in use."
 m_full  .null "List full."
 m_none  .null "List is empty."

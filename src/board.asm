@@ -3852,9 +3852,14 @@ ae_start lda #0                 ; the command itself (ovl_op 0)
         lda pf_rl               ; (the list was written: the lists are read again)
         beq _aer
         jsr pf_rebuild
-_aer    lda ea_res              ; 0: the overlay asked something (it set the state), else its answer is in v108
+_aer    lda ea_res              ; 0: the overlay set the state itself, 2: it asks (screen AEQ), else its answer is in v108
+        beq _aeb
+        cmp #2
         bne ea_show_msg
-        rts
+        lda #SCR_AEQ
+        ldx #B_AEI
+        jmp start_screen
+_aeb    rts
 ea_show_msg  lda #SCR_EAMSG          ; the overlay left its text in v108
         ldx #B_MAIN
         jmp start_screen
@@ -5424,7 +5429,7 @@ mod_names   .text "Logon", 0, 0, 0     ; the modules, 8 bytes each (node_where i
             .text "Welcome", 0              ; (the WELCOME screen: WHO shows it as Welcome)
 mod_short   .text "Logn", "Main", "Bye ", "Welc"      ; the status screen: 4 characters each
 node_where  .fill 6, 0                  ; the module each node is in
-scr_where   .byte 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 0, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1   ; the module of each screen
+scr_where   .byte 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 0, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1   ; the module of each screen
             .cerror * - scr_where != SCR_COUNT, "scr_where needs one entry per screen"
 ; logon_t: 30 bytes at $F9E2, see bss.inc  HH:MM, zero terminated, per port
 s_nolog     .null "--:--"
@@ -5452,7 +5457,7 @@ m_nofile    .text 13, "(SCREEN FILE MISSING)", 13, 0
 scrname .macro
         .text \1, 0
 .endm
-mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 5, 5, 1, 1, 5, 5, 5, 6, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 4, 1, 1, 1, 1, 5, 5, 5, 5, 1, 5, 5, 5, 5, 5, 5, 6, 4, 5, 5, 5, 5, 1, 5, 5, 1, 5, 4, 4, 5, 5; module of each screen (4: NEWUSER, 5: GLOBAL, 6: LOGON, no bundle)
+mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 5, 5, 1, 1, 5, 5, 5, 6, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 4, 1, 1, 1, 1, 5, 5, 5, 5, 1, 5, 5, 5, 5, 5, 5, 6, 4, 5, 5, 5, 5, 1, 5, 5, 1, 5, 4, 4, 5, 5, 5; module of each screen (4: NEWUSER, 5: GLOBAL, 6: LOGON, no bundle)
             .cerror * - mod_tab != SCR_COUNT, "mod_tab needs one entry per screen"
 mod_first   .byte 0, 3, 6, 7, 21, 39               ; the first screen of each module
 n_bundle    .text "MODULE.TXT"
@@ -5519,6 +5524,7 @@ scr_names
         #scrname "NEWREAL"
         #scrname "EAOWN"
         #scrname "EAOWN8"
+        #scrname "AEQ"
 
 ; module folders (SYSTEXT/<module>), 9 bytes each: length, name, padded; in the order of mod_tab
 scrdir  .macro

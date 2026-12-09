@@ -124,4 +124,5 @@ SCR_NEWBAN = 58        ; folder NEWUSER: NEWUSER.*, shown when a caller types Ne
 SCR_NEWREAL = 59       ; registration: "Your real name?" (asked before "Where are you from?"; B_RREAL)
 SCR_EAOWN   = 60       ; EA on account 1 (the sysop): the table with the level in grey (it cannot change); the sections are in the NEWUSER module (MAIN is full)
 SCR_EAOWN80 = 61
-SCR_COUNT  = 62
+SCR_AEQ    = 62        ; the area editor's question (v108 = the question, v109 = what it starts with), then B_AEI
+SCR_COUNT  = 63

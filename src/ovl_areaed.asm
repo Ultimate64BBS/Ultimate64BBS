@@ -595,8 +595,7 @@ ae_prompt
         lda p_hi,x
         tay
         lda p_lo,x
-        ldx cur
-        jsr node_puts
+        jsr put_v108            ; v108 = the question (the screen AEQ of GLOBAL's MODULE.TXT shows it in the board's colours, then v109)
         jsr ae_pre              ; the answer starts with the value it has now (or the default): it is in the line, and shown, to be edited
         sty ln
         jsr om_base
@@ -612,17 +611,18 @@ _c      cpy ln
         sta omsg,x
         iny
         bne _c
-_d      ldx cur
-        lda #B_AEI
-        sta bstate,x
+_d      ldy #0                  ; v109 = what the answer starts with
+_v      lda PB,y
+        sta bi_gstr + 9 * 32,y
+        beq _vd
+        iny
+        bne _v
+_vd     ldx cur
         lda ln
         sta llen,x
-        beq _e
-        lda #<PB
-        ldy #>PB
-        jsr node_puts
-        ldx cur
-_e      clc
+        lda #2                  ; (the core shows the screen AEQ, then waits for the line: B_AEI)
+        sta ea_res
+        clc
         rts
 
 ; ae_pre: PB = the text the question starts with -> Y = its length: the level in SV+14, the name for a new entry's title, the old title for AT
@@ -941,18 +941,18 @@ s_crlf  .byte 13, 10, 0
 
 p_lo    .byte <q0, <q2, <q3, <q4, <q5, <q7, <q8, <q9, <q1, <q11
 p_hi    .byte >q0, >q2, >q3, >q4, >q5, >q7, >q8, >q9, >q1, >q11
-q0      .null "Name: "
-q1      .null "Level 0-3 (Enter keeps): "
-q2      .null "Title: "
-q3      .null "New area name (8 max): "
-q4      .null "Title: "
-q5      .null "Item number: "
-q7      .null "Title: "
-q8      .null "Move item number: "
-q9      .null "To place number: "
+q0      .null "Name"
+q1      .null "Level 0-3 (Enter keeps)"
+q2      .null "Title"
+q3      .null "New area name (8 max)"
+q4      .null "Title"
+q5      .null "Item number"
+q7      .null "Title"
+q8      .null "Move item number"
+q9      .null "To place number"
 m_cancel .null "Cancelled."
 m_noroom .null "Eight areas at most."
-q11     .null "Delete files too? (Y/N): "
+q11     .null "Delete files too? (Y/N)"
 ae_fk   .byte 0
 m_done .null "Done."
 ae_ok   .byte 0

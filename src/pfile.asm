@@ -33,7 +33,7 @@ pf_vec      .word ?
 pf_rnd      .word ?
 ps_key      .byte ?
 ps_buf      .word ?
-pf_path     .fill 32
+pf_path     .fill 40
 pf_tmpnm    .fill PF_NAMELEN    ; the name of the PFile while the tables are rebuilt
 pf_rl       .byte ?             ; 1: the area lists were changed, rebuild them after this event
 pf_argp     .word ?             ; where pf_enter finds its argument
@@ -909,7 +909,7 @@ _p4     lda #<pm_dir
 _ok     rts
 pm_px   .word 0
 pm_ck    .word 0
-n_mods   .text "PROF/MODULES/PFILES/"
+n_mods   .text "PROF/MODULES/AREAS/PFILES/"
 n_binext .null ".BIN"
 n_dmods  .null "PROF/DATA/PFILES"
 n_local  .null "PROF"
@@ -1428,10 +1428,10 @@ _fail   sec
 pa_modok sta ZP_STR
         sty ZP_STR+1
         ldx #0
-_m      lda n_mods,x            ; PROF/MODULES/PFILES/NAME
+_m      lda n_mods,x            ; PROF/MODULES/AREAS/PFILES/NAME
         sta pf_path,x
         inx
-        cpx #20
+        cpx #26
         bcc _m
         ldy #0
 _a      lda (ZP_STR),y
@@ -1451,7 +1451,7 @@ _d      lda #0
         jsr pf_cd
         bcs _no
         ldy #0                  ; NAME.PF (the name is in pf_path after LOCAL/MODULES/PFILES/)
-_f      lda pf_path+20,y
+_f      lda pf_path+26,y
         beq _fe
         sta sc_name,y
         iny

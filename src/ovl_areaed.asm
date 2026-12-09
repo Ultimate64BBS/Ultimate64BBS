@@ -10,7 +10,12 @@
         * = OVL_BASE
         .text "OV"
         .word BUILD
-        jmp ae_entry
+        jmp ae_wrap
+
+fm      .byte 0
+ae_wrap jsr ae_entry
+        clc                     ; (C=1 from an overlay means: could not run it)
+        rts
 
 ae_entry:
         lda #0
@@ -19,7 +24,10 @@ ae_entry:
         sta ae_ok
         lda ovl_op
         beq _cmd
-        jmp ae_inp
+        cmp #4
+        bne _in
+        jmp ae_prompt           ; (back from AREAED2 after it listed the folders)
+_in     jmp ae_inp
 _cmd    ldx cur
         lda n_area,x
         bne _a
@@ -27,7 +35,7 @@ _cmd    ldx cur
         ldy #>m_nolist
         bne ae_msg
 _a      jsr ae_sub
-        ldx #6
+        ldx #7
 _f      cmp t_sub,x
         beq _g
         dex
@@ -35,18 +43,68 @@ _f      cmp t_sub,x
         lda #<m_unk
         ldy #>m_unk
         bne ae_msg
-_g      cpx #5
+_g      lda #0
+        sta fm
+        cpx #7                  ; F: A for one file (the entry kind file)
+        bne _g1
+        inc fm
+        ldx #0
+_g1     cpx #5
         bcc _h
         lda #OVL_AREAED2        ; X and O are in the second part
         sta ov_chain
+        lda #0                  ; (its op 0: the command; ov_chain+1 keeps the last op otherwise)
+        sta ov_chain+1
         clc
         rts
 _h      lda cmd_arg             ; nothing typed after the command: ask for it
-        bne ae_run
+        bne _ty
         stx SV
         sta SV+1
         sta SV+2
-        jmp ae_prompt
+        lda fm
+        sta SV+16
+        cpx #0
+        bne _pr
+        lda #OVL_AREAED2        ; A: the folders (F: the files) that can be added are listed first (AREAED2 op 3, F op 5), then it asks
+        sta ov_chain
+        lda #3
+        ldy fm
+        beq _o3
+        lda #5
+_o3     sta ov_chain+1
+        clc
+        rts
+_pr     jmp ae_prompt
+_ty     cpx #2                  ; AT n and ML n: the number alone is not enough, the rest is asked
+        beq _ck
+        cpx #4
+        bne ae_run
+_ck     ldy #0
+_s1     lda cmd_arg,y
+        beq _one
+        cmp #' '
+        beq ae_run
+        iny
+        bne _s1
+_one    stx SV
+        lda #1
+        sta SV+1
+        ldy #0
+_cp     lda cmd_arg,y
+        sta SV+2,y
+        beq _cd
+        iny
+        bne _cp
+_cd     cpx #2
+        bne _go
+        lda #' '                ; AT: the level stays ("-") until the last question
+        sta SV+2,y
+        lda #'-'
+        sta SV+3,y
+        lda #0
+        sta SV+4,y
+_go     jmp ae_prompt
 ae_run  txa
         asl a
         tax
@@ -55,7 +113,7 @@ ae_run  txa
         lda t_jmp,x
         pha
         rts                     ; (the routine of the letter, through the stack)
-t_sub   .text "ALTKMXO"
+t_sub   .text "ALTKMXOF"
 t_jmp   .word ae_add-1, ae_al-1, ae_at-1, ae_kill-1, ae_move-1
 
 ; ---- A folder [level] [title]
@@ -81,7 +139,9 @@ _nl     pla
 _t      jsr ae_rest
         bne _h
         jsr ae_defds
-_h      lda #<NM
+_h      lda fm
+        bne _ex                 ; (a file: it is added as typed)
+        lda #<NM
         ldy #>NM
         jsr pa_modok
         bcc _ex
@@ -96,9 +156,13 @@ _ex     jsr ae_load
         ldy #>m_full
         jmp ae_msg
 _ok     lda #<k_pfile
-        sta T
-        lda #>k_pfile
-        sta T+1
+        ldy #>k_pfile
+        ldx fm
+        beq _kk
+        lda #<k_file
+        ldy #>k_file
+_kk     sta T
+        sty T+1
         jsr ae_mk
         jsr ae_append
         bcs ae_fail
@@ -326,81 +390,6 @@ _gone   lda #<m_gone
         ldy #>m_gone
         jmp ae_msg
 
-; the answer to "Delete the files too?": Y deletes NAME.ANS, .P80, .P40 and .ASC of the area's folder
-ae_delf lda LIN
-        and #$DF
-        cmp #'Y'
-        bne _no
-        ldx cur
-        lda n_area,x
-        jsr ar_dir
-        ldy #0
-_p0     lda n_lomod_,y
-        sta PB,y
-        iny
-        cpy #13
-        bcc _p0
-        ldx #0
-_p1     lda sc_dir,x
-        sta PB,y
-        beq _p2
-        inx
-        iny
-        bne _p1
-_p2     lda #<PB
-        ldy #>PB
-        jsr dos_dir
-        lda #0
-        sta ex
-_e      ldx ex
-        ldy #0
-_n1     lda SV+2,y
-        beq _n2
-        sta PB,y
-        iny
-        bne _n1
-_n2     lda #'.'
-        sta PB,y
-        iny
-        ldx #0
-_x3     stx ey
-        lda ex
-        clc
-        adc ey
-        tax
-        lda t_exts,x
-        sta PB,y
-        iny
-        ldx ey
-        inx
-        cpx #3
-        bcc _x3
-        lda #0
-        sta PB,y
-        lda #<PB
-        sta ZP_STR
-        lda #>PB
-        sta ZP_STR+1
-        lda #1
-        sta dos_hdr
-        lda #9
-        sta dos_hdr+1
-        ldx #2
-        jsr dos_str
-        jsr dos_send
-        lda ex
-        clc
-        adc #3
-        sta ex
-        cmp #12
-        bcc _e
-        lda #<m_gonef
-        ldy #>m_gonef
-        jmp ae_msg
-_no     lda #<m_gone
-        ldy #>m_gone
-        jmp ae_msg
-n_lomod_ .text "PROF/MODULES/"
 
 ; ---- AT n [level] [title]
 ae_at   jsr ae_pick
@@ -599,6 +588,8 @@ _l      lda (ZP_STR),y
         sta SV,y
         dey
         bpl _l
+        lda SV+16
+        sta fm
         rts
 ae_sv   jsr rn_ptr
         ldy #16
@@ -627,12 +618,117 @@ ae_prompt
         lda p_lo,x
         ldx cur
         jsr node_puts
-        ldx cur
+        jsr ae_pre              ; the answer starts with the value it has now (or the default): it is in the line, and shown, to be edited
+        sty ln
+        jsr om_base
+        sta ob
+        ldy #0
+_c      cpy ln
+        bcs _d
+        tya
+        clc
+        adc ob
+        tax
+        lda PB,y
+        sta omsg,x
+        iny
+        bne _c
+_d      ldx cur
         lda #B_AEI
         sta bstate,x
-        lda #0
+        lda ln
         sta llen,x
+        beq _e
+        lda #<PB
+        ldy #>PB
+        jsr node_puts
+        ldx cur
+_e      clc
+        rts
+
+; ae_pre: PB = the text the question starts with -> Y = its length: the level in SV+14, the name for a new entry's title, the old title for AT
+ae_pre  lda #0
+        sta PB
+        ldy #0
+        lda SV
+        cmp #7
+        bne _n7
+        lda SV+14
         clc
+        adc #'0'
+        sta PB
+        lda #0
+        sta PB+1
+        ldy #1
+        rts
+_n7     lda SV+1
+        cmp #1
+        bne _no
+        lda SV
+        cmp #2
+        beq _t
+        cmp #2
+        bcs _no
+        ldy #0                  ; A and AL: the title starts as the name
+_nm     lda SV+2,y
+        beq _nd
+        cmp #' '
+        beq _nd
+        sta PB,y
+        iny
+        bne _nm
+_nd     lda #0
+        sta PB,y
+        rts
+_t      ldy #0                  ; AT: the number, then the title of that entry
+_tn     lda SV+2,y
+        beq _td
+        cmp #' '
+        beq _td
+        sta TB,y
+        iny
+        bne _tn
+_td     lda #0
+        sta TB,y
+        jsr ae_num
+        beq _no
+        sta pk
+        jsr ae_load
+        lda pk
+        cmp cnt
+        beq _ok
+        bcs _no
+_ok     ldx pk
+        dex
+        jsr ae_pl
+        lda D
+        sta S
+        lda D+1
+        sta S+1
+        ldy #0
+        jsr sk_w
+        jsr sk_w
+        jsr sk_w
+        jsr sk_w
+        ldx #0
+_tt     lda (S),y
+        beq _te
+        cmp #13
+        beq _te
+        cmp #10
+        beq _te
+        cpx #40
+        bcs _te
+        sta PB,x
+        inx
+        iny
+        bne _tt
+_te     lda #0
+        sta PB,x
+        txa
+        tay
+        rts
+_no     ldy #0
         rts
 
 ; ae_inp: a line was typed (omsg of the node, llen characters)
@@ -658,7 +754,12 @@ _d      lda #0
         lda SV
         cmp #8
         bne _n8
-        jmp ae_delf
+        lda #OVL_AREAED2        ; the answer to "Delete the files too?" is AREAED2.OVL (ae_delf)
+        sta ov_chain
+        lda #2
+        sta ov_chain+1
+        clc
+        rts
 _n8     jsr ae_pidx
         stx pi
         lda LIN
@@ -674,7 +775,16 @@ _got    ldx SV
         sbc #1
         cmp SV+1
         beq _fin
-        ldy #2                  ; not the last: its first word goes to the answers so far
+        jsr ae_chk              ; (the answer is checked before the next question)
+        bcc _ck1
+        ldx cur
+        jsr node_puts
+        ldx cur
+        lda #<s_crlf
+        ldy #>s_crlf
+        jsr node_puts
+        jmp ae_prompt
+_ck1    ldy #2                  ; not the last: its first word goes to the answers so far
 _e      lda SV,y
         beq _ee
         iny
@@ -761,6 +871,8 @@ _en     lda OUT,x
         bcc _en
         lda #0
         sta SV+2,x
+        lda lv                  ; (the level of the entry now: the question tells it)
+        sta SV+14
         lda #7
         sta SV
         lda #0
@@ -776,29 +888,98 @@ _cancel lda #<m_cancel
         ldy #>m_cancel
         jmp ae_msg
 
+; ae_chk: the first answer (LIN) is a good folder name (A), a new area name (AL) or an item number (AT, ML). C=0 good; C=1 AY = what is wrong
+ae_chk  ldy #0
+_c      lda LIN,y
+        sta cmd_arg,y
+        beq _d
+        iny
+        cpy #40
+        bcc _c
+_d      lda #0
+        sta cmd_arg,y
+        sta ap
+        jsr ae_tok
+        ldx SV
+        cpx #2
+        beq _num
+        cpx #4
+        beq _num
+        jsr ae_name
+        bcc _nm
+        lda #<m_badname
+        ldy #>m_badname
+        sec
+        rts
+_nm     ldx SV
+        bne _n2
+        lda fm
+        bne _ok                 ; (F: a file, not a PFile folder)
+_n2     lda #<NM
+        ldy #>NM
+        jsr pa_modok
+        ldx SV
+        bne _al
+        bcc _ok
+        lda #<m_nomod
+        ldy #>m_nomod
+        sec
+        rts
+_al     bcs _nf
+        lda #<m_used
+        ldy #>m_used
+        sec
+        rts
+_nf     lda #<NM
+        ldy #>NM
+        jsr ar_find
+        bcs _ok
+        lda #<m_used
+        ldy #>m_used
+        sec
+        rts
+_num    jsr ae_num
+        beq _bn
+        sta pk
+        jsr ae_load
+        lda cnt
+        beq _none
+        lda pk
+        cmp cnt
+        beq _ok
+        bcc _ok
+_bn     lda #<m_nonum
+        ldy #>m_nonum
+        sec
+        rts
+_none   lda #<m_none
+        ldy #>m_none
+        sec
+        rts
+_ok     clc
+        rts
+m_badname .null "Bad name (8 letters/digits)."
+s_crlf  .byte 13, 10, 0
+
 p_lo    .byte <q0, <q2, <q3, <q4, <q5, <q7, <q8, <q9, <q1, <q11
 p_hi    .byte >q0, >q2, >q3, >q4, >q5, >q7, >q8, >q9, >q1, >q11
-q0      .null "Folder name (no spaces): "
-q1      .null "Level 0-3 (Enter = as is): "
-q2      .null "Title (Enter = folder name): "
-q3      .null "New area name (no spaces, 8 at most): "
-q4      .null "Title (Enter = name): "
+q0      .null "Folder name: "
+q1      .null "Level 0-3: "
+q2      .null "Title: "
+q3      .null "New area name (8 max): "
+q4      .null "Title: "
 q5      .null "Item number: "
-q6      .null "New level 0-3 (Enter = keep): "
-q7      .null "New title (Enter = keep): "
+q7      .null "Title: "
 q8      .null "Move item number: "
 q9      .null "To place number: "
 m_cancel .null "Cancelled."
-m_noroom .null "A board has 8 areas at most."
-m_gonef .null "Removed, files deleted."
-q11     .null "Delete its files too? (Y/N): "
+m_noroom .null "Eight areas at most."
+q11     .null "Delete files too? (Y/N): "
 ae_fk   .byte 0
 m_done .null "Done."
 ae_ok   .byte 0
 enum    .byte 0
 ae_y    .byte 0
-SV      .fill 17, 0
-LIN     .fill 48, 0
 ob      .byte 0
 ln      .byte 0
 pi      .byte 0

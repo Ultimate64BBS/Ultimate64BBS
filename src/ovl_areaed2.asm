@@ -5,13 +5,29 @@
         * = OVL_BASE
         .text "OV"
         .word BUILD
-        jmp ae_entry2
+        jmp ae_wrap2
+
+ae_wrap2 jsr ae_entry2
+        clc                     ; (C=1 from an overlay means: could not run it)
+        rts
 
 ae_entry2
         lda #0
         sta ap
         sta ea_res
-        ldx cur
+        lda ovl_op
+        cmp #2
+        bne _op3
+        jmp ae_delf
+_op3   cmp #3
+        bne _op5
+        jmp ae_lsdir
+_op5   cmp #5
+        bne _op0
+        lda #2                  ; F: the files of the area's folder that no entry has
+        sta fmode
+        jmp ae_files
+_op0        ldx cur
         lda n_area,x
         bne _a
         lda #<m_nolist
@@ -180,20 +196,21 @@ BT       = $8800                ; the names found: 16 bytes each
 ae_files
         ldx cur
         lda n_area,x
-        jsr ar_dir              ; sc_dir = the module folder of the area
+        jsr ar_dir              ; sc_dir = the folder of the area
         ldy #0
 _d      lda sc_dir,y
-        sta PF_SCRATCH,y
+        sta PF_SCRATCH+13,y
         beq _dd
         iny
         bne _d
-_dd     ldx #0
+_dd     jsr ae_pre13
+        ldx #0
         jsr pa_files            ; the names at TR_BASE, zero ended, a last zero
-        bcc _ok
+        bcc ae_scan
         lda #<m_nofold
         ldy #>m_nofold
         jmp ae_msg
-_ok     lda #0
+ae_scan lda #0
         sta nb
         lda #<TR_BASE
         sta S
@@ -202,7 +219,7 @@ _ok     lda #0
 _nx     ldy #0
         lda (S),y
         beq _sd
-        jsr ae_fbase
+        jsr ae_nmget
         bcs _sk
         jsr ae_addbt
 _sk     ldy #0
@@ -218,6 +235,10 @@ _a2     tya
         inc S+1
         bne _nx
 _sd     jsr ae_load             ; (the names are used up: the list may overwrite them)
+        lda fmode
+        beq _fm
+        jmp ae_pfl
+_fm
         lda #0
         sta nadd
         sta bi
@@ -442,7 +463,6 @@ _hit    sec
         rts
 _no     clc
         rts
-k_file  .null "file"
 m_nofold .null "No folder."
 m_nonew  .null "No new files."
 nb      .byte 0
@@ -450,5 +470,233 @@ nadd    .byte 0
 bi      .byte 0
 bj      .byte 0
 EXT     .fill 3, 0
+
+; the answer to "Delete the files too?": Y deletes NAME.ANS, .P80, .P40 and .ASC of the area's folder
+ae_delf lda LIN
+        and #$DF
+        cmp #'Y'
+        bne _no
+        ldx cur
+        lda n_area,x
+        jsr ar_dir
+        ldy #0
+_p0     lda n_lomod_,y
+        sta PB,y
+        iny
+        cpy #13
+        bcc _p0
+        ldx #0
+_p1     lda sc_dir,x
+        sta PB,y
+        beq _p2
+        inx
+        iny
+        bne _p1
+_p2     lda #<PB
+        ldy #>PB
+        jsr dos_dir
+        lda #0
+        sta ex
+_e      ldx ex
+        ldy #0
+_n1     lda SV+2,y
+        beq _n2
+        sta PB,y
+        iny
+        bne _n1
+_n2     lda #'.'
+        sta PB,y
+        iny
+        ldx #0
+_x3     stx ey
+        lda ex
+        clc
+        adc ey
+        tax
+        lda t_exts,x
+        sta PB,y
+        iny
+        ldx ey
+        inx
+        cpx #3
+        bcc _x3
+        lda #0
+        sta PB,y
+        lda #<PB
+        sta ZP_STR
+        lda #>PB
+        sta ZP_STR+1
+        lda #1
+        sta dos_hdr
+        lda #9
+        sta dos_hdr+1
+        ldx #2
+        jsr dos_str
+        jsr dos_send
+        lda ex
+        clc
+        adc #3
+        sta ex
+        cmp #12
+        bcc _e
+        lda #<m_gonef
+        ldy #>m_gonef
+        jmp ae_msg
+_no     lda #<m_gone
+        ldy #>m_gone
+        jmp ae_msg
+n_lomod_ .text "PROF/MODULES/"
+; ---- the folders that can be added with A: the PFile folders (LOCAL/MODULES/PFILES) that this list does not have yet, listed before the question
+; (AREAED op 4 asks it afterwards)
+ae_lsdir
+        lda #1
+        sta fmode
+        ldy #0
+_p      lda s_pfd,y
+        sta PF_SCRATCH+13,y
+        beq _pd
+        iny
+        bne _p
+_pd     jsr ae_pre13
+        ldx #1                  ; folders only
+        jsr pa_files
+        bcc _sc
+        jmp ae_back
+_sc     jmp ae_scan
+s_pfd   .null "AREAS/PFILES"
+ae_pre13
+        ldy #12
+_q      lda n_lomod_,y
+        sta PF_SCRATCH,y
+        dey
+        bpl _q
+        rts
+
+; ae_nmget: S = a name from the folder: the file in AO's way, the folder name in the other
+ae_nmget
+        lda fmode
+        cmp #1
+        beq ae_fdn
+        jmp ae_fbase
+ae_fdn  ldy #0
+_b      lda (S),y
+        beq _e
+        cmp #'a'
+        bcc _u
+        cmp #'z'+1
+        bcs _u
+        and #$DF
+_u      cmp #'0'
+        bcc _bad
+        cmp #'9'+1
+        bcc _ok
+        cmp #'A'
+        bcc _bad
+        cmp #'Z'+1
+        bcs _bad
+_ok     cpy #8
+        bcs _bad
+        sta NM,y
+        iny
+        bne _b
+_e      cpy #0
+        beq _bad
+        lda #0
+        sta NM,y
+        clc
+        rts
+_bad    sec
+        rts
+
+; ae_pfl: the folders found that no entry of the list has: names in rows (6 to a row, 3 on 40 columns)
+ae_pfl  ldx cur
+        lda #<s_avail
+        ldy #>s_avail
+        jsr node_puts
+        ldx cur
+        lda ncols,x
+        cmp #60
+        lda #6
+        bcs _pr
+        lda #3
+_pr     sta per
+        lda #0
+        sta bi
+        sta nadd
+_lp     lda bi
+        cmp nb
+        bcs _end
+        tax
+        jsr ae_btp
+        ldy #0
+_cp     lda (T),y
+        sta NM,y
+        beq _cd
+        iny
+        bne _cp
+_cd     lda fmode
+        cmp #1
+        bne _lh                 ; (a folder is only offered when it holds NAME.PF)
+        lda #<NM
+        ldy #>NM
+        jsr pa_modok
+        bcs _nx
+_lh     jsr ae_listhas
+        bcs _nx
+        ldy #0                  ; the name, padded to 10
+_n1     lda NM,y
+        beq _n2
+        sta PB,y
+        iny
+        bne _n1
+_n2     lda #' '
+_n3     cpy #10
+        bcs _n4
+        sta PB,y
+        iny
+        bne _n3
+_n4     inc nadd
+        lda nadd
+_md     cmp per
+        bcc _go
+        sec
+        sbc per
+        bne _md
+        lda #13
+        sta PB,y
+        iny
+        lda #10
+        sta PB,y
+        iny
+_go     lda #0
+        sta PB,y
+        ldx cur
+        lda #<PB
+        ldy #>PB
+        jsr node_puts
+_nx     inc bi
+        jmp _lp
+_end    ldx cur
+        lda nadd
+        bne _sm
+        lda #<s_none
+        ldy #>s_none
+        jsr node_puts
+        ldx cur
+_sm     lda #<s_crlf2
+        ldy #>s_crlf2
+        jsr node_puts
+ae_back lda #OVL_AREAED
+        sta ov_chain
+        lda #4
+        sta ov_chain+1
+        clc
+        rts
+s_avail .text 13, 10, "Folders you can add:", 13, 10, 0
+s_none  .null "(none left)"
+s_crlf2 .byte 13, 10, 0
+fmode   .byte 0
+per     .byte 0
+m_gonef .null "Removed and deleted."
 
         .include "ovl_areaed.inc"

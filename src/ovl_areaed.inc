@@ -13,6 +13,9 @@ TT       = $97D0                ; the old title of an entry (40 characters)
 KWB      = $9800                ; the kind word of an entry
 PB       = $9880                ; a path (64 bytes)
 SN       = $98C0                ; the name of an area (9 bytes)
+SP       = $98C9                ; the parent of the area of this node, kept while ae_swin changes it
+SV       = $98D0                ; the state of the questions of this node (17 bytes, saved in rg_pw)
+LIN      = $98E4                ; the line typed (48 bytes)
 MAXI     = 60
 S        = $F9                  ; pointers (no call of the core keeps them)
 D        = $FB
@@ -503,18 +506,19 @@ _o      pla
 
 ; ---- the data
 k_pfile .null "pfile"
+k_file  .null "file"
 k_area  .null "area"
-m_nolist .null "This area has no list."
-m_unk   .null "Unknown editor command."
+m_nolist .null "No list here."
+m_unk   .null "Unknown command."
 m_ua    .null "Usage: A folder [0-3] [title]"
 m_ual   .null "Usage: AL name [0-3] [title]"
 m_uml   .null "Usage: ML from to"
-m_nomod .null "No such add-on."
+m_nomod .null "This directory has no valid PFile."
 m_used  .null "That name is in use."
-m_full  .null "This list is full."
-m_none  .null "Nothing in this list."
-m_nonum .null "No such item number."
-m_fail  .null "The file could not be written."
+m_full  .null "List full."
+m_none  .null "List is empty."
+m_nonum .null "No such item."
+m_fail  .null "Write failed."
 m_added .null "Added."
 m_gone  .null "Removed."
 m_changed .null "Changed."

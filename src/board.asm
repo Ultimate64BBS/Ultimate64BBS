@@ -1689,8 +1689,16 @@ rl_check:
         beq _ok
         #print s_rlbad
         jmp loop
-_ok     #print s_rlblank        ; (a warning of an earlier reload is still on the screen: blank its line)
+_ok     lda #32                 ; (a warning of an earlier reload is still on the screen: blank its line)
+        sta rl_bn
+_bl     lda #' '
+        jsr CHROUT
+        dec rl_bn
+        bne _bl
+        lda #13
+        jsr CHROUT
         jmp loop
+rl_bn   .byte 0
 ; F5 with several boards (owner, 2026-12-07): the host view reloads every board but only when nobody is online on any of them; a board's
 ; view reloads that board when nobody is on it. A refused F5 waits (the sysop goes to a board with nobody on it, or waits). The overlays are
 ; shared: read again only when nobody is online on any board (rl_any). Pass 1 (rl_m = 0) only checks, pass 2 reads.
@@ -1782,7 +1790,6 @@ s_rlall     .text "Data reloaded for all boards", 13, 0
 s_rlthis    .text "Data reloaded for this board", 13, 0
 s_rllive    .text "Callers online. PFiles reloaded.", 13, 0
 s_rlbad     .text "A PFile did not load: restart!", 13, 0
-s_rlblank   .text "                                ", 13, 0
         .enc "none"
 
 ; rl_free: carry set when no caller is online
@@ -3993,16 +4000,24 @@ ar_nptr:
         sta ZP_STR+1
         rts
 
-; ar_dir: A = an area (1 or more) -> the folder of its files in sc_dir/sc_dlen2: MODULES/<its name>. Every area has a folder of its
-; own (AL makes it), the sub-areas too: ANSIGAME, opened from PFILES, has MODULES/ANSIGAME
+; ar_dir: A = an area (1 or more) -> the folder of its files in sc_dir/sc_dlen2: MODULES/AREAS/<its name>. Every area has a folder of its
+; own (AL makes it), the sub-areas too, all of them flat in MODULES/AREAS: PFILES, GFILES, ANSIGAME (opened from PFILES), ...
+n_areas .text "AREAS/"
 ar_dir: jsr ar_nptr
+        ldx #0
+_p      lda n_areas,x
+        sta sc_dir,x
+        inx
+        cpx #6
+        bcc _p
         ldy #0
 _c      lda (ZP_STR),y
-        sta sc_dir,y
+        sta sc_dir,x
         beq _d
+        inx
         iny
         bne _c
-_d      sty sc_dlen2
+_d      stx sc_dlen2
         lda #0
         sta sc_cwdok
         rts

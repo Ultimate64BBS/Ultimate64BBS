@@ -667,12 +667,20 @@ cl_read:
         jsr set_bundle
         lda ai_inarea           ; (the MEN files of MAIN and GLOBAL are in the module's folder)
         beq _hd
-        ldy #0                  ; the area is read in a folder of its own, named like it (or like the area whose commands it uses: ai_sb)
-        ldx ai_sb
-        bpl _o3
-_o1     lda ai_nm,y
+        ldx ai_sb               ; the area is read in a folder of its own in MODULES/AREAS, named like it (or like the area whose commands it uses: ai_sb)
+        ldy #0
+_p1     lda ai_ar,y
+        sta sc_dir,y
+        iny
+        cpy #6
+        bcc _p1
+        cpx #$FF
+        bne _o3
+        ldx #0
+_o1     lda ai_nm,x
         sta sc_dir,y
         beq _o2
+        inx
         iny
         bne _o1
 _o3     lda ar_name,x
@@ -1087,6 +1095,7 @@ ai_fn       .fill 14, 0
 ai_ext      .null ".MEN"
 ai_extl     .null ".LST"
 ai_sx       .byte 0
+ai_ar       .text "AREAS/"
 ai_sb       .byte $FF       ; the offset in ar_name of the folder cl_read uses (the source of the commands), or $FF: the area's own
 ai_src      .byte 0
 pf_j        .byte 0

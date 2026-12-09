@@ -784,9 +784,18 @@ as_list ldx cur
         lda #1
         bne as_move
 _n1     cmp #'X'
-        bne as_msgs
+        bne _n2
         lda #0
         beq as_move
+_n2     ldx #30                 ; D n / UD n (sysop): MSGS2.OVL deletes and restores a message
+        cmp #'D'
+        beq _sc
+        inx
+        cmp #'U'
+        bne as_msgs
+_sc     stx ovl_op
+        lda #OVL_MSGS2
+        jmp ovl_call
 as_msgs lda #28                 ; in a message base: MSGS.OVL (the headers, or the command in ms_req)
         sta ovl_op
         lda #OVL_MSGS

@@ -9,6 +9,8 @@ S, SCAN, LST  0  list
 R, READ  0  entry BASE R
 N, RN, NEW  0  entry BASE N
 T, THREAD  0  entry BASE T
+D, DEL, DELETE  3  entry BASE D
+UD, UNDELETE  3  entry BASE U
 P, POST  1  entry CP
 RES, RESPOND  1  entry CPR
 A, ADD  3  entry AREAED B

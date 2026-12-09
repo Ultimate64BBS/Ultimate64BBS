@@ -50,6 +50,7 @@ to rename them, change the level, or switch one off.
 | `P`, `POST` | 1 | post a message |
 | `RES`, `RESPOND` | 1 | respond to the message read last |
 | `Q`, `BACK` | 0 | back to the list |
+| `D n`, `UD n` | 3 | delete message n / bring it back |
 | `A name [level] [title]` | 3 | add a base (the area editor's `B` entry); `AL`, `AD`, `AT`, `K`, `ML`, `X`: the area editor |
 
 ## The editors (mail, feedback)

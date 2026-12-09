@@ -20,8 +20,13 @@ ms2_entry
         clc
         rts
 _n3     cmp #9
-        bne _po
+        bne _n9
         jsr ms_dlv
+        clc
+        rts
+_n9     cmp #30
+        bcc _po
+        jsr ms_del
         clc
         rts
 _po     jsr ms_post
@@ -662,6 +667,117 @@ m_subjp .null "Subject: "
 m_canc  .null "Cancelled."
 m_posted .null "Posted as message "
 m_pfail .null "The post could not be saved."
+
+; ---- D n (ovl_op 30) deletes message n, UD n (31) brings it back: the deleted flag of its index record, and the root's count of replies follows.
+; The thread links stay as they are: the readers skip a deleted record and go on to the next one.
+ms_del  lda ovl_op
+        sta dm
+        jsr st_load
+        jsr inf_get
+        bcs _lv
+        jsr argnum
+        lda an
+        sta mn
+        lda an+1
+        sta mn+1
+        ora an
+        beq _no
+        jsr rec_get
+        bcs _no
+        lda REC
+        and #1
+        beq _no                 ; (not there)
+        lda REC
+        and #2
+        ldx dm
+        cpx #31
+        bne _d
+        eor #2                  ; (a restore needs a deleted one: 2 became 0)
+_d      ora #0
+        bne _no                 ; (a delete needs one that is not deleted)
+        lda REC
+        eor #2
+        sta REC
+        jsr rec_put
+        lda REC+1
+        sta mn
+        ora REC+2
+        beq _ok                 ; (a root has no root to count)
+        lda REC+2
+        sta mn+1
+        jsr rec_get
+        bcs _ok
+        lda dm
+        cmp #31
+        bne _dc
+        inc REC+16
+        bne _pu
+        inc REC+17
+        bne _pu
+_dc     lda REC+16
+        ora REC+17
+        beq _ok
+        lda REC+16
+        bne _d1
+        dec REC+17
+_d1     dec REC+16
+_pu     jsr rec_put
+_ok     lda #<m_deld
+        ldy #>m_deld
+        ldx dm
+        cpx #31
+        bne _sy
+        lda #<m_rest
+        ldy #>m_rest
+        bne _sy
+_no     lda #<m_nomsg
+        ldy #>m_nomsg
+        bne _sy
+_lv     lda #<m_nobase
+        ldy #>m_nobase
+_sy     jmp ob_msg
+; argnum: the number typed after the command (cmd_arg) -> an (0: none)
+argnum  lda #0
+        sta an
+        sta an+1
+        ldy #0
+_a      lda cmd_arg,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _e
+        pha
+        asl an
+        rol an+1
+        lda an
+        sta t0
+        lda an+1
+        sta t1
+        asl an
+        rol an+1
+        asl an
+        rol an+1
+        clc
+        lda an
+        adc t0
+        sta an
+        lda an+1
+        adc t1
+        sta an+1
+        pla
+        clc
+        adc an
+        sta an
+        bcc _i
+        inc an+1
+_i      iny
+        bne _a
+_e      rts
+an      .word 0
+dm      .byte 0
+m_deld  .null "Message deleted."
+m_rest  .null "Message restored."
+m_nomsg .null "No such message."
 
         .include "mslib.asm"
 m_nobase .null "No such base."

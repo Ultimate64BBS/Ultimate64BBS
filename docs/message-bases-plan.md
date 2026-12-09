@@ -155,7 +155,7 @@ transfer. Upload goes to a holding folder the sysop approves. Not planned in det
 1. **Boards, read side.** The `base` kind and the BOARDS area; MSGS.OVL with `L`, `R`, `N`, `Q`, the index and the pointer; `A` in a folder adds a
    base; one base made by hand over FTP for the first test.
 2. Posting and replying through the line editor.
-3. Sysop tools (`D`, `M`, `E`, `X`) and `K`/`ML` for bases.
+3. Sysop tools (`D`, `M`, `E`, `X`) and `K`/`ML` for bases. **`D n` / `UD n` built 2026-12-10** (MSGS2.OVL ops 30/31, `entry BASE D` / `U` in BOARDS.MEN, AREALST `as_list` hands over; flag 2 in the index record, the root's reply count follows); `M`, `E`, `X` still to do.
 4. Tests and docs (`areas.md`, `data-layout-plan.md`, manual chapters 6 and 12), the PETSCII 40-column list. **Done 2026-12-10** for what is built (boardsim `bases_scenario`, `base_post_scenario`, `base_add_scenario`; the scan drops author and date below 60 columns); the docs gain the sysop tools when stage 3 is built.
 5. Downloads (descriptions, then transfer), counts of new messages at the logon, search, a network format.
 

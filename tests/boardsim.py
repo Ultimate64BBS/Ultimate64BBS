@@ -1212,7 +1212,11 @@ def base_post_scenario(prg, fs):
         (lambda r: n(r, b"Posted as message 7") >= 1, send(b"t\r")),
         (lambda r: n(r, b"Re: New topic") >= 1, send(b"r 7\r")),
         (lambda r: n(r, b"the answer") >= 1, send(b"s\r")),
-        (lambda r: n(r, b"(+1)") >= 1, send(b"root\r")),
+        (lambda r: n(r, b"(+1)") >= 1, send(b"d 7\r")),
+        (lambda r: n(r, b"Message deleted.") >= 1, send(b"ud 7\r")),
+        (lambda r: n(r, b"Message restored.") >= 1, send(b"d 7\r")),
+        (lambda r: n(r, b"Message deleted.") >= 2, send(b"d 99\r")),
+        (lambda r: n(r, b"No such message.") >= 1, send(b"root\r")),
         (lambda r: n(r, b"Local boards") >= 2, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
@@ -1227,7 +1231,8 @@ def base_post_scenario(prg, fs):
     m7 = g("00/M00007.TXT")
     ok &= check("the response names the message it answers", b"Subj: Re: New topic\rReply-To: 6\r\rthe answer\r" in m7, str(m7))
     idx = g("00/IDX")
-    ok &= check("the index has seven records, the new root is linked to the old one, the response to its thread", len(idx) == 7 * 64 and idx[5 * 64 + 10:5 * 64 + 12] == b"\x05\x00" and idx[5 * 64 + 7:5 * 64 + 9] == b"\x07\x00" and idx[5 * 64 + 16:5 * 64 + 18] == b"\x01\x00", idx[320:448].hex())
+    ok &= check("the index has seven records, the new root is linked to the old one, the response to its thread", len(idx) == 7 * 64 and idx[5 * 64 + 10:5 * 64 + 12] == b"\x05\x00" and idx[5 * 64 + 7:5 * 64 + 9] == b"\x07\x00", idx[320:448].hex())
+    ok &= check("D deleted the response (flag 2 on, the root's count back to 0), UD and D again left it deleted", idx[6 * 64] & 2 == 2 and idx[5 * 64 + 16:5 * 64 + 18] == b"\x00\x00", idx[320:448].hex())
     ok &= check("BASE.INF: the next number 8 and the newest root 6", g("BASE.INF").startswith(b"00008 00006"), str(g("BASE.INF")))
     ok &= check("S scans the new post, ROOT goes to the list of the area", b"(+1)" in d and n(relay, b"Local boards") >= 2, d[-400:])
     return ok

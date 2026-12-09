@@ -59,7 +59,7 @@ def build(msgs):
     for s, idx in shards.items():
         out[b"%02X/IDX" % s] = bytes(idx)
     for n, (parent, frm, date, subj, text) in enumerate(msgs, 1):
-        body = b"From: " + frm + b"\r\nDate: " + date + b"\r\nSubj: " + subj + b"\r\n"
+        body = b"From: " + frm + b"\r\nDate: Sat 2026/" + date[:11] + b":00\r\nSubj: " + subj + b"\r\n"
         if parent:
             body += b"Reply-To: " + str(parent).encode() + b"\r\n"
         body += b"\r\n" + text.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n") + b"\r\n"

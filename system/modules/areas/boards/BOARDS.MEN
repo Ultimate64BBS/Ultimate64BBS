@@ -11,6 +11,7 @@ N, RN, NEW  0  entry BASE N
 T, THREAD  0  entry BASE T
 D, DEL, DELETE  3  entry BASE D
 UD, UNDELETE  3  entry BASE U
+RB, REBUILD  3  entry BASE Z
 P, POST  1  entry CP
 RES, RESPOND  1  entry CPR
 A, ADD  3  entry AREAED B

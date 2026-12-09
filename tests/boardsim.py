@@ -1238,6 +1238,55 @@ def base_post_scenario(prg, fs):
     return ok
 
 
+def base_rebuild_scenario(prg, fs):
+    """RB (sysop) makes the index and BASE.INF again from the message files: the index of the base is zeroed and BASE.INF is gone; after RB the files
+    equal what they were, and the reader works again"""
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import mkbase
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario message bases: RB")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
+    a0 = b"LOCAL/MODULES/AREAS/"
+    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "modules", "areas", "boards", "BOARDS.MEN"), "rb").read()
+    vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
+    vfs[a0 + b"LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\n"
+    msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
+            (0, b"Amy", b"12/09 11:00", b"Second post", b"Second body"),
+            (1, b"Amy", b"12/09 12:00", b"Re: First post", b"Reply three"),
+            (1, b"Bob", b"12/09 13:00", b"Re: First post", b"Reply four"),
+            (0, b"Bob", b"12/09 14:00", b"Third post", b"Third body")]
+    built = mkbase.build(msgs)
+    for rel, data in built.items():
+        if rel == b"BASE.INF":
+            continue
+        vfs[b"LOCAL/DATA/BASES/GEN/" + rel] = bytes(len(data)) if rel.endswith(b"IDX") else data
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, t: strip(r).count(t)
+    send = lambda t: (lambda r, mc: r.send(0, 1, t))
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, send(b"bd\r")),
+        (lambda r: n(r, b"Local boards") >= 1, send(b"1\r")),
+        (lambda r: n(r, b"General talk") >= 1, send(b"1\r")),
+        (lambda r: n(r, b"There are no messages") >= 1 or n(r, b"General talk: ") >= 1, send(b"rb\r")),
+        (lambda r: n(r, b"Index rebuilt, messages: 5") >= 1, send(b"s\r")),
+        (lambda r: n(r, b"Third post") >= 1, send(b"t 1\r")),
+        (lambda r: n(r, b"Re: First post") >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-700:])
+    files = getattr(uci, "files", {})
+    g = lambda k: bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/BASES/GEN/" + k, b""))
+    ok &= check("the index is what it was", g("00/IDX") == built[b"00/IDX"], g("00/IDX").hex() + "\n" + built[b"00/IDX"].hex())
+    ok &= check("BASE.INF is back: next number 6, newest root 5", g("BASE.INF")[:11] == b"00006 00005", str(g("BASE.INF")))
+    ok &= check("S and T read through the new index", b"Third post" in d and d.count(b"Re: First post") >= 2, d[-500:])
+    return ok
+
+
 def base_add_scenario(prg, fs):
     """the Boards tree has the same list commands as G-Files and P-Files: AD makes a folder, A makes a message base in it (kind base, no area slot),
     the new base opens empty, an AT changes its title, K takes it out; inside a base the list commands say so"""
@@ -2286,6 +2335,7 @@ def main():
     ok &= folder_nest_scenario(prg, fs)
     ok &= bases_scenario(prg, fs)
     ok &= base_post_scenario(prg, fs)
+    ok &= base_rebuild_scenario(prg, fs)
     ok &= base_add_scenario(prg, fs)
     ok &= mainmenu_scenario(prg, fs)
     ok &= menucols_scenario(prg, fs)

@@ -27,6 +27,8 @@ as_folder
         ldx cur
         lda n_fold,x
         beq _mn
+        cmp #2                  ; (a base has no list file)
+        bcs _mn
         jsr ar_fn               ; ZP_STR = the folder's name
         ldy #0
 _a      lda (ZP_STR),y
@@ -251,6 +253,9 @@ _lk     jsr as_sp
         ldx #CA_ITEM | CA_AREA
         cmp #'A'
         beq _kd
+        ldx #CA_ITEM | CA_BASE
+        cmp #'B'                ; (a message base: MSGS.OVL)
+        beq _kd
         ldx #CA_ITEM | CA_FILE
         cmp #'F'                ; (FOLDER or FILE)
         bne _kd
@@ -289,6 +294,10 @@ _end    sec
 s_item  .text "ITEM"
 
 as_select
+        ldx cur
+        lda n_fold,x
+        cmp #2                  ; (in a base there is nothing to select)
+        bcs _none
         lda #0
         sta as_h
         sta off
@@ -318,11 +327,16 @@ _cp     lda LW,y
 _ce     lda #0
         sta it_nm,x
         lda as_kd
-        sta al_h
+        ldy #1
+        cmp #CA_ITEM | CA_BASE
+        bne _nb2
+        iny                     ; a base: n_fold = 2, and it goes on like a folder
+        lda #CA_ITEM | CA_FOLDER
+_nb2    sta al_h
         cmp #CA_ITEM | CA_FOLDER
         bne _rt
         ldx cur                 ; a folder: the caller is in it now (its name in rg_name, its title in bi_name; area_select shows the list)
-        lda #1
+        tya
         sta n_fold,x
         jsr ar_fn
         ldy #0
@@ -338,6 +352,11 @@ _ft     lda cur
         asl a
         adc cur
         tax
+        lda #0                  ; (the state of a base is in rg_pw of the node: nothing read yet)
+        sta rg_pw,x
+        sta rg_pw+1,x
+        sta rg_pw+2,x
+        sta rg_pw+3,x
         ldy as_tt
         lda #16
         sta as_t
@@ -356,7 +375,17 @@ _none   lda #0
         rts
 
 ; as_list: the entries as a numbered list, appended at ($F7)
-as_list lda af_f                ; a file was shown (area_file): no list after it
+as_list ldx cur
+        lda n_fold,x
+        cmp #2
+        bcc _l0
+        lda #28                 ; in a message base: MSGS.OVL (the headers, or the command in ms_req)
+        sta ovl_op
+        lda #OVL_MSGS
+        jmp ovl_call
+_l0     lda #0
+        sta ms_req              ; (a base command typed outside a base: forgotten)
+        lda af_f                ; a file was shown (area_file): no list after it
         beq _go
         lda #0
         sta af_f

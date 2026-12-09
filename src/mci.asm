@@ -1959,8 +1959,7 @@ _lo     cmp #70
         iny
         lda (ZP_RG),y
         sta argv+1
-        jsr mc_putnum
-        rts
+        jmp mc_putnum
 _s      cmp #75
         bcs _x
         jsr mc_strreg

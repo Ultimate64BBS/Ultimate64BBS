@@ -2867,8 +2867,7 @@ finish_bye:
         ldx cur
         lda #B_IDLE
         sta bstate,x
-        jsr mux_ready
-        rts
+        jmp mux_ready
 
 ; --- typing a line: user name, password or a command ---
 ; lb_base: A = cur * 17, the node's slice of lbuf (and of bi_handle)
@@ -3711,7 +3710,12 @@ _who    jsr fill_who            ; the who list, then the prompt
         jmp start_screen
 _ent    jsr opp_first           ; the operand names the entry point: OLM or UL
 
-        cmp #'U'
+        cmp #'B'
+        bne _nbs
+        lda #1                  ; BASE R / N / T: a message base command: the list view of MSGS.OVL does it (ms_req)
+        sta ms_req
+        jmp area_show
+_nbs    cmp #'U'
         beq _ul
         cmp #'E'
         beq _ea
@@ -4263,6 +4267,7 @@ area_file:
         sta af_f
         bne as_go
 af_f    .byte 0
+ms_req  .byte 0
 
 ; area_list (the entries of the area as a numbered list, appended at ($F7)) is AREALST.OVL op 24
 

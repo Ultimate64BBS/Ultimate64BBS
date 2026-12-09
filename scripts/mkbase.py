@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""mkbase.py - make a message base (docs/message-bases-plan.md, "Scale design") from a list of messages.
+
+    python3 scripts/mkbase.py OUTDIR NAME < messages.txt
+
+writes OUTDIR/NAME/BASE.INF, OUTDIR/NAME/<shard>/IDX and OUTDIR/NAME/<shard>/M<5 hex>.TXT, ready to be copied to
+<board folder>/DATA/BASES/ on the Ultimate. messages.txt: one message to a block, blocks separated by a line of three dashes:
+
+    parent: 0            (0 = a new thread, else the number of the message it answers; numbers are 1, 2, 3 ... in order)
+    from: Boss
+    date: 12/09 10:00
+    subj: First post
+    <blank line>
+    the text
+
+build() is also used by tests/boardsim.py."""
+import os, sys
+
+def hex5(n):
+    return b"%05X" % n
+
+def build(msgs):
+    """msgs: list of (parent, from, date, subject, text) as bytes (text with plain newlines); returns {relative path: bytes}"""
+    recs = {}
+    last_root = 0
+    tail = {}
+    root_of = {}
+    for n, (parent, frm, date, subj, text) in enumerate(msgs, 1):
+        root = n if parent == 0 else root_of[parent]
+        root_of[n] = root
+        r = bytearray(64)
+        r[0] = 1 | (4 if parent == 0 else 0)
+        r[1:3] = (root).to_bytes(2, "little")
+        r[4:6] = parent.to_bytes(2, "little")
+        r[18:30] = frm[:11].ljust(12, b"\0")
+        r[30:41] = date[:11].ljust(11, b"\0")
+        r[41:63] = subj[:21].ljust(22, b"\0")
+        recs[n] = r
+        if parent == 0:
+            r[10:12] = last_root.to_bytes(2, "little")
+            last_root = n
+        else:
+            t = tail.get(root, root)
+            recs[t][7:9] = n.to_bytes(2, "little")
+            tail[root] = n
+            rr = recs[root]
+            rr[13:15] = n.to_bytes(2, "little")
+            cnt = int.from_bytes(rr[16:18], "little") + 1
+            rr[16:18] = cnt.to_bytes(2, "little")
+    out = {b"BASE.INF": hex5(len(msgs) + 1) + b" " + hex5(last_root) + b"\r\n"}
+    shards = {}
+    for n, r in recs.items():
+        s = (n - 1) >> 9
+        idx = shards.setdefault(s, bytearray())
+        off = ((n - 1) & 511) * 64
+        if len(idx) < off + 64:
+            idx.extend(bytes(off + 64 - len(idx)))
+        idx[off:off + 64] = r
+    for s, idx in shards.items():
+        out[b"%02X/IDX" % s] = bytes(idx)
+    for n, (parent, frm, date, subj, text) in enumerate(msgs, 1):
+        body = b"From: " + frm + b"\r\nDate: " + date + b"\r\nSubj: " + subj + b"\r\n"
+        if parent:
+            body += b"Reply-To: " + str(parent).encode() + b"\r\n"
+        body += b"\r\n" + text.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n") + b"\r\n"
+        out[b"%02X/M" % ((n - 1) >> 9) + hex5(n) + b".TXT"] = body
+    return out
+
+def parse(text):
+    msgs = []
+    for block in text.split(b"\n---"):
+        block = block.strip(b"\r\n")
+        if not block:
+            continue
+        head, _, body = block.replace(b"\r\n", b"\n").partition(b"\n\n")
+        f = {}
+        for line in head.split(b"\n"):
+            k, _, v = line.partition(b":")
+            f[k.strip().lower()] = v.strip()
+        msgs.append((int(f.get(b"parent", b"0")), f.get(b"from", b"?"), f.get(b"date", b""), f.get(b"subj", b""), body))
+    return msgs
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    outdir, name = sys.argv[1], sys.argv[2]
+    for rel, data in build(parse(sys.stdin.buffer.read())).items():
+        p = os.path.join(outdir, name, rel.decode())
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        open(p, "wb").write(data)
+    print("made", os.path.join(outdir, name))

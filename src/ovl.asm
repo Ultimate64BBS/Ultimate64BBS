@@ -38,6 +38,7 @@ OVL_MAINT  = 12             ; the nightly maintenance: old logs are deleted (ovl
 OVL_EP     = 10             ; EP, the caller's preferences (ovl_ep.asm); ED4.OVL (.Q) went into ED3.OVL on 2026-12-07, which freed this slot
 OVL_VISEDP = 32             ; the visual editor for PETSCII callers (ovl_visedp.asm), bank OVL_BANK3
 OVL_VISED  = 33             ; the visual ANSI editor (ovl_vised.asm), bank OVL_BANK3 (ovl_inreu+33 tells if it was read)
+OVL_MSGS   = 38             ; the message bases: the list, R, N, T (ovl_msgs.asm), bank OVL_BANK3
 OVL_AREALST = 37           ; the entries of an area from the text of its list (ovl_arealst.asm), bank OVL_BANK3
 LST_BANK   = 100            ; the lists of the areas (NAME.LST text, 2 KB each: page = board position * 64 + area * 8), INIT stores them; no board shift in reu_do
 OVL_GFILE  = 36             ; shows a G-Files entry of any size (ovl_gfile.asm), bank OVL_BANK3
@@ -92,18 +93,6 @@ _pl     txa                     ;  conference, the maintenance, the lists of the
         tax
         dex
         bpl _pl
-        lda #OVL_VISED
-        jsr ovl_try2
-        lda #OVL_VISEDP
-        jsr ovl_try2
-        lda #OVL_AREAED
-        jsr ovl_try2
-        lda #OVL_AREAED2
-        jsr ovl_try2
-        lda #OVL_GFILE
-        jsr ovl_try2
-        lda #OVL_AREALST
-        jsr ovl_try2
         lda #OVL_INIT
         jsr ovl_try2
         bcs _bad                ; (the board cannot run without it)
@@ -114,7 +103,7 @@ _bad    php
         plp
         rts
 
-pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_EP, OVL_CC, OVL_MAINT, OVL_MENU, OVL_BOARDS, OVL_BEDIT
+pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_EP, OVL_CC, OVL_MAINT, OVL_MENU, OVL_BOARDS, OVL_BEDIT, OVL_VISED, OVL_VISEDP, OVL_AREAED, OVL_AREAED2, OVL_GFILE, OVL_AREALST, OVL_MSGS
 pl_n = * - pl_tab
 
 ; sha_load: SHA.OVL from SYSTEM to SHA_BASE (it stays there). C=1: missing, or made for another build
@@ -556,6 +545,8 @@ ovl_names2  .text "VISEDP"
             .fill 8-5, 0
             .text "AREALST"
             .fill 8-7, 0
+            .text "MSGS"
+            .fill 8-4, 0
 s_unavail   .text "Not available right now.", 0     ; (must fit a 32 byte string slot)
         .enc "pet"              ; console text: the mixed case character set
 s_ovl0      .text " not found (LOCAL, SYSTEM)", 0

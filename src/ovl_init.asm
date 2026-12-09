@@ -447,20 +447,8 @@ _have   sta ai_tx               ; the text
         cmp ar_cnt
         beq _nh
         jsr ai_hidt
-_nh     ldx #0                  ; NAME.LST: the entries the sysop commands maintain, appended to the same table
-        ldy #0
-_l1     lda ai_nm,y
-        beq _l2
-        sta ai_fn,y
-        iny
-        bne _l1
-_l2     lda ai_extl,x
-        sta ai_fn,y
-        beq _l3
-        inx
-        iny
-        bne _l2
-_l3     lda #<ai_fn
+_nh     jsr ai_mkl              ; NAME.LST: the entries the sysop commands maintain, appended to the same table
+        lda #<ai_fn
         ldy #>ai_fn
         jsr cl_read
         bcc _hl
@@ -580,20 +568,8 @@ _m      lda (ZP_CT),y
         bne _m
 _me     lda #0
         sta ai_nm,x
-        tay
-_f1     lda ai_nm,y
-        beq _f2
-        sta ai_fn,y
-        iny
-        bne _f1
-_f2     ldx #0
-_f3     lda ai_extl,x
-        sta ai_fn,y
-        beq _f4
-        inx
-        iny
-        bne _f3
-_f4     lda #<ai_fn
+        jsr ai_mkl
+        lda #<ai_fn
         ldy #>ai_fn
         jsr cl_read
         bcs _n
@@ -617,6 +593,21 @@ _n      lda ai_fp
         inc ai_fp+1
         bne _r
 _x      rts
+; ai_mkl: ai_fn = the name in ai_nm and ".LST"
+ai_mkl  ldx #0
+        ldy #0
+_l1     lda ai_nm,y
+        beq _l2
+        sta ai_fn,y
+        iny
+        bne _l1
+_l2     lda ai_extl,x
+        sta ai_fn,y
+        beq _l3
+        inx
+        iny
+        bne _l2
+_l3     rts
 ai_fe   .word 0
 ai_fp   .word 0
 ai_rl2  .byte 0

@@ -331,8 +331,7 @@ _len    sta UCI_CMD
         lda #$00
         sta UCI_CMD
         jsr uci_push
-        jsr uci_complete
-        rts                 ; caller looks at C, uci_status, uci_resp
+        jmp uci_complete
 _no     sec
         rts
 
@@ -347,8 +346,7 @@ uci_net_close:
         lda nc_handle
         sta UCI_CMD
         jsr uci_push
-        jsr uci_complete
-        rts
+        jmp uci_complete
 _no     sec
         rts
 
@@ -362,8 +360,7 @@ uci_net_identify:
         lda #$01
         sta UCI_CMD
         jsr uci_push
-        jsr uci_complete
-        rts
+        jmp uci_complete
 _no     sec
         rts
 

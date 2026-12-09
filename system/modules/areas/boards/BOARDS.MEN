@@ -1,0 +1,8 @@
+TITLE  9  title Boards
+?, H, HELP  0  entry MENU
+Q, BACK  0  back
+L, S, LST  0  list
+#  0  select
+R, READ  0  entry BASE R
+N, NEW  0  entry BASE N
+T, THREAD  0  entry BASE T

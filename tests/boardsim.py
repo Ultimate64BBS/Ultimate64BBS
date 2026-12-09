@@ -1077,6 +1077,54 @@ def sketch_scenario(prg, fs):
     ok &= check("Q left: the main prompt again", prompts(relay) >= 2, strip(relay)[-200:])
     return ok
 
+def bases_scenario(prg, fs):
+    """message bases, read side: BOARDS lists a folder, the folder lists a base (ITEM 0 base GEN General), the base shows its threads newest first
+    with the reply counts; R n reads a message, R goes on along the thread, T lists the thread, N reads what is above the pointer (kept in the
+    caller's folder); Q leaves the base"""
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import mkbase
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario message bases: threads, R, T, N, pointer")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
+    a0 = b"LOCAL/MODULES/AREAS/"
+    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "modules", "areas", "boards", "BOARDS.MEN"), "rb").read()
+    vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
+    vfs[a0 + b"LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\n"
+    msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
+            (0, b"Amy", b"12/09 11:00", b"Second post", b"Second body"),
+            (1, b"Amy", b"12/09 12:00", b"Re: First post", b"Reply three"),
+            (1, b"Bob", b"12/09 13:00", b"Re: First post", b"Reply four"),
+            (0, b"Bob", b"12/09 14:00", b"Third post", b"Third body")]
+    for rel, data in mkbase.build(msgs).items():
+        vfs[b"LOCAL/DATA/BASES/GEN/" + rel] = data
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, s: strip(r).count(s)
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"bd\r")),
+        (lambda r: n(r, b"Local boards") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"General talk") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"Third post") >= 1, lambda r, mc: r.send(0, 1, b"r 3\r")),
+        (lambda r: n(r, b"Reply three") >= 1, lambda r, mc: r.send(0, 1, b"r\r")),
+        (lambda r: n(r, b"Reply four") >= 1, lambda r, mc: r.send(0, 1, b"t\r")),
+        (lambda r: n(r, b"Re: First post") >= 4, lambda r, mc: r.send(0, 1, b"n\r")),
+        (lambda r: n(r, b"Third body") >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: n(r, b"Local boards") >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-600:])
+    ok &= check("the base's list: threads newest first, replies counted", d.find(b"Third post") < d.find(b"Second post") < d.find(b"First post") and b"(+2)" in d, d[-900:])
+    ok &= check("R 3 reads message three, R goes on to four (the thread)", b"Reply three" in d and b"Reply four" in d, d[-900:])
+    ok &= check("T lists the thread of the message read", n(relay, b"Re: First post") >= 4, d[-900:])
+    ok &= check("N reads the first message above the pointer (R 3 and R set it to four: message five is Third, one is below it)", b"Third body" in d, d[-900:])
+    ok &= check("Q leaves the base", n(relay, b"Local boards") >= 2, d[-300:])
+    return ok
+
+
 def mainmenu_scenario(prg, fs):
     """? at the main menu: the main commands, then "global commands?"; Y shows the global ones and the ways to talk to other callers together (no clear between, no second question); N returns; O still asks "Are you sure?" """
     men = b"?, H, HELP 0 entry MENU\r\nUL 1 entry UL\r\nEA 3 entry EA\r\n"
@@ -2084,6 +2132,7 @@ def main():
     ok &= pfile_scenario(prg, fs)
     ok &= folder_scenario(prg, fs)
     ok &= folder_edit_scenario(prg, fs)
+    ok &= bases_scenario(prg, fs)
     ok &= mainmenu_scenario(prg, fs)
     ok &= menucols_scenario(prg, fs)
     ok &= numlogin_scenario(prg, fs)

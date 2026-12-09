@@ -68,6 +68,51 @@ An entry `ITEM  0  base GENERAL General discussion` opens the base: prompt `[Boa
 - Read pointers: one small text file per caller, `DATA/USERS/<acct>/MSGPTR`, lines `NAME hex`, keyed by the base's name (reordering or removing
   bases never shifts anyone's pointer). An account delete (`ud_wipe`) removes it with the rest.
 
+## Scale design (owner, 2026-12-10): many sub-boards, many posts each, many replies each, loaded as they are shown
+
+The rule: **nothing is held in RAM or the REU in proportion to the number of messages**. Every command seeks into the files and reads what it shows
+(a record is 64 bytes, a window 256 bytes), so a base of 50,000 messages costs the same to open as one of 5. The only per-caller state is a few
+numbers (current base, the page cursor, the message last read) in the node's state page in the REU (as mail keeps the editor's state).
+
+**Sub-boards.** Folders already scale: a list is read from the disk each time it is shown (60 entries to a list, a folder in the area's list, a
+base in a folder's list), so BOARDS can hold 60 folders of 60 bases (3,600 bases) with no table in the core. A base's name is 8 letters and digits,
+unique on the board.
+
+**One base on disk** (`DATA/BASES/<NAME>/`, 512 messages to a shard because `dos_seek` addresses 64 KB):
+
+```
+BASE.INF            NEXT (hex 5), LASTROOT (hex 5), title; small, rewritten on a post
+<hex3>/             shard number = (message number - 1) / 512
+  IDX               512 records of 64 bytes: record i is at i * 64 (a seek, no scan)
+  M<5 hex>.TXT      the message text (From:, Date:, Subj:, Reply-To:, blank line, text), as the mail format
+```
+
+**The 64-byte index record** (so listing never opens a message file): flags (1: deleted, root), root (3), parent (3), next in thread (3), previous
+root (3, roots only), last reply (3, roots only), reply count (2, roots only), from (12), date ("12/09 14:32", 11), subject (22, zero ended).
+
+**Threads are chains, so every page is a handful of seeks:**
+- `L` (list the threads): start at `LASTROOT`, follow `previous root` ten times, newest first, each line shows number, from, date, subject and `(+n)`
+  replies. `L` again continues with the next ten (the cursor is in the state page), `L <number>` starts at that root.
+- `R <n>` reads message n (opens `M<n>.TXT`, streams it in 256-byte windows through the node's output, Space stops it; the header is built from the
+  record). `R` alone reads the next message of the thread (the `next in thread` link), and when the thread ends, the next root.
+- `T` lists the thread of the current post: the root, then follow `next in thread`, ten to a page.
+- `N` reads what is new: messages with a number above the caller's pointer, oldest first, in number order (the thread header shows when a reply is
+  read out of its thread). The pointer moves as messages are read.
+- A post writes the file, then the record in its shard (a seek and a write), then links it: a root sets `previous root` and `LASTROOT`; a reply sets
+  `next` of the thread's last message, and the root's `last reply` and `reply count`. A new shard folder is made when the number crosses 512.
+- Read pointers: `DATA/USERS/<acct>/MSGPTR`, lines `NAME hex5` (one line per base the caller has read), read and rewritten on a read or a post.
+- Delete only sets the flag and unlinks it (`X` rebuilds the index and links from the message files if something goes wrong); no shifting, no
+  renumbering.
+
+**What does the work:** MSGS.OVL (slot 38: enter, `L`, `R`, `T`, `N`), MSGS2.OVL (slot 39: post, reply, the sysop tools). The base is entered as a
+folder-like entry (`n_fold` = 2 for a base), the prompt shows `[Boards/Local/General]:`, the list view is MSGS.OVL (AREALST op 24 hands over), and
+`R`, `N`, `T` are `entry BASE R` lines in BOARDS.MEN (one core hook for the letter B). The core change is about 7 bytes.
+
+**Stage 1 is built (2026-12-10):** `MSGS.OVL` (slot 38) with `L`, `R`, `T`, `N`; the `base` entry kind (`ITEM 0 base NAME title`, in an area's list or a folder's); BOARDS area (`system/modules/areas/boards/BOARDS.MEN`, main menu `B`); message numbers are 16 bit (65,535 to a base), a message is streamed from its file as read; the pointer is `DATA/USERS/<acct>/<NAME>.PTR`. `scripts/mkbase.py` makes a base (BASE.INF, IDX, messages) from a text file, to be copied to `DATA/BASES/`. Not yet: posting, replies, the sysop tools, the base editor (bases are listed by hand in the list file), colours in the message header.
+
+**Stages (replaces the list above for bases):** 1 read side with `L`, `R`, `T`, `N`, the shards, links and pointers (a base is made by a script or the
+sysop tool; messages by the test helper); 2 post and reply; 3 sysop tools; 4 tests and docs.
+
 ## Downloads (later, the same shape)
 
 `ITEM ... file` entries in folders of DOWNLOADS, with a description file per entry; the caller can read the description and, in a later step,

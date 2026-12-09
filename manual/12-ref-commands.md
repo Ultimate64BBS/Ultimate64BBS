@@ -33,7 +33,24 @@ to rename them, change the level, or switch one off.
 | `UL` | 1 | the user list (`UL 2` shows page 2; at the prompt `>` `<` `Q` and a number for details) |
 | `EA` | 3 | the account editor (`EA n` opens account n; `D` deletes) |
 | `J` | 1 | join a conference |
-| `B`, `G`, `L`, `N`, `U`, `V` | 1 | message bases, G-files, lists, news, uploads, voting: shown as "under construction" in this release. `G`, `L` and `N` are planned for the next release, followed by `B`, `U` and `V` |
+| `B` | 1 | the Boards area (message bases) |
+| `G`, `L`, `N`, `U`, `V` | 1 | G-files, lists, news, uploads, voting: shown as "under construction" in this release |
+
+## Inside a message base (BOARDS.MEN)
+
+| Command | Level | What it does |
+| --- | --- | --- |
+| `L`, `LIST` | 0 | list the boards |
+| `S`, `SCAN`, `LST` | 0 | scan the threads of this base |
+| `<`, `PREV`; `>`, `NEXT` | 0 | previous / next board |
+| a number | 0 | go to that board |
+| `R n`, `READ` | 0 | read message n |
+| `N`, `RN`, `NEW` | 0 | read what is new |
+| `T n`, `THREAD` | 0 | read the thread of message n |
+| `P`, `POST` | 1 | post a message |
+| `RES`, `RESPOND` | 1 | respond to the message read last |
+| `Q`, `BACK` | 0 | back to the list |
+| `A name [level] [title]` | 3 | add a base (the area editor's `B` entry); `AL`, `AD`, `AT`, `K`, `ML`, `X`: the area editor |
 
 ## The editors (mail, feedback)
 

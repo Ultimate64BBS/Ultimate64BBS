@@ -156,7 +156,7 @@ transfer. Upload goes to a holding folder the sysop approves. Not planned in det
    base; one base made by hand over FTP for the first test.
 2. Posting and replying through the line editor.
 3. Sysop tools (`D`, `M`, `E`, `X`) and `K`/`ML` for bases.
-4. Tests and docs (`areas.md`, `data-layout-plan.md`, manual chapters 6 and 8), the PETSCII 40-column list.
+4. Tests and docs (`areas.md`, `data-layout-plan.md`, manual chapters 6 and 12), the PETSCII 40-column list. **Done 2026-12-10** for what is built (boardsim `bases_scenario`, `base_post_scenario`, `base_add_scenario`; the scan drops author and date below 60 columns); the docs gain the sysop tools when stage 3 is built.
 5. Downloads (descriptions, then transfer), counts of new messages at the logon, search, a network format.
 
 ## Open

@@ -62,6 +62,28 @@ of the AREA** (`AREAS/PFILES/MINES/MINES.PF`, not in the folder's own); INIT com
 named. The area editor works on the list in view: inside a folder `A`, `K`, `AT`, `ML`, `X`, `AO` change the folder's list; **`AD name [0-3] [title]`** (in the area) adds a
 folder and makes its list.
 
+## Message bases
+
+`ITEM 0 base NAME title` in an area's list (or a folder's) is a **message base**; it takes no area slot. The shipped BOARDS area
+(`MODULES/AREAS/BOARDS/BOARDS.MEN`, main menu `B`) is the list of them. Folders nest up to 5 deep, so a tree of boards works.
+Inside a base (the prompt shows the path and `(n)title`):
+
+| Command | What it does |
+| --- | --- |
+| `L` | list the boards (the list the base is in); the caller stays in the base |
+| `S` | scan the items (threads): number, subject, `(+replies)`, and on 80 columns the author and date; the 40-column (PETSCII) list leaves out author and date |
+| `<` `>` | previous and next base of the list (folders are passed over; "No such board." at the ends) |
+| a number | go to that board of the list |
+| `R n`, `N`, `RN`, `T n` | read message n, read what is new, read the thread of n |
+| `P` | post: asks the subject, then the line or visual editor, `.S` to save |
+| `RES` | respond to the message read last (subject "Re: ...", a `Reply-To: n` line) |
+| `Q` | back to the list the base is in |
+
+Data: `DATA/BASES/<NAME>/BASE.INF` (next number and newest root, hex), `<hex2>/IDX` (64-byte index records, 512 to a shard),
+`M<5 hex>.TXT` (the message), and each caller's read pointer `DATA/USERS/<acct>/<NAME>.PTR`. Message numbers are 16 bit.
+`scripts/mkbase.py` builds a base from a text file; the first post to a new base makes its folders. Not built yet: the sysop
+tools (delete, move, edit, rebuild), `SN`, `RA`/`SA`, `DROP`/`JOIN`, a base editor. Design: `docs/message-bases-plan.md`.
+
 ## Adding a game
 
 1. Put the PFile in `BOARD/MODULES/AREAS/<AREA>/<NAME>/<NAME>.PF` (`AREA` is the area that will list it; build the PFile with `sdk/pfbuild.py`).

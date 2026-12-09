@@ -21,6 +21,10 @@ BOARD/DATA/USERS/<NNN>/              one folder per account, NNN = the account n
         M<number, 5 hex>.TXT         one file per message
         NEXT                         this user's next message number
         PTR                          this user's read pointer (now STORE/MAIL/PNN.PTR)
+BOARD/DATA/BASES/<NAME>/            one folder per message base (added 2026-12-10)
+    BASE.INF                         "NNNNN RRRRR" in hex: the next message number and the newest root
+    <hex2>/IDX                       64-byte index records, 512 to a shard; M<5 hex>.TXT beside it: the messages
+BOARD/DATA/USERS/<NNN>/<NAME>.PTR    the caller's read pointer in base NAME
 BOARD/DATA/PFILES/<NAME>/           one folder per PFile
     <NAME>.BIN                       its store (now STORE/NAME.BIN)
 BOARD/DATA/SOUNDS/PAGE/PAGE.SEQ     the paging tune: it is read like the store of a PFile named PAGE

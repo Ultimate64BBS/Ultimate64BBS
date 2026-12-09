@@ -117,6 +117,14 @@ Mail, feedback and the test file are written in one of two editors. Each caller 
   name and waits for Enter (`.S` Enter saves, `.D 3` Enter deletes line 3). `.H` shows help; `.M` (MCI Read) shows the lines through MCI; `.V` switches
   to the visual editor. Ctrl-Y and Ctrl-Q are typed as `\` and `{` here too.
 
+### Message bases
+
+`B` at the main menu opens the Boards area, a list of message bases (and folders of bases). Enter a base by its number. In a base:
+`L` lists the boards, `S` scans the threads, `<` and `>` go to the previous and next board, a number jumps to that board, `R n` reads
+message n, `N` reads what is new, `T n` reads a thread, `P` posts a message, `RES` answers the message read last and `Q` goes back.
+Posting uses the same line or visual editor as mail (`.S` saves). The board remembers how far each caller has read in each base.
+On a 40-column (PETSCII) terminal the scan leaves out the author and the date. Sysop tools (delete, move, edit) are not built yet.
+
 ## P-Files (games and programs)
 
 A P-File is a program written for the board (see the PFile SDK in the repository, `docs/pfile-sdk.md`). Install one

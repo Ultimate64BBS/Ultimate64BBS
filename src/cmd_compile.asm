@@ -31,6 +31,9 @@ cmd_room:                   ; A = bytes needed at ZP_CT: C=1 if they would reach
         cmp cmd_limit
         rts
 
+t_cmdit  .byte 4
+          .text "ITEM"       ; the name of the entries of an area (its length first, as in cmd_tn)
+
 ; cmd_actlk: the word in cmd_aw (8 bytes, zero padded) -> A = action code, C=1 if there is none
 cmd_actlk:
         ldy #0
@@ -83,9 +86,9 @@ act_tab .text "SCREEN"
         .text "TITLE"
         .fill 3, 0
         .byte CA_TITLE
-        .text "ITEM"
+        .text "FILE"
         .fill 4, 0
-        .byte CA_ITEM
+        .byte CA_FILE
         .text "LIST"
         .fill 4, 0
         .byte CA_LIST
@@ -211,6 +214,16 @@ _aw     jsr cmd_peek
 _awe    jsr cmd_actlk
         bcs _bad
         sta cmd_aact
+        ldx #4                  ; the command named ITEM is an entry of an area: its action word is the kind (pfile, area, file)
+_ik     lda cmd_tn,x
+        cmp t_cmdit,x
+        bne _ikn
+        dex
+        bpl _ik
+        lda cmd_aact
+        ora #CA_ITEM
+        sta cmd_aact
+_ikn
         jsr cmd_ws
         ldx #0                  ; the operand: the rest of the line up to a comment
 _op     jsr cmd_peek

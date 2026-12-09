@@ -26,10 +26,15 @@ _n4     cmp #6                  ; 6: the PFiles of a board at start-up, then the
         jsr pf_load
         jmp sd_load
 _n6     cmp #9                  ; 9: the system's line on the boot console (what the first board loaded from the system folder)
-        beq rp_sys
-        cmp #10                 ; 10: a board's lines (what it has of its own: counted while its screens, menus and PFiles were read)
-        beq rp_board
-        cmp #1                  ; 1: the lists only (the sysop changed an area), the screens stay as they are
+        beq _rp                 ; 10: a board's lines (what it has of its own: counted while its screens, menus and PFiles were read)
+        cmp #10                 ; (both are MENU.OVL ops 25 and 26: ovl_init.asm has no room for them)
+        bne _n10
+_rp     clc
+        adc #16
+        sta ovl_op
+        lda #OVL_MENU
+        jmp ovl_call
+_n10        cmp #1                  ; 1: the lists only (the sysop changed an area), the screens stay as they are
         beq _lists
         jsr preload             ; 3: the screens of the modules (start-up: counted for the boot console)
 _lists  jsr cmd_load
@@ -40,49 +45,7 @@ _lists  jsr cmd_load
         jmp sd_load
 _ok     rts
 
-; the boot console's report. Counts are in the core: c_scn (module screens of the system), c_pfs (PFiles of the system folder),
-; ovr_scr (screens of the board's own), ovr_men (its menu files), c_pfl (its own PFiles), ar_cnt (menu areas)
-rp_sys  lda #<s_rov
-        ldy #>s_rov
-        ldx #pl_n+1             ; (every overlay of the list, and INIT)
-        jsr rp_x
-        lda c_scn
-        clc
-        adc c_pfs
-        tax
-        lda #<s_rmd
-        ldy #>s_rmd
-        jsr rp_x
-        ldx ar_cnt
-        lda #<s_rmn
-        ldy #>s_rmn
-        jsr rp_x
-        lda #13
-        jmp CHROUT
-rp_board
-        lda #<s_rch
-        ldy #>s_rch
-        ldx #0                  ; (no overlay overrides yet)
-        jsr rp_x
-        ldx ovr_scr
-        lda #<s_rmd
-        ldy #>s_rmd
-        jsr rp_x
-        ldx ovr_men
-        lda #<s_rmn
-        ldy #>s_rmn
-        jsr rp_x
-        lda #<s_rad
-        ldy #>s_rad
-        ldx c_pfl
-        jsr rp_x
-        lda #13
-        jmp CHROUT
-; rp_x: the text AY, then the number X
-rp_x    jsr print_str           ; (print_str and CHROUT keep X)
-        lda #0
-        jmp LINPRT
-
+; (the boot console's report is in MENU.OVL, ops 25 and 26)
 ; sd_load: the paging tune, LOCAL/DATA/SOUNDS/PAGE/PAGE.SEQ, into REU bank 10 (SOUND.OVL plays it); without it a short bell
 SD_BANK = 10
 sd_load ldx #4                  ; the tune is the file of a name PAGE: SOUNDS/PAGE/PAGE.SEQ
@@ -128,16 +91,6 @@ pf_exts .null ".BIN"
         .null ".SEQ"
 ; (s_bell, the short bell, is in the core: board.asm)
 
-        .enc "pet"              ; console text: the mixed case character set (as in board.asm)
-        .cdef " @", $20
-        .cdef "az", $41
-        .cdef "AZ", $C1
-s_rov   .null "  Overlays "
-s_rmd   .null " Modules "
-s_rmn   .null " Menus "
-s_rch   .null "  Changed Overlays "
-s_rad   .null 13, "  Added   Modules "
-        .enc "none"
 
 ; --- read the MODULE.TXT of every module at start-up (and for R) ---
 preload:
@@ -331,8 +284,8 @@ _ar     lda ai_p
         ldx #1                  ; "area NAME": the area exists even without a file
         cmp #CA_AREA
         beq _reg
-        ldx #0                  ; an entry: an area only if NAME.MEN is there
-        cmp #CA_ITEM
+        ldx #0                  ; an entry of the kind area: an area only if NAME.MEN is there
+        cmp #CA_ITEM | CA_AREA
         bne _anx
 _reg    stx ai_f
         ldy #3
@@ -614,7 +567,7 @@ _rr     ldy #0
         ldy #2
         lda (ZP_CT),y
         cmp #CA_ITEM            ; (the entries of an area and its title are not commands)
-        beq _rn
+        bcs _rn
         cmp #CA_TITLE
         beq _rn
         lda cl_ts               ; L (ZP_STR) walks the LOCAL records
@@ -832,7 +785,7 @@ _rec    lda pf_tp
         lda (ZP_CT),y
         cmp #CA_PFILE
         beq _op
-        cmp #CA_ITEM            ; an entry of an area: a PFile unless it is an area
+        cmp #CA_ITEM | CA_PFILE ; an entry of an area of the kind pfile
         bne _next
 _op     ldy #3                  ; the operand follows the name: record + 4 + name length
         lda (ZP_CT),y
@@ -891,10 +844,6 @@ _ce     lda #0
         lda pf_count
         cmp pf_n0               ; (a PFile that is in raises the count; pf_sl is changed by its parts)
         bne _skip
-        lda #<pf_nm             ; (an item that names an area is no PFile: not a failure)
-        ldy #>pf_nm
-        jsr ar_find
-        bcc _skip
         inc pf_bad
 _skip   rts
 

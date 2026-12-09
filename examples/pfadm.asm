@@ -1,7 +1,7 @@
 ; pfadm.asm - the area editor: the sysop commands of an area (see docs/areas.md)
 ;   A add an entry   AL add a directory   AT edit an entry   K kill an entry   ML x y move an entry   X alphabetize
 ; Started by lines of the area's command file:   A, ADD  3  pfile PFADM A    (the text after the name arrives in front of what was typed)
-; It rewrites NAME.LST of the area the caller is in (the entries are lines "ITEM  level  item NAME description").
+; It rewrites NAME.LST of the area the caller is in (the entries are lines "ITEM  level  kind NAME description", the kind is pfile, area or file).
         .enc "none"
         .include "../sdk/u64bbs.inc"
         * = $E000
@@ -14,6 +14,7 @@ S_STEP  = PF_STATE + 0
 S_CMD   = PF_STATE + 1
 S_NUM   = PF_STATE + 2
 S_LVL   = PF_STATE + 4
+S_KIND  = PF_STATE + 5          ; the kind of the entry: p (pfile), a (area) or f (file)
 S_NAME  = PF_STATE + 16         ; 10
 S_DESC  = PF_STATE + 28         ; 60
 S_ONAME = PF_STATE + 90         ; 10: the folder name before it is edited (AT)
@@ -308,10 +309,11 @@ _c      lda (ZP),y              ; the level word
         bne _c
 _d      lda (ZP),y
         cmp #' '
-        bne _e
+        bne _ek
         iny
         bne _d
-_e      lda (ZP),y              ; "item"
+_ek     sta pk                  ; the kind word: its first letter (p, a or f)
+_e      lda (ZP),y              ; the kind word
         beq _x
         cmp #' '
         beq _f
@@ -413,7 +415,7 @@ _c      cpy llen
         bne _c
 _r      rts
 
-; mkline: build linebuf: "ITEM  L  item NAME desc" CRLF from S_LVL, S_NAME, S_DESC
+; mkline: build linebuf: "ITEM  L  kind NAME desc" CRLF from S_LVL, S_KIND, S_NAME, S_DESC
 mkline: ldx #0
         ldy #0
 _a      lda t_item,y
@@ -428,12 +430,25 @@ _a      lda t_item,y
         sta linebuf,x
         inx
         ldy #0
-_b      lda t_item2,y
+        lda #' '
+        sta linebuf,x
+        inx
+        sta linebuf,x
+        inx
+        ldy #0                  ; the kind word and a space
+        lda S_KIND
+        cmp #'p'
+        beq _kc
+        ldy #6
+        cmp #'a'
+        beq _kc
+        ldy #11
+_kc     lda t_kw,y
         sta linebuf,x
         inx
         iny
-        cpy #7
-        bcc _b
+        cmp #' '
+        bne _kc
         ldy #0
 _n      lda S_NAME,y
         beq _nd
@@ -1113,7 +1128,9 @@ _s3     lda #1
         cmp #4
         bcs _dl
         sta S_LVL
-_dl     jsr load
+_dl     lda #'p'                ; A adds a PFile
+        sta S_KIND
+        jsr load
         jsr mkline
         jsr addend
         jsr save
@@ -1236,6 +1253,8 @@ _dd     lda #13
         bcs _fail
 _ent    lda #1                  ; the entry in the parent's list
         sta S_LVL
+        lda #'a'                ; AL adds an area
+        sta S_KIND
         jsr load
         jsr mkline
         jsr addend
@@ -1393,6 +1412,8 @@ _go     lda S_NUM
         sta S_NUM
         jsr itemptr
         jsr parse
+        lda pk                  ; (the kind stays as it was)
+        sta S_KIND
         lda S_NUM
         pha
         ldx #0                  ; keep the name and the new description: get the name from the old line
@@ -1460,7 +1481,7 @@ w_ml    .null "ML"
 w_x     .null "X"
 n_lst   .null ".LST"
 t_item  .text "ITEM  "
-t_item2 .text "  item "
+t_kw    .text "pfile area file "     ; the kind words, 6, 5 and 5 bytes (mkline copies up to the space)
 t_title .null "TITLE  9  title "
 arg1    .byte 0
 arg2    .byte 0
@@ -1474,6 +1495,7 @@ done    .byte 0
 pl      .byte 0
 pn      .byte 0
 pne     .byte 0
+pk      .byte 0
 pd      .byte 0
 pe      .byte 0
 pa      .byte 0
@@ -1504,7 +1526,7 @@ m_unk   .text 25, "n1", 25, "c1", "Unknown edit command.", 25, "n1", 0
 m_full  .text 25, "n1", 25, "c1", "This list is full.", 25, "n1", 0
 m_num   .text 25, "n1", 25, "c1", "No such item number.", 25, "n1", 0
 m_cancel .text 25, "n1", 25, "c1", "Cancelled.", 25, "n1", 0
-m_nomod .text 25, "n1", 25, "c1", "There is no such add-on folder in MODULES.", 25, "n1", 0
+m_nomod .text 25, "n1", 25, "c1", "There is no such add-on.", 25, "n1", 0
 m_exists .text 25, "n1", 25, "c1", "That name is in use already.", 25, "n1", 0
 m_fail  .text 25, "n1", 25, "c1", "The file could not be written.", 25, "n1", 0
 m_added .text 25, "n1", 25, "c7", "Added.", 25, "n1", 0

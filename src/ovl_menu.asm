@@ -27,8 +27,14 @@ _m23    cmp #23
         bne _m24
         jmp fw_run              ; 23: the WHO list (fill_who in the core calls it)
 _m24    cmp #24
-        bne _mb
+        bne _m25
         jmp area_list           ; 24: the entries of an area (area_show in the core calls it)
+_m25    cmp #25
+        bne _m26
+        jmp rp_sys              ; 25 and 26: the boot console's lines (INIT.OVL ops 9 and 10 hand over to them)
+_m26    cmp #26
+        bne _mb
+        jmp rp_board
 _mb     jsr hp_try              ; HELP <topic>: the topic's file instead of the command list (C=0: done)
         bcs _mb1
         rts
@@ -134,7 +140,7 @@ _rec    lda bm_t
 _show   ldy #2
         lda (ZP_STR),y
         cmp #CA_ITEM            ; (the entries of an area and its title are not commands)
-        beq _next
+        bcs _next
         cmp #CA_TITLE
         beq _next
         ldy #3
@@ -1353,3 +1359,57 @@ hp_p2   .null "SYSTEM/MODULES/HELP/"
 hp_ext  .null ".TXT"
 hp_no   .text $19, "n1No help on that topic. HELP LIST shows the topics.", $19, "n1", 0
         .include "ovl_arealist.inc"
+
+; the boot console's report. Counts are in the core: c_scn (module screens of the system), c_pfs (PFiles of the system folder),
+; ovr_scr (screens of the board's own), ovr_men (its menu files), c_pfl (its own PFiles), ar_cnt (menu areas)
+rp_sys  lda #<s_rov
+        ldy #>s_rov
+        ldx #pl_n+1             ; (every overlay of the list, and INIT)
+        jsr rp_x
+        lda c_scn
+        clc
+        adc c_pfs
+        tax
+        lda #<s_rmd
+        ldy #>s_rmd
+        jsr rp_x
+        ldx ar_cnt
+        lda #<s_rmn
+        ldy #>s_rmn
+        jsr rp_x
+        lda #13
+        jmp CHROUT
+rp_board
+        lda #<s_rch
+        ldy #>s_rch
+        ldx #0                  ; (no overlay overrides yet)
+        jsr rp_x
+        ldx ovr_scr
+        lda #<s_rmd
+        ldy #>s_rmd
+        jsr rp_x
+        ldx ovr_men
+        lda #<s_rmn
+        ldy #>s_rmn
+        jsr rp_x
+        lda #<s_rad
+        ldy #>s_rad
+        ldx c_pfl
+        jsr rp_x
+        lda #13
+        jmp CHROUT
+; rp_x: the text AY, then the number X
+rp_x    jsr print_str           ; (print_str and CHROUT keep X)
+        lda #0
+        jmp LINPRT
+
+        .enc "pet"              ; console text: the mixed case character set (as in board.asm)
+        .cdef " @", $20
+        .cdef "az", $41
+        .cdef "AZ", $C1
+s_rov   .null "  Overlays "
+s_rmd   .null " Modules "
+s_rmn   .null " Menus "
+s_rch   .null "  Changed Overlays "
+s_rad   .null 13, "  Added   Modules "
+        .enc "none"

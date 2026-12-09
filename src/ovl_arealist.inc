@@ -20,8 +20,8 @@ _rec   ldy #0
         sta al_rl
         ldy #2
         lda (ZP_CT),y
-        cmp #CA_ITEM
-        bne _next
+        cmp #CA_ITEM            ; (an entry of any kind)
+        bcc _next
         ldy #1
         lda (ZP_CT),y
         ldx cur
@@ -78,17 +78,14 @@ _l4     jsr ob_str
         lda ZP_CT+1
         adc #0
         sta ZP_STR+1
-        lda al_n                ; (ar_find uses al_n): an entry that is an area is marked
-        pha
-        lda ZP_STR
-        ldy ZP_STR+1
-        jsr ar_find
+        ldy #2                  ; an entry of the kind area is marked
+        lda (ZP_CT),y
+        eor #CA_ITEM | CA_AREA
+        cmp #1
         lda #0
         rol a
         eor #1
         sta al_dir
-        pla
-        sta al_n
         ldy #0
 _w      lda (ZP_STR),y          ; the name of the entry
         beq _dd

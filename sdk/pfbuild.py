@@ -42,6 +42,6 @@ def main():
         f.write("TITLE %s\nABI %d\nVERSION %s\nAUTHOR %s\nSIZE %d\nCRC %08X\n"
                 % (title, data[2] | data[3] << 8, a.version, a.author, len(data), zlib.crc32(data) & 0xFFFFFFFF))
     print("%s: %d bytes, CRC %08X" % (pf, len(data), zlib.crc32(data) & 0xFFFFFFFF))
-    print("area line:  ITEM  1  item %s %s" % (name, title))
+    print("area line:  ITEM  1  pfile %s %s" % (name, title))
 if __name__ == "__main__":
     main()

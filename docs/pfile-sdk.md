@@ -35,7 +35,7 @@ One folder, `LOCAL/MODULES/PFILES/<NAME>/` (name: letters and digits, up to 8):
 | `PFILE.INF` | made by `pfbuild.py`: title, ABI, version, size and CRC-32 so a copy can be checked against what the author published |
 
 Install: copy the folder to `LOCAL/MODULES/PFILES/` and add an `ITEM` line to an area's `.MEN` (see `areas.md`):
-`ITEM  1  item NAME Description`. A PFile can also be started directly by a command line
+`ITEM  1  pfile NAME Description`. A PFile can also be started directly by a command line
 (`G, GAME  1  pfile NAME`). At start (and on F5) the board loads every PFile that is named, into REU bank 14
 (one 4 KB slot each, 16 in all). The PFile's own screens can come from its own folder.
 

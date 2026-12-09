@@ -34,11 +34,13 @@ TITLE  9  title (1) ANSI Games         the prompt text: "(1) ANSI Games:" (defau
 Q, BACK  0  back                       Q goes up one level, Q! goes straight to the main prompt
 L, LIST  0  list                       show the area again (art and list)
 #  0  select                           a number runs that entry of the list
-ITEM  1  item MINES Minesweeper        <level> item <NAME> <description>
+ITEM  1  pfile MINES Minesweeper       <level> <kind> <NAME> <description>
 ```
 
-- `ITEM NAME description`: if `NAME.MEN` exists in the module's folder the entry opens that area, otherwise it starts the
-  PFile `LOCAL/MODULES/PFILES/NAME/NAME.PF` (or `SYSTEM/MODULES/PFILES/NAME/NAME.PF` for one that ships). The number before `item` is the lowest level that sees it.
+- `ITEM <level> <kind> NAME description`: the kind is required (2026-12-09; there is no guessing any more) and is one of
+  `pfile` (starts the PFile `LOCAL/MODULES/PFILES/NAME/NAME.PF`, or `SYSTEM/MODULES/PFILES/NAME/NAME.PF` for one that ships),
+  `area` (opens the area `NAME.MEN` in the module's folder) or `file` (shows a text file; not built yet, see `gfiles-plan.md`).
+  The number is the lowest level that sees the entry. The line must be named `ITEM`. The old word `item` is not an action any more.
 - The main menu enters an area with `P, PFILES  1  area PFILES`.
 - Files need **CRLF** line endings.
 - Names are up to 8 letters and digits. A board holds **8 areas** (the main menu counts as one) and **16 PFile parts**.
@@ -48,12 +50,12 @@ ITEM  1  item MINES Minesweeper        <level> item <NAME> <description>
 ## Adding a game
 
 1. Put the PFile in `LOCAL/MODULES/PFILES/<NAME>/<NAME>.PF` (build it with `sdk/pfbuild.py`).
-2. Add `ITEM  1  item <NAME> <description>` to an area's `.MEN`.
+2. Add `ITEM  1  pfile <NAME> <description>` to an area's `.MEN`.
 3. Restart the board (or F5). Start-up compiles every area and loads every PFile it names.
 
 ## Adding an area
 
-Create `CGFX.MEN` like the one above, then add `ITEM 1 item CGFX CGFX Games` to `PFILES.MEN`.
+Create `CGFX.MEN` like the one above, then add `ITEM 1 area CGFX CGFX Games` to `PFILES.MEN`.
 
 ## Leaving
 

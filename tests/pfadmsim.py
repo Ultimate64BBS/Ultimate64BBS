@@ -113,7 +113,7 @@ def check(name, cond, detail=""):
     ok &= bool(cond)
 
 L = lambda *items: b"".join(i.encode() + b"\r\n" for i in items)
-base = L("TITLE  9  title (1) ANSI Games", "ITEM  1  item MINES Minesweeper", "ITEM  1  item ZORK Adventure", "ITEM  2  item ALPHA Aardvark Run")
+base = L("TITLE  9  title (1) ANSI Games", "ITEM  1  pfile MINES Minesweeper", "ITEM  1  pfile ZORK Adventure", "ITEM  2  pfile ALPHA Aardvark Run")
 
 # the folder list at the Add-on folder prompt
 b = Box({"ANSIGAME.LST": base}, {"NEWGAME"}); b.folders = {"LOCAL/MODULES/PFILES": ["NEWGAME", "OTHER"]}
@@ -131,44 +131,44 @@ r = b.line("nosuch"); check("a missing folder is refused", r == 1 and "no such a
 b = Box({"ANSIGAME.LST": base}, {"NEWGAME"})
 b.enter("A"); b.line("newgame"); b.line("The New Game"); r = b.line("3")
 t = b.files["ANSIGAME.LST"]
-check("A adds the entry", r == 1 and t.endswith(b"ITEM  3  item NEWGAME The New Game\r\n"), t)
+check("A adds the entry", r == 1 and t.endswith(b"ITEM  3  pfile NEWGAME The New Game\r\n"), t)
 check("the old lines are kept", t.startswith(base), t)
 
 # add to a list without final line break
 b = Box({"ANSIGAME.LST": base[:-2]}, {"G"})
 b.enter("A"); b.line("g"); b.line(""); b.line("")
-check("a line break is added, the description is the name, the level 1", b.files["ANSIGAME.LST"].endswith(b"Aardvark Run\r\nITEM  1  item G G\r\n"), b.files["ANSIGAME.LST"])
+check("a line break is added, the description is the name, the level 1", b.files["ANSIGAME.LST"].endswith(b"Aardvark Run\r\nITEM  1  pfile G G\r\n"), b.files["ANSIGAME.LST"])
 
 # K
 b = Box({"ANSIGAME.LST": base}, set())
 r = b.enter("K 2"); t = b.files["ANSIGAME.LST"]
-check("K removes entry 2", r == 1 and t == L("TITLE  9  title (1) ANSI Games", "ITEM  1  item MINES Minesweeper", "ITEM  2  item ALPHA Aardvark Run"), t)
+check("K removes entry 2", r == 1 and t == L("TITLE  9  title (1) ANSI Games", "ITEM  1  pfile MINES Minesweeper", "ITEM  2  pfile ALPHA Aardvark Run"), t)
 check("K says what it removed", "Adventure" in b.text(), b.text())
 b = Box({"ANSIGAME.LST": base}, set()); b.enter("K 9")
 check("K with a bad number changes nothing", b.written == 0 and "No such item" in b.text(), b.text())
 
 # ML
 b = Box({"ANSIGAME.LST": base}, set()); b.enter("ML 3 1"); t = b.files["ANSIGAME.LST"]
-check("ML 3 1 moves to the top", t == L("TITLE  9  title (1) ANSI Games", "ITEM  2  item ALPHA Aardvark Run", "ITEM  1  item MINES Minesweeper", "ITEM  1  item ZORK Adventure"), t)
+check("ML 3 1 moves to the top", t == L("TITLE  9  title (1) ANSI Games", "ITEM  2  pfile ALPHA Aardvark Run", "ITEM  1  pfile MINES Minesweeper", "ITEM  1  pfile ZORK Adventure"), t)
 b = Box({"ANSIGAME.LST": base}, set()); b.enter("ML 1 3"); t = b.files["ANSIGAME.LST"]
-check("ML 1 3 moves to the end", t == L("TITLE  9  title (1) ANSI Games", "ITEM  1  item ZORK Adventure", "ITEM  2  item ALPHA Aardvark Run", "ITEM  1  item MINES Minesweeper"), t)
+check("ML 1 3 moves to the end", t == L("TITLE  9  title (1) ANSI Games", "ITEM  1  pfile ZORK Adventure", "ITEM  2  pfile ALPHA Aardvark Run", "ITEM  1  pfile MINES Minesweeper"), t)
 b = Box({"ANSIGAME.LST": base}, set()); b.enter("ML 1 2"); t = b.files["ANSIGAME.LST"]
-check("ML 1 2 swaps", t == L("TITLE  9  title (1) ANSI Games", "ITEM  1  item ZORK Adventure", "ITEM  1  item MINES Minesweeper", "ITEM  2  item ALPHA Aardvark Run"), t)
+check("ML 1 2 swaps", t == L("TITLE  9  title (1) ANSI Games", "ITEM  1  pfile ZORK Adventure", "ITEM  1  pfile MINES Minesweeper", "ITEM  2  pfile ALPHA Aardvark Run"), t)
 
 # X
 b = Box({"ANSIGAME.LST": base}, set()); b.enter("X"); t = b.files["ANSIGAME.LST"]
-check("X alphabetizes by description", t == L("TITLE  9  title (1) ANSI Games", "ITEM  2  item ALPHA Aardvark Run", "ITEM  1  item ZORK Adventure", "ITEM  1  item MINES Minesweeper"), t)
+check("X alphabetizes by description", t == L("TITLE  9  title (1) ANSI Games", "ITEM  2  pfile ALPHA Aardvark Run", "ITEM  1  pfile ZORK Adventure", "ITEM  1  pfile MINES Minesweeper"), t)
 
 # AT
 b = Box({"ANSIGAME.LST": base}, set())
 r = b.enter("AT 1"); check("AT shows the table: the entry, its description and level, the numbered items", r == 0 and "Minesweeper" in b.text() and "1) Folder" in b.text() and "MINES" in b.text() and "2) Title" in b.text() and "3) Level" in b.text() and "to continue." in b.text(), b.text())
 b.line("2"); b.line("Mine Sweeper"); b.line("3"); b.line("2"); r = b.line(""); t = b.files["ANSIGAME.LST"]
-check("AT changes description and level", r == 1 and t == L("TITLE  9  title (1) ANSI Games", "ITEM  2  item MINES Mine Sweeper", "ITEM  1  item ZORK Adventure", "ITEM  2  item ALPHA Aardvark Run"), t)
+check("AT changes description and level", r == 1 and t == L("TITLE  9  title (1) ANSI Games", "ITEM  2  pfile MINES Mine Sweeper", "ITEM  1  pfile ZORK Adventure", "ITEM  2  pfile ALPHA Aardvark Run"), t)
 b = Box({"ANSIGAME.LST": base}, set()); b.enter("AT 2"); b.line("")
 check("AT with Enter changes nothing", b.files["ANSIGAME.LST"] == base, b.files["ANSIGAME.LST"])
 
 b = Box({"ANSIGAME.LST": base}, {"CGFX"}); b.enter("AT 1"); b.line("1"); b.line("nothere"); b.line("1"); b.line("cgfx"); r = b.line(""); t = b.files["ANSIGAME.LST"]
-check("AT changes the folder to an add-on that exists, and refuses one that does not", r == 1 and b"ITEM  1  item CGFX Minesweeper" in t and "no such add-on" in b.text(), t)
+check("AT changes the folder to an add-on that exists, and refuses one that does not", r == 1 and b"ITEM  1  pfile CGFX Minesweeper" in t and "no such add-on" in b.text(), t)
 
 b = Box({"ANSIGAME.LST": base}, {"CGFX"}); b.term = 2; b.enter("AT 1"); t = b.out
 check("AT shows the folder and description in the PETSCII letters", b"\xcd\xc9\xce\xc5\xd3" in t and b"\xcdINESWEEPER" in t, t)
@@ -179,9 +179,9 @@ check("AL lists the folders once, in the PETSCII letters", t.count(b"\xcc\xcf\xc
 b = Box({"ANSIGAME.LST": base}, set())
 b.enter("AL"); b.line("cgfx"); r = b.line("CGFX Games")
 check("AL writes the new list", b.files.get("CGFX.LST") == L("TITLE  9  title (4) CGFX Games"), b.files.get("CGFX.LST"))
-check("AL adds the entry to the parent", b.files["ANSIGAME.LST"].endswith(b"ITEM  1  item CGFX CGFX Games\r\n") and r == 1, b.files["ANSIGAME.LST"])
+check("AL adds the entry to the parent", b.files["ANSIGAME.LST"].endswith(b"ITEM  1  area CGFX CGFX Games\r\n") and r == 1, b.files["ANSIGAME.LST"])
 b = Box({"ANSIGAME.LST": base, "CGFX.LST": b"x"}, set()); b.enter("AL"); b.line("cgfx"); r = b.line("Again")
-check("AL takes a list that is there already into the list, and leaves its file alone", r == 1 and b.files["CGFX.LST"] == b"x" and b.files["ANSIGAME.LST"].endswith(b"ITEM  1  item CGFX Again\r\n"), b.files)
+check("AL takes a list that is there already into the list, and leaves its file alone", r == 1 and b.files["CGFX.LST"] == b"x" and b.files["ANSIGAME.LST"].endswith(b"ITEM  1  area CGFX Again\r\n"), b.files)
 b = Box({"ANSIGAME.LST": base}, {"MINES"}); b.enter("AL"); r = b.line("mines")
 check("AL refuses the name of a PFile", r == 1 and "in use" in b.text(), b.text())
 b = Box({"ANSIGAME.LST": base}, {"MINES"}); b.enter("AL"); r = b.line("mines")
@@ -189,6 +189,6 @@ check("AL refuses the name of an add-on", r == 1 and "in use" in b.text(), b.tex
 
 # empty list
 b = Box({}, {"G"}); b.enter("A"); b.line("g"); b.line("Game"); b.line("1")
-check("A on a list that is not there", b.files["ANSIGAME.LST"] == L("ITEM  1  item G Game"), b.files.get("ANSIGAME.LST"))
+check("A on a list that is not there", b.files["ANSIGAME.LST"] == L("ITEM  1  pfile G Game"), b.files.get("ANSIGAME.LST"))
 print("ALL PASSED" if ok else "SOME FAILED")
 sys.exit(0 if ok else 1)

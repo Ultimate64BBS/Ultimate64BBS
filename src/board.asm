@@ -4122,8 +4122,8 @@ _r      ldy #0
         sta al_rl
         ldy #2
         lda (ZP_CT),y
-        cmp #CA_ITEM
-        bne _nx
+        cmp #CA_ITEM            ; (an entry of any kind)
+        bcc _nx
         ldy #1
         lda (ZP_CT),y
         ldx cur
@@ -4151,11 +4151,18 @@ _cp     lda (ZP_CT),y
         bcc _cp
 _ce     lda #0
         sta it_nm,x
+        ldy #2                  ; the kind of the entry decides what it is
+        lda (ZP_CT),y
+        cmp #CA_ITEM | CA_AREA
+        bne _np
         lda #<it_nm
         ldy #>it_nm
         jsr ar_find
         bcc area_go
-        lda #<it_nm             ; not an area: a PFile
+        bcs area_unk
+_np     cmp #CA_ITEM | CA_PFILE
+        bne area_unk            ; (the kind file is not built yet)
+        lda #<it_nm
         sta cmd_opp
         lda #>it_nm
         sta cmd_opp+1

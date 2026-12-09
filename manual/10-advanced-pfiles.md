@@ -21,7 +21,7 @@ A P-File is one folder, `LOCAL/MODULES/PFILES/<NAME>/` (a name of up to eight le
 
 1. Copy the folder to `LOCAL/MODULES/PFILES/` on the board.
 2. Add it to a menu: with the area editor (inside the P-Files area, `A` adds an entry), or by hand with an `ITEM` line in an
-   area's `.MEN` file, for example `ITEM  1  item MINES Minesweeper`. A P-File can also be started straight from a command
+   area's `.MEN` file, for example `ITEM  1  pfile MINES Minesweeper`. A P-File can also be started straight from a command
    line: `G, GAME  1  pfile NAME`.
 3. Press F5 on the console. The board loads every named P-File into the REU (up to 16 at once; every part counts as one).
 

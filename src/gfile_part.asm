@@ -1,13 +1,9 @@
-; ovl_gfile.asm - GFILE.OVL: shows an entry of the kind file (G-Files) of any size. The core calls it instead of MENU.OVL op 21 when the
+; (was GFILE.OVL: it shows a G-Files entry of any size; the core calls AREALST.OVL with ovl_op 21 for a file entry)
+; gfile_part.asm -  shows an entry of the kind file (G-Files) of any size. The core calls it instead of MENU.OVL op 21 when the
 ; entry is a file (af_f): the file NAME.ANS (ANSI callers), NAME.P80 / NAME.P40 (PETSCII) is in the FILES folder of the area. It is read in
 ; pieces of 250 bytes and sent as it is; the files of MENU.OVL op 21 were read whole (9,216 bytes at most). Space ends it, Ctrl-S holds it
 ; (sync_keys, as for a screen). Not found: raw stays 0 and the core goes on with NAME.ASC (from the same folder, sc_dir).
 
-        .enc "none"
-        * = OVL_BASE
-        .text "OV"
-        .word BUILD
-        jmp gf_entry
 
 ST_RUN  = 1
 ST_DONE = 5

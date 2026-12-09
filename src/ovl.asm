@@ -41,7 +41,7 @@ OVL_VISED  = 33             ; the visual ANSI editor (ovl_vised.asm), bank OVL_B
 OVL_MSGS   = 38             ; the message bases: the list, R, N, T (ovl_msgs.asm), bank OVL_BANK3
 OVL_AREALST = 37           ; the entries of an area from the text of its list (ovl_arealst.asm), bank OVL_BANK3
 LST_BANK   = 100            ; the lists of the areas (NAME.LST text, 2 KB each: page = board position * 64 + area * 8), INIT stores them; no board shift in reu_do
-OVL_GFILE  = 36             ; shows a G-Files entry of any size (ovl_gfile.asm), bank OVL_BANK3
+OVL_MSGS2  = 36             ; posting to a message base (ovl_msgs2.asm), bank OVL_BANK3 (the slot GFILE.OVL had: it is part of AREALST.OVL now)
 OVL_AREAED2 = 35            ; the area editor's second part: AO and X (ovl_areaed2.asm), bank OVL_BANK3
 OVL_AREAED = 34             ; the area editor: A, AL, AT, K, ML, X (ovl_areaed.asm), bank OVL_BANK3
 OVL_ED3    = 9              ; the editor's help and .Q (ovl_ed3.asm)
@@ -103,7 +103,7 @@ _bad    php
         plp
         rts
 
-pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_EP, OVL_CC, OVL_MAINT, OVL_MENU, OVL_BOARDS, OVL_BEDIT, OVL_VISED, OVL_VISEDP, OVL_AREAED, OVL_AREAED2, OVL_GFILE, OVL_AREALST, OVL_MSGS
+pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_EP, OVL_CC, OVL_MAINT, OVL_MENU, OVL_BOARDS, OVL_BEDIT, OVL_VISED, OVL_VISEDP, OVL_AREAED, OVL_AREAED2, OVL_MSGS2, OVL_AREALST, OVL_MSGS
 pl_n = * - pl_tab
 
 ; sha_load: SHA.OVL from SYSTEM to SHA_BASE (it stays there). C=1: missing, or made for another build
@@ -541,7 +541,7 @@ ovl_names2  .text "VISEDP"
             .fill 8-6, 0
             .text "AREAED2"
             .fill 8-7, 0
-            .text "GFILE"
+            .text "MSGS2"
             .fill 8-5, 0
             .text "AREALST"
             .fill 8-7, 0

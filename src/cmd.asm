@@ -101,9 +101,11 @@ _n      pla
 
 ; cmd_isname: C=1 if A can be part of a name: a letter or ?
 cmd_isname:
-        cmp #'?'
-        beq _y
-        jmp cmd_isalpha
+        cmp #'<'                ; < = > ? are names too: < and > are PREV and NEXT in the message bases
+        bcc _a
+        cmp #'?' + 1
+        bcc _y
+_a      jmp cmd_isalpha
 _y      sec
         rts
 

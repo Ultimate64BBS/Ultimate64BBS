@@ -952,6 +952,8 @@ v_head  lda #$13
         jsr ed_raw
         lda e_pur
         beq _e
+        cmp #2                  ; (2: a post to a message base, no To: and Subj: here)
+        bcs _e
         lda #<s_to
         ldy #>s_to
         jsr v_str

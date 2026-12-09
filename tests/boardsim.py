@@ -1168,6 +1168,71 @@ def bases_scenario(prg, fs):
     return ok
 
 
+def base_post_scenario(prg, fs):
+    """message bases, C-Net style movement and the write side: L lists the boards of the list the base is in, > and < go to the next and previous
+    base of it, S scans; P asks the subject and takes the text from the line editor (.S), RES responds to the message read last; the files
+    (message, index record, thread links, BASE.INF) are written and a read goes through them; : goes to the root list"""
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import mkbase
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario message bases: L, >, <, P, RES, S, :")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
+    a0 = b"LOCAL/MODULES/AREAS/"
+    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "modules", "areas", "boards", "BOARDS.MEN"), "rb").read()
+    vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
+    vfs[a0 + b"LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\nITEM 0 base SEC Second base\r\n"
+    msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
+            (0, b"Amy", b"12/09 11:00", b"Second post", b"Second body"),
+            (1, b"Amy", b"12/09 12:00", b"Re: First post", b"Reply three"),
+            (1, b"Bob", b"12/09 13:00", b"Re: First post", b"Reply four"),
+            (0, b"Bob", b"12/09 14:00", b"Third post", b"Third body")]
+    for rel, data in mkbase.build(msgs).items():
+        vfs[b"LOCAL/DATA/BASES/GEN/" + rel] = data
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, t: strip(r).count(t)
+    send = lambda t: (lambda r, mc: r.send(0, 1, t))
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, send(b"bd\r")),
+        (lambda r: n(r, b"Local boards") >= 1, send(b"1\r")),
+        (lambda r: n(r, b"General talk") >= 1, send(b"1\r")),
+        (lambda r: n(r, b"Third post") >= 1, send(b"l\r")),
+        (lambda r: n(r, b"Second base") >= 1, send(b">\r")),
+        (lambda r: n(r, b"There are no messages.") >= 1, send(b">\r")),
+        (lambda r: n(r, b"No such board.") >= 1, send(b"<\r")),
+        (lambda r: n(r, b"Third post") >= 2, send(b"p\r")),
+        (lambda r: n(r, b"Subject:") >= 1, send(b"New topic\r")),
+        (lambda r: n(r, b"Line Editor") >= 1, send(b"hello world\r.s\r")),
+        (lambda r: n(r, b"Posted as message 6") >= 1, send(b"r 6\r")),
+        (lambda r: n(r, b"hello world") >= 1, send(b"res\r")),
+        (lambda r: n(r, b"Line Editor") >= 2, send(b"the answer\r.s\r")),
+        (lambda r: n(r, b"Posted as message 7") >= 1, send(b"t\r")),
+        (lambda r: n(r, b"Re: New topic") >= 1, send(b"r 7\r")),
+        (lambda r: n(r, b"the answer") >= 1, send(b"s\r")),
+        (lambda r: n(r, b"(+1)") >= 1, send(b"root\r")),
+        (lambda r: n(r, b"Local boards") >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-700:])
+    ok &= check("L lists the boards of the folder", d.find(b"General talk", d.find(b"Third post")) > 0 and b"Second base" in d, d[-900:])
+    ok &= check("> goes to the next base (empty), a second > says there is none, < comes back", b"There are no messages." in d and b"No such board." in d, d[-900:])
+    files = getattr(uci, "files", {})
+    g = lambda k: bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/BASES/GEN/" + k, b""))
+    m6 = g("00/M00006.TXT")
+    ok &= check("the post is a file: header, subject, text", m6.startswith(b"From: Boss\rDate: ") and b"\rSubj: New topic\r\rhello world\r" in m6, str(m6))
+    m7 = g("00/M00007.TXT")
+    ok &= check("the response names the message it answers", b"Subj: Re: New topic\rReply-To: 6\r\rthe answer\r" in m7, str(m7))
+    idx = g("00/IDX")
+    ok &= check("the index has seven records, the new root is linked to the old one, the response to its thread", len(idx) == 7 * 64 and idx[5 * 64 + 10:5 * 64 + 12] == b"\x05\x00" and idx[5 * 64 + 7:5 * 64 + 9] == b"\x07\x00" and idx[5 * 64 + 16:5 * 64 + 18] == b"\x01\x00", idx[320:448].hex())
+    ok &= check("BASE.INF: the next number 8 and the newest root 6", g("BASE.INF").startswith(b"00008 00006"), str(g("BASE.INF")))
+    ok &= check("S scans the new post, ROOT goes to the list of the area", b"(+1)" in d and n(relay, b"Local boards") >= 2, d[-400:])
+    return ok
+
+
 def base_add_scenario(prg, fs):
     """the Boards tree has the same list commands as G-Files and P-Files: AD makes a folder, A makes a message base in it (kind base, no area slot),
     the new base opens empty, an AT changes its title, K takes it out; inside a base the list commands say so"""
@@ -2215,6 +2280,7 @@ def main():
     ok &= folder_edit_scenario(prg, fs)
     ok &= folder_nest_scenario(prg, fs)
     ok &= bases_scenario(prg, fs)
+    ok &= base_post_scenario(prg, fs)
     ok &= base_add_scenario(prg, fs)
     ok &= mainmenu_scenario(prg, fs)
     ok &= menucols_scenario(prg, fs)

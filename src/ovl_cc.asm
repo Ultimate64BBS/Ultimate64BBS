@@ -36,7 +36,20 @@ cc_main lda #0
         rts
 
 ; --- 1: join ---
-cc_join lda #<m_intro
+cc_join lda cmd_opp             ; entry CP / CPR (BOARDS.MEN): a post or a response in a message base: MSGS2.OVL (this overlay had room)
+        sta ZP_STR
+        lda cmd_opp+1
+        sta ZP_STR+1
+        ldy #1
+        lda (ZP_STR),y
+        cmp #'P'
+        bne cc_jn
+        lda #OVL_MSGS2
+        sta ov_chain
+        lda #29
+        sta ov_chain+1
+        rts
+cc_jn   lda #<m_intro
         ldy #>m_intro
         jsr cc_msg
         ldx cur

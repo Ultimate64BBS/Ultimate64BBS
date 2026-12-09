@@ -4195,7 +4195,7 @@ _nd     sty sc_nlen             ; a banner NAME.ANS / .P80 / .P40 (MENU.OVL, op 
         lda #OVL_MENU
         ldx af_f
         beq _oc
-        lda #OVL_GFILE          ; a file entry: GFILE.OVL shows it (any size)
+        lda #OVL_AREALST        ; a file entry: AREALST.OVL (op 21) shows it (any size)
 _oc     jsr ovl_call
         lda raw
         bne _have

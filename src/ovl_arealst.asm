@@ -14,7 +14,10 @@ LW      = PF_SCRATCH
 
 as_entry
         lda ovl_op
-        cmp #25
+        cmp #21
+        bne _n21
+        jmp gf_entry            ; a file entry (G-Files): shown in pieces
+_n21    cmp #25
         beq as_select
         cmp #26
         beq as_folder
@@ -216,6 +219,215 @@ _p      dec fs_d
         lda #1
         sta n_fold,x
         rts
+
+; as_two: al_two = 1 on 80 columns (two entries to a line)
+as_two  ldx cur
+        lda ncols,x
+        cmp #60
+        lda #0
+        rol a
+        sta al_two
+        rts
+; as_ttl: as_ti = the title of the entry in LW at as_tt (16 characters at most, zero ended)
+as_ttl  ldx #0
+        ldy as_tt
+_t      lda LW,y
+        sta as_ti,x
+        beq _r
+        iny
+        inx
+        cpx #16
+        bcc _t
+        lda #0
+        sta as_ti,x
+_r      rts
+; as_nb: the node is in the base it_nm (title as_ti): the name goes to rg_name, the title to bi_name, the state of the base (rg_pw) is cleared
+as_nb   jsr ar_fn
+        ldy #0
+_fn     lda it_nm,y
+        sta (ZP_STR),y
+        beq _ft
+        iny
+        bne _fn
+_ft     lda cur
+        asl a
+        asl a
+        asl a
+        asl a
+        adc cur
+        tax
+        lda #0                  ; (the state of a base is in rg_pw of the node: nothing read yet)
+        sta rg_pw,x
+        sta rg_pw+1,x
+        sta rg_pw+2,x
+        sta rg_pw+3,x
+        ldy #0
+_tl     lda as_ti,y
+        beq _te
+        sta bi_name,x
+        inx
+        iny
+        cpy #16
+        bcc _tl
+_te     lda #0
+        sta bi_name,x
+        rts
+as_ti   .fill 17, 0
+
+; ---- C-Net style movement in the Boards tree (the commands of BOARDS.MEN: entry BASE L, P, X, O)
+; L lists the boards of the list this base is in (the caller stays in the base; S scans its items), < goes to the previous base of that list and >
+; to the next one (folders are passed over), : goes to the root list of the area, / (the same as Q) to the list the base is in.
+as_sub  lda cmd_opp             ; A = the letter after the entry name in cmd_opp (BASE L), capital
+        sta ZP_STR
+        lda cmd_opp+1
+        sta ZP_STR+1
+        ldy #0
+_a      lda (ZP_STR),y
+        beq _n
+        iny
+        cmp #' '
+        bne _a
+_b      lda (ZP_STR),y
+        cmp #' '
+        bne _c
+        iny
+        bne _b
+_c      and #$DF
+        rts
+_n      lda #0
+        rts
+; as_par: for the walk n_fold is 0 (the list this base is in is the area's) or 1 (a folder's: the node's pages); as_rst puts it back
+as_par  ldx cur
+        lda n_fold,x
+        sta as_sv
+        jsr fs_gd
+        lda fs_d
+        beq _z
+        lda #1
+_z      ldx cur
+        sta n_fold,x
+        rts
+as_rst  ldx cur
+        lda as_sv
+        sta n_fold,x
+        rts
+as_sv   .byte 0
+as_dir  .byte 0
+as_fnd  .byte 0
+as_got  .byte 0
+as_boards
+        jsr as_par
+        lda #0
+        sta al_n
+        sta al_side
+        sta al_h
+        sta off
+        sta off+1
+        jsr as_two
+        jsr as_rows
+        jmp as_rst
+as_root lda #0
+        sta fs_d
+        jsr fs_pd
+        ldx cur
+        lda #0
+        sta n_fold,x
+        jmp as_al
+; as_move: A = 0 the next base of the list, 1 the previous one
+as_move sta as_dir
+        jsr as_par
+        lda #0
+        sta off
+        sta off+1
+        sta as_fnd
+        sta as_got
+_nx     jsr nx_item
+        bcs _end
+        lda as_lv
+        ldx cur
+        cmp n_level,x
+        beq _v
+        bcs _nx
+_v      lda as_kd
+        cmp #CA_ITEM | CA_BASE
+        bne _nx
+        jsr as_cmp
+        bcc _cur
+        lda as_dir              ; not this one: going back keeps the last one before it, going on takes the first after it
+        beq _after
+        lda as_fnd
+        bne _nx
+        jsr as_cand
+        jmp _nx
+_after  lda as_fnd
+        beq _nx
+        jsr as_cand
+        jmp _end
+_cur    lda #1
+        sta as_fnd
+        lda as_dir
+        beq _nx
+_end    jsr as_rst
+        lda as_got
+        bne _go
+        lda #<m_nomv
+        ldy #>m_nomv
+        jmp ob_msg
+_go     jsr as_nb
+        lda #0
+        sta ms_req
+        jmp as_msgs
+; as_cand: the entry in LW is the candidate (its name to it_nm, its title to as_ti)
+as_cand ldx #0
+        ldy as_nm
+_c      lda LW,y
+        beq _d
+        cmp #' '
+        beq _d
+        sta it_nm,x
+        iny
+        inx
+        cpx #15
+        bcc _c
+_d      lda #0
+        sta it_nm,x
+        jsr as_ttl
+        lda #1
+        sta as_got
+        rts
+; as_cmp: C=0 when the entry in LW is the base the node is in
+as_cmp  jsr ar_fn
+        ldy #0
+        ldx as_nm
+_l      lda LW,x
+        cmp #' '
+        bne _a
+        lda #0
+_a      cmp (ZP_STR),y
+        bne _ne
+        cmp #0
+        beq _eq
+        inx
+        iny
+        bne _l
+_eq     clc
+        rts
+_ne     sec
+        rts
+ob_msg  pha
+        tya
+        pha
+        lda #<AL_3
+        ldy #>AL_3
+        jsr ob_str
+        pla
+        tay
+        pla
+        jsr ob_str
+        lda #<AL_3
+        ldy #>AL_3
+        jmp ob_str
+m_nomv  .null "No such board."
 
 ; ob_put / ob_str / ob_dec: the text to ($F7) (they were in the core)
 ob_put: sty al_y
@@ -468,37 +680,8 @@ _nb2    sta al_h
         pla
         ldx cur
         sta n_fold,x
-        jsr ar_fn
-        ldy #0
-_fn     lda it_nm,y
-        sta (ZP_STR),y
-        beq _ft
-        iny
-        bne _fn
-_ft     lda cur
-        asl a
-        asl a
-        asl a
-        asl a
-        adc cur
-        tax
-        lda #0                  ; (the state of a base is in rg_pw of the node: nothing read yet)
-        sta rg_pw,x
-        sta rg_pw+1,x
-        sta rg_pw+2,x
-        sta rg_pw+3,x
-        ldy as_tt
-        lda #16
-        sta as_t
-_tl     lda LW,y
-        beq _te
-        sta bi_name,x
-        inx
-        iny
-        dec as_t
-        bne _tl
-_te     lda #0
-        sta bi_name,x
+        jsr as_ttl              ; (the title is kept: LW changes with the next line)
+        jsr as_nb
 _rt     rts
 _none   lda #0
         sta al_h
@@ -508,12 +691,27 @@ _none   lda #0
 as_list ldx cur
         lda n_fold,x
         cmp #2
-        bcc _l0
-        lda #28                 ; in a message base: MSGS.OVL (the headers, or the command in ms_req)
+        bcc as_al
+        lda ms_req
+        beq as_msgs
+        jsr as_sub
+        cmp #'L'
+        beq as_boards
+        cmp #'P'
+        bne _n1
+        lda #1
+        bne as_move
+_n1     cmp #'X'
+        bne _n2
+        lda #0
+        beq as_move
+_n2     cmp #'O'
+        beq as_root
+as_msgs lda #28                 ; in a message base: MSGS.OVL (the headers, or the command in ms_req)
         sta ovl_op
         lda #OVL_MSGS
         jmp ovl_call
-_l0     lda #0
+as_al   lda #0
         sta ms_req              ; (a base command typed outside a base: forgotten)
         lda af_f                ; a file was shown (area_file): no list after it
         beq _go
@@ -532,6 +730,7 @@ _go     lda #0
         lda #0
         rol a
         sta al_two
+as_rows
 _rec    jsr nx_item
         bcs _done
         lda as_lv
@@ -634,3 +833,5 @@ as_nm       .byte 0
 as_ne       .byte 0
 as_tt       .byte 0
 as_h        .byte 0
+
+        .include "gfile_part.asm"

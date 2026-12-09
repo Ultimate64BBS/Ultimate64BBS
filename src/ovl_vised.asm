@@ -933,6 +933,8 @@ v_head  lda #<s_head
         jsr v_str
         lda e_pur
         beq v_stat
+        cmp #2                  ; (2: a post to a message base, no To: and Subj: here)
+        bcs v_stat
         lda #<s_to
         ldy #>s_to
         jsr v_str

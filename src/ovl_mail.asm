@@ -422,6 +422,15 @@ _no     lda #<m_no
 ; --- 9: deliver: NEXT gives the number, the file is written ---
 ml_deliver
         jsr m_stin
+        lda e_pur               ; 2: a post to a message base (the editor was asked to deliver here)
+        lsr a
+        beq _ml
+        lda #OVL_MSGS2
+        sta ov_chain
+        lda #9
+        sta ov_chain+1
+        rts
+_ml
         lda e_to
         sta m_dst
         jsr m_cd

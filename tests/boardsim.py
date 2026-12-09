@@ -1773,7 +1773,6 @@ def main():
         (lambda r: b"Main" in r.data_for(1), lambda r, mc: r.send(0, 1, b"x\r\n")),
         (lambda r: b"Unknown command" in r.data_for(1), lambda r, mc: r.send(0, 1, b"?\r")),
         (lambda r: pl(r).count(b"global commands? (Y/n)") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
-        (lambda r: b"talk to other callers? (Y/n)" in pl(r), lambda r, mc: r.send(0, 1, b"n")),
         (lambda r: pl(r).count(b"Global Commands") == 1 and pl(r).count(b"Main: ") >= 3, lambda r, mc: r.send(0, 1, b"\r\n")),
         (lambda r: pl(r).count(b"Main: ") >= 4, lambda r, mc: r.send(0, 1, b"helx\x7fp\r")),
         (lambda r: pl(r).count(b"Main: ") >= 5, lambda r, mc: None),  # plain HELP shows the MENU topic, no question (c0a7f89)
@@ -1798,18 +1797,18 @@ def main():
     ok &= check("no see-more question and no menu at logon: welcome, then the prompt", b"see more" not in plain and plain.find(b"Welcome, Bob!") < plain.find(b"Main: ") < plain.find(b"Main Menu"))
     ok &= check("prompt reads Main:", b"Main: " in plain and b"Command: " not in plain)
     ok &= check("unknown key answered", b"Unknown command" in plain and b"Press ? for help" in plain)
-    ok &= check("? and help show the main menu with the question, Y adds the global commands (once)", plain.count(b"Main Menu") == 2 and plain.count(b"Global Commands") == 1 and b"Show this menu" not in plain and b"Log off" in plain)
+    ok &= check("? and help show the main menu with the question, Y adds the global commands (once)", plain.count(b"Main Menu") == 1 and plain.count(b"Global Commands") == 1 and b"Show this menu" not in plain and b"Log off" in plain)
     ok &= check("a level 1 caller sees UL in the menus but not EA", b"User list" in plain and b"Edit acct" not in plain)
     ok &= check("Enter shows the prompt again (CR does, the LF after it does not)", plain.count(b"Main: ") == 7 and plain.count(b"Unknown command") == 1, (plain.count(b"Main: "), plain.count(b"Unknown command")))
     ok &= check("ANSI caller: the ANSI logon banner comes after the terminal notice and before the Handle prompt", 0 < plain.find(b"ANSI terminal detected.") < plain.find(b"A multinode BBS for the Commodore 64 Ultimate.") < plain.find(b"Handle"))
     ok &= check("log on asks for the handle then the password, which shows as stars", plain.find(b"Handle") < plain.find(b"Password") < plain.find(b"Welcome, Bob!") and b"secret" not in plain and b"******" in plain and b"Bob" in plain)
-    ok &= check("Backspace edits the line (help typed as hel DEL p)", plain.count(b"Main Menu") == 2)
+    ok &= check("Backspace edits the line (help typed as hel DEL p): plain HELP shows its own topic, not the menu", b"HELP: how it works" in plain and plain.count(b"Main Menu") == 1)
     ok &= check("WHO lists the ports with the caller and the logon time", b"Port" in plain and b"Local Sysop Port" in plain and b"Idle" in plain and re.search(rb"1\s+Bob\s+(\d\d:\d\d|--:--)\s+Main", plain) is not None, plain[plain.find(b"Port")-5:plain.find(b"Port")+300])
     ok &= check("the sysop console shows the logged on handle and the module next to the node number", bool(CAP) and re.search(r"1\x05 Bob\s+Main", CAP[0]) is not None, CAP[:1])
     ok &= check("O asks Are you sure?: n returns to the prompt, y logs off", plain.count(b"Are you sure") == 2 and b"(y/N)" in plain and plain.count(b"No") >= 1 and plain.count(b"Yes") == 2)
     ok &= check("Q: goodbye, hang up, ready again", b"Goodbye, Bob" in plain and relay.count(2, 1) == 1 and relay.count(3, 1) == 2)
     opens = [o for o in mc.file_opens if o.startswith(b"SYSTEM/") and not o.endswith((b".OVL", b".LST"))]      # the screens (the settings and the user table are read too)
-    ok &= check("cached bundles read once, the terminal notices come from the cache, the logon banner is read from LOGON.ASC (or an override)", all(opens.count(b) == 1 for b in BUNDLES) and all(o in BUNDLES or o.endswith((b".ANS", b".P40", b".P80", b"LOGON.ASC", b"WELCOME.ASC", b".MEN")) for o in opens), str(opens))
+    ok &= check("cached bundles read once, the terminal notices come from the cache, the logon banner is read from LOGON.ASC (or an override)", all(opens.count(b) == 1 for b in BUNDLES) and all(o in BUNDLES or o.endswith((b".ANS", b".P40", b".P80", b"LOGON.ASC", b"WELCOME.ASC", b".MEN", b"PALETTE.TXT")) or o.startswith(b"SYSTEM/MODULES/HELP/") for o in opens), str(opens))
     ok &= check("a missing override is probed once and remembered (the REU cache)", tries(uci, b"MAIN.ANS") >= 1 and tries(uci, b"PROMPT.ANS") == 1, str(opens))
 
     ok &= check("the module bundles were read before the first caller (preload)", [o for o in mc.file_opens if o.startswith(b"SYSTEM/") and not o.endswith(b".OVL")][:3] == [P("MODULE.TXT", m) for m in ("TERMTYPE", "MAIN", "LOGOFF")], str(mc.file_opens))
@@ -1855,7 +1854,6 @@ def main():
     ] + login(1) + [
         (lambda r: b"Main" in r.data_for(1), lambda r, mc: r.send(0, 1, b"?\r\n")),
         (lambda r: b"global commands? (Y/n)" in r.data_for(1), lambda r, mc: r.send(0, 1, b"y")),
-        (lambda r: b"talk to other callers? (Y/n)" in r.data_for(1), lambda r, mc: r.send(0, 1, b"n")),
         (lambda r: b"Log off (O" in r.data_for(1), stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=fs)

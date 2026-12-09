@@ -1976,17 +1976,17 @@ def main():
     d = relay.data_for(1)
     ok &= check("three empty user names: asked three times, then logged off, no password asked", done and finished and d.count(b"Handle") == 3 and b"Password" not in d and b"Welcome" not in d, d[-120:])
     ok &= check("the log on screen is just the Handle prompt", b"Type guest" not in d and b"Log on" not in d)
-    print("scenario H: the REU: size found, header written, probe bytes put back; too small or missing: refused")
+    print("scenario H: the REU: size found, header written, probe bytes put back; under 16 MB or missing: refused")
     stop_ready = [(lambda r: r.count(3, 1) >= 1, stop)]
-    for banks, k, mb in ((256, 7, 16), (64, 5, 4), (16, 3, 1)):
+    for banks, k, mb in ((256, 7, 16),):
         mc, done, relay, uci, finished = run(prg, stop_ready, vfs=fs, uci_args={"reu_banks": banks}, steps=30_000_000)
         hdr = bytes(uci.reu.mem.get(i, 0) for i in range(8))
         ok &= check(f"{mb} MB REU: header U64B, format 1, size code {k}", done and finished and hdr[:6] == b"U64B" + bytes([1, k]), hdr.hex())
         probes = [uci.reu.mem.get(b * 65536 + 0xFFFF, 0) for b in (3, 7, 15, 31, 63, 127, 255)]
         ok &= check(f"{mb} MB REU: the bytes the size probe used are put back", probes == [0] * 7, str(probes))
-    for banks in (0, 8):
+    for banks in (0, 8, 16, 64):
         mc, done, relay, uci, finished = run(prg, [], vfs=fs, uci_args={"reu_banks": banks}, steps=30_000_000)
-        ok &= check(f"{banks * 64} KB REU: message and wait for a key, the board does not start", "no reu" in console_text(mc).lower() and "press a key" in console_text(mc).lower() and relay.count(3, 1) == 0, mc.text()[-120:])
+        ok &= check(f"{banks * 64} KB REU: message and wait for a key, the board does not start", "reu: enable it" in console_text(mc).lower() and "press a key" in console_text(mc).lower() and relay.count(3, 1) == 0, mc.text()[-120:])
 
     ok &= access_scenario(prg, fs)
     ok &= ul_scenario(prg, fs)

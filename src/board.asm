@@ -349,13 +349,13 @@ s_bl2   .text 13, $9F, "System Folder:", $05, " ", 0
 n_cfgp  .text "/FLASH/CONFIG/U64BBS.CFG", 0
         .send
 go:     jsr uci_wait            ; (setup comes back here after it restarts the link)
-        lda #7                  ; a REU of 1 MB or more is required (SETUP.OVL op 7 sets reu_k)
+        lda #7                  ; a REU of 16 MB is required (SETUP.OVL op 7 sets reu_k)
         sta ovl_op
         lda #OVL_SETUP
         jsr ovl_call
         bcs _nr
         lda reu_k
-        cmp #REU_MIN_K
+        cmp #REU_REQ_K
         bcs reu_ok
 _nr     lda ovl_cur             ; $FF: SETUP.OVL itself failed to load (ovl_say has told which file is missing and where it looked):
         cmp #$FF                ; the REU was never checked, so it is not blamed
@@ -5412,7 +5412,7 @@ s_bell_end
 s_banner    .text "Ultimate64 BBS v", 0
 s_bver      .text BBSVER, 0
 s_bbuild    .text " build ", 0
-s_noreu     .text 13, "No REU: enable it.", 13, 0
+s_noreu     .text 13, "No 16 MB REU: enable it.", 13, 0
 s_pk        .text "Press a key.", 13, 0
 s_nouci     .text "UCI off: enable it.",13,0
 s_fail      .text "Mux open failed err $", 0

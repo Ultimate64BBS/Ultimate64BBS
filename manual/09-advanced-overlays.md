@@ -55,8 +55,8 @@ releases.
 | 14 | `BEDIT.OVL` | the board editor (F3) |
 | 15 | `BOARDS.OVL` | the host and the list of boards (F3) |
 | 16-29 | | the parts of P-Files (see *Advanced: the P-File SDK*) |
-| 30 | `VISEDP.OVL` | the visual editor for PETSCII callers (pet40, pet80); same REU bank and 2 MB rule as slot 31 |
-| 31 | `VISED.OVL` | the visual editor (ANSI); it lives in its own REU bank and needs a REU of 2 MB or more |
+| 32 | `VISEDP.OVL` | the visual editor for PETSCII callers (pet40, pet80); REU bank 64 |
+| 33 | `VISED.OVL` | the visual editor (ANSI); REU bank 64 |
 
 ## Replacing an overlay of your own
 

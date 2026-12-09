@@ -5,7 +5,7 @@
 | Item | Requirement |
 | --- | --- |
 | Computer | A Commodore 64 Ultimate (C64U) with **firmware 1.2.1**, which is the version the board is promised to work with. Other firmware versions and the Ultimate 64 are not tested. |
-| REU | An REU of **1 MB or more**, enabled in the Ultimate's menu; 1 MB is needed for the board's DMA file transfers, and the board refuses to start without one. There is no reason to hold back: set the REU to the full **16 MB**. |
+| REU | A **16 MB REU**, enabled in the Ultimate's menu (set the REU to its full size). The board refuses to start with less. |
 | Command Interface | Enabled, with its **network target** (the Ultimate Command Interface, UCI). The board talks to the network and to its drive through it. |
 | Storage | The Ultimate's flash, an SD card or a USB drive. The board runs from one data path (the BBS folder in setup), and all of them work. Flash is said to be faster but this has not been benchmarked, and since all are fast you are unlikely to notice a difference; flash is the default. All file names are FAT32 safe and there are no REL files, so put it wherever you like and move it later if needed. Back it up regularly. It needs room for the board's folder (the program and its overlays take well under 1 MB; accounts, mail and logs grow with use). |
 | Network | The Ultimate connected to a network that can reach the relay. |

@@ -17,10 +17,10 @@
 OVL_BASE   = $E000
 OVL_ENTRY  = OVL_BASE + 4
 OVL_LIMIT  = $F0            ; the window ends below this page
-OVL_BANK   = 15             ; the REU bank that holds the overlays (any REU of 1 MB or more has it)
-OVL_SLOTS  = 32             ; 0-15 the board's overlays (bank 15), 16-31 PFile parts (bank 14, pfile.asm)
+OVL_BANK   = 15             ; the REU bank that holds the overlays of the slots 0-15
+OVL_SLOTS  = 48             ; 0-15 the board's overlays (bank 15), 16-31 PFile parts (bank 14, pfile.asm), 32-47 more overlays (bank 64)
 PF_BANK    = 14
-OVL_BANK2  = 31             ; slot 31 (VISED) lives in this bank, which no board shifts; only with a REU of 2 MB or more
+OVL_BANK3  = 64             ; the bank of the slots 32-47 (and 65 for 48-63, and so on: ovl_bk). No board shifts it; the REU is always 16 MB (REU_REQ_K)
 SHA_BASE   = $F000          ; SHA-256 stays in memory all the time, in the free RAM above the overlay window (ovl_sha.asm)
 SHA_ENTRY  = SHA_BASE + 4
 
@@ -36,8 +36,8 @@ OVL_BEDIT  = 14             ; F3: the editor of one board and the relay screens 
 OVL_MENU   = 13             ; the command lists of the main menu and the help (ovl_menu.asm)
 OVL_MAINT  = 12             ; the nightly maintenance: old logs are deleted (ovl_maint.asm)
 OVL_EP     = 10             ; EP, the caller's preferences (ovl_ep.asm); ED4.OVL (.Q) went into ED3.OVL on 2026-12-07, which freed this slot
-OVL_VISEDP = 30             ; the visual editor for PETSCII callers (ovl_visedp.asm), bank OVL_BANK2 as well
-OVL_VISED  = 31             ; the visual ANSI editor (ovl_vised.asm): bank OVL_BANK2, REU of 2 MB or more (ovl_inreu+31 tells)
+OVL_VISEDP = 32             ; the visual editor for PETSCII callers (ovl_visedp.asm), bank OVL_BANK3
+OVL_VISED  = 33             ; the visual ANSI editor (ovl_vised.asm), bank OVL_BANK3 (ovl_inreu+33 tells if it was read)
 OVL_ED3    = 9              ; the editor's help and .Q (ovl_ed3.asm)
 OVL_REG    = 4              ; new users and PW: reg_ovl does ovl_call with ovl_op = OP_*
 OP_REGNAME  = 10
@@ -87,14 +87,11 @@ _pl     txa                     ;  conference, the maintenance, the lists of the
         tax
         dex
         bpl _pl
-        lda reu_mb              ; the visual editor needs the second overlay bank (REU of 2 MB or more)
-        cmp #2
-        bcc _nv
         lda #OVL_VISED
         jsr ovl_try2
         lda #OVL_VISEDP
         jsr ovl_try2
-_nv     lda #OVL_INIT
+        lda #OVL_INIT
         jsr ovl_try2
         bcs _bad                ; (the board cannot run without it)
         jsr sha_load
@@ -379,31 +376,32 @@ ovl_reuset:
         lda #>OVL_BASE
         sta reu_c64+1
         lda ovl_want
+        pha
         asl a
         asl a
         asl a
         asl a
-        sta reu_off+1
+        sta reu_off+1           ; (16 slots to a bank, 4 KB each)
         lda #0
         sta reu_off
-        lda #OVL_BANK
-        ldx ovl_want
-        cpx #16
-        bcc _bk
-        cpx #OVL_VISEDP
-        bcs _b2
-        lda #PF_BANK            ; a PFile part: its own bank
-_bk     sta reu_bank
+        pla
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        tax
+        lda ovl_bk,x
+        sta reu_bank
+        ldx ovl_want            ; (the callers index their tables with X = the slot)
         rts
-_b2     lda #OVL_BANK2
-        bne _bk
-; ovl_nc: the name byte X of the slot in ovl_want (X = slot * 16 + n, 8 bits: slots 16 and up wrap, slot 31 has its own entry)
+ovl_bk  .byte OVL_BANK, PF_BANK, OVL_BANK3      ; the bank of the slots 0-15, 16-31 (PFile parts), 32-47
+; ovl_nc: the name byte X of the slot in ovl_want (X = slot * 16 + n, 8 bits: slots 16 and up wrap, so 32-47 have a table of their own)
 ovl_nc  lda ovl_want
-        cmp #OVL_VISEDP
+        cmp #32
         bcs _v
         lda ovl_names,x
         rts
-_v      lda ovl_names30-$E0,x
+_v      lda ovl_names2,x
         rts
 
 ; ovl_read: the file of slot ovl_want from LOCAL or SYSTEM into the window. C=1 failed.
@@ -484,7 +482,7 @@ ovl_nodisk  .byte 0         ; 1 while a caller can be in a command: no overlay f
 reu_ready   .byte 0         ; 1 once the REU is known to be there
 ovl_inreu   .fill OVL_SLOTS, 0
 ovl_llo     .fill OVL_SLOTS, 0
-ovl_lhi     .fill OVL_SLOTS, 0
+; ovl_lhi: the high bytes of the image lengths, OVL_SLOTS = 48 bytes at $FFBC (bss.inc), cleared at start
 ovl_names   .text "SETUP.OVL"
             .fill 16-9, 0
             .text "SHA.OVL"
@@ -517,7 +515,7 @@ ovl_names   .text "SETUP.OVL"
             .fill 16-9, 0
             .text "BOARDS.OVL"
             .fill 16-10, 0
-ovl_names30 .text "VISEDP.OVL"
+ovl_names2  .text "VISEDP.OVL"
             .fill 16-10, 0
             .text "VISED.OVL"
             .fill 16-9, 0

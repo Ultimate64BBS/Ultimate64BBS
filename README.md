@@ -36,9 +36,9 @@ edits and reloads without rebuilding anything.
 ## Requirements
 
 - A Commodore 64 Ultimate (C64U), firmware 1.2.1 (the version it is promised to work with), with the **Command Interface** (UCI) and its network target enabled.
-- A **REU of 1 MB or more** (needed for DMA file transfers; there is no fallback without one). Set the full 16 MB.
+- A **16 MB REU** (the board refuses to start with less; there is no fallback). Set the full 16 MB in the Ultimate's menu.
 - The relay running where the C64U can reach it (default `192.168.1.2:6400`, set in setup).
-- With several boards: a REU of 2 MB for two boards, 4 MB for four (the full 16 MB is simplest).
+- With several boards: the 16 MB REU serves up to four (each board uses 16 banks).
 
 **Emulator (untested).** The board may be compatible with the [UE2-C64U-Emulator](https://github.com/Jondalar/UE2-C64U-Emulator), but this has not been tested yet. The supported platform is a real C64 Ultimate.
 

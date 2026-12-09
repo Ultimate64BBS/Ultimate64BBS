@@ -16,11 +16,12 @@ dos_prof     = $FBC0       ;  48 bytes (dos.asm; set by dos_init, not in the cle
 cf_buf       = $FE60       ; 256 bytes (config.asm)
 ar_name      = $FF60       ;  72 bytes (board.asm)
 cmd_line     = $FFA8       ;  20 bytes (board.asm)
+ovl_lhi      = $FFBC       ;  48 bytes (ovl.asm: OVL_SLOTS)
 
         .section init
 ; the pockets that are cleared: start, length
 bss_tab
-        .word $FE60, 348
+        .word $FE60, 396
         .word $F91A, 230
         .word $C433, 204
         .word $B372, 110

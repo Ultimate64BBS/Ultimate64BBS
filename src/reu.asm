@@ -30,7 +30,8 @@ RB_USERS   = 1
 RB_SCREENS = 2
 RB_NODES   = 3
 
-REU_MIN_K  = 3          ; at least 1 MB: reu_k >= 3 (see reu_detect)
+REU_MIN_K  = 3          ; the smallest size reu_detect knows (1 MB: reu_k = 3, see reu_detect)
+REU_REQ_K  = 7          ; the board needs the 16 MB REU the hardware always has (reu_k = 7): no fallbacks for a smaller one
 RH_LEN     = 8          ; header bytes: 'U64B', format version, size code, 2 spare
 
 ; ---------------------------------------------------------------------------

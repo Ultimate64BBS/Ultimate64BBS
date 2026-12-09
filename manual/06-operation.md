@@ -103,7 +103,7 @@ gets a notice at the prompt when mail arrives while they are online. Mail is nev
 
 Mail, feedback and the test file are written in one of two editors. Each caller chooses with `EP` (item 2, *Editor*):
 
-- **The visual editor** (ANSI and PETSCII callers, and only on a board whose REU is 2 MB or larger; the board picks the right one for your terminal). A blue header shows the title, who the mail is
+- **The visual editor** (ANSI and PETSCII callers, the board picks the right one for your terminal). A blue header shows the title, who the mail is
   to and its subject, and the line and column. Type, move with the cursor keys, Home, End, Delete and Backspace. A line is a paragraph: it is as
   long as you type it (240 characters) and is wrapped on the screen only; no line break is put into the text. **Ctrl-X** opens a bar:
   **A** abort (asks Y/N), **S** save or send, **N** new (erases the message, asks Y/N), **L** switch to the line editor with the text as it is.

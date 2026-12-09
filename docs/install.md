@@ -5,7 +5,7 @@
 - A Commodore 64 Ultimate (C64U), firmware 1.2.1 (the version it is promised to work with; others are not tested).
 - In the Ultimate's menu: **Command Interface** enabled, with its network target (the UCI registers
   are only mapped into I/O space when it is on).
-- A **REU of 1 MB or more**, enabled (1 MB is needed for DMA file transfers; set the full 16 MB). The board refuses to start without one.
+- A **16 MB REU**, enabled (the board refuses to start with less: the overlays use banks above 63).
 - The [telnet relay](https://github.com/Ultimate64BBS/Ultimate64BBSRelay) running where the C64U can reach it. The BBS
   dials out to it; callers connect to the relay.
 

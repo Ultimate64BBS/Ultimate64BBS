@@ -52,7 +52,14 @@ _ok     lda m_rq
         ; (not a command: the list)
 
 ; ---- the list of the threads
-ms_list lda #<AL_H
+ms_list lda rt                  ; (an empty base has no header)
+        ora rt+1
+        bne _h
+        lda #<m_none
+        ldy #>m_none
+        jsr ob_msg
+        jmp st_put
+_h      lda #<AL_H
         ldy #>AL_H
         jsr ob_str
         lda cs
@@ -673,7 +680,7 @@ _e      lda s_txt,x
         bne _e
 _r      rts
 
-; inf_get: nx = the number the next message gets, rt = the newest root (BASE.INF). C=1: no such base
+; inf_get: nx = the number the next message gets, rt = the newest root (BASE.INF); an empty base without the file: 1 and 0
 inf_get jsr bdir
         lda #<PTH
         ldy #>PTH
@@ -702,7 +709,13 @@ inf_get jsr bdir
         clc
         rts
 _fc     jsr dos_close
-_f      sec
+_f      lda #1                  ; no BASE.INF: a base that has no message yet (it is made by the first post)
+        sta nx
+        lda #0
+        sta nx+1
+        sta rt
+        sta rt+1
+        clc
         rts
 ; hex4: four hex digits at uci_resp + X -> A/Y
 hex4    lda #0

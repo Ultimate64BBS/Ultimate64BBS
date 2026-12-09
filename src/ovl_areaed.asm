@@ -35,8 +35,14 @@ _cmd    ldx cur
         lda #<m_nolist          ; (the main menu has no list of entries)
         ldy #>m_nolist
         bne ae_msg
-_a      jsr ae_sub
-        ldx #8
+_a      lda n_fold,x
+        cmp #2
+        bcc _a1
+        lda #<m_inbase          ; (inside a message base: its entries are messages, not a list)
+        ldy #>m_inbase
+        bne ae_msg
+_a1     jsr ae_sub
+        ldx #9
 _f      cmp t_sub,x
         beq _g
         dex
@@ -46,13 +52,18 @@ _f      cmp t_sub,x
         bne ae_msg
 _g      lda #0
         sta fm
-        cpx #7                  ; F: A for one file (the entry kind file), D: A for a folder (fm = 2)
+        cpx #1                  ; AL inside a folder: a folder in it, like AD (the areas are not nested)
+        bne _g0
+        ldy cur
+        lda n_fold,y
+        beq _g0
+        ldx #8
+_g0     cpx #7                  ; F: A for one file (the entry kind file), D: A for a folder (fm = 2), B: for a message base (fm = 3)
         bcc _g1
-        inc fm
-        cpx #8
-        bne _g3
-        inc fm
-_g3     ldx #0
+        txa
+        sbc #6
+        sta fm
+        ldx #0
 _g1     cpx #5
         bcc _h
         lda #OVL_AREAED2        ; X and O are in the second part
@@ -72,7 +83,7 @@ _h      lda cmd_arg             ; nothing typed after the command: ask for it
         bne _pr
         lda fm
         cmp #2
-        beq _pr                 ; (AD: no list of what can be added)
+        bcs _pr                 ; (AD, AB: no list of what can be added)
         lda #OVL_AREAED2        ; A: the folders (F: the files) that can be added are listed first (AREAED2 op 3, F op 5), then it asks
         sta ov_chain
         lda #3
@@ -120,11 +131,12 @@ ae_run  txa
         lda t_jmp,x
         pha
         rts                     ; (the routine of the letter, through the stack)
-t_sub   .text "ALTKMXOFD"
+t_sub   .text "ALTKMXOFDB"
 t_jmp   .word ae_add-1, ae_al-1, ae_at-1, ae_kill-1, ae_move-1
 
 ; ---- A folder [level] [title]
-ae_add  jsr ae_tok
+; ae_pr: name [level] [title] -> NM, lv, DS. C=1: the name is bad
+ae_pr   jsr ae_tok
         jsr ae_name
         bcs _ba
         lda fm                  ; (a file name may have 12 letters, a PFile's 8, a folder's 8)
@@ -132,9 +144,8 @@ ae_add  jsr ae_tok
         beq _n
         cpy #9                  ; (Y = the length)
         bcc _n
-_ba     lda #<m_ua
-        ldy #>m_ua
-        jmp ae_msg
+_ba     sec
+        rts
 _n      lda #1
         sta lv
         lda ap
@@ -151,6 +162,14 @@ _nl     pla
 _t      jsr ae_rest
         bne _h
         jsr ae_defds
+_h      clc
+        rts
+
+ae_add  jsr ae_pr
+        bcc _h
+        lda #<m_ua
+        ldy #>m_ua
+        jmp ae_msg
 _h      lda fm
         bne _ex                 ; (a file: it is added as typed)
         lda #<NM
@@ -173,10 +192,14 @@ _ok     lda #<k_pfile
         beq _kk
         lda #<k_file
         ldy #>k_file
-        cpx #2
-        bne _kk
+        dex
+        beq _kk
         lda #<k_folder
         ldy #>k_folder
+        dex
+        beq _kk
+        lda #<k_base
+        ldy #>k_base
 _kk     sta T
         sty T+1
         jsr ae_mk
@@ -187,38 +210,16 @@ _kk     sta T
         adc #1
         sta enum
         inc ae_ok
-        lda fm
-        cmp #2
-        beq ae_chain6           ; a folder: its list gets a TITLE line, like an area's (AREAED2 op 6)
         lda #<m_added
         ldy #>m_added
         jmp ae_msg
 
 ; ---- AL name [title]
-ae_al   jsr ae_tok
-        jsr ae_name
-        bcs _ba
-        cpy #9                  ; (Y = the length)
-        bcc _n
-_ba     lda #<m_ual
+ae_al   jsr ae_pr
+        bcc _h
+        lda #<m_ual
         ldy #>m_ual
         jmp ae_msg
-_n      lda #1
-        sta lv
-        lda ap
-        pha
-        jsr ae_tok              ; a level 0-3 as the second word
-        jsr ae_lv
-        bcs _nl
-        pla
-        jmp _t
-_nl     pla
-        sta ap
-        lda #1
-        sta lv
-_t      jsr ae_rest
-        bne _h
-        jsr ae_defds
 _h      lda #<NM
         ldy #>NM
         jsr pa_modok
@@ -962,6 +963,8 @@ _none   lda #<m_none
         rts
 _ok     clc
         rts
+k_base  .null "base"
+m_inbase .null "Not in a base."
 m_badname .null "Bad name."
 s_crlf  .byte 13, 10, 0
 
@@ -971,9 +974,9 @@ q0      .null "Name"
 q1      .null "Level 0-3 (Enter keeps "
 q2      .null "Title"
 q3      .null "New area name"
-q4      .null "Title"
+q4 = q2
 q5      .null "Item number"
-q7      .null "Title"
+q7 = q2
 q8      .null "Move item number"
 q9      .null "To place number"
 m_cancel .null "Cancelled."

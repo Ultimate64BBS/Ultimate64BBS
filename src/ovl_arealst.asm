@@ -26,6 +26,12 @@ as_entry
 as_folder
         ldx cur
         lda n_fold,x
+        cmp #3                  ; Q was typed (area_back): one folder up, or out to the list of the area
+        bne _np
+        jsr fs_pop
+        ldx cur
+        lda n_fold,x
+_np     cmp #0
         beq _mn
         cmp #2                  ; (a base has no list file)
         bcs _mn
@@ -90,6 +96,126 @@ _mn     lda #22
         lda #OVL_MENU
         jmp ovl_call
 s_lst   .null ".LST"
+
+; The folders a caller has gone through (a folder in a folder): the stack is in his page of REU bank LST_BANK + 1 (page bk_off * 4 + 48 + node: the
+; nodes' lists use pages 0-47): byte 0 the depth, then for each folder its name (17 bytes) and its title (17), 5 at most. The one he is in is in
+; rg_name / bi_name. fs_io: A = RC_FETCH / RC_STASH, X = the offset in the page, Y = the length, reu_c64 set.
+fs_io   pha
+        stx reu_off
+        sty reu_len
+        lda #0
+        sta reu_len+1
+        lda bk_off
+        asl a
+        asl a
+        clc
+        adc #48
+        adc cur
+        sta reu_off+1
+        lda #LST_BANK + 1
+        sta reu_bank
+        pla
+        jmp reu_do
+; fs_cp: reu_c64 = AY + cur * 17
+fs_cp   sta reu_c64
+        sty reu_c64+1
+        lda cur
+        asl a
+        asl a
+        asl a
+        asl a
+        adc cur
+        adc reu_c64
+        sta reu_c64
+        bcc _r
+        inc reu_c64+1
+_r      rts
+; fs_d: the depth (fetch / stash of byte 0)
+fs_gd   lda #<fs_d
+        ldy #>fs_d
+        sta reu_c64
+        sty reu_c64+1
+        lda #RC_FETCH
+        bne fs_d1
+fs_pd   lda #<fs_d
+        ldy #>fs_d
+        sta reu_c64
+        sty reu_c64+1
+        lda #RC_STASH
+fs_d1   ldx #0
+        ldy #1
+        jmp fs_io
+fs_d    .byte 0
+fs_o    .byte 0
+; fs_ent: fs_o = the offset of the entry fs_d (1 + 34 * fs_d)
+fs_ent  lda #1
+        ldx fs_d
+        beq _e
+_m      clc
+        adc #34
+        dex
+        bne _m
+_e      sta fs_o
+        rts
+; fs_nt: A = RC_FETCH / RC_STASH of the name (X = 0) or the title (X = 17) of the entry at fs_o with the node's rg_name / bi_name
+fs_nt   pha
+        stx fs_x
+        txa
+        beq _nm
+        lda #<bi_name
+        ldy #>bi_name
+        bne _g
+_nm     lda #<rg_name
+        ldy #>rg_name
+_g      jsr fs_cp
+        lda fs_o
+        clc
+        adc fs_x
+        tax
+        ldy #17
+        pla
+        jmp fs_io
+fs_x    .byte 0
+; fs_push: the node is going into a folder; the one it is in goes onto the stack (nothing when it comes from the area: depth 0)
+fs_push ldx cur
+        lda n_fold,x
+        bne _in
+        sta fs_d
+        beq fs_pd
+_in     jsr fs_gd
+        lda fs_d
+        cmp #5
+        bcs _r
+        jsr fs_ent
+        lda #RC_STASH
+        ldx #0
+        jsr fs_nt
+        lda #RC_STASH
+        ldx #17
+        jsr fs_nt
+        inc fs_d
+        jmp fs_pd
+_r      rts
+; fs_pop: Q in a folder (n_fold = 3): the folder on the stack is the one the node is in now; the stack empty: the list of the area
+fs_pop  jsr fs_gd
+        ldx cur
+        lda fs_d
+        bne _p
+        sta n_fold,x
+        rts
+_p      dec fs_d
+        jsr fs_ent
+        lda #RC_FETCH
+        ldx #0
+        jsr fs_nt
+        lda #RC_FETCH
+        ldx #17
+        jsr fs_nt
+        jsr fs_pd
+        ldx cur
+        lda #1
+        sta n_fold,x
+        rts
 
 ; ob_put / ob_str / ob_dec: the text to ($F7) (they were in the core)
 ob_put: sty al_y
@@ -337,6 +463,10 @@ _nb2    sta al_h
         bne _rt
         ldx cur                 ; a folder: the caller is in it now (its name in rg_name, its title in bi_name; area_select shows the list)
         tya
+        pha
+        jsr fs_push             ; (in a folder already: that one goes onto the stack, Q comes back to it)
+        pla
+        ldx cur
         sta n_fold,x
         jsr ar_fn
         ldy #0

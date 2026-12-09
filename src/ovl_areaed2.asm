@@ -14,8 +14,11 @@ ae_wrap2 jsr ae_entry2
 ae_entry2
         lda #0
         sta ap
+        ldx ovl_op
+        cpx #6
+        beq _k6                 ; (op 6 keeps ea_res: the level question of AL may be waiting)
         sta ea_res
-        lda ovl_op
+_k6     lda ovl_op
         cmp #2
         bne _op3
         jmp ae_delf
@@ -877,9 +880,13 @@ _c7     tya
         ldy #>OUT
         jsr pa_mwr
 _dn     jsr ae_swout
+        lda ea_res
+        cmp #2
+        beq _q                  ; (a question is waiting: no message over it)
         lda #<m_added
         ldy #>m_added
         jmp ae_msg
+_q      rts
 s_tt    .null "TITLE  9  title "
 m_gonef .null "Removed and deleted."
 

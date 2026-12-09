@@ -4089,12 +4089,14 @@ area_back:
         ldx cur
         lda n_fold,x            ; in a folder: Q goes up to the area's own list (Q! goes on to the main menu)
         beq _ab0
-        lda #0
-        sta n_fold,x
         lda cmd_bang
-        bne _ab0
+        bne _bg
+        lda #3                  ; one folder up (AREALST.OVL, op 26, pops the stack: an empty one is the list of the area)
+        sta n_fold,x
         jsr set_area_name
         jmp area_show
+_bg     lda #0
+        sta n_fold,x
 _ab0    ldx cur
         ldy n_area,x
         lda ar_par,y            ; one level up

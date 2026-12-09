@@ -6,3 +6,10 @@ L, S, LST  0  list
 R, READ  0  entry BASE R
 N, NEW  0  entry BASE N
 T, THREAD  0  entry BASE T
+A, ADD  3  entry AREAED B
+AL  3  entry AREAED L
+AD  3  entry AREAED D
+AT  3  entry AREAED T
+K, KILL  3  entry AREAED K
+ML  3  entry AREAED M
+X  3  entry AREAED X

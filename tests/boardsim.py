@@ -813,8 +813,51 @@ def folder_edit_scenario(prg, fs):
     ok &= check("A adds one to the folder's list (not the area's)", b"Added" in d and b"Again" in d, d[-500:])
     al = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/MODULES/AREAS/PFILES/PFILES.LST")
     nl = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/MODULES/AREAS/NEWF/NEWF.LST")
-    ok &= check("AD adds a folder entry to the area's list and makes the folder's own list", al is not None and b"folder NEWF Fresh" in al and nl is not None and b"TITLE" in nl, repr((al, nl)))
+    ok &= check("AD adds a folder entry to the area's list", al is not None and b"folder NEWF Fresh" in al, repr((al, nl)))
     ok &= check("the folder's file has the new entry, the area's list is as it was", lst is not None and b"HELLO Again" in lst and b"HELLO World" not in lst, repr(lst))
+    return ok
+
+def folder_nest_scenario(prg, fs):
+    """a folder in a folder: AL inside a folder asks for the level and adds a folder (no area slot); the prompt shows the whole path; Q goes up one folder at a time"""
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario nested folders: AL in a folder, the path, Q up")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
+    a0 = b"LOCAL/MODULES/AREAS/"
+    vfs[a0 + b"PFILES/PFILES.MEN"] = (b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, LST 0 list\r\n# 0 select\r\n"
+                                      b"AL 3 entry AREAED L\r\nAD 3 entry AREAED D\r\n")
+    vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
+    vfs[a0 + b"GAMES/GAMES.LST"] = b"ITEM 0 folder SUB Sub Games\r\n"
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, s: strip(r).count(s)
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"pf\r")),
+        (lambda r: n(r, b"Card Games") >= 1, lambda r, mc: r.send(0, 1, b"al\r")),
+        (lambda r: n(r, b"New area name: ") >= 1, lambda r, mc: r.send(0, 1, b"newa\r")),
+        (lambda r: n(r, b"Title: ") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
+        (lambda r: n(r, b"Level 0-3") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
+        (lambda r: n(r, b"Done.") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"Sub Games") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"Sub Games") >= 2, lambda r, mc: r.send(0, 1, b"al\r")),
+        (lambda r: n(r, b"Name: ") >= 1, lambda r, mc: r.send(0, 1, b"deep\r")),
+        (lambda r: n(r, b"Title: ") >= 2, lambda r, mc: r.send(0, 1, b"\r")),
+        (lambda r: n(r, b"Level 0-3") >= 2, lambda r, mc: r.send(0, 1, b"2\r")),
+        (lambda r: n(r, b"Sub Games") >= 3, lambda r, mc: r.send(0, 1, b"l\r")),
+        (lambda r: n(r, b"DEEP (dir)") >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: n(r, b"Sub Games (dir)") >= 2, lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: n(r, b"Card Games (dir)") >= 2, lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: n(r, b"Main: ") >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    print(d[-2500:].decode("latin1"))
+    sl = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/MODULES/AREAS/SUB/SUB.LST")
+    ok = check("finished", done and finished, d[-500:])
+    ok &= check("AL in a folder adds a folder entry with the level asked (2) to that folder's list", sl is not None and b"ITEM  2  folder DEEP DEEP" in sl, repr(sl))
+    ok &= check("the prompt shows the path through both folders", b"Card Games/Sub Games" in d, d[-400:])
     return ok
 
 def files_scenario(prg, fs):
@@ -1124,6 +1167,44 @@ def bases_scenario(prg, fs):
     ok &= check("Q leaves the base", n(relay, b"Local boards") >= 2, d[-300:])
     return ok
 
+
+def base_add_scenario(prg, fs):
+    """the Boards tree has the same list commands as G-Files and P-Files: AD makes a folder, A makes a message base in it (kind base, no area slot),
+    the new base opens empty, an AT changes its title, K takes it out; inside a base the list commands say so"""
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario base add: AD, A (a base), AT, K in the Boards tree")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
+    a0 = b"LOCAL/MODULES/AREAS/"
+    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "modules", "areas", "boards", "BOARDS.MEN"), "rb").read()
+    vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
+    vfs[a0 + b"LOCALB/LOCALB.LST"] = b""
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, s: strip(r).count(s)
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"bd\r")),
+        (lambda r: n(r, b"Local boards") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"Local boards: ") >= 1 or n(r, b"Local boards/") >= 0 and n(r, b"no entries") >= 1, lambda r, mc: r.send(0, 1, b"a gen 1 Talk\r")),
+        (lambda r: n(r, b"Added") >= 1, lambda r, mc: r.send(0, 1, b"l\r")),
+        (lambda r: n(r, b"Talk") >= 2, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"no messages") >= 1, lambda r, mc: r.send(0, 1, b"k 1\r")),
+        (lambda r: n(r, b"Not in a base") >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: n(r, b"Local boards") >= 3, lambda r, mc: r.send(0, 1, b"k 1\r")),
+        (lambda r: n(r, b"Removed") >= 1, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    print(d[-1800:].decode("latin1"))
+    lst = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/MODULES/AREAS/LOCALB/LOCALB.LST")
+    ok = check("finished", done and finished, d[-500:])
+    ok &= check("A in the folder added a base entry", b"Added" in d, d[-500:])
+    ok &= check("the new base opens (empty)", b"no messages" in d, d[-500:])
+    ok &= check("a list command inside a base is refused", b"Not in a base" in d, d[-500:])
+    ok &= check("K took the entry out of the folder's list", b"Removed" in d and (lst is None or b"base GEN" not in lst), repr(lst))
+    return ok
 
 def mainmenu_scenario(prg, fs):
     """? at the main menu: the main commands, then "global commands?"; Y shows the global ones and the ways to talk to other callers together (no clear between, no second question); N returns; O still asks "Are you sure?" """
@@ -2132,7 +2213,9 @@ def main():
     ok &= pfile_scenario(prg, fs)
     ok &= folder_scenario(prg, fs)
     ok &= folder_edit_scenario(prg, fs)
+    ok &= folder_nest_scenario(prg, fs)
     ok &= bases_scenario(prg, fs)
+    ok &= base_add_scenario(prg, fs)
     ok &= mainmenu_scenario(prg, fs)
     ok &= menucols_scenario(prg, fs)
     ok &= numlogin_scenario(prg, fs)

@@ -1305,8 +1305,9 @@ _lp     dec mp_k
 _end    ldx cur
         lda mp_a
         sta n_area,x
-        lda n_fold,x            ; in a folder: its title (bi_name of the node) comes last
+        lda n_fold,x            ; in a folder: its title (bi_name of the node) comes last, after those of the folders it is in
         beq _nf
+        jsr mp_stk
         ldx #1
         jsr mp_part
         lda cur
@@ -1337,6 +1338,59 @@ _nf     ldx #2
         sta ms_len_hi
         clc
         rts
+
+; mp_stk: the titles of the folders on the stack of the node (AREALST.OVL: REU bank LST_BANK + 1, page bk_off * 4 + 48 + node), each after a separator
+mp_fio  pha                     ; A = the REU command, X = the offset in the page, Y = the length, reu_c64 set
+        stx reu_off
+        sty reu_len
+        lda #0
+        sta reu_len+1
+        lda bk_off
+        asl a
+        asl a
+        clc
+        adc #48
+        adc cur
+        sta reu_off+1
+        lda #LST_BANK + 1
+        sta reu_bank
+        pla
+        jmp reu_do
+mp_stk  lda #<mp_d
+        sta reu_c64
+        lda #>mp_d
+        sta reu_c64+1
+        lda #RC_FETCH
+        ldx #0
+        ldy #1
+        jsr mp_fio
+        lda #18                 ; the title of the first entry: offset 1 + 17 (34 for each entry)
+        sta mp_i
+_sl     lda mp_d
+        beq _sd
+        dec mp_d
+        ldx #1
+        jsr mp_part
+        lda #<mp_tb
+        sta reu_c64
+        lda #>mp_tb
+        sta reu_c64+1
+        lda #RC_FETCH
+        ldx mp_i
+        ldy #17
+        jsr mp_fio
+        lda mp_i
+        clc
+        adc #34
+        sta mp_i
+        lda #<mp_tb
+        ldy #>mp_tb
+        jsr mp_title
+        jmp _sl
+_sd     rts
+mp_d    .byte 0
+mp_i    .byte 0
+mp_tb   = sd_buf              ; (17 bytes of a buffer another op uses)
 
 ; mp_put: AY = a zero ended text, appended at mp_o
 mp_put  sta ZP_STR

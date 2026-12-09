@@ -1527,7 +1527,7 @@ m_full  .text 25, "n1", 25, "c1", "This list is full.", 25, "n1", 0
 m_num   .text 25, "n1", 25, "c1", "No such item number.", 25, "n1", 0
 m_cancel .text 25, "n1", 25, "c1", "Cancelled.", 25, "n1", 0
 m_nomod .text 25, "n1", 25, "c1", "There is no such add-on.", 25, "n1", 0
-m_exists .text 25, "n1", 25, "c1", "That name is in use already.", 25, "n1", 0
+m_exists .text 25, "n1", 25, "c1", "That name is in use.", 25, "n1", 0
 m_fail  .text 25, "n1", 25, "c1", "The file could not be written.", 25, "n1", 0
 m_added .text 25, "n1", 25, "c7", "Added.", 25, "n1", 0
 m_changed .text 25, "n1", 25, "c7", "Changed.", 25, "n1", 0

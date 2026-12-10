@@ -164,7 +164,7 @@ _dl        jsr st_load
         lda nx+1
         sta nn+1
         ora nn
-        beq _fail               ; (65,535 messages: the base is full)
+        beq _f1               ; (65,535 messages: the base is full)
         lda #0
         sta lr
         sta lr+1
@@ -178,7 +178,7 @@ _dl        jsr st_load
         lda cm
         sta lr
         jsr rec_get
-        bcs _fail
+        bcs _f2
         lda REC+1
         ora REC+2
         beq _hd                 ; (it is a root: the thread is its own)
@@ -199,13 +199,13 @@ _hd     jsr mk_head             ; the header and the text at TR_BASE, wl = its l
         lsr a
         jsr bshard
         jsr ensure
-        bcs _fail
+        bcs _f3
         jsr mname
         lda #DA_CREATE
         ldx #<NMB
         ldy #>NMB
         jsr dos_open
-        bcs _fail
+        bcs _f4
         lda #<TR_BASE
         sta wp
         lda #>TR_BASE
@@ -234,7 +234,7 @@ _w      lda wp
         lda wc+1
         sta dos_dn+1
         jsr dos_write
-        bcs _bad
+        bcs _f5
         lda wp
         clc
         adc wc
@@ -309,7 +309,17 @@ _pe     lda #13
         jsr o_ch
         jsr p_flush
         jmp to_prompt
-_bad    jsr dos_close
+_f5     jsr dos_close
+        lda #'5'
+        bne _fc
+_f4     lda #'4'
+        bne _fc
+_f3     lda #'3'
+        bne _fc
+_f2     lda #'2'
+        bne _fc
+_f1     lda #'1'
+_fc     sta m_pfail+30
 _fail   lda #<m_pfail
         ldy #>m_pfail
         jsr p_str
@@ -479,7 +489,7 @@ m_subjp .null "Subject: "
 m_canc  .null "Cancelled."
 m_posted .null "Posted as item "
 m_respd .null "Response posted."
-m_pfail .null "The post could not be saved."
+m_pfail .null "The post could not be saved. (0)"
 
         .include "mslib.asm"
 m_nobase .null "No such base."

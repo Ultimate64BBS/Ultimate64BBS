@@ -233,7 +233,8 @@ ms5_key jsr p_stin
         beq rd_again
         cmp #'L'
         beq rd_last
-        jmp rd_prompt           ; (any other key: asked again)
+        clc                     ; (any other key, a line feed after the CR too: nothing happens, the prompt stays)
+        rts
 rd_help lda #13
         jsr o_ch
         lda #<m_keys

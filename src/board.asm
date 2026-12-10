@@ -3853,8 +3853,14 @@ ae_in   lda #1                  ; B_AEI: a line typed at a prompt of the area ed
 ae_start lda #0                 ; the command itself (ovl_op 0)
         ldx #OVL_AREAED
         jsr ov_run              ; (a missing overlay leaves its message in v108: ea_res)
-        lda pf_rl               ; (the list was written: the lists are read again)
+        lda pf_rl               ; (the list was written: the lists are read again; not while a question waits: its answer ends the command)
         beq _aer
+        lda ea_res
+        cmp #2
+        beq _aer
+        ldx cur
+        lda n_area,x
+        sta pf_from
         jsr pf_rebuild
 _aer    lda ea_res              ; 0: the overlay set the state itself, 2: it asks (screen AEQ), else its answer is in v108
         beq _aeb

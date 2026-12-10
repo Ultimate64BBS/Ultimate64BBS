@@ -46,8 +46,7 @@ _lists  jsr cmd_load
         lda ovl_op
         cmp #1
         bne _ok
-        jsr pf_load             ; (1: the lists only: the PFiles go on from the lists)
-        jmp sd_load
+        jmp pf_load             ; (1: the lists only: the PFiles go on from the lists; the paging tune stays as it is)
 _ok     rts
 
 ; (the boot console's report is in MENU.OVL, ops 25 and 26)
@@ -100,7 +99,21 @@ pf_exts .null ".BIN"
 ; cmd_load: read MAIN.MEN and GLOBAL.MEN from SYSTEXT/MENU and compile them (start-up and reload).
 ; A file that is not there leaves the menu table empty; the global list falls back to the built-in one.
 cmd_load:
-        lda #0
+        ldx pf_from             ; the area editor changed the lists of area X: MAIN, GLOBAL and the areas below X stay as they are (the tables are in discovery order)
+        beq _std
+        txa
+        asl a
+        tay
+        lda ar_tab+1,y          ; X has a table of its own (an empty area has none: all of it is read again)
+        beq _std
+        sta ar_end+1
+        lda ar_tab,y
+        sta ar_end
+        stx ar_cnt              ; X and the areas behind it are compiled again, from the one that opened X on (the ones it opened before X are known)
+        lda ar_par,x
+        sta ar_i
+        jmp _ai                 ; (cl_bm is 1: the overlay was just loaded)
+_std    lda #0
         sta ai_inarea
         sta cmd_menu
         sta cmd_menu+1
@@ -356,27 +369,10 @@ _fd     lda #<ai_fn
         ldy #>ai_fn
         jsr cl_read
         bcc _mine
-        ldx ar_i                ; no NAME.MEN: with a NAME.LST the area uses the commands of the one it was opened from
+        ldx ar_i                ; no NAME.MEN: with a NAME.LST the area uses the commands of the one it was opened from (NAME.LST is read once, below)
         lda ar_src,x
         beq _nomen
         sta ai_sx
-        ldy #0
-_i1     lda ai_nm,y
-        beq _i2
-        sta ai_fn,y
-        iny
-        bne _i1
-_i2     ldx #0
-_i3     lda ai_extl,x
-        sta ai_fn,y
-        beq _i4
-        inx
-        iny
-        bne _i3
-_i4     lda #<ai_fn
-        ldy #>ai_fn
-        jsr cl_read
-        bcs _nomen              ; no list either: not an area
         lda ai_sx               ; the source: SRC.MEN (read in its own folder: ai_sb)
         sta ai_x
         asl a
@@ -452,7 +448,15 @@ _nh     jsr ai_mkl              ; NAME.LST: the entries the sysop commands maint
         ldy #>ai_fn
         jsr cl_read
         bcc _hl
-        lda #<(n_menucmd+8)           ; no list: an empty text is stored
+        lda ai_src              ; the commands of another area and no list: not an area (an empty one when "area NAME" named it)
+        cmp ar_cnt
+        beq _el
+        lda ai_t
+        sta ar_end
+        lda ai_t+1
+        sta ar_end+1
+        jmp _nomen
+_el     lda #<(n_menucmd+8)           ; no list: an empty text is stored
         ldy #>(n_menucmd+8)
 _hl     sta ai_tx
         sty ai_tx+1
@@ -1174,7 +1178,6 @@ pf_tp       .word 0
 pf_rl       .byte 0
 pf_op       .word 0
 pf_nm       .fill 10, 0
-pf_t        .byte 0
 ar_end      .word 0
 ar_i        .byte 0
 ai_p        .word 0

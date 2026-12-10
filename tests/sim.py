@@ -197,7 +197,7 @@ class Uci:
             self.dos_log = []
             self.opened = []
             self.cds = []
-        self.dos_log.append(bytes(c[:8]))
+        self.dos_log.append(bytes(c[:48]))
         if c[0] == 0x05:
             if c[1] != 0x22:
                 return None

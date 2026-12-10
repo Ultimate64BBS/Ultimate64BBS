@@ -675,7 +675,10 @@ _nm     lda SV+2,y
         beq _nd
         cmp #'.'
         beq _nd
-        sta PB,y
+        cpy #0                  ; (Sysops, not SYSOPS)
+        beq _nc
+        ora #$20                ; (letters and digits only: digits keep their code)
+_nc     sta PB,y
         iny
         bne _nm
 _nd     lda #0

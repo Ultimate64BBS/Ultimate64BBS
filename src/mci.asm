@@ -1686,7 +1686,7 @@ _e      ldy tmp2
         sta mc_state,x
         rts
 
-; {*n f}: display the file f (a path below the board's folder: LOCAL/DATA/PFILES/MYPFILE/IMAGES/A.ANS) with n ORed
+; {*n f}: display the file f (a path below the board's folder: LOCAL/PFILES/MYPFILE/IMAGES/A.ANS) with n ORed
 ; into the flags of the interpreter ("@": 64 = shown as it is). The path goes to FPATH (upper case, 47 characters).
 ; The board does the showing (ST_FILE), the screen goes on after it.
 FPATH   = $B580               ; PF_SCRATCH + 128 (pfile.asm)

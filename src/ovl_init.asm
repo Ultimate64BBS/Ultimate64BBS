@@ -24,7 +24,10 @@ _n2     cmp #4                  ; 4: the PFiles only (F5 with callers online)
 _n4     cmp #6                  ; 6: the PFiles of a board at start-up, then the paging sound
         bne _n6
         jsr pf_load
-        jmp sd_load
+        lda #28                 ; (MENU.OVL op 28: the paging tune)
+        sta ovl_op
+        lda #OVL_MENU
+        jmp ovl_call
 _n6     cmp #9                  ; 9: the system's line on the boot console (what the first board loaded from the system folder)
         beq _rp                 ; 10: a board's lines (what it has of its own: counted while its screens, menus and PFiles were read)
         cmp #10                 ; (both are MENU.OVL ops 25 and 26: ovl_init.asm has no room for them)
@@ -50,49 +53,7 @@ _lists  jsr cmd_load
 _ok     rts
 
 ; (the boot console's report is in MENU.OVL, ops 25 and 26)
-; sd_load: the paging tune, LOCAL/DATA/SOUNDS/PAGE/PAGE.SEQ, into REU bank 10 (SOUND.OVL plays it); without it a short bell
-SD_BANK = 10
-sd_load ldx #4                  ; the tune is the file of a name PAGE: SOUNDS/PAGE/PAGE.SEQ
-_n      lda s_page,x
-        sta pf_nm,x
-        dex
-        bpl _n
-        ldx #7
-        jsr pf_sd
-        bcs _bell
-        lda ms_len_hi           ; at most 9000 bytes
-        cmp #$24
-        bcs _bell
-        lda ms_lo
-        sta reu_c64
-        lda ms_hi
-        sta reu_c64+1
-        lda ms_len_lo
-        sta reu_len
-        lda ms_len_hi
-        sta reu_len+1
-        jmp _st
-_bell   lda #<s_bell
-        sta reu_c64
-        lda #>s_bell
-        sta reu_c64+1
-        lda #s_bell_end - s_bell
-        sta reu_len
-        lda #0
-        sta reu_len+1
-_st     lda #0
-        sta reu_off
-        sta reu_off+1
-        lda #SD_BANK
-        sta reu_bank
-        lda #RC_STASH
-        jmp reu_do
-s_page  .null "PAGE"
-pf_pfx  .text "PFILES/"          ; the folder below LOCAL/DATA, and the extension, of a store (offset 0) and of the paging tune (offset 7)
-        .text "SOUNDS/"
-pf_exts .null ".BIN"
-        .fill 2, 0
-        .null ".SEQ"
+; (the paging tune, SOUNDS/PAGE/PAGE.SEQ, is loaded by MENU.OVL op 28: INIT.OVL op 6 hands over to it after the PFiles)
 ; (s_bell, the short bell, is in the core: board.asm)
 
 
@@ -554,28 +515,22 @@ _c      ldy #0
         lda (ZP_CT),y
         cmp #CA_ITEM | CA_FOLDER
         bne _n
-        ldy #3                  ; the operand follows the name (ITEM): the folder's name, then its title
-        lda (ZP_CT),y
-        clc
-        adc #4
-        tay
-        ldx #0
-_m      lda (ZP_CT),y
-        beq _me
-        cmp #' '
-        beq _me
-        cpx #8
-        beq _me
-        sta ai_nm,x
-        inx
-        iny
-        bne _m
-_me     lda #0
-        sta ai_nm,x
+        jsr ai_gnm              ; the operand follows the name (ITEM): the folder's name, then its title
         jsr ai_mkl
+        lda ai_x                ; the folder is read from <the area>/<the folder>: the area's name is at 9 * ai_x in ar_name
+        asl a
+        asl a
+        asl a
+        clc
+        adc ai_x
+        sta ai_sb
+        lda #1
+        sta ai_ff
         lda #<ai_fn
         ldy #>ai_fn
         jsr cl_read
+        ldx #$FF
+        stx ai_sb
         bcs _n
         pha
         lda ar_end
@@ -597,6 +552,26 @@ _n      lda ai_fp
         inc ai_fp+1
         bne _r
 _x      rts
+; ai_gnm: the folder's name of the record at ZP_CT -> ai_nm
+ai_gnm  ldy #3
+        lda (ZP_CT),y
+        clc
+        adc #4
+        tay
+        ldx #0
+_m      lda (ZP_CT),y
+        beq _me
+        cmp #' '
+        beq _me
+        cpx #8
+        beq _me
+        sta ai_nm,x
+        inx
+        iny
+        bne _m
+_me     lda #0
+        sta ai_nm,x
+        rts
 ; ai_mkl: ai_fn = the name in ai_nm and ".LST"
 ai_mkl  ldx #0
         ldy #0
@@ -772,10 +747,19 @@ _o1     lda ai_nm,x
         bne _o1
 _o3     lda ar_name,x
         sta sc_dir,y
-        beq _o2
+        beq _o4
         inx
         iny
         bne _o3
+_o4     lda ai_ff               ; a folder of the area: <the area>/<the folder>
+        beq _o2
+        lda #0
+        sta ai_ff
+        lda #'/'
+        sta sc_dir,y
+        iny
+        ldx #0
+        beq _o1
 _o2     sty sc_dlen2
         lda #0
         sta sc_cwdok
@@ -943,7 +927,7 @@ _ce     lda #0
         inc pf_bad
 _skip   rts
 
-; pf_get: scr_dyn for sc_name in the place pf_gm (2 LOCAL/DATA/PFILES/<sc_dir>, 3 LOCAL/DATA, 4 SYSTEM/DATA/PFILES/<sc_dir>): C=1 not there
+; pf_get: scr_dyn for sc_name in the place pf_gm (2 LOCAL/PFILES/<sc_dir>, 3 LOCAL, 4 SYSTEM/PFILES/<sc_dir>): C=1 not there
 pf_get: lda pf_gm
         sta sc_mods
         lda #0
@@ -957,17 +941,45 @@ pf_get: lda pf_gm
         rts
 pf_gm   .byte 2
 
-; pf_read: LOCAL/DATA/PFILES/<pf_nm>/<pf_nm>.PF (or SYSTEM/DATA/PFILES/<pf_nm>/, for the ones that ship) into the REU (slot 16 + pf_count of the overlay loader), and its LOCAL/DATA/PFILES/<pf_nm>/<pf_nm>.BIN
+; pf_read: LOCAL/PFILES/<pf_nm>/<pf_nm>.PF (or SYSTEM/PFILES/<pf_nm>/, for the ones that ship) into the REU (slot 16 + pf_count of the overlay loader), and its LOCAL/PFILES/<pf_nm>/<pf_nm>.BIN
 pf_rd2:
         lda #0
         sta pf_ok
-        lda #<sc_dir            ; sc_dir = <area>/<name>: the PFile is in the folder of the area that names it (area 0, MAIN: directly in AREAS)
-        sta pf_ast+1
-        lda #>sc_dir
-        sta pf_ast+2
+        lda pf_dig              ; a part: the folder of its PFile (the slot before the count) is known
+        beq _m0
+        ldx pf_count
+        dex
+        txa
+        jmp _pre
+_m0     sta pf_ci               ; the PFile itself: in <area>/FILES, or in <area>/<folder>/FILES of a folder of the area (tried in turn)
+        sta reu_len+1
+        ldx pf_count
         lda pf_j
-        jsr pf_adir
-ldx #0
+        sta pf_ar,x
+_cand   jsr pf_cand
+        bcs _out
+; (the folder's name goes into the REU for the slot: the core builds the path from it)
+        lda #<ai_nm
+        sta reu_c64
+        lda #>ai_nm
+        sta reu_c64+1
+        lda pf_count
+        asl a
+        asl a
+        asl a
+        asl a
+        sta reu_off
+        lda #$80
+        sta reu_off+1
+        lda #STORE_BANK
+        sta reu_bank
+        lda #9
+        sta reu_len
+        lda #RC_STASH
+        jsr reu_do
+        lda pf_count
+_pre    jsr pf_pre              ; sc_dir = <area>/[<folder>/]FILES/ (area 0, MAIN: nothing: directly in the board's folder)
+        ldx #0
 _n      lda pf_nm,x
         sta sc_name,x
         beq _nd
@@ -976,6 +988,7 @@ _n      lda pf_nm,x
         iny
         bne _n
 _nd     sty sc_dlen2
+        stx pf_nl
         txa
         tay
         lda pf_dig              ; a part: NAME1.PF .. NAME3.PF in the folder of NAME
@@ -990,14 +1003,18 @@ _e      lda pf_ext,x
         inx
         bne _e
 _ed     sty sc_nlen
-        lda #2                  ; LOCAL/DATA/PFILES/<name> first, then the shipped ones in SYSTEM/DATA/PFILES/<name>
+        lda #2                  ; LOCAL/PFILES/<name> first, then the shipped ones in SYSTEM/PFILES/<name>
         sta pf_gm
         jsr pf_get
         bcc _got
         lda #4
         sta pf_gm
         jsr pf_get
-        bcs _out
+        bcc _got
+        lda pf_dig              ; not there: the next folder of the area, for the PFile itself
+        bne _out
+        inc pf_ci
+        jmp _cand
 _got    lda ms_lo
         sta ZP_CT
         lda ms_hi
@@ -1019,9 +1036,6 @@ _got    lda ms_lo
         bcs _out
 _sz     lda pf_dig
         bne _rd                 ; (a part has no name)
-        ldx pf_count
-        lda pf_j
-        sta pf_ar,x
         lda pf_count            ; the name, in the table
         asl a
         asl a
@@ -1075,7 +1089,7 @@ _cd     lda ovl_op
         cmp #4
         bne _st
         jmp _fin                ; (4: never read the store file over the live one)
-_st     ldx #0                  ; the store of the PFile, if it has one: LOCAL/DATA/PFILES/<name>/<name>.BIN
+_st                             ; the store of the PFile, if it has one: LOCAL/PFILES/<name>/<name>.BIN
         jsr pf_sd
         bcs _fin
         lda ms_len_hi           ; exactly 2048 bytes
@@ -1127,43 +1141,56 @@ _hp     dec pf_pn
 _pd     lda #0
         sta pf_dig
 _out    rts
-; pf_sd: X = 0: the store <pf_nm>.BIN next to the program (sc_dir = <area>/<name>); X = 7: the tune <pf_nm>.SEQ in LOCAL/DATA/SOUNDS/<pf_nm> (place 3 is
-; LOCAL/DATA), read by pf_get. C=1: not there
-pf_sd   stx pf_xo
-        ldy #0
-_s      lda pf_nm,y
-        beq _sa
-        sta sc_name,y
-        iny
-        bne _s
-_sa     lda pf_exts,x
+; pf_sd: the store <pf_nm>.BIN next to the program (sc_dir = <area>/<name>, place 3 is the board's folder), read by pf_get. C=1: not there
+pf_sd   ldy pf_nl
+        ldx #0
+_sb     lda n_binext,x
         sta sc_name,y
         beq _sd
         inx
         iny
-        bne _sa
+        bne _sb
 _sd     sty sc_nlen
-        ldx pf_xo
-        beq _g3                 ; the store: the folder of the program is in sc_dir still (<area>/<name>)
-        ldy #0
-_sm     lda pf_pfx,x
-        sta sc_dir,y
-        inx
-        iny
-        cpy #7
-        bcc _sm
-        ldx #0
-_sn     lda pf_nm,x
-        beq _sf
-        sta sc_dir,y
-        inx
-        iny
-        bne _sn
-_sf     sty sc_dlen2
-_g3     lda #3
+        lda #3
         sta pf_gm
         jmp pf_get
-pf_xo       .byte 0
+; pf_cand: the folder the PFile is looked for in, number pf_ci (0: none, the area's own FILES; k: the name of the k-th folder entry of the area) -> pf_fb; C=1: no more
+pf_cand lda #0
+        sta ai_nm
+        lda pf_j
+        asl a
+        tax
+        lda ar_tab,x
+        sta ZP_CT
+        lda ar_tab+1,x
+        sta ZP_CT+1
+        ldx pf_ci
+        beq _ok
+_r      ldy #0
+        lda (ZP_CT),y
+        beq _no                 ; (the record of length 0 ends the table)
+        pha
+        ldy #2
+        lda (ZP_CT),y
+        cmp #CA_ITEM | CA_FOLDER
+        bne _n
+        dex
+        bne _n
+        pla
+        jsr ai_gnm
+_ok     clc
+        rts
+_n      pla
+        clc
+        adc ZP_CT
+        sta ZP_CT
+        bcc _r
+        inc ZP_CT+1
+        bne _r
+_no     sec
+        rts
+pf_ci       .byte 0
+pf_nl       .byte 0
 pf_dig      .byte 0             ; 0 the PFile itself, else the digit of the part
 pf_sl       .byte 0             ; the slot index it is read into
 pf_n0       .byte 0
@@ -1188,6 +1215,7 @@ ai_fn       .fill 14, 0
 ai_ext      .null ".MEN"
 ai_extl     .null ".LST"
 ai_sx       .byte 0
+ai_ff       .byte 0         ; 1: cl_read adds /<ai_nm> to the area name it copied (a folder of the area)
 ai_sb       .byte $FF       ; the offset in ar_name of the folder cl_read uses (the source of the commands), or $FF: the area's own
 ai_src      .byte 0
 pf_j        .byte 0

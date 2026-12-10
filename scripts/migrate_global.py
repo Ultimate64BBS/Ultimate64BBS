@@ -4,14 +4,14 @@
     python3 scripts/migrate_global.py <MODULES folder of the board or of LOCAL> [--apply]
 
 Before this version the global commands lived in MAIN (GLOBAL.MEN and most message sections) and NEWUSER (the EU/EA tables).
-They are the module GLOBAL now. The script finds the sections the shipped GLOBAL module has (system/data/global/MODULE.TXT),
+They are the module GLOBAL now. The script finds the sections the shipped GLOBAL module has (system/global/MODULE.TXT),
 takes the ones the board's MAIN and NEWUSER MODULE.TXT also have, and puts them into GLOBAL/MODULE.TXT of the board (the
 board's styled copy, not the shipped one). A MAIN/GLOBAL.MEN moves to GLOBAL/GLOBAL.MEN. [ROW] stays in MAIN as well (the main
 menu uses it too). Without --apply it only says what it would do. File names are matched without regard to case."""
 import os, re, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SHIPPED = os.path.join(HERE, "..", "system", "data", "global", "MODULE.TXT")
+SHIPPED = os.path.join(HERE, "..", "system", "global", "MODULE.TXT")
 BOTH = {"ROW"}                 # a section both modules need: copied, not moved
 SEC = re.compile(r"(?m)^(?=\[[A-Z0-9]+\]\r?$)")
 

@@ -5,7 +5,7 @@
     python3 scripts/palnames.py --compact FILE [FILE ...]   \\c<PTEXT>  becomes  \\ct   (what the board reads)
 
 The board only knows the letter (a role is a letter g-z in ^Yc or ^Yz, see the manual, "Colour roles"); the names are
-for people. The names and letters come from the PALETTE section of system/data/PALETTE.TXT (lines like
+for people. The names and letters come from the PALETTE section of system/PALETTE.TXT (lines like
 "t=6 PTEXT") or of the file given with --palette. The command character (Ctrl-Y, or a backslash in the text form) is
 left as it is. A role letter the palette does not name stays a letter. Files are rewritten in place; a file that has
 no role in it is left alone.

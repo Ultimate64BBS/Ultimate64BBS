@@ -5,10 +5,10 @@
 ; again goes on), with ms_req = 1 one of the commands `entry BASE R`, `BASE N`, `BASE T` (the letter after the entry name in cmd_opp).
 ;
 ; Nothing is held in memory in proportion to the number of messages: every command seeks in the files and reads what it shows.
-;   PROF/DATA/<NAME>/BASE.INF       "NNNNN RRRRR": the number the next message gets, the newest root (hex)
-;   PROF/DATA/<NAME>/<hex2>/IDX     512 records of 64 bytes (message n is record (n - 1) mod 512 of shard (n - 1) / 512)
-;   PROF/DATA/<NAME>/<hex2>/M<5 hex>.TXT   the message (From:, Date:, Subj:, a blank line, the text, CR after every line)
-;   PROF/DATA/USERS/<acct>/<NAME>.PTR     the last message this caller read (5 hex digits)
+;   PROF/<NAME>/BASE.INF       "NNNNN RRRRR": the number the next message gets, the newest root (hex)
+;   PROF/<NAME>/<hex2>/IDX     512 records of 64 bytes (message n is record (n - 1) mod 512 of shard (n - 1) / 512)
+;   PROF/<NAME>/<hex2>/M<5 hex>.TXT   the message (From:, Date:, Subj:, a blank line, the text, CR after every line)
+;   PROF/USERS/<acct>/<NAME>.PTR     the last message this caller read (5 hex digits)
 ; The index record: 0 flags (1 there, 2 deleted, 4 root), 1-3 root, 4-6 parent, 7-9 next in the thread, 10-12 previous root, 13-15 last reply,
 ; 16-17 replies (roots), 18-29 from, 30-40 date, 41-62 subject (zero ended). Numbers are 16 bit here (65,535 to a base); the third byte is spare.
 ; The state of the caller in the base is in rg_pw of the node (AREALST clears it when the base is entered): +0 the next root of the list (0 =

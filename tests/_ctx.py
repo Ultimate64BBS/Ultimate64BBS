@@ -7,7 +7,7 @@ prg=boardsim.build(2)
 def boot(menu,users,name,color,extra=None):
     fs=boardsim.systext()
     fs[boardsim.P("MAIN.MEN","MAIN")]=menu
-    fs[b"LOCAL/DATA/USERS"]=users
+    fs[b"LOCAL/USERS"]=users
     fs[b"LOCAL/BBS.CFG"]=b"NAME="+name+b"\r\nCOLOR="+color+b"\r\n"
     fs[b"U64BBS.CFG"]=b"SYSDIR=/FLASH/U64BBS\r\nPROFILE=/FLASH/U64BBS/LOCAL\r\nHOST=10.0.0.5\r\nPORT=6401\r\nRELAY=Y\r\nHOSTNAME=U64BBS\r\nBOARD=/FLASH/U64BBS/LOCAL,YD\r\n"
     if extra: fs.update(extra)

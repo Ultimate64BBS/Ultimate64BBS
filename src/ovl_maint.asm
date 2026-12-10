@@ -1,7 +1,7 @@
 ; ovl_maint.asm - the nightly maintenance (see docs/maintenance.md)
 ;
 ; Called with ovl_op:
-;   1  a new minute began (clock_tick in board.asm): at the hour set in LOCAL/DATA/MAINT.CFG (HOUR=4, default) the
+;   1  a new minute began (clock_tick in board.asm): at the hour set in LOCAL/MAINT.CFG (HOUR=4, default) the
 ;      log files older than LOGDAYS (default 30, at least 7) are deleted, a few at a time (mt_more says that some may be left)
 ;   2  the sysop typed MAINT: the same now; the answer is left in v108 (put_v108)
 ;   3  the paging sound: one frame of the tune for every jiffy (pg_tick in board.asm); see sd_entry below
@@ -10,10 +10,10 @@
 ;   5  the board bd_sel is made the current one: dos_prof and cf_prof are its folder; cf_name, cf_via, cf_tp, cf_sp and cf_col are what its BBS.CFG
 ;      says (the defaults for what it does not say). C=1: its folder is not there.
 ;  12  the prompt in an area as a breadcrumb (area_prompt in board.asm; it was in MENU.OVL)
-;  11  the board's colour palette: the section PALETTE (ANSI) and PALETTEP (PETSCII) of PALETTE.TXT (the board's LOCAL/DATA, else SYSTEM/DATA), lines like "t=6 PTEXT": a role
+;  11  the board's colour palette: the section PALETTE (ANSI) and PALETTEP (PETSCII) of PALETTE.TXT (the board's LOCAL, else SYSTEM), lines like "t=6 PTEXT": a role
 ;      letter g-z, =, a colour 0-9 a-f (the name after it is for people), into pal_tab (20 ANSI values, 20 PETSCII ones). A role that is missing is 0.
 ; Nothing else is touched. No caller is sent away: deleting a few files takes a moment.
-; LOCAL/DATA/MAINT.CFG: lines HOUR=n and LOGDAYS=n (other lines are ignored).
+; LOCAL/MAINT.CFG: lines HOUR=n and LOGDAYS=n (other lines are ignored).
 
         .enc "none"
 OVL_BASE = $E000
@@ -72,7 +72,7 @@ _z      sta pal_tab,x
         jsr pl_one
         clc
         rts
-; pl_fetch: PALETTE.TXT into the transient buffer: the board's own (LOCAL/DATA), else the shipped one (SYSTEM/DATA). C=1: neither is there.
+; pl_fetch: PALETTE.TXT into the transient buffer: the board's own (LOCAL), else the shipped one (SYSTEM). C=1: neither is there.
 pl_fetch:
         ldx #10
 _fn     lda pl_fn,x
@@ -83,7 +83,7 @@ _fn     lda pl_fn,x
         sta sc_nlen
         lda #0
         sta sc_dlen2            ; (no module folder: MODULES itself)
-        sta sc_mods             ; (screen rules: the board's LOCAL/DATA first, then SYSTEM/DATA)
+        sta sc_mods             ; (screen rules: the board's LOCAL first, then SYSTEM)
         jsr scr_dyn
 _fd     rts
 pl_one  stx pl_i                ; (the offset in pal_tab: 0 ANSI, 20 PETSCII)
@@ -226,7 +226,7 @@ mt_hnow lda clk_buf+15
         adc mt_t
         rts
 
-; mt_cfg: mt_hour and mt_days from LOCAL/DATA/MAINT.CFG (the defaults when it is not there)
+; mt_cfg: mt_hour and mt_days from LOCAL/MAINT.CFG (the defaults when it is not there)
 mt_cfg  lda #4
         sta mt_hour
         lda #30
@@ -612,9 +612,9 @@ mt_c    sta dos_hdr+1
 mt_txt  .text ".txt"                ; (compared in lower case)
 mt_cum  .word 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334
 
-n_mcd   .text "PROF/DATA", 0
+n_mcd   .text "PROF", 0
 n_mcf   .text "MAINT.CFG", 0
-n_mlog  .text "PROF/DATA/LOG", 0
+n_mlog  .text "PROF/LOG", 0
 ev_mt   .text "MAINT OLD LOGS DELETED", 0
 m_del   .text "Old logs deleted.", 0
 m_none  .text "No old logs to delete.", 0
@@ -638,7 +638,7 @@ mt_len  .byte 0
 mt_at   .byte 0
 mt_x    .byte 0
 
-; ---- the paging sound: one frame of the tune for every call (pg_tick). The tune is LOCAL/DATA/STORE/PAGE.SEQ, read into REU bank 10
+; ---- the paging sound: one frame of the tune for every call (pg_tick). The tune is LOCAL/STORE/PAGE.SEQ, read into REU bank 10
 ; at start-up by INIT.OVL (sd_load); a frame: N, then N pairs (SID register, value); $FF ends the tune. sd_ptr (core) is where the next frame is.
 SD_BANK  = 10
 sd_entry

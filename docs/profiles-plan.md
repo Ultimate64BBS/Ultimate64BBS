@@ -30,7 +30,7 @@ The `P` mode of the old `Use BOARD (Y/N/P)` goes away. `BOARD=Y` becomes a profi
     DATA/  (PFILES/)           own screens, menus, command lists, PFiles
     OVERLAYS/                     an overlay of the sysop's
     DATA/
-      USERS.SEQ                   the accounts
+      USERLIST.BIN                   the accounts
       USERS/NNN/                  per account: PROFILE.TXT, SECQ.SEQ, MAIL/
       PFILES/<NAME>/              the PFiles' stores
       LOG/                        the daily logs
@@ -41,7 +41,7 @@ The `P` mode of the old `Use BOARD (Y/N/P)` goes away. `BOARD=Y` becomes a profi
 
 - `SYSDIR` is the only place shipped files live; every profile reads them from there. `SYSTEM` is never edited.
 - A profile is the only place anything of the sysop's lives. A backup is that folder plus the small machine file.
-- `BOARD/` as a fixed name disappears; `DATA/` sits directly in the profile (this replaces the earlier idea of moving `BOARD/DATA` to `/DATA`).
+- `BOARD/` as a fixed name disappears; `DATA/` sits directly in the profile (this replaces the earlier idea of moving `BOARD` to `/DATA`).
 - A path is absolute (`/SD/PROD`) or relative to `SYSDIR` (`PROD`).
 
 ## The machine file: `/FLASH/CONFIG/U64BBS.CFG`
@@ -93,7 +93,7 @@ After the program loads, before the board starts:
 - With one registered profile there is no countdown and no selector (a fresh install behaves as it does today).
 - If the default's folder is missing, the list opens straight away with that entry marked `(missing)`.
 - **Create a BBS** (`N`, and the prompt for a missing folder): asks for a name and a path, makes the folder, registers it in
-  `U64BBS.CFG`, can make it the default. A profile without `DATA/USERS.SEQ` starts the existing first-time registration (the first
+  `U64BBS.CFG`, can make it the default. A profile without `DATA/USERLIST.BIN` starts the existing first-time registration (the first
   account becomes the sysop).
 
 ## F3 setup (the C64U's own screen, 40 columns)
@@ -145,14 +145,14 @@ A board whose callers come by relay "off" is then a sysop-only board (console an
 ## What changes in the code
 
 - `BOARD` is hard-coded in about 15 path strings (core and overlays: `log.asm`, `users.asm`, `pfile.asm`, `screen.asm`'s places table, `ovl_ed*`, `ovl_mail`,
-  `ovl_maint`, `ovl_menu`, `ovl_reg`, `ovl_users`, `ovl_init`) and `BOARD/DATA/...` in the tests.
+  `ovl_maint`, `ovl_menu`, `ovl_reg`, `ovl_users`, `ovl_init`) and `BOARD/...` in the tests.
 - Every file access must say whether it is under `SYSDIR` (places 1, 4, 6: shipped) or the profile (places 0, 2, 3, 5: the sysop's). Paths get
   longer, so the 32-byte slots of the places table need to grow (or a limit of about 24 characters).
 - The overlays' fixed strings (`DATA/USERS/000`, ...) are built from the profile root, set once at start-up, instead of fixed text.
 - The setup (F3) and the install code (`install.asm`, `config.asm`, `ovl_setup.asm`) move from one `BBSDIR`/`BOARD` pair to the machine file plus the profile's `BBS.CFG`.
 - The selector and the create prompt are used only at start-up: put them in an overlay.
 - **Migration** of an existing board: read the old `U64BBSCFG.SEQ` once, write `U64BBS.CFG` (SYSDIR = the old `BBSDIR`, one profile for `BOARD`, default it) and a
-  `BBS.CFG` in `BOARD`; `BOARD/DATA` moves to `BOARD/DATA` unchanged (it already is below the profile). `BOARD=N` becomes an empty profile.
+  `BBS.CFG` in `BOARD`; `BOARD` moves to `BOARD` unchanged (it already is below the profile). `BOARD=N` becomes an empty profile.
 
 ## Open points
 

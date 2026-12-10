@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pfcheck.py - check a built PFile (NAME.PF) against the contract of docs/pfile-sdk.md.
 
-  python3 sdk/pfcheck.py LOCAL/DATA/PFILES/HELLO/HELLO.PF
+  python3 sdk/pfcheck.py LOCAL/PFILES/HELLO/HELLO.PF
 
 Errors (exit 1): bad id, ABI newer than this SDK, bigger than 4080 bytes, entry points that do not jump
 into the window.  Warnings: a JSR/JMP, found by following the code from the two entry points, that leaves the window

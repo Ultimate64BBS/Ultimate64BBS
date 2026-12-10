@@ -49,12 +49,12 @@ in `SYSTEM`. With several boards each board has its own `BOARD`, so one board ca
 
 | What | Put it in | Instead of |
 | --- | --- | --- |
-| Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `BOARD/DATA/<module>/` | `SYSTEM/DATA/<module>/` |
-| Text and prompts (sections of `MODULE.TXT`) | `BOARD/DATA/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
-| Command lists (`MAIN.MEN`; `GLOBAL.MEN`) | `BOARD/DATA/MAIN/`; `BOARD/DATA/GLOBAL/` (only your lines: add a command, redefine one, or switch a shipped one off with `off`) | the shipped lists |
-| PFiles (games and tools) | `BOARD/DATA/<AREA>/<NAME>/` | `SYSTEM/DATA/<AREA>/<NAME>/` |
+| Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `BOARD/<module>/` | `SYSTEM/<module>/` |
+| Text and prompts (sections of `MODULE.TXT`) | `BOARD/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
+| Command lists (`MAIN.MEN`; `GLOBAL.MEN`) | `BOARD/MAIN/`; `BOARD/GLOBAL/` (only your lines: add a command, redefine one, or switch a shipped one off with `off`) | the shipped lists |
+| PFiles (games and tools) | `BOARD/<AREA>/<NAME>/` | `SYSTEM/<AREA>/<NAME>/` |
 
-`BOARD/DATA` (accounts, logs, mail, stores) is the board's data, not an override: it is always used. **Back up `BOARD` (every
+`BOARD` (accounts, logs, mail, stores) is the board's data, not an override: it is always used. **Back up `BOARD` (every
 board's folder) and `/FLASH/CONFIG`** and you have your whole board.
 
 The shipped screens are plain text with a few control codes. `^Y` (byte 0x19) starts a command such as a colour (`^Yc6` is
@@ -76,7 +76,7 @@ shipped command off; a new name adds a command.
 
 ## Maintenance settings
 
-The nightly maintenance reads `BOARD/DATA/MAINT.CFG` (optional; without it the defaults apply):
+The nightly maintenance reads `BOARD/MAINT.CFG` (optional; without it the defaults apply):
 
 ```
 HOUR=4          the hour (0-23) the run starts; default 4

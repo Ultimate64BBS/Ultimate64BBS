@@ -33,12 +33,15 @@ _m26    cmp #26
         bne _m27
         jmp rp_board
 _m27    cmp #27
-        bne _mb
+        bne _m28
         jsr preload             ; 27: the MODULE.TXT of every module into the REU (INIT.OVL op 3 hands over), then INIT.OVL op 7: the lists
         lda #7
         sta ovl_op
         lda #OVL_INIT
         jmp ovl_call
+_m28    cmp #28
+        bne _mb
+        jmp sd_load             ; 28: the paging tune (INIT.OVL op 6 hands over after the PFiles)
 _mb     jsr hp_try              ; HELP <topic>: the topic's file instead of the command list (C=0: done)
         bcs _mb1
         rts
@@ -1027,7 +1030,7 @@ _nx     ldx tmp_a
 _end    jmp fb_run
 
 ; --- the banners of WHO: v123-v126 the banner (26 characters at most) of the callers on port 1-4; v100-v103 hold the line end and indent that go before it ---
-; The banner is line 2 of LOCAL/DATA/USERS/NNN/PROFILE.TXT, read from the disk now: nothing of it stays in RAM. A caller
+; The banner is line 2 of LOCAL/USERS/NNN/PROFILE.TXT, read from the disk now: nothing of it stays in RAM. A caller
 ; who is hidden, not logged on yet, or has none gets an empty variable.
 fb_run:
         lda #1
@@ -1100,7 +1103,7 @@ _d1     adc #100
         txa
         clc
         adc #'0'
-        sta fb_dir+16
+        sta fb_dir+11
         pla
         ldx #0
 _d2     sec
@@ -1113,11 +1116,11 @@ _d3     adc #10
         txa
         clc
         adc #'0'
-        sta fb_dir+17
+        sta fb_dir+12
         pla
         clc
         adc #'0'
-        sta fb_dir+18
+        sta fb_dir+13
         lda #<fb_dir
         ldy #>fb_dir
         jsr dos_dir
@@ -1185,7 +1188,7 @@ _cl     jsr dos_close
 _x      rts
 fb_p    .byte 0
 fb_has  .byte 0
-fb_dir  .null "PROF/DATA/USERS/000"
+fb_dir  .null "PROF/USERS/000"
 fb_pf   .null "PROFILE.TXT"
 
 ; who_copy: the zero terminated string at (ZP_STR) to (ZP_RG), at most 31 characters
@@ -1201,7 +1204,7 @@ _e      lda #0
         sta (ZP_RG),y
         rts
 ; hp_try: HELP <topic> (SCR_HELP or SCR_MAINMENU with an argument): the first word is the topic (letters and digits, 8 at most). Its file is
-; PROF/DATA/HELP/<TOPIC>.TXT (the sysop's own) or else SYSTEM/DATA/HELP/<TOPIC>.TXT; the text made here is only the
+; PROF/HELP/<TOPIC>.TXT (the sysop's own) or else SYSTEM/HELP/<TOPIC>.TXT; the text made here is only the
 ; command {*0 path} that shows it (MCI: the board shows files that way, so Space and Ctrl-S work on it), and the question
 ; "Want to see more?" is dropped (want = B_UNK: the prompt follows). C=1: no argument, the command list is made as before.
 hp_try:
@@ -1323,7 +1326,7 @@ _cm     lda hp_mn-1,x
 _no     sec
         rts
 
-; hp_find: A/Y = the folder prefix ("PROF/DATA/HELP/"): FPATH = prefix + the topic + ".TXT". C=0 if the file can be opened.
+; hp_find: A/Y = the folder prefix ("PROF/HELP/"): FPATH = prefix + the topic + ".TXT". C=0 if the file can be opened.
 hp_find:
         sta ZP_STR
         sty ZP_STR+1
@@ -1383,8 +1386,8 @@ hp_len  .byte 0
 hp_c    .byte 0         ; 1: ? : the global commands and the ways to talk to other callers go on one screen
 hp_w    .byte 0
 hp_sl   .byte 0
-hp_p1   .null "PROF/DATA/HELP/"
-hp_p2   .null "SYSTEM/DATA/HELP/"
+hp_p1   .null "PROF/HELP/"
+hp_p2   .null "SYSTEM/HELP/"
 hp_ext  .null ".TXT"
 hp_no   .text $19, "n1No help on that topic. HELP LIST shows the topics.", $19, "n1", 0
 
@@ -1431,6 +1434,63 @@ rp_x    jsr print_str           ; (print_str and CHROUT keep X)
         lda #0
         jmp LINPRT
 
+; sd_load: the paging tune, SOUNDS/PAGE/PAGE.SEQ of the board, into REU bank 10 (SOUND.OVL plays it); without it a short bell (s_bell, core)
+SD_BANK = 10
+sd_load ldx #11
+_d      lda s_sdd,x
+        sta sc_dir,x
+        dex
+        bpl _d
+        lda #11
+        sta sc_dlen2
+        ldx #8
+_n      lda s_sdn,x
+        sta sc_name,x
+        dex
+        bpl _n
+        lda #8
+        sta sc_nlen
+        lda #3                  ; place 3: the board's folder
+        sta sc_mods
+        lda #0
+        sta sc_cwdok
+        jsr scr_dyn
+        php
+        lda #0
+        sta sc_mods
+        sta sc_cwdok
+        plp
+        bcs _bell
+        lda ms_len_hi           ; at most 9000 bytes
+        cmp #$24
+        bcs _bell
+        lda ms_lo
+        sta reu_c64
+        lda ms_hi
+        sta reu_c64+1
+        lda ms_len_lo
+        sta reu_len
+        lda ms_len_hi
+        sta reu_len+1
+        jmp _st
+_bell   lda #<s_bell
+        sta reu_c64
+        lda #>s_bell
+        sta reu_c64+1
+        lda #s_bell_end - s_bell
+        sta reu_len
+        lda #0
+        sta reu_len+1
+_st     lda #0
+        sta reu_off
+        sta reu_off+1
+        lda #SD_BANK
+        sta reu_bank
+        lda #RC_STASH
+        jmp reu_do
+s_sdd   .null "SOUNDS/PAGE"
+s_sdn   .null "PAGE.SEQ"
+
 lo_len      .word 0             ; the length of the board's own MODULE.TXT of the module being read (preload)
 ; --- read the MODULE.TXT of every module at start-up (and for R) ---
 preload:
@@ -1438,11 +1498,11 @@ preload:
         sta mod
 _pl     lda mod
         jsr set_bundle
-        lda #0                  ; the sysop's own MODULE.TXT (LOCAL/DATA/<module>) first: the sections in it are found before the shipped ones
+        lda #0                  ; the sysop's own MODULE.TXT (LOCAL/<module>) first: the sections in it are found before the shipped ones
         sta lo_len
         sta lo_len+1
         lda #10
-        sta sc_mods             ; (LOCAL/DATA alone)
+        sta sc_mods             ; (LOCAL alone)
         jsr scr_dyn
         php
         lda #0
@@ -1478,7 +1538,7 @@ _nl     lda mod
         lda JIFFY
         sta t0
         lda #1
-        sta sc_mods             ; (the shipped one: SYSTEM/DATA alone)
+        sta sc_mods             ; (the shipped one: SYSTEM alone)
         jsr scr_dyn             ; the bundle into the transient buffer ...
         php
         lda #0

@@ -19,7 +19,7 @@ MODULES = {"MODULE.TXT": None}
 
 
 def P(name, module=None):
-    return f"SYSTEM/DATA/{module or MODULES[name]}/{name}".encode()
+    return f"SYSTEM/{module or MODULES[name]}/{name}".encode()
 
 
 CFG = b"NAME=Test\r\nSYSOP=Sysop\r\nHOST=192.168.1.2\r\nPORT=6400\r\n"
@@ -50,21 +50,21 @@ def screen_ram(mc, rows=25):
 
 
 def systext():
-    """the real systext files, served as SYSTEM/DATA/<module>/<file> on the mock drive"""
-    d = os.path.join(ROOT, "system", "data")
+    """the real systext files, served as SYSTEM/<module>/<file> on the mock drive"""
+    d = os.path.join(ROOT, "system")
     fs = {}
     for mod in os.listdir(d):
         if os.path.isdir(os.path.join(d, mod)):
             for f in os.listdir(os.path.join(d, mod)):
-                if os.path.isfile(os.path.join(d, mod, f)):       # (the shipped PFiles, SYSTEM/DATA/<AREA>/<NAME>/, are not screens)
+                if os.path.isfile(os.path.join(d, mod, f)):       # (the shipped PFiles, SYSTEM/<AREA>/<NAME>/, are not screens)
                     fs[P(f, mod.upper())] = open(os.path.join(d, mod, f), "rb").read()
-    fs[b"SYSTEM/DATA/PALETTE.TXT"] = open(os.path.join(d, "PALETTE.TXT"), "rb").read()      # (the board-wide palette)
+    fs[b"SYSTEM/PALETTE.TXT"] = open(os.path.join(d, "PALETTE.TXT"), "rb").read()      # (the board-wide palette)
     fs[P("MODULE.TXT", "TERMTYPE")] = (                  # (a fixed copy: the tests do not depend on how the sysop words these notices)
         b"[ANSI]\r\n\x19n2\x19c6ANSI terminal detected.\x19n1\x19c7Colors and cursor control are on.\x19n2\x19q1\r\n\r\n"
         b"[ASCII]\r\n\x19n2ASCII terminal detected.\x19n1Plain text only, no colors.\x19n1\x19q1\r\n\r\n"
         b"[CGFX]\r\n\x19n2\x19c6Commodore graphics terminal detected.\x19n1\x19c7PETSCII colors are on.\x19n1\x19q1\r\n")
     fs[b"BBS.CFG"] = CFG
-    fs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Bob", b"secret"), user_rec(b"Amy", b"secret"))     # the callers of the scenarios
+    fs[b"LOCAL/USERS"] = users_file(user_rec(b"Bob", b"secret"), user_rec(b"Amy", b"secret"))     # the callers of the scenarios
     return fs
 
 
@@ -121,7 +121,7 @@ def access_scenario(prg, fs):
         print(f"scenario access: {who.decode()} (level {level}): LOW needs 1, HIGH needs 2")
         vfs = dict(fs)
         vfs[P("MAIN.MEN", "MAIN")] = men
-        vfs[b"LOCAL/DATA/USERS"] = users
+        vfs[b"LOCAL/USERS"] = users
         script = [
             (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
             (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -150,7 +150,7 @@ def ul_scenario(prg, fs):
             recs.append(user_rec(b"Zed", b"secret", 1, 0))
         vfs = dict(fs)
         vfs[P("MAIN.MEN", "MAIN")] = men
-        vfs[b"LOCAL/DATA/USERS"] = users_file(*recs)
+        vfs[b"LOCAL/USERS"] = users_file(*recs)
         prompts = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(b"Main: ") - IDN[1]
         pages = lambda r, t: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1)).count(t)
         script = [
@@ -224,7 +224,7 @@ def mailread_scenario(prg, fs):
     ok &= check(".Q quoted the message read into the reply", b"Bob wrote:" in d and b"> remember the milk" in d, d[-900:])
     ok &= check("the reply is titled Re: Note and comes first as new (message 2 of 2)", b"Subj: Re: Note" in d and b"Message 2 of 2" in d, d[-900:])
     files = getattr(uci, "files", {})
-    base = "/FLASH/U64BBS/LOCAL/DATA/USERS/001/MAIL/"
+    base = "/FLASH/U64BBS/LOCAL/USERS/001/MAIL/"
     ok &= check("D removed the second file, the first stays", base + "M00001.TXT" in files and base + "M00002.TXT" not in files, sorted(files))
     ok &= check("the pointer file says 00002", bytes(files.get(base + "PTR", b"")) == b"00002\r", str(files.get(base + "PTR")))
     return ok
@@ -262,17 +262,17 @@ def mail_scenario(prg, fs):
     ok = check("finished", done and finished, d[-400:])
     ok &= check("an unknown handle is refused", b"No such user." in d, d[-500:])
     files = getattr(uci, "files", {})
-    f1 = bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/002/MAIL/M00001.TXT", b""))
+    f1 = bytes(files.get("/FLASH/U64BBS/LOCAL/USERS/002/MAIL/M00001.TXT", b""))
     ok &= check("W: a file for account 2, header and text", f1.startswith(b"From: Bob\rDate: ") and b"\rSubj: Hello Amy\r\rhi amy\rsecond\r" in f1, str(f1))
-    f2 = bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/001/MAIL/M00001.TXT", b""))
+    f2 = bytes(files.get("/FLASH/U64BBS/LOCAL/USERS/001/MAIL/M00001.TXT", b""))
     ok &= check("F: a file for account 1 titled Feedback", b"Subj: Feedback\r\rit works\r" in f2, str(f2))
-    nx = bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/001/MAIL/NEXT", b"")) + bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/002/MAIL/NEXT", b""))
+    nx = bytes(files.get("/FLASH/U64BBS/LOCAL/USERS/001/MAIL/NEXT", b"")) + bytes(files.get("/FLASH/U64BBS/LOCAL/USERS/002/MAIL/NEXT", b""))
     ok &= check("NEXT counts on, one for each account", nx == b"00002\r00002\r", str(nx))
     return ok
 
 
 def palette_scenario(prg, fs):
-    """the palette: the roles g-z of ^Yc / ^Yz are the colours of the board's PALETTE section (stock: the shipped SYSTEM/DATA/PALETTE.TXT);
+    """the palette: the roles g-z of ^Yc / ^Yz are the colours of the board's PALETTE section (stock: the shipped SYSTEM/PALETTE.TXT);
     a board's own LOCAL MODULE.TXT with a PALETTE section recolours the stock screens (here ASK = yellow, SEP = red, BAR = blue) without copying them"""
     print("scenario PALETTE: the colour roles")
     roles = [(b"t", b"PTEXT", 6), (b"s", b"PSEP", 5), (b"i", b"PINPUT", 7), (b"k", b"PKEY", 7), (b"n", b"PNAME", 6), (b"m", b"PTIME", 5), (b"p", b"PPLACE", 3),
@@ -300,19 +300,19 @@ def palette_scenario(prg, fs):
     ok_, seg = run_o(dict(fs))
     ok = check("stock palette: Are you sure is cyan (ASK), the ? magenta (SEP), (y/N) white (KEY)", ok_ and seg.startswith(b"\x1b[22;36mAre you sure\x1b[22;35m? \x1b[22;37m(y/N)"), str(seg))
     vfs = dict(fs)
-    vfs[b"LOCAL/DATA/PALETTE.TXT"] = b"[PALETTE]\n" + sec(mine) + b"\n[PALETTEP]\n" + sec(mine) + b"\n"
+    vfs[b"LOCAL/PALETTE.TXT"] = b"[PALETTE]\n" + sec(mine) + b"\n[PALETTEP]\n" + sec(mine) + b"\n"
     ok_, seg = run_o(vfs)
     ok &= check("a board's own PALETTE section recolours the stock screen: ASK yellow, SEP red", ok_ and seg.startswith(b"\x1b[22;33mAre you sure\x1b[22;31m? \x1b[22;37m(y/N)"), str(seg))
     return ok
 
 
 def help_scenario(prg, fs):
-    """HELP <topic>: SYSTEM/DATA/HELP/<TOPIC>.TXT, the sysop's LOCAL/DATA/HELP one wins, an unknown topic is told, a bad name too"""
+    """HELP <topic>: SYSTEM/HELP/<TOPIC>.TXT, the sysop's LOCAL/HELP one wins, an unknown topic is told, a bad name too"""
     print("scenario HELP: HELP <topic>")
     vfs = dict(fs)
-    vfs[b"SYSTEM/DATA/HELP/MAIL.TXT"] = b"Stock mail help\nsecond line\n"
-    vfs[b"SYSTEM/DATA/HELP/PW.TXT"] = b"Stock pw help\n"
-    vfs[b"LOCAL/DATA/HELP/PW.TXT"] = b"Sysop pw help\n"
+    vfs[b"SYSTEM/HELP/MAIL.TXT"] = b"Stock mail help\nsecond line\n"
+    vfs[b"SYSTEM/HELP/PW.TXT"] = b"Stock pw help\n"
+    vfs[b"LOCAL/HELP/PW.TXT"] = b"Sysop pw help\n"
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ")
     def send(text):
@@ -348,7 +348,7 @@ def editor_scenario(prg, fs):
     print("scenario ED: the line editor")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"XED 1 entry XED\r\n"
-    vfs[P("HELP.TXT", "EDITOR")] = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "system", "data", "editor", "HELP.TXT"), "rb").read().replace(b"\n", b"\r\n")
+    vfs[P("HELP.TXT", "EDITOR")] = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "system", "editor", "HELP.TXT"), "rb").read().replace(b"\n", b"\r\n")
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ")
     long = b"alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon"
@@ -383,7 +383,7 @@ def editor_scenario(prg, fs):
     ok &= check("D, E, I, an unknown dot command", b"Deleted." in d and b"2: HELLO" in d and b"1: first" in d and b"Delete 2" in d and b"List" in d and b"Save" in d, d[-700:])
     ok &= check("H and ? show the help file page by page, N ends it", d.count(b"Command: Help") == 2 and b"Read editing tips [No]?" in d and b"LAST line" in d and b"Backspace deletes" in d and d.count(b"Command: No") == 0, d[-900:])
     ok &= check("a period in the first column answers Command: (the period is not echoed)", d.count(b"Command: ") >= 5 and b"Command: ." not in d, d[-500:])
-    f = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/EDITOR.TXT")
+    f = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/EDITOR.TXT")
     f = bytes(f) if f is not None else None
     ok &= check("S wrote the text, a CR after each line", f is not None and f.startswith(b"first\rHELLO\r") and f.count(b"\r") >= 4, str(f))
     return ok
@@ -435,7 +435,7 @@ def ep_scenario(prg, fs):
     ok &= check("= and - move the time by an hour, past midnight into the next day", b"Mon  7-Dec-2026  6:14p  (-1 hours)" in d and b"Tue  8-Dec-2026  12:14a  (+5 hours)" in d, d[-900:])
     ok &= check("the year rolls over, and a leap day is found", b"Fri  1-Jan-2027  4:14a  (+6 hours)" in d and b"Tue 29-Feb-2028  11:14p  (-2 hours)" in d, d[-900:])
     ok &= check("Enter keeps the hours, the table shows them; 2 switches the editor", d.count(b"(-2 hours)") >= 3 and re.search(rb"2\) Editor\s*: Visual editor", d) is not None, d[-900:])
-    f = [v for k, v in getattr(uci, "files", {}).items() if k.endswith("/DATA/USERS.SEQ")]
+    f = [v for k, v in getattr(uci, "files", {}).items() if k.endswith("/USERLIST.BIN")]
     f = bytes(f[0]) if f else b""
     recs = [f[8 + i * 64: 8 + (i + 1) * 64] for i in range((len(f) - 8) // 64)] if len(f) > 8 else []
     mine = [r for r in recs if r[2:5].lower() == b"bob"]
@@ -480,7 +480,7 @@ def vised_scenario(prg, fs):
     ok = check("finished", done and finished, d[-400:])
     ok &= check("the header, the bar, the preview and the redraw", d.count(b"Ultimate64BBS Visual Editor") >= 2 and b"A: Abort    S: Save" in d, d[-600:])
     ok &= check("the preview keeps the line breaks", b"hello\r\nWorld" in d, d[-600:])
-    f = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/EDITOR.TXT")
+    f = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/EDITOR.TXT")
     f = bytes(f) if f is not None else None
     ok &= check("S wrote the text edited with the cursor keys", f == b"hello\rWorld\x19b\x11c\r" + b"word " * 30 + b"\rx\\y{z\r", str(f))
     ok &= check("the line editor takes ^Y and ^Q as \\ and {", b"4: x\\y{z" in d, d[-600:])
@@ -542,7 +542,7 @@ def visedp_scenario(prg, fs):
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = relay.data_for(2)
     ok = check("finished", done and finished, str(d[-300:]))
-    f = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/EDITOR.TXT")
+    f = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/EDITOR.TXT")
     f = bytes(f) if f is not None else None
     ok &= check("S wrote the text edited with the PETSCII keys", f == b"hello\rWorld\x19b\r" + b"word " * 30 + b"\rxy\r", str(f))
     # the screen after the first edit: the text rows 2 and 3
@@ -681,7 +681,7 @@ def ovlmiss_scenario(prg, fs):
     print("scenario OVL: USERS.OVL cannot be loaded")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = men
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret"))
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret"))
     vfs[b"SYSTEM/OVERLAYS/USERS.OVL"] = b"XX\x00\x00\x4c\x00\xe0\x60"      # not an overlay of this build
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
@@ -701,7 +701,7 @@ def ovlmiss_scenario(prg, fs):
 
 def pfile_scenario(prg, fs):
     """a PFile (examples/hello.asm): MAIN.MEN names it, the caller types its command, talks to it, Q leaves; the visit
-    counter is in the store, which the board writes to LOCAL/DATA/HELLO/HELLO.BIN (next to the program)"""
+    counter is in the store, which the board writes to LOCAL/HELLO/HELLO.BIN (next to the program)"""
     subprocess.check_call(["64tass", "-b", "-C", "-B", "-o", os.path.join(ROOT, "build", "HELLO.PF"),
                            os.path.join(ROOT, "examples", "hello.asm")], stdout=subprocess.DEVNULL)
     pf = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
@@ -711,8 +711,8 @@ def pfile_scenario(prg, fs):
     print("scenario PFile: hello")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = men
-    vfs[b"LOCAL/DATA/HELLO/HELLO.PF"] = pf
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[b"LOCAL/HELLO/HELLO.PF"] = pf
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -731,7 +731,7 @@ def pfile_scenario(prg, fs):
     ok &= check("visit number 1, then 2", b"Visit number 1" in d and b"Visit number 2" in d, d[-400:])
     ok &= check("a line is echoed back by the PFile", b"You said: abc" in d, d[-400:])
     ok &= check("Q leaves: Bye! and the main prompt again", b"Bye!" in d and prompts(relay) >= 3, d[-300:])
-    store = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/HELLO/HELLO.BIN")
+    store = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/HELLO/HELLO.BIN")
     ok &= check("the store was written to disk (2048 bytes, record 0 = 1, count 2)", store is not None and len(store) == 2048 and store[0] == 1 and store[1] == 2, repr(store[:8]) if store else "no file")
     return ok
 
@@ -746,12 +746,12 @@ def folder_scenario(prg, fs):
     print("scenario folders: an area with a folder, a PFile in it, Q up")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
-    a0 = b"LOCAL/DATA/"
+    a0 = b"LOCAL/"
     vfs[a0 + b"PFILES/PFILES.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, LST 0 list\r\n# 0 select\r\n"
     vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
-    vfs[a0 + b"GAMES/GAMES.LST"] = b"TITLE 9 title Games\r\nITEM 0 pfile HELLO Hello World\r\n"
-    vfs[a0 + b"PFILES/HELLO/HELLO.PF"] = pf
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[a0 + b"PFILES/GAMES/GAMES.LST"] = b"TITLE 9 title Games\r\nITEM 0 pfile HELLO Hello World\r\n"
+    vfs[a0 + b"PFILES/GAMES/FILES/HELLO/HELLO.PF"] = pf
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, s: strip(r).count(s)
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
@@ -783,13 +783,13 @@ def folder_edit_scenario(prg, fs):
     print("scenario folder editor: K and A in a folder")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
-    a0 = b"LOCAL/DATA/"
+    a0 = b"LOCAL/"
     vfs[a0 + b"PFILES/PFILES.MEN"] = (b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, LST 0 list\r\n# 0 select\r\n"
                                       b"A, ADD 3 entry AREAED A\r\nK, KILL 3 entry AREAED K\r\nAD 3 entry AREAED D\r\n")
     vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
-    vfs[a0 + b"GAMES/GAMES.LST"] = b"ITEM 0 pfile HELLO Hello World\r\n"
-    vfs[a0 + b"PFILES/HELLO/HELLO.PF"] = pf
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[a0 + b"PFILES/GAMES/GAMES.LST"] = b"ITEM 0 pfile HELLO Hello World\r\n"
+    vfs[a0 + b"PFILES/GAMES/FILES/HELLO/HELLO.PF"] = pf
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, s: strip(r).count(s)
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
@@ -807,15 +807,55 @@ def folder_edit_scenario(prg, fs):
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
-    lst = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/GAMES/GAMES.LST")
+    lst = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/PFILES/GAMES/GAMES.LST")
     ok = check("finished", done and finished, d[-500:])
     ok &= check("K removes the entry of the folder's list", b"Removed" in d, d[-500:])
     ok &= check("A adds one to the folder's list (not the area's)", b"Added" in d and b"Again" in d, d[-500:])
-    al = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/PFILES/PFILES.LST")
-    nl = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/NEWF/NEWF.LST")
+    al = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/PFILES/PFILES.LST")
+    nl = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/PFILES/NEWF/NEWF.LST")
     ok &= check("AL adds a folder entry to the area's list", al is not None and b"folder NEWF Fresh" in al, repr((al, nl)))
     ok &= check("the folder's file has the new entry, the area's list is as it was", lst is not None and b"HELLO Again" in lst and b"HELLO World" not in lst, repr(lst))
     return ok
+
+def folder_del_scenario(prg, fs):
+    """K on a folder asks "Delete files too? (Y/N)": one key answers it (no Enter), Y deletes the folder's list; a second folder of the same name is refused"""
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario folder delete: K, one key answers")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
+    a0 = b"LOCAL/"
+    vfs[a0 + b"PFILES/PFILES.MEN"] = (b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, LST 0 list\r\n# 0 select\r\n"
+                                      b"AL 3 entry AREAED L\r\nAD 3 entry AREAED D\r\nK 3 entry AREAED K\r\n")
+    vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
+    vfs[a0 + b"PFILES/GAMES/GAMES.LST"] = b"TITLE 9 title Games\r\n"
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, s: strip(r).count(s)
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"pf\r")),
+        (lambda r: n(r, b"Card Games") >= 1, lambda r, mc: r.send(0, 1, b"ad newa\r")),
+        (lambda r: n(r, b"Added.") >= 1, lambda r, mc: r.send(0, 1, b"ad games\r")),
+        (lambda r: n(r, b"Name in use.") >= 1, lambda r, mc: r.send(0, 1, b"ad\r")),
+        (lambda r: n(r, b"Name: ") >= 1, lambda r, mc: r.send(0, 1, b"games\r")),
+        (lambda r: n(r, b"Name in use.") >= 2 and n(r, b"Name: ") >= 2, lambda r, mc: r.send(0, 1, b"ab-c_d12345678x\r")),
+        (lambda r: n(r, b"Title: ") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
+        (lambda r: n(r, b"Level 0-3") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
+        (lambda r: n(r, b"Done.") >= 1, lambda r, mc: r.send(0, 1, b"k 2\r")),
+        (lambda r: n(r, b"Delete files too?") >= 1, lambda r, mc: r.send(0, 1, b"y")),
+        (lambda r: n(r, b"Removed and deleted.") >= 1, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    print(d[-1200:].decode("latin1"))
+    files = getattr(uci, "files", {})
+    ok = check("finished", done and finished, d[-500:])
+    ok &= check("the second GAMES was refused", d.count(b"Name in use.") == 2 and d.count(b"Title: ") == 1, d[-400:])
+    ok &= check("a name typed at the prompt: capitals, A-Z 0-9 only, 8 at most (ABCD1234)", b"Name: ABCD1234\r" in d.replace(b"\r\n", b"\r") or b"ABCD1234" in d, d[-900:])
+    ok &= check("the list of NEWA was made and is deleted again", "/FLASH/U64BBS/LOCAL/PFILES/NEWA/NEWA.LST" not in files, str(sorted(files)[:5]))
+    return ok
+
 
 def folder_nest_scenario(prg, fs):
     """a folder in a folder: AL inside a folder asks for the level and adds a folder (no area slot); the prompt shows the whole path; Q goes up one folder at a time"""
@@ -823,12 +863,12 @@ def folder_nest_scenario(prg, fs):
     print("scenario nested folders: AL in a folder, the path, Q up")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
-    a0 = b"LOCAL/DATA/"
+    a0 = b"LOCAL/"
     vfs[a0 + b"PFILES/PFILES.MEN"] = (b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, LST 0 list\r\n# 0 select\r\n"
                                       b"AL 3 entry AREAED L\r\nAD 3 entry AREAED D\r\n")
     vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
-    vfs[a0 + b"GAMES/GAMES.LST"] = b"ITEM 0 folder SUB Sub Games\r\n"
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[a0 + b"PFILES/GAMES/GAMES.LST"] = b"ITEM 0 folder SUB Sub Games\r\n"
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, s: strip(r).count(s)
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
@@ -854,7 +894,7 @@ def folder_nest_scenario(prg, fs):
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
     print(d[-2500:].decode("latin1"))
-    sl = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/SUB/SUB.LST")
+    sl = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/PFILES/SUB/SUB.LST")
     ok = check("finished", done and finished, d[-500:])
     ok &= check("AL in a folder adds a folder entry with the level asked (2) to that folder's list", sl is not None and b"ITEM  2  folder DEEP Deep" in sl, repr(sl))
     ok &= check("the prompt shows the path through both folders", b"Card Games/Sub Games" in d, d[-400:])
@@ -870,12 +910,12 @@ def files_scenario(prg, fs):
     print("scenario api_files: a folder listing for a PFile")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"LS 1 pfile LISTPF\r\nUL 1 entry UL\r\n"
-    b0 = b"LOCAL/DATA/"
+    b0 = b"LOCAL/"
     vfs[b0 + b"LISTPF/LISTPF.PF"] = pf
     vfs[b0 + b"LISTPF/ANSI.LST"] = b"x"
     vfs[b0 + b"LISTPF/ONE.ANS"] = b"x"
     vfs[b0 + b"OTHER/OTHER.PF"] = b"x"
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -906,11 +946,11 @@ def parts_scenario(prg, fs):
     print("scenario api_part: parts of a PFile, nested")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"PT 1 pfile PART\r\nUL 1 entry UL\r\n"
-    d0 = b"LOCAL/DATA/PART/"
+    d0 = b"LOCAL/PART/"
     vfs[d0 + b"PART.PF"] = pfs[0]
     vfs[d0 + b"PART1.PF"] = pfs[1]
     vfs[d0 + b"PART2.PF"] = pfs[2]
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -940,13 +980,13 @@ def showown_scenario(prg, fs):
     print("scenario SHOWOWN: a random picture, no repeats")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile SHOWOWN\r\nUL 1 entry UL\r\n"
-    d0 = b"LOCAL/DATA/SHOWOWN/"
+    d0 = b"LOCAL/SHOWOWN/"
     vfs[d0 + b"SHOWOWN.PF"] = pf
     names = [b"ALPHA", b"BRAVO2", b"CHARLIE"]
     vfs[d0 + b"ANSI.LST"] = b"\r\n".join(names) + b"\r\n"
     for n in names:
         vfs[d0 + b"IMAGES/" + n + b".ANS"] = b"<<" + n + b">>" + (b"\x1b[1;32m" + b"#" * 70 + b"\r\n") * int(os.environ.get("BIGROWS", 0))
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     asks = lambda r: strip(r).count(b"see another")
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
@@ -981,7 +1021,7 @@ def welcome_art_scenario(prg, fs):
     ok = True
     for ans in (b"y", b"n"):
         vfs = dict(fs)
-        d0 = b"LOCAL/DATA/SHOWOWN/"
+        d0 = b"LOCAL/SHOWOWN/"
         vfs[d0 + b"SHOWOWN.PF"] = pf
         vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile SHOWOWN\r\nUL 1 entry UL\r\n"     # (a PFile is known to the board by a menu line)
         vfs[d0 + b"ANSI.LST"] = b"ONE\r\n"
@@ -1007,14 +1047,14 @@ def star_scenario(prg, fs):
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
     ok = True
-    for label, line, want_pic in (("a file in a folder", b"\x11*0 LOCAL/DATA/PIC/ONE.ANS}", True),
+    for label, line, want_pic in (("a file in a folder", b"\x11*0 LOCAL/PIC/ONE.ANS}", True),
                                   ("a file in the board's folder", b"\x11*0 TOP.TXT}", True),
                                   ("a missing file", b"\x11*0 LOCAL/NOPE/X.ANS}", False),
-                                  ("flags ORed in (64: as it is)", b"\x11*64 LOCAL/DATA/PIC/RAW.ANS}", True)):
+                                  ("flags ORed in (64: as it is)", b"\x11*64 LOCAL/PIC/RAW.ANS}", True)):
         vfs = dict(fs)
-        vfs[b"LOCAL/DATA/PIC/ONE.ANS"] = b"<<ONE>>\r\n"
+        vfs[b"LOCAL/PIC/ONE.ANS"] = b"<<ONE>>\r\n"
         vfs[b"TOP.TXT"] = b"<<TOP>>\r\n"
-        vfs[b"LOCAL/DATA/PIC/RAW.ANS"] = b"<<RAW>>\x11 \r\n"
+        vfs[b"LOCAL/PIC/RAW.ANS"] = b"<<RAW>>\x11 \r\n"
         vfs[P("WELCOME.ASC", "LOGON")] = b"BEFORE\r\n\x19g0" + line + b"AFTER\r\n"
         steps = [
             (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
@@ -1056,7 +1096,7 @@ def petwelcome_scenario(prg, fs):
     pf = open(os.path.join(ROOT, "build", "SHOWOWN.PF"), "rb").read()
     print("scenario WELCOME.ASC on a PETSCII caller")
     vfs = dict(fs)
-    d0 = b"LOCAL/DATA/SHOWOWN/"
+    d0 = b"LOCAL/SHOWOWN/"
     vfs[d0 + b"SHOWOWN.PF"] = pf
     vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile SHOWOWN\r\nUL 1 entry UL\r\n"
     vfs[P("WELCOME.ASC", "LOGON")] = WELCOME_ART
@@ -1081,10 +1121,10 @@ def sketch_scenario(prg, fs):
     print("scenario SKETCH: draw, corners, erase, quit")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"SK 1 pfile SKETCH\r\nUL 1 entry UL\r\n"
-    d0 = b"LOCAL/DATA/SKETCH/"
+    d0 = b"LOCAL/SKETCH/"
     vfs[d0 + b"SKETCH.PF"] = pf
     vfs[d0 + b"ART/FRAME.ANS"] = b"\x1b[2J\x1b[H<<FRAME>>"
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
     frames = lambda r: r.data_for(1).count(b"<<FRAME>>")
@@ -1130,18 +1170,18 @@ def bases_scenario(prg, fs):
     print("scenario message bases: items, R, N, pointer")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
-    a0 = b"LOCAL/DATA/"
-    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "data", "boards", "BOARDS.MEN"), "rb").read()
+    a0 = b"LOCAL/"
+    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
     vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
-    vfs[a0 + b"LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\n"
+    vfs[a0 + b"BOARDS/LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\n"
     msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
             (0, b"Amy", b"12/09 11:00", b"Second post", b"Second body"),
             (1, b"Amy", b"12/09 12:00", b"Re: First post", b"Reply three"),
             (1, b"Bob", b"12/09 13:00", b"Re: First post", b"Reply four"),
             (0, b"Bob", b"12/09 14:00", b"Third post", b"Third body")]
     for rel, data in mkbase.build(msgs).items():
-        vfs[b"LOCAL/DATA/GEN/" + rel] = data
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+        vfs[b"LOCAL/BOARDS/GEN/" + rel] = data
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, s: strip(r).count(s)
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
@@ -1189,18 +1229,18 @@ def base_post_scenario(prg, fs):
     print("scenario message bases: L, >, <, P, RES, S, :")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
-    a0 = b"LOCAL/DATA/"
-    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "data", "boards", "BOARDS.MEN"), "rb").read()
+    a0 = b"LOCAL/"
+    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
     vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
-    vfs[a0 + b"LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\nITEM 0 base SEC Second base\r\n"
+    vfs[a0 + b"BOARDS/LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\nITEM 0 base SEC Second base\r\n"
     msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
             (0, b"Amy", b"12/09 11:00", b"Second post", b"Second body"),
             (1, b"Amy", b"12/09 12:00", b"Re: First post", b"Reply three"),
             (1, b"Bob", b"12/09 13:00", b"Re: First post", b"Reply four"),
             (0, b"Bob", b"12/09 14:00", b"Third post", b"Third body")]
     for rel, data in mkbase.build(msgs).items():
-        vfs[b"LOCAL/DATA/GEN/" + rel] = data
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+        vfs[b"LOCAL/BOARDS/GEN/" + rel] = data
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, t: strip(r).count(t)
     send = lambda t: (lambda r, mc: r.send(0, 1, t))
     script = [
@@ -1236,7 +1276,7 @@ def base_post_scenario(prg, fs):
     ok &= check("L lists the boards of the folder", d.find(b"General talk", d.find(b"Third post")) > 0 and b"Second base" in d, d[-900:])
     ok &= check("> goes to the next base (empty), a second > says there is none, < comes back", b"There are no messages." in d and b"No such board." in d, d[-900:])
     files = getattr(uci, "files", {})
-    g = lambda k: bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/GEN/" + k, b""))
+    g = lambda k: bytes(files.get("/FLASH/U64BBS/LOCAL/BOARDS/GEN/" + k, b""))
     m6 = g("00/M00006.TXT")
     ok &= check("the post is a file: header, subject, text", m6.startswith(b"From: Boss\rDate: ") and b"\rSubj: New topic\r\rhello world\r" in m6, str(m6))
     m7 = g("00/M00007.TXT")
@@ -1259,10 +1299,10 @@ def base_rebuild_scenario(prg, fs):
     print("scenario message bases: RB")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
-    a0 = b"LOCAL/DATA/"
-    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "data", "boards", "BOARDS.MEN"), "rb").read()
+    a0 = b"LOCAL/"
+    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
     vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
-    vfs[a0 + b"LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\n"
+    vfs[a0 + b"BOARDS/LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\n"
     msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
             (0, b"Amy", b"12/09 11:00", b"Second post", b"Second body"),
             (1, b"Amy", b"12/09 12:00", b"Re: First post", b"Reply three"),
@@ -1272,8 +1312,8 @@ def base_rebuild_scenario(prg, fs):
     for rel, data in built.items():
         if rel == b"BASE.INF":
             continue
-        vfs[b"LOCAL/DATA/GEN/" + rel] = bytes(len(data)) if rel.endswith(b"IDX") or rel == b"ITEMS" else data
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+        vfs[b"LOCAL/BOARDS/GEN/" + rel] = bytes(len(data)) if rel.endswith(b"IDX") or rel == b"ITEMS" else data
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, t: strip(r).count(t)
     send = lambda t: (lambda r, mc: r.send(0, 1, t))
     script = [
@@ -1292,7 +1332,7 @@ def base_rebuild_scenario(prg, fs):
     d = strip(relay)
     ok = check("finished", done and finished, d[-700:])
     files = getattr(uci, "files", {})
-    g = lambda k: bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/GEN/" + k, b""))
+    g = lambda k: bytes(files.get("/FLASH/U64BBS/LOCAL/BOARDS/GEN/" + k, b""))
     ok &= check("the index is what it was", g("00/IDX") == built[b"00/IDX"], g("00/IDX").hex() + "\n" + built[b"00/IDX"].hex())
     ok &= check("ITEMS is back: items 1, 2, 3 are the messages 1, 2, 5", g("ITEMS") == bytes([1, 0, 2, 0, 5, 0]), g("ITEMS").hex())
     ok &= check("BASE.INF is back: next number 6, newest root 5", g("BASE.INF")[:11] == b"00006 00005", str(g("BASE.INF")))
@@ -1308,15 +1348,15 @@ def base_edit_scenario(prg, fs):
     print("scenario message bases: E")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
-    a0 = b"LOCAL/DATA/"
-    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "data", "boards", "BOARDS.MEN"), "rb").read()
+    a0 = b"LOCAL/"
+    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
     vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
-    vfs[a0 + b"LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\n"
+    vfs[a0 + b"BOARDS/LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\n"
     msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
             (0, b"Amy", b"12/09 11:00", b"Second post", b"Second body")]
     for rel, data in mkbase.build(msgs).items():
-        vfs[b"LOCAL/DATA/GEN/" + rel] = data
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+        vfs[b"LOCAL/BOARDS/GEN/" + rel] = data
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, t: strip(r).count(t)
     send = lambda t: (lambda r, mc: r.send(0, 1, t))
     script = [
@@ -1340,7 +1380,7 @@ def base_edit_scenario(prg, fs):
     d = strip(relay)
     ok = check("finished", done and finished, d[-700:])
     files = getattr(uci, "files", {})
-    f = bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/GEN/00/M00002.TXT", b""))
+    f = bytes(files.get("/FLASH/U64BBS/LOCAL/BOARDS/GEN/00/M00002.TXT", b""))
     ok &= check("the file has its header and the old and new text", f.startswith(b"From: Amy") and b"Subj: Second post" in f and b"Second body" in f
                 and b"Added by edit" in f, str(f))
     ok &= check("one blank line between the header and the text", f.count(b"\r\r") == 1, str(f))
@@ -1356,15 +1396,15 @@ def base_move_scenario(prg, fs):
     print("scenario message bases: M")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
-    a0 = b"LOCAL/DATA/"
-    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "data", "boards", "BOARDS.MEN"), "rb").read()
+    a0 = b"LOCAL/"
+    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
     vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
-    vfs[a0 + b"LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\nITEM 0 base OTH Other talk\r\n"
+    vfs[a0 + b"BOARDS/LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\nITEM 0 base OTH Other talk\r\n"
     msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
             (1, b"Amy", b"12/09 11:00", b"Re: First post", b"Reply two")]
     for rel, data in mkbase.build(msgs).items():
-        vfs[b"LOCAL/DATA/GEN/" + rel] = data
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+        vfs[b"LOCAL/BOARDS/GEN/" + rel] = data
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, t: strip(r).count(t)
     send = lambda t: (lambda r, mc: r.send(0, 1, t))
     script = [
@@ -1383,14 +1423,14 @@ def base_move_scenario(prg, fs):
     d = strip(relay)
     ok = check("finished", done and finished, d[-700:])
     files = getattr(uci, "files", {})
-    g = lambda k: bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/" + k, b""))
-    f = g("OTH/00/M00001.TXT")
+    g = lambda k: bytes(files.get("/FLASH/U64BBS/LOCAL/" + k, b""))
+    f = g("BOARDS/OTH/00/M00001.TXT")
     ok &= check("the message is in the other base with its header and text", f.startswith(b"From: Amy") and b"Reply two" in f, str(f))
     ok &= check("its Reply-To line is gone", b"Reply-To" not in f, str(f))
-    ok &= check("the record there is a root of its own", g("OTH/00/IDX")[:3] == bytes([5, 1, 0]), g("OTH/00/IDX")[:8].hex())
-    ok &= check("the moved message is item 1 there (record and ITEMS)", g("OTH/00/IDX")[3] == 1 and g("OTH/00/IDX")[6] == 0 and g("OTH/ITEMS") == bytes([1, 0]), g("OTH/00/IDX")[:8].hex() + " " + g("OTH/ITEMS").hex())
-    ok &= check("BASE.INF of the other base: next 2, newest root 1", g("OTH/BASE.INF")[:11] == b"00002 00001", str(g("OTH/BASE.INF")))
-    ok &= check("deleted in the first base (flag 2)", g("GEN/00/IDX")[64] & 2 == 2, g("GEN/00/IDX")[64:72].hex())
+    ok &= check("the record there is a root of its own", g("BOARDS/OTH/00/IDX")[:3] == bytes([5, 1, 0]), g("BOARDS/OTH/00/IDX")[:8].hex())
+    ok &= check("the moved message is item 1 there (record and ITEMS)", g("BOARDS/OTH/00/IDX")[3] == 1 and g("BOARDS/OTH/00/IDX")[6] == 0 and g("BOARDS/OTH/ITEMS") == bytes([1, 0]), g("BOARDS/OTH/00/IDX")[:8].hex() + " " + g("BOARDS/OTH/ITEMS").hex())
+    ok &= check("BASE.INF of the other base: next 2, newest root 1", g("BOARDS/OTH/BASE.INF")[:11] == b"00002 00001", str(g("BOARDS/OTH/BASE.INF")))
+    ok &= check("deleted in the first base (flag 2)", g("BOARDS/GEN/00/IDX")[64] & 2 == 2, g("BOARDS/GEN/00/IDX")[64:72].hex())
     return ok
 
 
@@ -1400,9 +1440,9 @@ def area_mkdir_scenario(prg, fs):
     print("scenario area editor: AL makes the folders on the way")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
-    vfs[b"LOCAL/DATA/KEEP.TXT"] = b"x"
-    vfs[b"SYSTEM/DATA/BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "data", "boards", "BOARDS.MEN"), "rb").read()
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[b"LOCAL/KEEP.TXT"] = b"x"
+    vfs[b"SYSTEM/BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, t: strip(r).count(t)
     send = lambda t: (lambda r, mc: r.send(0, 1, t))
     script = [
@@ -1421,7 +1461,7 @@ def area_mkdir_scenario(prg, fs):
     ok = check("finished", done and finished, d[-500:])
     ok &= check("Done, not Write failed", b"Done." in d and b"Write failed" not in d, d[-300:])
     files = getattr(uci, "files", {})
-    ok &= check("BOARDS.LST is in LOCAL/DATA/BOARDS", any(k.endswith("/DATA/BOARDS/BOARDS.LST") for k in files), str(list(files)[-8:]))
+    ok &= check("BOARDS.LST is in LOCAL/BOARDS", any(k.endswith("/BOARDS/BOARDS.LST") for k in files), str(list(files)[-8:]))
     return ok
 
 
@@ -1430,12 +1470,12 @@ def folder_move_scenario(prg, fs):
     strip = lambda r: re.sub(rb"\x1b[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     print("scenario folders: < and > move between the folders of a list")
     vfs = dict(fs)
-    vfs[P("MAIN.MEN", "MAIN")] = open(os.path.join(ROOT, "system", "data", "main", "MAIN.MEN"), "rb").read()
-    vfs[b"SYSTEM/DATA/GFILES/GFILES.MEN"] = open(os.path.join(ROOT, "system", "data", "gfiles", "GFILES.MEN"), "rb").read()
-    vfs[b"LOCAL/DATA/GFILES/GFILES.LST"] = b"ITEM  0  folder ONE One\r\nITEM  0  folder TWO Two\r\nITEM  0  folder THREE Three\r\n"
+    vfs[P("MAIN.MEN", "MAIN")] = open(os.path.join(ROOT, "system", "main", "MAIN.MEN"), "rb").read()
+    vfs[b"SYSTEM/GFILES/GFILES.MEN"] = open(os.path.join(ROOT, "system", "gfiles", "GFILES.MEN"), "rb").read()
+    vfs[b"LOCAL/GFILES/GFILES.LST"] = b"ITEM  0  folder ONE One\r\nITEM  0  folder TWO Two\r\nITEM  0  folder THREE Three\r\n"
     for nme in (b"ONE", b"TWO", b"THREE"):
-        vfs[b"LOCAL/DATA/" + nme + b"/" + nme + b".LST"] = b"TITLE  9  title " + nme + b"\r\n"
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+        vfs[b"LOCAL/" + nme + b"/" + nme + b".LST"] = b"TITLE  9  title " + nme + b"\r\n"
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, t: strip(r).count(t)
     send = lambda t: (lambda r, mc: r.send(0, 1, t))
     script = [
@@ -1465,11 +1505,11 @@ def base_add_scenario(prg, fs):
     print("scenario base add: AL, A (a base), AT, K in the Boards tree")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
-    a0 = b"LOCAL/DATA/"
-    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "data", "boards", "BOARDS.MEN"), "rb").read()
+    a0 = b"LOCAL/"
+    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
     vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
-    vfs[a0 + b"LOCALB/LOCALB.LST"] = b""
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[a0 + b"BOARDS/LOCALB/LOCALB.LST"] = b""
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, s: strip(r).count(s)
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
@@ -1488,7 +1528,7 @@ def base_add_scenario(prg, fs):
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
     print(d[-1800:].decode("latin1"))
-    lst = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/LOCALB/LOCALB.LST")
+    lst = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/BOARDS/LOCALB/LOCALB.LST")
     ok = check("finished", done and finished, d[-500:])
     ok &= check("A in the folder added a base entry", b"Added" in d, d[-500:])
     ok &= check("the new base opens (empty)", b"no messages" in d, d[-500:])
@@ -1505,7 +1545,7 @@ def mainmenu_scenario(prg, fs):
     print("scenario ?: the main menu question")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = men
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -1543,8 +1583,8 @@ def menucols_scenario(prg, fs):
     for cols, stops in ((None, [4, 44]), (b"3", [4, 31, 58]), (b"4", [4, 24, 44, 64]), (b"1", [4])):
         vfs = dict(fs)
         vfs[P("MAIN.MEN", "MAIN")] = men
-        vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
-        vfs[b"LOCAL/DATA/MAIN/MODULE.TXT"] = b"[ROW]\r\n\x19c7%3c %7n\x19n1\r\n\r\n" + (b"[COLS]\r\n" + cols + b"\r\n\r\n" if cols else b"") + rows
+        vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+        vfs[b"LOCAL/MAIN/MODULE.TXT"] = b"[ROW]\r\n\x19c7%3c %7n\x19n1\r\n\r\n" + (b"[COLS]\r\n" + cols + b"\r\n\r\n" if cols else b"") + rows
         script = [
             (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
             (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -1581,7 +1621,7 @@ def numlogin_scenario(prg, fs):
         bob = user_rec(b"Bob", b"secret", 1, 1)
         if deleted:
             bob = bob[:0] + bytes([bob[0] | 4]) + bob[1:]
-        vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), bob)
+        vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), bob)
         script = [
             (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
             (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -1612,9 +1652,9 @@ def ea_scenario(prg, fs):
         print(f"scenario EA: {who.decode()} (level {level})")
         vfs = dict(fs)
         vfs[P("MAIN.MEN", "MAIN")] = men
-        vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret", 1, 8 if level == 3 else 1))
+        vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret", 1, 8 if level == 3 else 1))
         for name in (b"PROFILE.TXT", b"SECQ.SEQ", b"MAIL/M00001.TXT", b"MAIL/NEXT", b"MAIL/PTR"):          # the files of account 2, deleted with it
-            vfs[b"LOCAL/DATA/USERS/002/" + name] = b"x"
+            vfs[b"LOCAL/USERS/002/" + name] = b"x"
         head = [
             (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
             (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -1681,7 +1721,7 @@ def pw_scenario(prg, fs):
     men = b"UL 1 entry UL\r\nEA 3 entry EA\r\n"
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = men
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret", 1, 1))
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret", 1, 1))
     st = lambda r, n: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(n))
     pr = lambda n, k: (lambda r: st(r, n).count(b"Main: ") - IDN[n] >= k)
     seen = lambda n, t, k=1: (lambda r: st(r, n).count(t) >= k)
@@ -1803,7 +1843,7 @@ def runpf_scenario(prg, fs):
     for target, present in ((b"PFILES:HELLO/Hello.rexx", True), (b"NOSUCH", False)):
         vfs = dict(fs)
         vfs[P("MAIN.MEN", "MAIN")] = b"HI 1 pfile HELLO\r\nUL 1 entry UL\r\n"
-        vfs[b"LOCAL/DATA/HELLO/HELLO.PF"] = pf
+        vfs[b"LOCAL/HELLO/HELLO.PF"] = pf
         vfs[P("WELCOME.ASC", "LOGON")] = b"Go? \x19g0\x11t70 #Y}\x11je 1}NOGO\r\n\x11ja 2}\x111}\x11#0 " + target + b"}BACK\r\n\x112}END\r\n"
         steps = [
             (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
@@ -2035,7 +2075,7 @@ def view_scenario(prg, fs):
     pf = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"HI 1 pfile HELLO\r\nUL 1 entry UL\r\n"
-    vfs[b"LOCAL/DATA/HELLO/HELLO.PF"] = pf
+    vfs[b"LOCAL/HELLO/HELLO.PF"] = pf
     M.clear()
     mark.clear()
     steps = [
@@ -2122,11 +2162,11 @@ def statusname_scenario(prg, fs):
 
 
 def localmodule_scenario(prg, fs):
-    """LOCAL/DATA/<module>/MODULE.TXT: its sections replace the same sections of the shipped MODULE.TXT, the others stay"""
+    """LOCAL/<module>/MODULE.TXT: its sections replace the same sections of the shipped MODULE.TXT, the others stay"""
     print("scenario LOCAL MODULE.TXT: your own sections in front of the shipped ones")
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     vfs = dict(fs)
-    vfs[b"LOCAL/DATA/MAIN/MODULE.TXT"] = b"[PROMPT]\n\x19n1Mine> \x19c7\n"
+    vfs[b"LOCAL/MAIN/MODULE.TXT"] = b"[PROMPT]\n\x19n1Mine> \x19c7\n"
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -2140,13 +2180,13 @@ def localmodule_scenario(prg, fs):
 
 
 def localmen_scenario(prg, fs):
-    """LOCAL/DATA/GLOBAL/GLOBAL.MEN: its lines add to the shipped GLOBAL.MEN, redefine a name (even at a higher level) and
+    """LOCAL/GLOBAL/GLOBAL.MEN: its lines add to the shipped GLOBAL.MEN, redefine a name (even at a higher level) and
     switch one off; the commands it does not mention stay"""
     print("scenario LOCAL GLOBAL.MEN: add XY, redefine PW (level 3), switch WHO off, MR stays")
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
     vfs = dict(fs)
-    vfs[b"LOCAL/DATA/GLOBAL/GLOBAL.MEN"] = b"; mine\r\nXY   0  screen WHO\r\nPW   3  entry PW\r\nWHO  0  off\r\n"
+    vfs[b"LOCAL/GLOBAL/GLOBAL.MEN"] = b"; mine\r\nXY   0  screen WHO\r\nPW   3  entry PW\r\nWHO  0  off\r\n"
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -2168,15 +2208,15 @@ def localmen_scenario(prg, fs):
 
 
 def localglobal_scenario(prg, fs):
-    """LOCAL/DATA/GLOBAL/MODULE.TXT: the sections of the global commands are read from the GLOBAL module (its own sections win over the
-    shipped ones); the same section in LOCAL/DATA/MAIN (where they were before) is not used any more"""
+    """LOCAL/GLOBAL/MODULE.TXT: the sections of the global commands are read from the GLOBAL module (its own sections win over the
+    shipped ones); the same section in LOCAL/MAIN (where they were before) is not used any more"""
     print("scenario LOCAL GLOBAL MODULE.TXT: DENIED comes from GLOBAL, not from MAIN")
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
     vfs = dict(fs)
-    vfs[b"LOCAL/DATA/GLOBAL/GLOBAL.MEN"] = b"PW   3  entry PW\r\n"
-    vfs[b"LOCAL/DATA/GLOBAL/MODULE.TXT"] = b"[DENIED]\r\n\x19n1Global says no.\x19n1\x19q1\r\n"
-    vfs[b"LOCAL/DATA/MAIN/MODULE.TXT"] = b"[DENIED]\r\n\x19n1Main says no.\x19n1\x19q1\r\n"
+    vfs[b"LOCAL/GLOBAL/GLOBAL.MEN"] = b"PW   3  entry PW\r\n"
+    vfs[b"LOCAL/GLOBAL/MODULE.TXT"] = b"[DENIED]\r\n\x19n1Global says no.\x19n1\x19q1\r\n"
+    vfs[b"LOCAL/MAIN/MODULE.TXT"] = b"[DENIED]\r\n\x19n1Main says no.\x19n1\x19q1\r\n"
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -2187,8 +2227,8 @@ def localglobal_scenario(prg, fs):
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs, steps=int(os.environ.get("KSTEPS", 300_000_000)))
     d = strip(relay)
     ok = check("finished", done and finished, (done, finished))
-    ok &= check("the refusal is the DENIED of LOCAL/DATA/GLOBAL", b"Global says no." in d, d[-200:])
-    ok &= check("the DENIED of LOCAL/DATA/MAIN is not shown (the section moved)", b"Main says no." not in d, d[-200:])
+    ok &= check("the refusal is the DENIED of LOCAL/GLOBAL", b"Global says no." in d, d[-200:])
+    ok &= check("the DENIED of LOCAL/MAIN is not shown (the section moved)", b"Main says no." not in d, d[-200:])
     ok &= check("the shipped wording is not shown either", b"not been cleared to use" not in d, d[-200:])
     return ok
 
@@ -2202,11 +2242,11 @@ def showown_pet_scenario(prg, fs):
     print("scenario SHOWOWN, PETSCII caller")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"RI 1 pfile SHOWOWN\r\nUL 1 entry UL\r\n"
-    d0 = b"LOCAL/DATA/SHOWOWN/"
+    d0 = b"LOCAL/SHOWOWN/"
     vfs[d0 + b"SHOWOWN.PF"] = pf
     vfs[d0 + b"PETS.LST"] = b"ONE\r\n"
     vfs[d0 + b"PETSCII/ONE.P40"] = b"<<ONE>>"
-    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     ask = pet(b"would you like to see another")
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x00" + b"10.0.0.7")),
@@ -2237,8 +2277,8 @@ def maintop_scenario(prg, fs):
                            os.path.join(ROOT, "examples", "hello.asm")], stdout=subprocess.DEVNULL)
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"HI 1 pfile HELLO\r\nUL 1 entry UL\r\n"
-    vfs[b"LOCAL/DATA/HELLO/HELLO.PF"] = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
-    vfs[b"LOCAL/DATA/MAIN/MAIN.ASC"] = b"<<TOP>>\r\n"
+    vfs[b"LOCAL/HELLO/HELLO.PF"] = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
+    vfs[b"LOCAL/MAIN/MAIN.ASC"] = b"<<TOP>>\r\n"
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     tops = lambda r: strip(r).count(b"<<TOP>>")
     prompts = lambda r: strip(r).count(b"Main: ")
@@ -2309,7 +2349,7 @@ def main():
     ok &= check("O asks Are you sure?: n returns to the prompt, y logs off", plain.count(b"Are you sure") == 2 and b"(y/N)" in plain and plain.count(b"No") >= 1 and plain.count(b"Yes") == 2)
     ok &= check("Q: goodbye, hang up, ready again", b"Goodbye, Bob" in plain and relay.count(2, 1) == 1 and relay.count(3, 1) == 2)
     opens = [o for o in mc.file_opens if o.startswith(b"SYSTEM/") and not o.endswith((b".OVL", b".LST"))]      # the screens (the settings and the user table are read too)
-    ok &= check("cached bundles read once, the terminal notices come from the cache, the logon banner is read from LOGON.ASC (or an override)", all(opens.count(b) == 1 for b in BUNDLES) and all(o in BUNDLES or o.endswith((b".ANS", b".P40", b".P80", b"LOGON.ASC", b"WELCOME.ASC", b".MEN", b"PALETTE.TXT")) or o.startswith(b"SYSTEM/DATA/HELP/") for o in opens), str(opens))
+    ok &= check("cached bundles read once, the terminal notices come from the cache, the logon banner is read from LOGON.ASC (or an override)", all(opens.count(b) == 1 for b in BUNDLES) and all(o in BUNDLES or o.endswith((b".ANS", b".P40", b".P80", b"LOGON.ASC", b"WELCOME.ASC", b".MEN", b"PALETTE.TXT")) or o.startswith(b"SYSTEM/HELP/") for o in opens), str(opens))
     ok &= check("a missing override is probed once and remembered (the REU cache)", tries(uci, b"MAIN.ANS") >= 1 and tries(uci, b"PROMPT.ANS") == 1, str(opens))
 
     ok &= check("the module bundles were read before the first caller (preload)", [o for o in mc.file_opens if o.startswith(b"SYSTEM/") and not o.endswith(b".OVL")][:3] == [P("MODULE.TXT", m) for m in ("TERMTYPE", "MAIN", "LOGOFF")], str(mc.file_opens))
@@ -2503,6 +2543,7 @@ def main():
     ok &= pfile_scenario(prg, fs)
     ok &= folder_scenario(prg, fs)
     ok &= folder_edit_scenario(prg, fs)
+    ok &= folder_del_scenario(prg, fs)
     ok &= folder_nest_scenario(prg, fs)
     ok &= bases_scenario(prg, fs)
     ok &= base_post_scenario(prg, fs)

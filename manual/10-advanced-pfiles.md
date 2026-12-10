@@ -9,7 +9,7 @@ them. The authoritative technical contract is `docs/pfile-sdk.md` in the reposit
 
 ### What you install
 
-A P-File is one folder, `BOARD/DATA/<AREA>/<NAME>/` (`AREA` is the area that lists it; a name of up to eight letters and digits), holding:
+A P-File is one folder, `BOARD/<AREA>/<NAME>/` (`AREA` is the area that lists it; a name of up to eight letters and digits), holding:
 
 | File | Contents |
 | --- | --- |
@@ -19,7 +19,7 @@ A P-File is one folder, `BOARD/DATA/<AREA>/<NAME>/` (`AREA` is the area that lis
 
 ### Install
 
-1. Copy the folder to `BOARD/DATA/<AREA>/` on the board.
+1. Copy the folder to `BOARD/<AREA>/` on the board.
 2. Add it to a menu: with the area editor (inside the P-Files area, `A` adds an entry), or by hand with an `ITEM` line in an
    area's `.MEN` file, for example `ITEM  1  pfile MINES Minesweeper`. A P-File can also be started straight from a command
    line: `G, GAME  1  pfile NAME`.
@@ -33,8 +33,8 @@ sandbox on a 6510. Install only what you trust, and keep a backup of `BOARD` fir
 
 ### How it behaves
 
-- A P-File's saved data (high scores, a message wall) is in `BOARD/DATA/PFILES/<NAME>/<NAME>.BIN`, not in its folder.
-  Back that up too. To share a P-File, zip its folder under `BOARD/DATA/<AREA>/`; the saved data stays with your board.
+- A P-File's saved data (high scores, a message wall) is in `BOARD/PFILES/<NAME>/<NAME>.BIN`, not in its folder.
+  Back that up too. To share a P-File, zip its folder under `BOARD/<AREA>/`; the saved data stays with your board.
 - Many P-Files play **one game at a time** (a "door"): a second caller who starts one is told it is in use; the other
   callers are not affected.
 - A caller in a P-File is not shown on F2 and gets none of your keys.
@@ -132,7 +132,7 @@ off and the board logs it.
 ### The store
 
 Each P-File has a **store** of 64 records of 32 bytes (2 KB), kept in the REU and written to
-`BOARD/DATA/PFILES/<NAME>/<NAME>.BIN` by the board after a change (at most once a minute, and at shutdown). High-score
+`BOARD/PFILES/<NAME>/<NAME>.BIN` by the board after a change (at most once a minute, and at shutdown). High-score
 tables, a message wall or a shared board are built on it. A handler runs to the end before the next one starts, so a `get`
 then `put` inside one event cannot be interleaved with another caller's.
 
@@ -161,7 +161,7 @@ In the repository:
 2. Write `pf_enter` (the caller starts it) and `pf_input` (every line, or key after `api_mode` 1). Both must `clc` before
    returning, with A = `PF_STAY` or `PF_LEAVE`.
 3. Build and check: `python3 sdk/pfbuild.py mygame.asm MYGAME --title "My Game"`. It prints the `ITEM` line to use.
-4. Copy `BOARD/DATA/GAMES/MYGAME/` to the board, add the line to an area's `.MEN`, press F5.
+4. Copy `BOARD/GAMES/MYGAME/` to the board, add the line to an area's `.MEN`, press F5.
 
 ### Example
 

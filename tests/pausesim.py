@@ -25,10 +25,10 @@ def waiter(n):
 
 def vfs_for():
     fs = dict(systext())
-    main = open(os.path.join(ROOT, "system", "data", "main", "MODULE.TXT"), "rb").read()
+    main = open(os.path.join(ROOT, "system", "main", "MODULE.TXT"), "rb").read()
     i, j = main.index(b"[UNKNOWN]"), main.index(b"[BADUSER]")
     fs[P("MODULE.TXT", "MAIN")] = main[:i] + b"[UNKNOWN]\r\nSTART\r\n" + TEXT + b"END\r\n\r\n" + main[j:]
-    fs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Bob", b"secret"))
+    fs[b"LOCAL/USERS"] = users_file(user_rec(b"Bob", b"secret"))
     return fs
 
 

@@ -3,7 +3,7 @@
 ;
 ; A PFile is a native overlay (assembled for the window $E000, header "PF") that the board runs as an event
 ; handler: pf_enter when a caller types its command, pf_input for every line he sends after that. The command is
-; a line of MAIN.MEN:  G, GAME  1  pfile HELLO   and the code is LOCAL/DATA/PFILES/HELLO/HELLO.PF. The INIT overlay
+; a line of MAIN.MEN:  G, GAME  1  pfile HELLO   and the code is LOCAL/PFILES/HELLO/HELLO.PF. The INIT overlay
 ; reads the file at start-up into the REU (bank 14, slot 16+n of the overlay loader) and installs the
 ; service table at PF_API; here is what runs while a caller is in a PFile.
 ; ---------------------------------------------------------------------------
@@ -372,8 +372,8 @@ pf_api_img:
         jmp pa_area             ; 17 api_area   out: A = the caller's area, X/Y = its name
         jmp pa_mrd              ; 18 api_menu_read   PF_SCRATCH = NAME.LST/.MEN -> AY = its text (at the transient buffer); C=1 not there
         jmp pa_mwr              ; 19 api_menu_write  PF_SCRATCH = NAME.LST/.MEN, AY = the text; C=1 failed or a .MEN that is there already
-        jmp pa_modok            ; 20 api_module_ok   AY = a name: C=0 when LOCAL/DATA/PFILES/NAME/NAME.PF is there
-        jmp pa_files            ; 21 api_files       PF_SCRATCH = a folder below the board's (LOCAL/DATA), X = 1 folders only -> AY = names (zero ended each, an extra zero at the end), X = count; C=1 not there
+        jmp pa_modok            ; 20 api_module_ok   AY = a name: C=0 when LOCAL/PFILES/NAME/NAME.PF is there
+        jmp pa_files            ; 21 api_files       PF_SCRATCH = a folder below the board's (LOCAL), X = 1 folders only -> AY = names (zero ended each, an extra zero at the end), X = count; C=1 not there
         jmp pa_oread            ; 22 api_read_own    PF_SCRATCH = a file name in the PFile's own folder -> AY = its text (zero ended); C=1 not there
         jmp pa_show             ; 23 api_show        AY = a name: NAME.ANS (ANSI), NAME.P80/.P40 (PETSCII) from the PFile's own folder, shown as it is; C=1 not there
         jmp pa_after            ; 24 api_after       A = jiffies: pf_input gets A = 0, Y = $FF after that long (this node only)
@@ -799,13 +799,8 @@ _n      lda pf_names,x          ; <name>.BIN
 _nd     lda #0
         sta sc_name,y
         sty ps_ny
-        lda #<sc_dir            ; the folder of the store is the folder of the program: <area>/<name>
-        sta pf_ast+1
-        lda #>sc_dir
-        sta pf_ast+2
-        ldx pf_slot
-        lda pf_ar,x
-        jsr pf_adir
+        lda pf_slot             ; the folder of the store is the folder of the program: <area>/[<folder>/]FILES/<name>
+        jsr pf_pre
         ldx #0
 _dn     lda sc_name,x
         sta sc_dir,y
@@ -884,7 +879,7 @@ pf_cd   pha
         jmp dos_dir
 
 ; pm_cd: into <the folder A/Y>/<sc_dir> (below the board's folder). When it is not there, LOCAL, the folder A/Y and it are made
-; (each is a command to the Ultimate; LOCAL/DATA is made at start-up). C=1: no folder
+; (each is a command to the Ultimate; LOCAL is made at start-up). C=1: no folder
 pm_cd:
         sta pm_px
         sty pm_px+1
@@ -910,7 +905,7 @@ _p4     lda #<pm_dir
         ldy #>pm_dir
         jsr pf_cd
         bcc _ok
-        ldx #3                  ; the folder is not there: made with every folder on the way (PROF, PROF/DATA, PROF/DATA, ...)
+        ldx #3                  ; the folder is not there: made with every folder on the way (PROF, PROF, PROF, ...)
 _m1     inx
         lda pm_dir,x
         beq _m2
@@ -935,13 +930,13 @@ pm_q    .byte 0
 pm_n    .byte 0
 pm_px   .word 0
 pm_ck    .word 0
-n_mods   .text "PROF/DATA/"
+n_mods   .text "PROF/"
 pm_nx   .byte 0
 n_binext .null ".BIN"
 ps_ny    .byte 0
 n_menu   .null "MAIN"
-pm_dir   .fill 32
-n_lomod  .null "PROF/DATA"
+pm_dir   .fill 40
+n_lomod  .null "PROF"
 
 ; --- the services of the area editor (17-20) ---
 pa_area ldx cur
@@ -1211,14 +1206,9 @@ _cmd    sta dos_hdr+1
         jmp dos_send
 
 ; pf_own: sc_dir = the name of the PFile this node is in
-pf_own  lda #<sc_dir
-        sta pf_ast+1
-        lda #>sc_dir
-        sta pf_ast+2
-        ldx cur
-        ldy pf_nslot,x
-        lda pf_ar,y
-        jsr pf_adir             ; sc_dir = AREA/
+pf_own  ldx cur
+        lda pf_nslot,x
+        jsr pf_pre              ; sc_dir = <area>/[<folder>/]FILES/
         sty pf_t
         ldx cur
         lda pf_nslot,x
@@ -1249,11 +1239,67 @@ _ix     lda pf_pfx,x
         bcc _ix
 _ox     sty sc_dlen2
         rts
+; pf_pre: A = a PFile slot -> sc_dir = <area>/[<folder>/]FILES/ and Y = its length (area 0, MAIN: nothing, the PFile is directly in the board's folder).
+; The folder (a list of the area that names the PFile) is in the REU, 16 bytes for each slot at $8000 of STORE_BANK (INIT.OVL writes it).
+pf_pre  sta pf_ps
+        tax
+        lda #<sc_dir
+        sta pf_ast+1
+        lda #>sc_dir
+        sta pf_ast+2
+        lda pf_ar,x
+        jsr pf_adir             ; Y = the length of "AREA/"
+        tya
+        beq _r
+        sty pf_py
+        clc
+        adc #<sc_dir
+        sta reu_c64
+        lda #>sc_dir
+        adc #0
+        sta reu_c64+1
+        lda pf_ps
+        asl a
+        asl a
+        asl a
+        asl a
+        sta reu_off
+        lda #$80
+        sta reu_off+1
+        lda #STORE_BANK
+        sta reu_bank
+        lda #9
+        sta reu_len
+        ldx #0
+        stx reu_len+1
+        lda #RC_FETCH
+        jsr reu_do
+        ldy pf_py
+        lda sc_dir,y            ; the folder's name, if the PFile is in one
+        beq _s
+_n      lda sc_dir,y
+        beq _sl
+        iny
+        bne _n
+_sl     lda #'/'
+        sta sc_dir,y
+        iny
+_s      ldx #0
+_ff     lda s_files,x
+        sta sc_dir,y
+        inx
+        iny
+        cpx #6
+        bcc _ff
+_r      rts
+pf_ps   .byte 0
+pf_py   .byte 0
+s_files .text "FILES/"
 pf_sub  .byte 0                 ; the length of the prefix (0: none)
 pf_t    .byte 0
 pf_pfx  .fill 8
 
-; pf_oget: scr_dyn for sc_name/sc_nlen from the folder of the PFile: LOCAL/DATA/PFILES/<it>, then SYSTEM/DATA/PFILES/<it>
+; pf_oget: scr_dyn for sc_name/sc_nlen from the folder of the PFile: LOCAL/PFILES/<it>, then SYSTEM/PFILES/<it>
 pf_oget lda #2
         sta sc_mods
         lda #0
@@ -1375,7 +1421,7 @@ pa_mwr  sta pm_tp
         sty pm_tp+1
         jsr pm_chk
         bcs _fail
-        ldx cur                 ; LOCAL/DATA/<the module of the area>: the files of an area are in its module's folder
+        ldx cur                 ; LOCAL/<the module of the area>: the files of an area are in its module's folder
         lda n_area,x
         bne _am
         ldy #4
@@ -1472,37 +1518,54 @@ _fail   sec
 
 pa_modok sta ZP_STR
         sty ZP_STR+1
+        ldy #0                  ; the name (8 characters at most) is kept: ar_dir uses ZP_STR
+_k      lda (ZP_STR),y
+        sta pf_tmpnm,y
+        beq _kd
+        iny
+        cpy #9
+        bcc _k
+        bcs _no
+_kd     cpy #0                  ; (an empty name)
+        beq _no
         ldx #0
-_m      lda n_mods,x            ; PROF/DATA/<area>/NAME
+_m      lda n_mods,x            ; PROF/<the area>[/<the folder>]/FILES/NAME: the folder the caller is in
         sta pf_path,x
         inx
-        cpx #10
+        cpx #5
         bcc _m
-        lda #<(pf_path+10)
-        sta pf_ast+1
-        lda #>(pf_path+10)
-        sta pf_ast+2
-        ldx cur
-        lda n_area,x
-        jsr pf_adir
-        tya
-        clc
-        adc #10
-        sta pm_nx
-        tax
+        ldy cur
+        lda n_area,y
+        beq _nm                 ; (the main menu: the PFile is directly in the board's folder)
+        jsr ar_dir
+        ldx #5
         ldy #0
-_a      lda (ZP_STR),y
-        beq _d
-        cpy #8
-        bcs _no
+_d      cpy sc_dlen2
+        bcs _dd
+        lda sc_dir,y
         sta pf_path,x
         inx
         iny
-        bne _a
-_d      lda #0
+        bne _d
+_dd     lda #'/'
         sta pf_path,x
-        cpy #0                  ; (an empty name)
-        beq _no
+        inx
+        ldy #0
+_ff     lda s_files,y
+        sta pf_path,x
+        inx
+        iny
+        cpy #6
+        bcc _ff
+_nm     stx pm_nx
+        ldy #0
+_a      lda pf_tmpnm,y
+        sta pf_path,x
+        beq _d2
+        inx
+        iny
+        bne _a
+_d2
         lda #<pf_path
         ldy #>pf_path
         jsr pf_cd

@@ -24,7 +24,7 @@ DA_CREATE  = $0A            ; write, and make the file new even if it is there
 ; dos_path: 60 bytes at $C473, see bss.inc
 ; dos_hdr: 64 bytes at $F962, see bss.inc
 ; dos_prof: 48 bytes at $FBC0 (bss.inc): the profile folder, a full path ("/SD/PROD"); it is dos_root/LOCAL until the settings name another one
-; (dos_setprof). A folder name that starts with PROF (PROF, PROF/DATA, ...) is made below it by dos_mkpath, so every path of the board
+; (dos_setprof). A folder name that starts with PROF (PROF, PROF, ...) is made below it by dos_mkpath, so every path of the board
 ; (docs/profiles-plan.md, stage 1) goes through the one place.
 dos_hl     .byte 0
 dos_dn     .word 0
@@ -121,7 +121,7 @@ dos_mkpath:                     ; A/Y = a folder below dos_root (or both 0) -> d
         beq _r                  ; no folder: dos_root itself
         ldy #3
 _lc     lda (ZP_STR),y          ; a folder that starts with PROF is below the profile folder (dos_prof) instead:
-        cmp n_lcl,y             ; PROF, PROF/DATA/USERS, ... -> <profile>, <profile>/DATA/USERS, ...
+        cmp n_lcl,y             ; PROF, PROF/USERS, ... -> <profile>, <profile>/DATA/USERS, ...
         bne _r
         dey
         bpl _lc

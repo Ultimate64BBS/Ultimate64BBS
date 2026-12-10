@@ -210,18 +210,18 @@ ae_files
         jsr ar_dir              ; sc_dir = the folder of the area
         ldy #0
 _d      lda sc_dir,y
-        sta PF_SCRATCH+10,y
+        sta PF_SCRATCH+5,y
         beq _dd
         iny
         bne _d
-_dd     ldx #0                  ; the files of the entries are in the FILES folder of the area
+_dd     ldx #0                  ; the files of the entries are in the FILES folder of the area (or of the folder)
 _fx     lda s_ff,x
-        sta PF_SCRATCH+10,y
+        sta PF_SCRATCH+5,y
         beq _fe
         inx
         iny
         bne _fx
-_fe     jsr ae_pre10
+_fe     jsr ae_pre5
         ldx #0
         jsr pa_files            ; the names at TR_BASE, zero ended, a last zero
         bcc ae_scan
@@ -324,7 +324,9 @@ _m4     lda s_ents,x
         inx
         iny
         bne _m4
-_m5     lda #<OUT
+_m5     lda #0                  ; (no name in front: it was one of many)
+        sta NM
+        lda #<OUT
         ldy #>OUT
         jmp ae_msg
 s_ents  .null " entries."
@@ -504,7 +506,59 @@ EXT     .fill 3, 0
 ae_delf lda LIN
         and #$DF
         cmp #'Y'
+        beq _ey
+        lda #'N'
+_ey     pha                     ; the answer is shown after the question: Y, or N for any other key
+        ldx cur
+        jsr node_putc
+        pla
+        cmp #'Y'
         bne _no
+        lda SV+16               ; a folder: its files (NAME.LST too) and then the folder itself go; a file: its four NAME.ext (in FILES)
+        bne _f1
+        lda #2
+_f1     jsr df_cd
+        lda #0
+        sta ex
+_e      jsr df_nm
+        lda #'.'
+        sta PB,y
+        iny
+        lda ex
+        clc
+        adc #3
+        sta ey
+        ldx ex
+_x3     lda t_exts,x
+        sta PB,y
+        iny
+        inx
+        cpx ey
+        bcc _x3
+        lda #0
+        sta PB,y
+        jsr df_rm
+        lda ey
+        sta ex
+        lda ex
+        cmp #15                 ; (.LST is the last: only a folder has one)
+        bcc _e
+        lda SV+16
+        beq _gf
+        lda #0                  ; the folder itself: from its area's folder
+        jsr df_cd
+        jsr df_nm
+        lda #0
+        sta PB,y
+        jsr df_rm
+_gf     lda #<m_gonef
+        ldy #>m_gonef
+        jmp ae_msg
+_no     lda #<m_gone
+        ldy #>m_gone
+        jmp ae_msg
+; df_cd: the DOS folder is the area's (A = 0), the folder NAME in it (A = 1) or the area's FILES (A = 2)
+df_cd   pha
         ldx cur
         lda n_area,x
         jsr ar_dir
@@ -512,7 +566,7 @@ ae_delf lda LIN
 _p0     lda n_lomod_,y
         sta PB,y
         iny
-        cpy #10
+        cpy #5
         bcc _p0
         ldx #0
 _p1     lda sc_dir,x
@@ -521,44 +575,38 @@ _p1     lda sc_dir,x
         inx
         iny
         bne _p1
-_p2     ldx #0                  ; the files of the entries are in the FILES folder of the area
-_p3     lda s_ff,x
+_p2     pla
+        beq _p4
+        cmp #2
+        bne _p3
+        ldx #0
+_pf     lda s_ff,x
         sta PB,y
         beq _p4
         inx
         iny
-        bne _p3
-_p4     lda #<PB
+        bne _pf
+_p3     lda #'/'
+        sta PB,y
+        iny
+        jsr df_nm2
+_p4     lda #0
+        sta PB,y
+        lda #<PB
         ldy #>PB
-        jsr dos_dir
-        lda #0
-        sta ex
-_e      ldx ex
-        ldy #0
-_n1     lda SV+2,y
+        jmp dos_dir
+; df_nm: PB = the name of the entry; Y = its length
+df_nm   ldy #0
+df_nm2  ldx #0
+_n1     lda SV+2,x
         beq _n2
         sta PB,y
         iny
-        bne _n1
-_n2     lda #'.'
-        sta PB,y
-        iny
-        ldx #0
-_x3     stx ey
-        lda ex
-        clc
-        adc ey
-        tax
-        lda t_exts,x
-        sta PB,y
-        iny
-        ldx ey
         inx
-        cpx #3
-        bcc _x3
-        lda #0
-        sta PB,y
-        lda #<PB
+        bne _n1
+_n2     rts
+; df_rm: DOS delete of the file PB
+df_rm   lda #<PB
         sta ZP_STR
         lda #>PB
         sta ZP_STR+1
@@ -568,50 +616,43 @@ _x3     stx ey
         sta dos_hdr+1
         ldx #2
         jsr dos_str
-        jsr dos_send
-        lda ex
-        clc
-        adc #3
-        sta ex
-        cmp #12
-        bcc _e
-        lda #<m_gonef
-        ldy #>m_gonef
-        jmp ae_msg
-_no     lda #<m_gone
-        ldy #>m_gone
-        jmp ae_msg
-n_lomod_ .text "PROF/DATA/"
+        jmp dos_send
+n_lomod_ .text "PROF/"
 s_ff    .null "/FILES"
-; ---- the folders that can be added with A: the PFile folders (LOCAL/DATA/PFILES) that this list does not have yet, listed before the question
+; ---- the folders that can be added with A: the PFile folders (LOCAL/PFILES) that this list does not have yet, listed before the question
 ; (AREAED op 4 asks it afterwards)
 ae_lsdir
         lda #1
         sta fmode
-        ldy #0
-        sty ae_ty
         ldx cur
         lda n_area,x
-        jsr ar_nptr             ; AREAS/<this area>: its program folders
-        ldx #0
-        ldy ae_ty
-_q2     lda (ZP_STR,x)
-        sta PF_SCRATCH+10,y
-        beq _qd
-        inc ZP_STR
-        bne _q3
-        inc ZP_STR+1
-_q3     iny
+        jsr ar_dir              ; <area>[/<folder>]/FILES: its program folders
+        ldy #0
+_q2     cpy sc_dlen2
+        bcs _q4
+        lda sc_dir,y
+        sta PF_SCRATCH+5,y
+        iny
         bne _q2
-_qd     jsr ae_pre10
+_q4     lda sc_dlen2
+        beq _qe
+        ldx #0
+_q3     lda s_ff,x
+        sta PF_SCRATCH+5,y
+        beq _qd
+        inx
+        iny
+        bne _q3
+_qe     lda #0
+        sta PF_SCRATCH+5,y
+_qd     jsr ae_pre5
         ldx #1                  ; folders only
         jsr pa_files
         bcc _sc
         jmp ae_back
 _sc     jmp ae_scan
-ae_ty   .byte 0
-ae_pre10
-        ldy #9
+ae_pre5
+        ldy #4
 _q      lda n_lomod_,y
         sta PF_SCRATCH,y
         dey

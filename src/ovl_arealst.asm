@@ -26,6 +26,28 @@ _n21    cmp #25
 ; as_folder (op 26, the first thing area_show does): a caller who is in a folder gets its list read from the disk (AREAS/<FOLDER>/<FOLDER>.LST) into
 ; his own pages of the REU (bank LST_BANK + 1, page bk_off * 4 + node * 8: ops 24 and 25 read them), so what the area editor wrote is there at once.
 ; It is done before the art is read (TR_BASE). Then the strings of the list (MENU.OVL op 22), which area_show used to call itself.
+; as_mk: the folder the caller enters (the area's, the folder's or the base's) is made when it is not there yet, with a FILES folder in it
+; (a base has none): the place for the art and the files of the entries
+as_mk   ldx cur
+        lda n_area,x
+        beq _r                  ; (the main menu has none)
+        jsr ar_dir              ; sc_dir = <area>[/<folder or base>]
+        ldx cur
+        lda n_fold,x
+        cmp #2
+        beq _g
+        ldx sc_dlen2
+        ldy #0
+_f      lda s_ff,y
+        sta sc_dir,x
+        beq _g
+        inx
+        iny
+        bne _f
+_g      lda #<n_lomod
+        ldy #>n_lomod
+        jsr pm_cd
+_r      rts
 as_folder
         ldx cur
         lda n_fold,x
@@ -49,7 +71,10 @@ _nf1    ldx cur
         jsr fs_pop
         ldx cur
         lda n_fold,x
-_np     cmp #0
+_np     pha
+        jsr as_mk               ; the folder (and its FILES) is made when it is not there
+        pla
+        cmp #0
         beq _mn
         cmp #2                  ; (a base has no list file)
         bcs _mn

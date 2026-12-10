@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
-"""migrate_layout.py: move a board (or SYSTEM) folder from the old layout to the one with a single DATA folder
-(2026-12-10, docs/layout.md):
+"""migrate_layout.py: move a board folder from the old layouts to the current one, where everything is directly in the
+board's folder (2026-12-10, docs/layout.md):
 
-    <board>/MODULES/AREAS/<X>   ->  <board>/DATA/<X>
-    <board>/MODULES/<X>         ->  <board>/DATA/<X>      (MAIN, GLOBAL, ..., PALETTE.TXT, HELP)
-    <board>/DATA/BASES/<X>      ->  <board>/DATA/<X>      (a base lives in the folder of its name)
+    <board>/MODULES/AREAS/<X>   ->  <board>/<X>
+    <board>/MODULES/<X>         ->  <board>/<X>      (MAIN, GLOBAL, ..., PALETTE.TXT, HELP)
+    <board>/DATA/BASES/<X>      ->  <board>/<X>      (a base lives in the folder of its name)
+    <board>/DATA/<X>            ->  <board>/<X>      (USERS, LOG, SOUNDS, ...)
+    <board>/USERS.SEQ           ->  <board>/USERLIST.BIN
+    <board>/GAMES (a folder or base named in PFILES.LST, GFILES.LST, BOARDS.LST or in the list of a folder) -> <board>/PFILES/GAMES
+    <board>/<AREA>/<X>/FILES/*  ->  <board>/<AREA>/<X>/*    (the files of a list's entries are next to its LST now)
 
 A folder that is in both places is merged (the files of both are kept); a file that is in both places stays where it
-is in DATA and the one in MODULES is left behind and reported. MODULES, AREAS and BASES are removed when empty.
+is and the other one is left behind and reported. MODULES, AREAS, BASES and DATA are removed when empty.
 
     python3 scripts/migrate_layout.py ftp://192.168.1.64/flash/U64BBS/GOLDEN [--dry]
     python3 scripts/migrate_layout.py /path/to/board [--dry]       (a local folder)
 
-Run it for every board folder and for SYSTEM (or just replace SYSTEM with the new release).
+Run it for every board folder (SYSTEM is replaced by the new release instead).
 """
 import os
 import sys
@@ -39,6 +43,12 @@ class Local:
     def mkdir(self, p):
         os.makedirs(p, exist_ok=True)
 
+    def read(self, p):
+        try:
+            return open(p, "rb").read()
+        except OSError:
+            return None
+
 
 class Ftp:
     def __init__(self, host):
@@ -59,6 +69,15 @@ class Ftp:
 
     def mkdir(self, p):
         self.f.mkd(p)
+
+    def read(self, p):
+        import io
+        b = io.BytesIO()
+        try:
+            self.f.retrbinary("RETR " + p, b.write)
+        except Exception:
+            return None
+        return b.getvalue()
 
 
 def find(fs, d, name):
@@ -96,38 +115,84 @@ def merge(fs, src, dst, dry, log):
             log("KEPT  %s (%s)" % (src, e))
 
 
+def move_children(fs, src, dst, dry, log):
+    for n in sorted(fs.ls(src) or {}):
+        merge(fs, src + "/" + n, dst + "/" + n, dry, log)
+    log("rmdir %s" % src)
+    if not dry:
+        fs.rmdir(src)
+
+
+AREAS = ("PFILES", "GFILES", "BOARDS")
+
+
+def children(fs, root, area, name):
+    """the folders and bases a list names: (ITEM n folder|base NAME ...)"""
+    d = find(fs, root + "/" + area, name) if area else None
+    txt = fs.read(root + "/" + area + "/" + d + "/" + d + ".LST") if d else None
+    if txt is None and area == name:
+        real = find(fs, root, area)
+        txt = fs.read(root + "/" + real + "/" + real + ".LST") if real else None
+    out = []
+    for line in (txt or b"").decode("latin1").splitlines():
+        w = line.split()
+        if len(w) >= 4 and w[0].upper() == "ITEM" and w[2].lower() in ("folder", "base"):
+            out.append(w[3].upper())
+    return out
+
+
+def into_areas(fs, root, dry, log):
+    """every folder and base is a child of its area: <board>/GAMES -> <board>/PFILES/GAMES; a FILES folder is emptied into its parent"""
+    for area in AREAS:
+        real = find(fs, root, area)
+        if not real:
+            continue
+        todo = children(fs, root, real, real)
+        seen = set()
+        while todo:
+            n = todo.pop(0)
+            if n in seen or n in AREAS:
+                continue
+            seen.add(n)
+            src = find(fs, root, n)
+            if src:
+                merge(fs, root + "/" + src, root + "/" + real + "/" + n, dry, log)
+            todo += children(fs, root, real, n) if not dry else []
+    pf = find(fs, root, "PFILES")           # the program folders of PFiles (they hold NAME.PF) go into FILES: <area>/FILES/<NAME>, <area>/<folder>/FILES/<NAME>
+    if pf:
+        base = root + "/" + pf
+        for d in [base] + [base + "/" + n for n, isdir in sorted((fs.ls(base) or {}).items()) if isdir and n.upper() != "FILES"]:
+            for n, isdir in sorted((fs.ls(d) or {}).items()):
+                if isdir and n.upper() != "FILES" and find(fs, d + "/" + n, n + ".PF"):
+                    log("PFile %s/%s -> FILES" % (d, n))
+                    if not dry:
+                        if not find(fs, d, "FILES"):
+                            fs.mkdir(d + "/FILES")
+                        merge(fs, d + "/" + n, d + "/FILES/" + n, dry, log)
+
+
 def migrate(fs, root, dry=False, log=print):
     root = root.rstrip("/")
-    data = find(fs, root, "DATA")
-    if data is None:
-        log("mkdir %s/DATA" % root)
-        if not dry:
-            fs.mkdir(root + "/DATA")
-        data = "DATA"
-    ddir = root + "/" + data
     mods = find(fs, root, "MODULES")
     if mods:
         mdir = root + "/" + mods
         areas = find(fs, mdir, "AREAS")
         if areas:
-            for n in sorted(fs.ls(mdir + "/" + areas) or {}):
-                merge(fs, mdir + "/" + areas + "/" + n, ddir + "/" + n, dry, log)
-            log("rmdir %s/%s" % (mdir, areas))
-            if not dry:
-                fs.rmdir(mdir + "/" + areas)
-        for n in sorted(fs.ls(mdir) or {}):
-            merge(fs, mdir + "/" + n, ddir + "/" + n, dry, log)
-        log("rmdir %s" % mdir)
+            move_children(fs, mdir + "/" + areas, root, dry, log)
+        move_children(fs, mdir, root, dry, log)
+    data = find(fs, root, "DATA")
+    if data:
+        ddir = root + "/" + data
+        bases = find(fs, ddir, "BASES")
+        if bases:
+            move_children(fs, ddir + "/" + bases, root, dry, log)
+        move_children(fs, ddir, root, dry, log)
+    old = find(fs, root, "USERS.SEQ")
+    if old and not find(fs, root, "USERLIST.BIN"):
+        log("rename %s/%s -> USERLIST.BIN" % (root, old))
         if not dry:
-            fs.rmdir(mdir)
-    bases = find(fs, ddir, "BASES") if not dry or fs.ls(ddir) else None
-    if bases:
-        bdir = ddir + "/" + bases
-        for n in sorted(fs.ls(bdir) or {}):
-            merge(fs, bdir + "/" + n, ddir + "/" + n, dry, log)
-        log("rmdir %s" % bdir)
-        if not dry:
-            fs.rmdir(bdir)
+            fs.rename(root + "/" + old, root + "/USERLIST.BIN")
+    into_areas(fs, root, dry, log)
 
 
 def main():

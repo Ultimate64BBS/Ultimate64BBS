@@ -58,8 +58,8 @@ ur_n       .byte 0              ; users in the table
 ur_idx     .byte 0
 ur_i       .byte 0
 ur_t       .byte 0
-n_usr      .text "USERS.SEQ", 0
-n_sysdata  .text "PROF/DATA", 0
+n_usr      .text "USERLIST.BIN", 0
+n_sysdata  .text "PROF", 0
 n_syslocal .text "PROF", 0
 ur_s       .byte 0
 
@@ -295,7 +295,7 @@ _s      lda ur_idx
         lda ur_idx
         jmp ur_save_rec
 
-; ur_enter: into the folder LOCAL/DATA, made when it is not there yet
+; ur_enter: into the folder LOCAL, made when it is not there yet
 ur_enter:
         lda #<n_syslocal
         ldy #>n_syslocal

@@ -11,14 +11,14 @@ for now.
 ## Decisions so far (owner, 2026-12-09)
 
 - Content: ANSI, PETSCII, ASCII. Read only, no download.
-- Location: the board's own folder, `<board>/DATA/GFILES/`. Filled over FTP for now.
+- Location: the board's own folder, `<board>/GFILES/`. Filled over FTP for now.
 - Admin tools (area editor) are not a PFile: they become built-in, shared by every area (see the last section).
 - The limit of 8 areas per board stays.
 
 ## Layout on the board
 
 ```
-<board>/DATA/GFILES/
+<board>/GFILES/
   GFILES.MEN          the area (commands, as P-Files: ?, Q, L, #)
   GFILES.LST          its entries (written by the area editor later; by hand now)
   RULES.ANS           one entry, one file per terminal:

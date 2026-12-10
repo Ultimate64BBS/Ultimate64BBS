@@ -18,7 +18,7 @@ The program and the shipped files live in the system folder; the machine file is
   DATA/<AREA>/          one folder per area: <AREA>.MEN, <AREA>.LST, FILES/ (file entries)
   DATA/<AREA>/<NAME>/   the P-Files that area lists
   DATA/                          written by the board
-    USERS.SEQ                    the accounts
+    USERLIST.BIN                    the accounts
     USERS/<NNN>/                 one folder per account: PROFILE.TXT, SECQ.SEQ, MAIL/
     PFILES/<NAME>/<NAME>.BIN     a P-File's saved records
     SOUNDS/PAGE/PAGE.SEQ         the paging tune

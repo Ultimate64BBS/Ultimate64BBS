@@ -772,7 +772,7 @@ ea_delete
         ldy #>ea_mdel
         jmp ea_msgok
 
-; ud_wipe: A = the account: its mail (the messages, NEXT, PTR), PROFILE.TXT and SECQ.SEQ in LOCAL/DATA/USERS/NNN are deleted, then
+; ud_wipe: A = the account: its mail (the messages, NEXT, PTR), PROFILE.TXT and SECQ.SEQ in LOCAL/USERS/NNN are deleted, then
 ; the folders MAIL and NNN if they are empty now. Whatever is not there is skipped: an error is never a reason to stop.
 ud_wipe ldx #0
 _a      sec
@@ -785,7 +785,7 @@ _b      adc #100
         txa
         clc
         adc #'0'
-        sta ud_dir+16
+        sta ud_dir+11
         pla
         ldx #0
 _c      sec
@@ -798,11 +798,11 @@ _d      adc #10
         txa
         clc
         adc #'0'
-        sta ud_dir+17
+        sta ud_dir+12
         pla
         clc
         adc #'0'
-        sta ud_dir+18
+        sta ud_dir+13
         ldx #0                  ; the mail folder: every file in it
 _p      lda ud_dir,x
         sta PF_SCRATCH,x
@@ -840,7 +840,7 @@ _f      lda ZP_CT               ; the name is deleted
         jsr ud_del
         jmp _n
 _top    lda #0                  ; the folder of the account
-        sta ud_dir+19
+        sta ud_dir+14
         lda #<ud_dir
         ldy #>ud_dir
         jsr pf_cd
@@ -856,11 +856,11 @@ _top    lda #0                  ; the folder of the account
         lda #<ud_usr
         ldy #>ud_usr
         jsr pf_cd
-        lda #<(ud_dir+16)
-        ldy #>(ud_dir+16)
+        lda #<(ud_dir+11)
+        ldy #>(ud_dir+11)
         jsr ud_dn               ; (the empty folder of the account)
         lda #'/'
-        sta ud_dir+19
+        sta ud_dir+14
         rts
 ud_dn   sta ZP_STR
         sty ZP_STR+1
@@ -871,8 +871,8 @@ ud_del  lda #1
         ldx #2
         jsr dos_str
         jmp dos_send
-ud_dir  .null "PROF/DATA/USERS/000/MAIL"
-ud_usr  .null "PROF/DATA/USERS"
+ud_dir  .null "PROF/USERS/000/MAIL"
+ud_usr  .null "PROF/USERS"
 ud_pf   .null "PROFILE.TXT"
 ud_sf   .null "SECQ.SEQ"
 ud_ml   .null "MAIL"

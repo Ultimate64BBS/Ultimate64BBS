@@ -6,18 +6,18 @@ Everything the sysop changes lives in `BOARD`; `SYSTEM` holds what ships. A file
 
 | What | BOARD | then |
 | --- | --- | --- |
-| screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `BOARD/DATA/<module>/` | `SYSTEM/DATA/<module>/` |
-| sections of `MODULE.TXT` | `BOARD/DATA/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
+| screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `BOARD/<module>/` | `SYSTEM/<module>/` |
+| sections of `MODULE.TXT` | `BOARD/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
 | command lists | `MAIN.MEN` in `DATA/MAIN`, `GLOBAL.MEN` in `DATA/GLOBAL` (only your lines: add, redefine, or `off` to switch a shipped command off; the shipped file is read behind it) | `MAIN.MEN`, `GLOBAL.MEN` |
 | overlays | `BOARD` (when it is for this build) | `SYSTEM/OVERLAYS` |
-| PFiles | `BOARD/DATA/<AREA>/<NAME>/` | `SYSTEM/DATA/<AREA>/<NAME>/` |
+| PFiles | `BOARD/<AREA>/<NAME>/` | `SYSTEM/<AREA>/<NAME>/` |
 
-`BOARD/DATA` (users, logs, stores, profiles) is data, not an override: it is always used.
+`BOARD` (users, logs, stores, profiles) is data, not an override: it is always used.
 
 ## Colour standard of the stock board
 
 **Since 2026-12-08 the shipped screens use colour roles** (`^Yct` text, `^Yck` key, `^Ycs` separator, `^Ycr` error ...: the letters g-u) and the board's
-palette (`[PALETTE]` and `[PALETTEP]` in `PALETTE.TXT` (`BOARD/DATA/PALETTE.TXT`, else the shipped `SYSTEM/DATA/PALETTE.TXT`), one colour per role, loaded by MAINT.OVL op 11 into `pal_tab` for every board) says which
+palette (`[PALETTE]` and `[PALETTEP]` in `PALETTE.TXT` (`BOARD/PALETTE.TXT`, else the shipped `SYSTEM/PALETTE.TXT`), one colour per role, loaded by MAINT.OVL op 11 into `pal_tab` for every board) says which
 colour each one is. The table below lists the stock palette by number; a board with its own look overrides the palette sections, not the screens
 (manual chapter 8, "Colour roles"). Numbers in a section still work.
 
@@ -44,17 +44,17 @@ table has not got, add it here first.
 
 ## The modules that have a MODULE.TXT
 
-Each module has its own MODULE.TXT (stock in `SYSTEM/DATA/<MODULE>/`, yours in `BOARD/DATA/<MODULE>/`, yours first), read into a 9,216-byte buffer: TERMTYPE (the terminal detection notices: ANSI, ASCII, CGFX), MAIN (the main menu, prompts, the logon and idle messages), **GLOBAL** (the commands that work at every prompt: `GLOBAL.MEN`, the help lists, WHO, OLM, user lists, EU/EA/EP/PW, mail, chat and the editor messages), LOGOFF, CONSOLE, **NEWUSER** (what a new caller sees at New and the security question: NEWHANDLE, NEWPASS, NEWAGAIN, NEWDONE, NEWFROM, NEWTAKEN, NEWMISS, NEWSHORT, NEWNAME, NEWCLOSE, NEWFULL, NEWQ, NEWA, NEWAA, NEWADIFF, NEWREDO, NEWREVIEW, BADANS, SQASK, SQASKU, SQDONE, SQGONE, SQNONE, FORGOT, FORGOTQ, FYNO, FYYES, FYQUIT; since 2026-12-04 these are not in MAIN's file, so a BOARD copy of MAIN does not carry them). A section is found in the module of the screen that shows it; the messages an overlay says (the `#named` ones) are sections of MAIN.
+Each module has its own MODULE.TXT (stock in `SYSTEM/<MODULE>/`, yours in `BOARD/<MODULE>/`, yours first), read into a 9,216-byte buffer: TERMTYPE (the terminal detection notices: ANSI, ASCII, CGFX), MAIN (the main menu, prompts, the logon and idle messages), **GLOBAL** (the commands that work at every prompt: `GLOBAL.MEN`, the help lists, WHO, OLM, user lists, EU/EA/EP/PW, mail, chat and the editor messages), LOGOFF, CONSOLE, **NEWUSER** (what a new caller sees at New and the security question: NEWHANDLE, NEWPASS, NEWAGAIN, NEWDONE, NEWFROM, NEWTAKEN, NEWMISS, NEWSHORT, NEWNAME, NEWCLOSE, NEWFULL, NEWQ, NEWA, NEWAA, NEWADIFF, NEWREDO, NEWREVIEW, BADANS, SQASK, SQASKU, SQDONE, SQGONE, SQNONE, FORGOT, FORGOTQ, FYNO, FYYES, FYQUIT; since 2026-12-04 these are not in MAIN's file, so a BOARD copy of MAIN does not carry them). A section is found in the module of the screen that shows it; the messages an overlay says (the `#named` ones) are sections of MAIN.
 
-**A banner for New.** `NEWUSER/NEWUSER.ASC` (or `.ANS`, `.P80`, `.P40`, in `BOARD/DATA/NEWUSER/` or `SYSTEM/DATA/NEWUSER/`, as `LOGON.ASC` is for the logon; the "Choose a handle" prompt is the section NEWHANDLE) is shown once when a caller types NEW, before "Choose a handle"; without a file nothing is shown. In New a refused handle is asked again (it never goes back to the logon prompt) and the fifth failed try of the call (a handle or a password that will not do) says goodbye.
+**A banner for New.** `NEWUSER/NEWUSER.ASC` (or `.ANS`, `.P80`, `.P40`, in `BOARD/NEWUSER/` or `SYSTEM/NEWUSER/`, as `LOGON.ASC` is for the logon; the "Choose a handle" prompt is the section NEWHANDLE) is shown once when a caller types NEW, before "Choose a handle"; without a file nothing is shown. In New a refused handle is asked again (it never goes back to the logon prompt) and the fifth failed try of the call (a handle or a password that will not do) says goodbye.
 
 ## The security question
 
-A caller may set a **security question** and its **answer** (at registration, after "You are registered.", Enter skips; later with `SQ`, and item 6 of EU: the question is shown after the colon and edited in place; deleting it all removes the question and its answer). After a wrong password for an account that has one, the board shows "Invalid password." and the question (the question is not a secret). The right answer lets the caller set a new password and he is logged on; a wrong answer counts like a wrong password (three tries per call, and toward the ten-minute lock). The answer is never kept: `BOARD/DATA/USERS/NNN/SECQ.SEQ` (NNN = the account number, 64 bytes) holds the question (31 characters at most, zero ended), its own 8 byte salt and the first 16 bytes of SHA-256(salt + "?" + the answer in capitals, 15 characters at most). Delete the file and the account has none. The words and colours are the sections NEWQ, NEWA, SQASK, SQDONE, SQGONE, SQNONE and FORGOT of the NEWUSER module. The user record (64 bytes, USERS file) is unchanged; the answer is typed in the open (it shows as typed).
+A caller may set a **security question** and its **answer** (at registration, after "You are registered.", Enter skips; later with `SQ`, and item 6 of EU: the question is shown after the colon and edited in place; deleting it all removes the question and its answer). After a wrong password for an account that has one, the board shows "Invalid password." and the question (the question is not a secret). The right answer lets the caller set a new password and he is logged on; a wrong answer counts like a wrong password (three tries per call, and toward the ten-minute lock). The answer is never kept: `BOARD/USERS/NNN/SECQ.SEQ` (NNN = the account number, 64 bytes) holds the question (31 characters at most, zero ended), its own 8 byte salt and the first 16 bytes of SHA-256(salt + "?" + the answer in capitals, 15 characters at most). Delete the file and the account has none. The words and colours are the sections NEWQ, NEWA, SQASK, SQDONE, SQGONE, SQNONE and FORGOT of the NEWUSER module. The user record (64 bytes, USERS file) is unchanged; the answer is typed in the open (it shows as typed).
 
 ## No stock bleeding through (a board with its own look)
 
-A section in `BOARD/DATA/<module>/MODULE.TXT` wins over the shipped one, section by section, so a board that has its own
+A section in `BOARD/<module>/MODULE.TXT` wins over the shipped one, section by section, so a board that has its own
 colours has to override every section the caller can see (logon, new user, prompts, errors, lists, help, edit account,
 logoff); a section it does not carry shows in the stock colours. Check with `grep '^\[' system/data/*/MODULE.TXT`
 against the board's own.
@@ -90,7 +90,7 @@ A data row is shown through the section `[ROW]`, one place for the whole style:
 
 `%c` is the command, `%n` the name and `%d` the description; digits after the `%` pad the field with spaces to that
 width. To restyle every list, put your own `[ROW]` (and `[HELP]`, `[MAINMENU]` for the heading) in
-`BOARD/DATA/MAIN/MODULE.TXT`; a single command can be given a section of its own the same way.
+`BOARD/MAIN/MODULE.TXT`; a single command can be given a section of its own the same way.
 
 Callers of 80 columns get the data rows two to a line; a section `[COLS]` holding one digit sets 1 to 4 columns
 (`[COLS]` then `3`). The rows must end with `^Yn1`; each row but the last of a line has that replaced by a tab to the
@@ -108,4 +108,4 @@ A page is twenty rows, and the section `[ULIST]` shows each row from three parts
 
 ## Area banners
 
-An area (for example P-Files) shows `NAME.ANS` (ANSI callers) or `NAME.P80` then `NAME.P40` (PETSCII; 40 columns: `.P40` only) from its module's folder as it is, before its list; without one it shows `NAME.ASC`. The lookup is MENU.OVL op 21. Commands that belong to your board only (WOF) go in `BOARD/DATA/MAIN/GLOBAL.MEN`, not in the shipped one; a name in it replaces the shipped command of that name, and `SQ  0  off` switches one off.
+An area (for example P-Files) shows `NAME.ANS` (ANSI callers) or `NAME.P80` then `NAME.P40` (PETSCII; 40 columns: `.P40` only) from its module's folder as it is, before its list; without one it shows `NAME.ASC`. The lookup is MENU.OVL op 21. Commands that belong to your board only (WOF) go in `BOARD/MAIN/GLOBAL.MEN`, not in the shipped one; a name in it replaces the shipped command of that name, and `SQ  0  off` switches one off.

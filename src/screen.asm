@@ -23,17 +23,16 @@ TR_BASE     = $7600         ; transient buffer for screens read on demand: $7600
 TR_LEN      = $2400         ; its size: $7600 - $99FF
 TR_LIMIT_HI = $9A
 SC_ENTRIES  = 16
-SC_NAMEMAX  = 16
+SC_NAMEMAX  = 16        ; a screen or file name (the cache arrays below are SC_ENTRIES * this)
+SC_DIRMAX   = 30        ; a folder path: AREA/FOLDER/FILES/NAME (a PFile's) is 6 + 1 + 8 + 1 + 5 + 1 + 8
 SC_LFN      = 2
 
 
 sc_dev      .byte 8
 sc_dlen2    .byte 0         ; length of sc_dir (0 = the root folder)
-sc_dir      .fill SC_NAMEMAX
-sc_cwdlen   .byte 0         ; the module folder we are in now (valid if sc_cwdok)
-sc_cwd      .fill SC_NAMEMAX
+sc_dir      .fill SC_DIRMAX
 sc_cwdok    .byte 0
-sc_cmd      .fill 26
+sc_cmd      .fill 38
 sc_dosname  .fill SC_NAMEMAX+1
 sc_ci       .byte 0
 sc_wp       .word 0
@@ -212,11 +211,11 @@ _nl3    ldx #1
         bne _lc0
 _nl2    txa
         jmp _pl
-_lc0    lda sc_mods             ; where: see the places below: 0 a screen (LOCAL/DATA, then SYSTEM/DATA), 8 an overlay (LOCAL, then SYSTEM),
+_lc0    lda sc_mods             ; where: see the places below: 0 a screen (LOCAL, then SYSTEM), 8 an overlay (LOCAL, then SYSTEM),
         beq _loc                ; any other value is that place alone
         cmp #10
         bne _p8
-        lda #0                  ; 10: LOCAL/DATA alone (the sysop's own MODULE.TXT)
+        lda #0                  ; 10: LOCAL alone (the sysop's own MODULE.TXT)
         beq _pl
 _p8     cmp #8
         bne _pl
@@ -254,7 +253,7 @@ _nf     lda sc_mods             ; not in LOCAL: the shipped one in SYSTEM
         lda #6                  ; an overlay: LOCAL, then SYSTEM
         sta sc_pre
         jmp _try
-_n0     lda sc_pre              ; a screen: LOCAL/DATA, then SYSTEM/DATA
+_n0     lda sc_pre              ; a screen: LOCAL, then SYSTEM
         bne _fail
         lda #1
         sta sc_pre
@@ -417,24 +416,6 @@ scr_set ldx sc_idx              ; hand the cached screen to the interpreter
 ; scr_enter: make sc_dir the current folder: <place>/<module>, the place by sc_pre (see n_places).
 ; C=1: the folder is not there
 scr_enter:
-        lda sc_cwdok
-        beq _go
-        lda sc_cwdpre
-        cmp sc_pre
-        bne _go
-        lda sc_cwdlen
-        cmp sc_dlen2
-        bne _go
-        ldy #0
-_cm     cpy sc_dlen2
-        beq _same
-        lda sc_dir,y
-        cmp sc_cwd,y
-        bne _go
-        iny
-        bne _cm
-_same   clc
-        rts
 _go     lda #0
         sta sc_cwdok            ; unknown until we are there
         lda sc_pre
@@ -447,13 +428,8 @@ _go     lda #0
         lda #0
         tay
 _jd     jmp dos_dir
-_tab    lda sc_pre
-        asl a
-        asl a
-        asl a
-        asl a
-        asl a
-        tay
+_tab    ldx sc_pre
+        ldy n_poff,x
         ldx #0
 _sy     lda n_places,y
         beq _sd
@@ -477,40 +453,14 @@ _end    lda #0
         sta sc_cmd,x
         lda #<sc_cmd
         ldy #>sc_cmd
-        jsr dos_dir
-        bcs _out
-        ldy #0
-        lda sc_dlen2
-        beq _ok
-_cp     lda sc_dir,y
-        sta sc_cwd,y
-        iny
-        cpy sc_dlen2
-        bcc _cp
-_ok     lda sc_dlen2
-        sta sc_cwdlen
-        lda sc_pre
-        sta sc_cwdpre
-        lda #1
-        sta sc_cwdok
-        clc
-_out    rts
+        jmp dos_dir             ; (C=1: not there; the folder is entered every time: the path of a PFile's files is too long to remember)
 
-; the places below the board's folder (32 bytes each): see docs/layout.md
-n_places   .null "PROF/DATA"                ; 0 (the board's screens and menus: <module>/<file> below it)
-           .fill 32-10, 0
-           .null "SYSTEM/DATA"               ; 1 (the shipped ones)
-           .fill 32-12, 0
-           .null "PROF/DATA"                ; 2 (a PFile: <area>/<name> below it)
-           .fill 32-10, 0
-           .null "PROF/DATA"                ; 3 (the data of the board: <folder>/<file> below it)
-           .fill 32-10, 0
-           .null "SYSTEM/DATA"               ; 4 (a shipped PFile)
-           .fill 32-12, 0
-           .null "PROF/OVERLAYS"            ; 5 (an overlay of yours)
-           .fill 32-14, 0
-           .null "SYSTEM/OVERLAYS"           ; 6 (the shipped overlays)
-           .fill 32-16, 0
+; the places below the board's folder (see n_poff): see docs/layout.md
+n_poff     .byte 0, 5, 0, 0, 5, 12, 26        ; the place -> where its text is in n_places: 0 the board's screens and menus (<module>/<file> below it), 1 the
+                                       ; shipped ones, 2 a PFile (<area>/<name> below it), 3 the data of the board, 4 a shipped PFile, 5 an overlay of yours, 6 the shipped overlays
+n_places   .null "PROF"                ; 0
+           .null "SYSTEM"              ; 5
+           .null "PROF/OVERLAYS"       ; 12
+           .null "SYSTEM/OVERLAYS"     ; 26
 sc_pre     .byte 0         ; the place scr_enter goes to (see n_places)
-sc_cwdpre  .byte 0
-sc_mods    .byte 0         ; where scr_loadnow looks: 0 a screen (LOCAL, then SYSTEM), 10 LOCAL/DATA alone, 1 SYSTEM/DATA, 2 LOCAL/DATA/PFILES/<dir>, 3 LOCAL/DATA/STORE, 4 SYSTEM/DATA/PFILES/<dir>, 6 SYSTEM, 8 an overlay (set around a read)
+sc_mods    .byte 0         ; where scr_loadnow looks: 0 a screen (LOCAL, then SYSTEM), 10 LOCAL alone, 1 SYSTEM, 2 LOCAL/PFILES/<dir>, 3 LOCAL/STORE, 4 SYSTEM/PFILES/<dir>, 6 SYSTEM, 8 an overlay (set around a read)

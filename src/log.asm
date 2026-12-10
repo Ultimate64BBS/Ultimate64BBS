@@ -13,8 +13,7 @@ lg_len     .byte 0
 lg_fn      .fill 13
 lg_h       .byte 0
 lg_ep      .word 0
-n_log      .text "PROF/DATA/LOG", 0
-n_logd     .text "PROF/DATA", 0
+n_log      .text "PROF/LOG", 0
 n_logl     .text "PROF", 0
 n_nolog    .text "NOCLOCK.TXT", 0
 n_nolt     .text "--:--:--"
@@ -23,9 +22,6 @@ n_nolt     .text "--:--:--"
 log_init:
         lda #<n_logl
         ldy #>n_logl
-        jsr dos_mkdir
-        lda #<n_logd
-        ldy #>n_logd
         jsr dos_mkdir
         lda #<n_log
         ldy #>n_log

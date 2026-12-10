@@ -15,16 +15,16 @@ A release is one zip, `U64BBS-<version>.zip`:
 
 ```
 U64BBS.PRG
-U64BBS/SYSTEM/DATA/CONSOLE/MODULE.TXT
-U64BBS/SYSTEM/DATA/EDITOR/HELP.TXT
-U64BBS/SYSTEM/DATA/LOGOFF/MODULE.TXT
-U64BBS/SYSTEM/DATA/LOGON/LOGON.ASC
-U64BBS/SYSTEM/DATA/LOGON/WELCOME.ASC
-U64BBS/SYSTEM/DATA/MAIN/MODULE.TXT, MAIN.MEN
-U64BBS/SYSTEM/DATA/GLOBAL/MODULE.TXT, GLOBAL.MEN
-U64BBS/SYSTEM/DATA/NEWUSER/MODULE.TXT, NEWUSER.ASC
-U64BBS/SYSTEM/DATA/PFILES/PFILES.MEN
-U64BBS/SYSTEM/DATA/TERMTYPE/MODULE.TXT
+U64BBS/SYSTEM/CONSOLE/MODULE.TXT
+U64BBS/SYSTEM/EDITOR/HELP.TXT
+U64BBS/SYSTEM/LOGOFF/MODULE.TXT
+U64BBS/SYSTEM/LOGON/LOGON.ASC
+U64BBS/SYSTEM/LOGON/WELCOME.ASC
+U64BBS/SYSTEM/MAIN/MODULE.TXT, MAIN.MEN
+U64BBS/SYSTEM/GLOBAL/MODULE.TXT, GLOBAL.MEN
+U64BBS/SYSTEM/NEWUSER/MODULE.TXT, NEWUSER.ASC
+U64BBS/SYSTEM/PFILES/PFILES.MEN
+U64BBS/SYSTEM/TERMTYPE/MODULE.TXT
 U64BBS/SYSTEM/OVERLAYS/*.OVL  (SETUP, SHA, USERS, INIT, REG, TALK, ED, MAIL, ED2, ED3, ED4, CC, MAINT, MENU, BOARDS, BEDIT)
 ```
 
@@ -34,7 +34,7 @@ U64BBS/SYSTEM/OVERLAYS/*.OVL  (SETUP, SHA, USERS, INIT, REG, TALK, ED, MAIL, ED2
 2. Run `U64BBS.PRG` from the Ultimate's file browser, or `LOAD"U64BBS",8,1` and `RUN`.
 3. The first run has no machine file and opens the setup menu (below). Set the host, add a board, choose RUN, and the board starts (after the boot countdown, 5 seconds by default; Enter starts at once, Space pauses).
 
-Each board creates its `DATA` folder in its own folder (`BOARD/DATA` for the default `BOARD`: the accounts, a folder of each account's profile, mail and security question in `DATA/USERS`, the PFiles' stores in `DATA/PFILES`, the daily log in `DATA/LOG`) by itself. See [layout.md](layout.md) for what each folder is for.
+Each board creates its `DATA` folder in its own folder (`BOARD` for the default `BOARD`: the accounts, a folder of each account's profile, mail and security question in `DATA/USERS`, the PFiles' stores in `DATA/PFILES`, the daily log in `DATA/LOG`) by itself. See [layout.md](layout.md) for what each folder is for.
 
 ## Settings
 
@@ -100,4 +100,4 @@ local call it ends the call).
 Replace `U64BBS.PRG` and the `SYSTEM` folder with the ones of the new release. The machine file
 (`/FLASH/CONFIG`), the accounts and logs (`DATA`) and everything of yours (`BOARD`) are not in the release and
 stay as they are. F5 reloads the screens without restarting. Never edit files in `SYSTEM`: put your version in
-`BOARD/DATA` (same module, same name), so an upgrade can overwrite `SYSTEM` safely.
+`BOARD` (same module, same name), so an upgrade can overwrite `SYSTEM` safely.

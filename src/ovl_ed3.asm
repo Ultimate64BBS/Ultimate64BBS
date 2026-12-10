@@ -1,10 +1,10 @@
 ; ovl_ed3.asm - the line editor's help and its .Q (ED2.OVL chains here for H, ? and Q).
 ;
 ; ED2.OVL chains here (core ov_run) with ovl_op 1 (help: start), 4 (a key while a help question is open) and 7 (.Q: quote the
-; last message this caller read: the pointer file PTR of the account's mail folder (LOCAL/DATA/USERS/NNN/MAIL) names the message
+; last message this caller read: the pointer file PTR of the account's mail folder (LOCAL/USERS/NNN/MAIL) names the message
 ; (five hex digits), M<digits>.TXT is read, and its lines go to the end of the text as "> line", under a "<name> wrote:" line;
 ; colour markers are dropped). (The quote was its own overlay, ED4.OVL, until 2026-12-07: its slot is free.)
-; The help file SYSTEM/DATA/EDITOR/HELP.TXT is shown page by page: a line that starts with @ ends a page, the rest of it
+; The help file SYSTEM/EDITOR/HELP.TXT is shown page by page: a line that starts with @ ends a page, the rest of it
 ; is the question that asks for the next page.
 
         .enc "none"
@@ -323,7 +323,7 @@ e_rp    .word 0
 e_pp    .word 0
 e_ci    .byte 0
 e_ch    .byte 0
-n_dir   .null "SYSTEM/DATA/EDITOR"
+n_dir   .null "SYSTEM/EDITOR"
 n_file  .null "HELP.TXT"
 m_name  .text "Help", 13, 0
 m_more  .text " [No]? ", 0
@@ -391,7 +391,7 @@ _b      adc #100
         txa
         clc
         adc #'0'
-        sta q_dir+16
+        sta q_dir+11
         pla
         ldx #0
 _c      sec
@@ -404,11 +404,11 @@ _d      adc #10
         txa
         clc
         adc #'0'
-        sta q_dir+17
+        sta q_dir+12
         pla
         clc
         adc #'0'
-        sta q_dir+18
+        sta q_dir+13
         rts
 
 ; q_rd: A/X = a file name in the current folder: read it to TR_BASE (q_rp = the end, q_rl = its length). C=1: not there
@@ -661,7 +661,7 @@ q_y     .byte 0
 q_t     .byte 0
 q_pb    .byte 0
 q_fn    .fill 14, 0
-q_dir   .null "PROF/DATA/USERS/000/MAIL"
+q_dir   .null "PROF/USERS/000/MAIL"
 q_ptr   .null "PTR"
 q_ext   .null ".TXT"
 q_wrote .null " wrote:"

@@ -285,14 +285,14 @@ _w      sta rg_pw,x
         rts
 
 
-; ---- the profile of a user: LOCAL/DATA/USERS/NNN/PROFILE.TXT (NNN = the account number, three digits) ----
+; ---- the profile of a user: LOCAL/USERS/NNN/PROFILE.TXT (NNN = the account number, three digits) ----
 ; Plain text, four lines in this order: where he is from (city, state: the "From" column of WHO), his banner (one line
 ; shown under his name in WHO), his real name, his email. Written when the user registers (only "from" is asked for) and
 ; when he changes it with EU; read only when something shows it, so none of it stays in RAM. Disk space is not a
 ; concern, RAM is. pr_l holds the four lines while the overlay works (48 bytes each, zero ended); it lives in the overlay
 ; window, which every other overlay shares.
-n_usr       .null "PROF/DATA/USERS"
-n_udir      .null "PROF/DATA/USERS/000"
+n_usr       .null "PROF/USERS"
+n_udir      .null "PROF/USERS/000"
 n_pfile     .null "PROFILE.TXT"
 n_sfile     .null "SECQ.SEQ"
 pr_off      .byte 0, 48, 96, 144
@@ -317,22 +317,22 @@ _d      cmp #100
         sbc #100
         inx
         bne _d
-_d1     stx n_udir+16
+_d1     stx n_udir+11
         ldx #'0'
 _d2     cmp #10
         bcc _d3
         sbc #10
         inx
         bne _d2
-_d3     stx n_udir+17
+_d3     stx n_udir+12
         adc #'0'                ; (carry is clear here)
-        sta n_udir+18
+        sta n_udir+13
         rts
 
-; ud_enter: A = the account number -> into LOCAL/DATA/USERS/NNN, the folder of the account (made when it is not there). C=1: no folder
+; ud_enter: A = the account number -> into LOCAL/USERS/NNN, the folder of the account (made when it is not there). C=1: no folder
 ud_enter:
         pha
-        jsr ur_enter            ; LOCAL/DATA is there (made when it was not)
+        jsr ur_enter            ; LOCAL is there (made when it was not)
         lda #<n_usr
         ldy #>n_usr
         jsr dos_mkdir           ; (fails when it exists: nothing to do about that)
@@ -919,7 +919,7 @@ s_empty     .byte 0
 pr_l        .fill 192, 0
 pr_out      .fill 200, 0
 
-; ---- the security question: LOCAL/DATA/USERS/NNN/SECQ.SEQ (NNN = the account number), 64 bytes ----
+; ---- the security question: LOCAL/USERS/NNN/SECQ.SEQ (NNN = the account number), 64 bytes ----
 ; 0-39 the question (zero ended, 31 characters at most), 40-47 its own salt, 48-63 the first 16 bytes of
 ; SHA-256(salt + "?" + the answer in capitals). Nothing in the file can be turned back into the answer: the board only
 ; checks one that is typed. (The question is shown to whoever fails a password for the account: it is not a secret.)

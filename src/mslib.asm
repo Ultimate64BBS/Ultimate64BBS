@@ -35,15 +35,10 @@ st_put  jsr st_ptr
         rts
 
 ; ---- paths and names
-; bdir: PTH = PROF/DATA/<the name of the base>, pl = its length
-bdir    jsr ar_fn
-        lda tgt                 ; M: the other base (TN)
-        beq _g
-        lda #<TN
-        sta ZP_STR
-        lda #>TN
-        sta ZP_STR+1
-_g
+; bdir: PTH = PROF/<the area>/<the name of the base>, pl = its length
+bdir    ldx cur
+        lda n_area,x
+        jsr ar_dir              ; sc_dir = <the area>/<the base the caller is in>
         ldx #0
 _a      lda s_bases,x
         beq _n
@@ -51,15 +46,25 @@ _a      lda s_bases,x
         inx
         bne _a
 _n      ldy #0
-_b      lda (ZP_STR),y
+_b      lda sc_dir,y
         beq _e
         sta PTH,x
         inx
         iny
+        cmp #'/'
         bne _b
+        lda tgt                 ; M: the other base (TN) is in the same area
+        beq _b
+        ldy #0
+_t      lda TN,y
+        sta PTH,x
+        beq _y
+        inx
+        iny
+        bne _t
 _e      lda #0
         sta PTH,x
-        stx pl
+_y      stx pl
         rts
 ; bshard: A = a shard number: PTH = the folder of that shard
 bshard  pha
@@ -284,7 +289,7 @@ wr_buf  sta dos_dp
         jmp dos_write
 
 ; ---- the pointer: the last message this caller read in this base
-; ptr_dir: PTH = PROF/DATA/USERS/<account, 3 digits>, NMB = <base>.PTR; the folder is made when it is not there. C=1: no folder
+; ptr_dir: PTH = PROF/USERS/<account, 3 digits>, NMB = <base>.PTR; the folder is made when it is not there. C=1: no folder
 ptr_dir ldx #0
 _a      lda s_users,x
         sta PTH,x
@@ -411,8 +416,8 @@ ptr_put jsr ptr_dir
         jsr dos_write
         jmp dos_close
 _r      rts
-s_bases .null "PROF/DATA/"
-s_users .null "PROF/DATA/USERS/"
+s_bases .null "PROF/"
+s_users .null "PROF/USERS/"
 s_txt   .null ".TXT"
 s_ptr   .null ".PTR"
 n_idx   .null "IDX"
@@ -984,7 +989,7 @@ ensure  lda #<PTH
         ldy #>PTH
         jsr pf_cd
         bcc _r
-        ldx #9                  ; (PROF/DATA is there)
+        ldx #4                  ; (PROF is there)
 _m      inx
         lda PTH,x
         beq _l

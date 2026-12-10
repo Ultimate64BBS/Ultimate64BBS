@@ -96,8 +96,8 @@ sysop tools) and callers will use different ones at the same time. The core had 
 
 ### Menus as text files
 
-- One command file per menu or context in `SYSTEM/DATA/MAIN/` (`MAIN.MEN`, a module's own file), plus
-  `GLOBAL.MEN` (in `SYSTEM/DATA/GLOBAL/`, the module of the commands that work everywhere) (`WHO`, `OLM`, `O`, `O!`).
+- One command file per menu or context in `SYSTEM/MAIN/` (`MAIN.MEN`, a module's own file), plus
+  `GLOBAL.MEN` (in `SYSTEM/GLOBAL/`, the module of the commands that work everywhere) (`WHO`, `OLM`, `O`, `O!`).
 - A line is: key or word, minimum access level, action (`screen`, `module`, `entry`, `back`, `hangup`).
 - Four access levels (`UL_*` in `src/users.asm`, stored in the user record): **0** new (registered, the sysop has not
   validated him yet), **1** user, **2** assistant sysop, **3** sysop. A command's level is the lowest level that may
@@ -212,7 +212,7 @@ that waits does not hold the node: the board keeps only the place it reached, go
 loads the same screen again when the key (or the caller's answer) arrives. `^Q #0 NAME}` (C-Net's
 `#0 PFILES:Name/Name.rexx`: the part after the last `/` and the extension are dropped) runs the PFile NAME and the
 screen goes on where it was when the PFile leaves; with no such PFile the command does nothing. `^Q *n f}` (C-Net's "display file f, n ORed with the MCI environment")
-shows the file f, a path below the board's folder (for example `*64 BOARD/DATA/GAMES/MYPFILE/IMAGES/ALPHA.ANS}`;
+shows the file f, a path below the board's folder (for example `*64 BOARD/GAMES/MYPFILE/IMAGES/ALPHA.ANS}`;
 upper-cased, up to 47 characters, name up to 16), with n ORed into the flags (64 shows it as it is), then the screen
 goes on; a missing file shows nothing. The loading is done by SETUP.OVL (op 3) with the screen put aside as for
 `{#0}`, so it works in the screens that may wait (WELCOME and the module screens) and is ignored in a screen a PFile
@@ -225,10 +225,10 @@ show a random picture, list add-on folders (PFADM does) and so on. The board its
 add-on (a random ANSI picture, never one twice until all were shown) is part of the Golden Temple BBS repo.
 
 
-### Your own screens and help: BOARD/DATA/<module>/MODULE.TXT
+### Your own screens and help: BOARD/<module>/MODULE.TXT
 
-Your own `MODULE.TXT` goes in the same module folder of `BOARD` (`BOARD/DATA/MAIN/MODULE.TXT` next to the shipped
-`SYSTEM/DATA/MAIN/MODULE.TXT`). Put only the sections you change in it: a `[NAME]` section there replaces the
+Your own `MODULE.TXT` goes in the same module folder of `BOARD` (`BOARD/MAIN/MODULE.TXT` next to the shipped
+`SYSTEM/MAIN/MODULE.TXT`). Put only the sections you change in it: a `[NAME]` section there replaces the
 section of the same name in the shipped file, a section that exists only in yours is added, and everything else
 still comes from the shipped one, so an upgrade can overwrite `SYSTEM` without losing anything. End the file with a
 line break. Both files are read at start-up and by F5.
@@ -265,7 +265,7 @@ The SHA-256 workspace used to sit at `$C800`, on top of the rings of nodes 1 and
 
 ### Your own commands: a BOARD NAME.MEN
 
-A command file `NAME.MEN` (`MAIN.MEN`, `GLOBAL.MEN` in `BOARD/DATA/GLOBAL`, an area's) in `BOARD/DATA/<module>` holds only the lines the sysop
+A command file `NAME.MEN` (`MAIN.MEN`, `GLOBAL.MEN` in `BOARD/GLOBAL`, an area's) in `BOARD/<module>` holds only the lines the sysop
 changes, in the same format as the shipped one. When the file read comes from BOARD, `cl_stock` (INIT.OVL) reads the shipped
 file of that name as well (SYSTEM alone) and compiles it behind the BOARD lines. A shipped command whose name a BOARD line
 also has is shadowed (name length 0, level `$FF`: `cmd_scan` never matches it and the help list skips it), so a BOARD line

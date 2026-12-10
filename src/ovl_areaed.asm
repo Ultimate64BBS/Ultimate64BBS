@@ -28,7 +28,18 @@ ae_entry:
         cmp #4
         bne _in
         jmp ae_prompt           ; (back from AREAED2 after it listed the folders)
-_in     jmp ae_inp
+_in     cmp #9
+        bne _in1
+        jsr ae_ld               ; 9: the key of "Delete the files too?" (the core put it in cmd_arg): AREAED2.OVL op 2 (ae_delf)
+        lda cmd_arg
+        sta LIN
+        lda #OVL_AREAED2
+        sta ov_chain
+        lda #2
+        sta ov_chain+1
+        clc
+        rts
+_in1    jmp ae_inp
 _cmd    ldx cur
         lda n_area,x
         bne _a
@@ -129,7 +140,7 @@ ae_run  txa
         pha
         rts                     ; (the routine of the letter, through the stack)
 t_sub   .text "ALTKMXOFDB"
-t_jmp   .word ae_add-1, ae_al-1, ae_at-1, ae_kill-1, ae_move-1
+t_jmp   .word ae_add-1, ae_add-1, ae_at-1, ae_kill-1, ae_move-1
 
 ; ---- A folder [level] [title]
 ; ae_pr: name [level] [title] -> NM, lv, DS. C=1: the name is bad
@@ -176,14 +187,19 @@ _h      lda fm
         lda #<m_nomod
         ldy #>m_nomod
         jmp ae_msg
-_ex     jsr ae_load
-        lda cnt
+_ex     jsr ae_used
+        bcc _rm
+        lda #<m_used
+        ldy #>m_used
+        jmp ae_msg
+_rm     lda cnt                 ; (ae_used read the list)
         cmp #MAXI
-        bcc _ok
+        bcc _rk
         lda #<m_full
         ldy #>m_full
         jmp ae_msg
-_ok     lda #<k_pfile
+_rk
+        lda #<k_pfile
         ldy #>k_pfile
         ldx fm
         beq _kk
@@ -207,68 +223,69 @@ _kk     sta T
         adc #1
         sta enum
         inc ae_ok
-        lda #<m_added
+        lda fm                  ; a folder or a base (AD, A on a Boards list): its folder and list are made at once (AREAED2 op 6: the TITLE line)
+        cmp #2
+        bcc ae_ma
+        lda #OVL_AREAED2
+        sta ov_chain
+        lda #6
+        sta ov_chain+1
+ae_ma   lda #<m_added
         ldy #>m_added
         jmp ae_msg
 
-; ---- AL name [title]
-ae_al   jsr ae_pr
-        bcc _h
-        lda #<m_ual
-        ldy #>m_ual
-        jmp ae_msg
-_h      lda #<NM
-        ldy #>NM
-        jsr pa_modok
-        bcs _nf
-        lda #<m_used            ; a PFile has that name
-        ldy #>m_used
-        jmp ae_msg
-_nf     lda ar_cnt              ; a board has 8 areas (the main menu counts)
-        cmp #8
-        bcc _ro
-        lda #<m_noroom
-        ldy #>m_noroom
-        jmp ae_msg
-_ro     jsr ae_cname            ; the folder of the new area is DATA/NAME: its list is there already? Then it is taken as it is
-        jsr ae_swin             ; (the area is called NAME for a moment: the services of the lists use the folder of the area)
+; ae_room: the list is read; it must have room and no entry called NM already (else the command ends here with the message)
+; ae_used: C=1 when NM is taken: a folder or a base (fm 2, 3) has a list of its own in the area already (the names of an area are one set,
+; AREA/NAME), or an entry of the list is called NM (case ignored)
+ae_used lda fm
+        cmp #2
+        bcc _ld
+        jsr ae_cname
+        jsr ae_swin
         jsr pa_mrd
         php
         jsr ae_swout
         plp
-        lda #0
-        rol a
-        pha
-        jsr ae_load
-        pla
-        sta ae_nf2
-        lda cnt
-        cmp #MAXI
-        bcc _ok
-        lda #<m_full
-        ldy #>m_full
-        jmp ae_msg
-_ok
-_ent    lda #<k_area
-        sta T
-        lda #>k_area
-        sta T+1
-        jsr ae_mk
-        jsr ae_append
-        bcs ae_fail
-        lda cnt
-        clc
-        adc #1
-        sta enum
-        inc ae_ok
-ae_chain6
-        lda #OVL_AREAED2        ; then its list gets a TITLE line when it has none (AREAED2 op 6)
-        sta ov_chain
-        lda #6
-        sta ov_chain+1
-        lda #<m_added
-        ldy #>m_added
-        jmp ae_msg
+        bcc _y
+_ld     jsr ae_load
+        ldx cnt
+_l      dex
+        bmi _no
+        stx ex
+        jsr ae_pl
+        ldy #0
+        lda #3                  ; the name is the fourth word of ITEM level kind NAME
+        sta ey
+_w      lda (D),y
+        beq _nx
+        iny
+        cmp #' '
+        bne _w
+_s      lda (D),y
+        cmp #' '
+        bne _x
+        iny
+        bne _s
+_x      dec ey
+        bne _w
+        ldx #0
+_c      lda NM,x
+        beq _e
+        eor (D),y
+        and #$DF
+        bne _nx
+        inx
+        iny
+        bne _c
+_e      lda (D),y
+        cmp #'!'
+        bcc _y
+_nx     ldx ex
+        bpl _l
+_no     clc
+        rts
+_y      sec
+        rts
 
 ; ae_pick: the first argument is an entry number: the list is read -> X = the entry (0 based), pk = its number.
 ; A wrong one ends the command (the return into the routine of the letter is dropped).
@@ -333,7 +350,12 @@ _one    pla
         jsr sk_w                ; the level
         lda (S),y
         and #$DF
-        sta ae_fk               ; the kind: F is a file
+        sta ae_fk               ; the kind: F is a file or a folder
+        iny
+        lda (S),y
+        and #$DF
+        sta ey               ; (O: a folder)
+        dey
         jsr sk_w                ; the kind word
         ldx #0
 _nm     lda (S),y
@@ -354,7 +376,13 @@ _nd     lda #0
         lda ae_fk
         cmp #'F'
         bne _gone
-        ldx #0                  ; the answer is asked: SV = the command 8 and the name
+        lda #0
+        sta SV+16               ; (1: a folder: the kind word is "folder", not "file")
+        lda ey
+        cmp #'O'
+        bne _fl
+        inc SV+16
+_fl     ldx #0                  ; the answer is asked: SV = the command 8 and the name
         stx SV+1
 _sn     lda NM,x
         sta SV+2,x
@@ -363,6 +391,9 @@ _sn     lda NM,x
         bne _sn
 _sd     lda #8
         sta SV
+        ldx cur                 ; (the key that answers goes to the core's sure_key: n_ask 4)
+        lda #4
+        sta n_ask,x
         jmp ae_prompt
 _gone   lda #<m_gone
         ldy #>m_gone
@@ -644,7 +675,19 @@ _v      lda PB,y
 _vd     ldx cur
         lda ln
         sta llen,x
-        lda #2                  ; (the core shows the screen AEQ, then waits for the line: B_AEI)
+        lda #0                  ; the first question (the name, or an item number) is typed as capitals, A-Z and 0-9, 8 at most (n_mask in the core)
+        ldx SV+1
+        bne _mk
+        ldx SV
+        cpx #8
+        beq _mk
+        lda #$88
+_mk     ldx cur
+        sta n_mask,x
+        lda SV                  ; (the core shows the screen AEQ, then waits for the line: B_AEI; 3: for the one key of the question 8)
+        cmp #8
+        lda #2
+        adc #0
         sta ea_res
         clc
         rts
@@ -752,16 +795,7 @@ _c      cpy ln
         bne _c
 _d      lda #0
         sta LIN,y
-        lda SV
-        cmp #8
-        bne _n8
-        lda #OVL_AREAED2        ; the answer to "Delete the files too?" is AREAED2.OVL (ae_delf)
-        sta ov_chain
-        lda #2
-        sta ov_chain+1
-        clc
-        rts
-_n8     jsr ae_pidx
+        jsr ae_pidx
         stx pi
         lda LIN
         bne _got
@@ -909,7 +943,8 @@ _d      lda #0
         jsr ae_name
         bcs _bq
         lda fm
-        bne _nm
+        cmp #1                  ; (a file name may have 12 letters; a PFile, a folder and a base 8: letters and digits)
+        beq _nm
         cpy #9
         bcc _nm
 _bq     lda #<m_badname
@@ -918,7 +953,12 @@ _bq     lda #<m_badname
         rts
 _nm     ldx SV
         bne _n2
-        lda fm
+        jsr ae_used             ; (in use: before the title is asked)
+        bcc _nu
+        lda #<m_used
+        ldy #>m_used
+        rts
+_nu     lda fm
         bne _ok                 ; (F: a file, not a PFile folder)
 _n2     lda #<NM
         ldy #>NM
@@ -979,9 +1019,8 @@ q5      .null "Item number"
 q7 = q2
 q8      .null "Move item number"
 q9      .null "To place number"
-m_cancel .null "Cancelled."
-m_noroom .null "Areas full."
-q11     .null "Delete files too? (Y/N)"
+m_cancel .null "Cancel."
+q11     .null "Delete files too? (y/N)"
 ae_fk   .byte 0
 m_done .null "Done."
 ae_ok   .byte 0

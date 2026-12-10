@@ -121,8 +121,8 @@ def main():
     mc, done = run_scenario(prg, uci, b"", steps=8_000_000, vfs={b"BBS.CFG": cfg2}, on_step=stop_when_dialled(uci))
     hosts = [(s["host"], s["port"]) for s in uci.sockets.values()]
     ok &= check("host and port from the file (keys in any case)", done and hosts[:1] == [("relay.example.org", 7000)], str(hosts))
-    cds = [p for p in uci.cds if "DATA" in p]
-    ok &= check("screens come from SYSTEM/DATA/<module>, no theme folder", any(p.endswith("DATA/MAIN") for p in cds) and not any("RETRO" in p or "DEFAULT" in p for p in cds), str(cds[:6]))
+    cds = [p for p in uci.cds if "SYSTEM" in p]
+    ok &= check("screens come from SYSTEM/<module>, no theme folder", any(p.endswith("SYSTEM/MAIN") for p in cds) and not any("RETRO" in p or "DEFAULT" in p for p in cds), str(cds[:6]))
     ok &= check("the setup hint is shown", "F3 Setup" in screen_text(mc) or "F3=Setup" in screen_text(mc), screen_text(mc)[-120:])
 
     print("scenario 3: F3 at start-up opens the menu; <- leaves it unchanged")
@@ -151,7 +151,7 @@ def main():
     mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs=dict(SEED1), on_step=stop_when_dialled(uci))
     bc = mc.vfs.get(b"U64BBS.CFG", b"")
     ok &= check("the machine file lists both boards: the first is on, the new one is off", done and b"BOARD=/FLASH/U64BBS/LOCAL,Y\r\n" in bc and b"BOARD=/FLASH/U64BBS/dev,N" in bc, repr(bc))
-    ok &= check("its folder and DATA were made", "/FLASH/U64BBS/dev" in uci.dirs and "/FLASH/U64BBS/dev/DATA" in uci.dirs, str(sorted(uci.dirs)))
+    ok &= check("its folder was made", "/FLASH/U64BBS/dev" in uci.dirs, str(sorted(uci.dirs)))
 
     print("scenario 3d: two boards: the editor of board 2 turns it on; everything is saved at once")
     DEVD = b"NAME=Dev BBS\r\nRELAY=N\r\nCOLOR=5\r\n"
@@ -381,7 +381,7 @@ def main():
             st["row_later"] = row
             mc.keys += mc.quit_key
             st["phase"] = 8
-    mc, done = run_scenario(prg, uci, b"", steps=120_000_000, on_step=step8b, vfs=boardsim.systext() | {**SEED1, b"LOCAL/DATA/USERS": USERS})
+    mc, done = run_scenario(prg, uci, b"", steps=120_000_000, on_step=step8b, vfs=boardsim.systext() | {**SEED1, b"LOCAL/USERS": USERS})
     ok &= check("the message was shown, then a local logon as Joe worked and logged off", done and st["phase"] == 8 and st.get("seen_msg"), f"{st}")
     ok &= check("no connection attempt while the local call was running", st.get("opens") == st.get("opens_after") and st.get("opens", 0) >= 1, f"{st}")
     ok &= check("after the call the board reconnected: nodes ready", st.get("linked") is True, f"{st}")
@@ -413,7 +413,7 @@ def main():
         elif st["phase"] == 3 and st["n"] >= 300_000:
             mc.keys += mc.quit_key
             st["phase"] = 4
-    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step9, vfs=boardsim.systext() | {**SEED1, b"LOCAL/DATA/USERS": USERS})
+    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step9, vfs=boardsim.systext() | {**SEED1, b"LOCAL/USERS": USERS})
     t = screen_text(mc)
     ok &= check("sysop session ran to the end (phase 4) and the board quit on RUN/STOP", done and st["phase"] == 4, f"phase={st}")
     ok &= check("main menu and goodbye shown on the console, greeting uses the sysop name", "Welcome, Sysop" in plain(t) and "Goodbye, Sysop" in plain(t))
@@ -451,7 +451,7 @@ def main():
         elif st["phase"] == 5 and st["n"] >= 300_000:
             mc.keys += mc.quit_key
             st["phase"] = 6
-    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step9b, vfs=boardsim.systext() | {**SEED1, b"LOCAL/DATA/USERS": USERS})
+    mc, done = run_scenario(prg, uci, b"", steps=30_000_000, on_step=step9b, vfs=boardsim.systext() | {**SEED1, b"LOCAL/USERS": USERS})
     t = screen_text(mc)
     ok &= check("F7 asked for a handle and a password, welcomed Joe (not the sysop), O! logged off", done and st["phase"] == 6 and "Welcome, Joe" in plain(t) and "Goodbye, Joe" in plain(t) and "Welcome, Sysop" not in plain(t), f"phase={st}")
 

@@ -12,7 +12,7 @@ Main:  p            -> P-Files            -> 1  ANSI Games      -> 1  Minesweepe
 
 ## Files
 
-Every area has a folder of its own, **`DATA/<NAME>/`** (shipped in `SYSTEM/DATA/`, yours in `BOARD/DATA/`;
+Every area has a folder of its own, **`DATA/<NAME>/`** (shipped in `SYSTEM/`, yours in `BOARD/`;
 a flat layout: area names are unique on a board, up to 8 letters and digits). `P` opens `PFILES`, so its files are in `DATA/PFILES/`;
 an area below it (`GAMES`) has `DATA/GAMES/`. `AL` makes the folder (the board also makes `AREAS` itself at start-up).
 Inside an area's folder:
@@ -24,7 +24,7 @@ Inside an area's folder:
 | File | Contents |
 | --- | --- |
 | `<NAME>.MEN` | the commands of the area, same format as `MAIN.MEN`; its presence makes `NAME` an area. (An area with only a `<NAME>.LST` is also an area: it takes the commands of the area it was opened from.) |
-| `<NAME>.LST` | the entries the area commands `A`, `AL`, `AT`, `K`, `ML`, `X` and `AO` write (`BOARD/DATA/<NAME>/`); the board makes it, none ship. At start-up the board keeps the text of each list in the REU (bank 100, at most 2,047 bytes and 60 entries per list) and reads it from there when the list is shown: a list can be long, it costs no program memory |
+| `<NAME>.LST` | the entries the area commands `A`, `AL`, `AT`, `K`, `ML`, `X` and `AO` write (`BOARD/<NAME>/`); the board makes it, none ship. At start-up the board keeps the text of each list in the REU (bank 100, at most 2,047 bytes and 60 entries per list) and reads it from there when the list is shown: a list can be long, it costs no program memory |
 | `<NAME>.ANS`, `<NAME>.P80`, `<NAME>.P40`, `<NAME>.ASC` | optional art shown before the list (MCI codes allowed): `.ANS` for ANSI callers, `.P80` then `.P40` for PETSCII (40 columns: `.P40` only), `.ASC` for the rest; no file, no art |
 
 An area's entries are `ITEM` lines of its `.MEN`. The list is built from them, numbered in file order, and
@@ -97,7 +97,7 @@ Data: `DATA/<NAME>/ITEMS` (item n -> the number of its first message, two bytes 
 
 ## Adding a game
 
-1. Put the PFile in `BOARD/DATA/<AREA>/<NAME>/<NAME>.PF` (`AREA` is the area that will list it; build the PFile with `sdk/pfbuild.py`).
+1. Put the PFile in `BOARD/<AREA>/<NAME>/<NAME>.PF` (`AREA` is the area that will list it; build the PFile with `sdk/pfbuild.py`).
 2. Add the entry with `A` (it lists the PFile folders that can be added) or write `ITEM  0  pfile <NAME> <description>` to the area's `.LST`.
 3. Restart the board (or F5). Start-up compiles every area and loads every PFile it names.
 

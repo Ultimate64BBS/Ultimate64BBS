@@ -18,8 +18,8 @@ def files():
     fs[b"U64BBS.CFG"] = MACH
     fs[b"LOCAL/BBS.CFG"] = b"NAME=Alpha\r\nCOLOR=2\r\n"
     fs[b"DEV/BBS.CFG"] = b"NAME=Beta\r\nCOLOR=7\r\n"
-    fs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Alice", b"secret"))
-    fs[b"DEV/DATA/USERS"] = users_file(user_rec(b"Bob", b"secret"))
+    fs[b"LOCAL/USERS"] = users_file(user_rec(b"Alice", b"secret"))
+    fs[b"DEV/USERS"] = users_file(user_rec(b"Bob", b"secret"))
     fs[P("MAIN.MEN", "MAIN")] = b"AAA 1 screen WHO\r\n"
     return fs
 

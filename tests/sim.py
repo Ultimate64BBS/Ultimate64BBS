@@ -388,9 +388,9 @@ def build(version, prompt="0"):
 
 def seed_dos(uci, vfs):
     """the files of the UCI DOS target: the board's folder is /FLASH/U64BBS. BBS.CFG and USERS are
-    stored as BBS.CFG.SEQ and LOCAL/DATA/USERS.SEQ (the SoftIEC adds .seq to sequential files)"""
+    stored as BBS.CFG.SEQ and LOCAL/USERLIST.BIN (the SoftIEC adds .seq to sequential files)"""
     uci.files = {}
-    uci.dirs = {Uci.ROOT, Uci.ROOT + "/LOCAL", Uci.ROOT + "/LOCAL/DATA"}
+    uci.dirs = {Uci.ROOT, Uci.ROOT + "/LOCAL", Uci.ROOT + "/LOCAL"}
     uci.dos_cwd, uci.dos_file, uci.dos_pos, uci.dos_log = "/", None, 0, []
     uci.opened = []
     uci.cds = []
@@ -408,8 +408,8 @@ def seed_dos(uci, vfs):
             uci.dirs.add("/FLASH/CONFIG")
             uci.files["/FLASH/CONFIG/BOARDS.CFG"] = bytearray(data)
             continue
-        elif name.endswith("/DATA/USERS"):          # (the board folders: LOCAL, DEV, ...)
-            name += ".SEQ"
+        elif name.endswith("/USERS"):          # (the board folders: LOCAL, DEV, ...)
+            name = name[:-5] + "USERLIST.BIN"
         path = Uci.ROOT + "/" + name
         uci.files[path] = bytearray(data)
         d = path.rsplit("/", 1)[0]
@@ -490,7 +490,7 @@ def run_scenario(prg, uci, keys, steps=150_000_000, on_step=None, vfs=None):
         if not (_ & 1023):                              # the KERNAL's jiffy clock ($A0-$A2)
             j = mc.jiffies()
             mc.mem[0xA0], mc.mem[0xA1], mc.mem[0xA2] = (j >> 16) & 255, (j >> 8) & 255, j & 255
-    for key, path in ((b"BBS.CFG", "/FLASH/CONFIG/U64BBSCFG.SEQ"), (b"U64BBS.CFG", "/FLASH/CONFIG/U64BBS.CFG"), (b"BOARDS.CFG", "/FLASH/CONFIG/BOARDS.CFG"), (b"PROFILE/BBS.CFG", "/FLASH/U64BBS/LOCAL/BBS.CFG"), (b"LOCAL/BBS.CFG", "/FLASH/U64BBS/LOCAL/BBS.CFG"), (b"DEV/BBS.CFG", "/FLASH/U64BBS/DEV/BBS.CFG"), (b"LOCAL/DATA/USERS", "/FLASH/U64BBS/LOCAL/DATA/USERS.SEQ")):
+    for key, path in ((b"BBS.CFG", "/FLASH/CONFIG/U64BBSCFG.SEQ"), (b"U64BBS.CFG", "/FLASH/CONFIG/U64BBS.CFG"), (b"BOARDS.CFG", "/FLASH/CONFIG/BOARDS.CFG"), (b"PROFILE/BBS.CFG", "/FLASH/U64BBS/LOCAL/BBS.CFG"), (b"LOCAL/BBS.CFG", "/FLASH/U64BBS/LOCAL/BBS.CFG"), (b"DEV/BBS.CFG", "/FLASH/U64BBS/DEV/BBS.CFG"), (b"LOCAL/USERS", "/FLASH/U64BBS/LOCAL/USERLIST.BIN")):
         if path in uci.files:
             mc.vfs[key] = bytes(uci.files[path])
     return mc, done

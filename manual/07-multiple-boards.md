@@ -12,7 +12,7 @@ You do not need this chapter for a single board. A board with one folder works a
 | --- | --- |
 | The program `U64BBS.PRG` and the overlays (`SYSTEM/OVERLAYS`) | The accounts and the user list |
 | The four caller nodes: any free node takes a caller for any board | Mail and feedback |
-| The shipped screens, menus and PFiles (`SYSTEM/DATA`) | The daily logs and the nightly maintenance settings |
+| The shipped screens, menus and PFiles (`SYSTEM`) | The daily logs and the nightly maintenance settings |
 | The link to the relay, and the machine file | The board's name, colour and relay ports (`BBS.CFG`) |
 | The REU (each board uses its own part of it, see *REU size*) | Its own screens, menus and PFiles, and what the PFiles store |
 
@@ -29,7 +29,7 @@ The overlays are shared: every board runs the same code. A board cannot have its
 /FLASH/U64BBS.PRG                the program
 /FLASH/U64BBS/                   the system folder (SYSDIR): shipped, replaced on every upgrade
   SYSTEM/OVERLAYS/*.OVL
-  SYSTEM/DATA/<MODULE>/
+  SYSTEM/<MODULE>/
 /SD/PROD/                        a board's folder (any path; it can be on flash or SD)
   BBS.CFG                        the board's own settings
   DATA/<MODULE>/              the board's own screens, menus and PFiles (all optional)
@@ -191,9 +191,9 @@ per board:
 
 | What | Put it in | Falls back to |
 | --- | --- | --- |
-| Screens and `MODULE.TXT` sections | `<board folder>/DATA/<module>/` | `SYSTEM/DATA/<module>/` |
-| Menu files (`MAIN.MEN`, `GLOBAL.MEN`, area lists) | `<board folder>/DATA/MAIN/` (`GLOBAL.MEN`: `.../DATA/GLOBAL/`) | the shipped lists |
-| PFiles (games and tools) | `<board folder>/DATA/<AREA>/<NAME>/` | `SYSTEM/DATA/<AREA>/<NAME>/` |
+| Screens and `MODULE.TXT` sections | `<board folder>/<module>/` | `SYSTEM/<module>/` |
+| Menu files (`MAIN.MEN`, `GLOBAL.MEN`, area lists) | `<board folder>/MAIN/` (`GLOBAL.MEN`: `.../DATA/GLOBAL/`) | the shipped lists |
+| PFiles (games and tools) | `<board folder>/<AREA>/<NAME>/` | `SYSTEM/<AREA>/<NAME>/` |
 
 A PFile in a board's folder with the name of a shipped one replaces it for that board (counted as **Changed** on the boot
 screen). A PFile the system does not ship counts as **Added**. A PFile is only run by the board whose folder holds it, and

@@ -57,7 +57,7 @@ You need **64tass** on your PATH and **Python 3** to run the tools.
    ```
 
    This writes `addons/MYGAME/MYGAME.PF` and `addons/MYGAME/PFILE.INF`, and prints the `ITEM` line for the area.
-4. Copy the `MYGAME` folder to `LOCAL/DATA/PFILES/` on the board, add the `ITEM` line to an area's `.MEN`
+4. Copy the `MYGAME` folder to `LOCAL/PFILES/` on the board, add the `ITEM` line to an area's `.MEN`
    file, and restart the board (or press F5 to reload PFiles live).
 5. Test on every terminal type (see the [testing checklist](#testing-checklist)).
 
@@ -231,7 +231,7 @@ and `api_term` for anything that depends on the terminal.
 ### The store
 
 64 records of 32 bytes per PFile (2 KB). The store is kept in the REU and saved to
-`LOCAL/DATA/PFILES/<NAME>/<NAME>.BIN` after a change, at most once a minute and at shutdown. A high-score
+`LOCAL/PFILES/<NAME>/<NAME>.BIN` after a change, at most once a minute and at shutdown. A high-score
 table or a message wall is built on it. A handler runs to the end before the next starts, so `get` then `put`
 inside one event cannot be interleaved with another caller.
 

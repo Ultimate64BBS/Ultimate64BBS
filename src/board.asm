@@ -2889,10 +2889,15 @@ sure_key:
         beq _sr
         cmp #0
         beq _sr
-        cmp #$0D                ; Enter: Yes for the two questions of "?" and help (n_ask 1 and 3: odd), No for the others
-        bne _ky
         ldx cur
-        lda n_ask,x
+        ldy n_ask,x
+        cpy #4                  ; 4: "Delete the files too?" of the area editor: the key goes to AREAED.OVL
+        bne _n4
+        sta cmd_arg
+        jmp ae_key
+_n4     cmp #$0D                ; Enter: Yes for the two questions of "?" and help (n_ask 1 and 3: odd), No for the others
+        bne _ky
+        tya
         lsr a
         bcs _yes
         lda #$0D
@@ -3209,6 +3214,34 @@ _nq     cpy #B_EUB
         lda #25
 _lm     cmp llen,x
         bcc _r
+        cpy #B_AEI              ; the area editor's name questions: n_mask = $80 + the longest line: A-Z and 0-9 only, shown and kept as capitals
+        bne _nm
+        lda n_mask,x
+        beq _nm
+        and #$0F
+        cmp llen,x
+        beq _r
+        lda lc
+        jsr to_ascii
+        cmp #'a'
+        bcc _k
+        cmp #'z'+1
+        bcs _k
+        and #$DF
+_k      cmp #'0'
+        bcc _r
+        cmp #'9'+1
+        bcc _kc
+        cmp #'A'
+        bcc _r
+        cmp #'Z'+1
+        bcs _r
+        ldy nterm,x             ; (a PETSCII terminal shows the capitals as $C1-$DA)
+        cpy #TERM_PET
+        bne _kc
+        adc #$80
+_kc     sta lc
+_nm     ldx cur
         jsr om_base
         ldx cur
         clc
@@ -3540,7 +3573,7 @@ from_done:
         sta n_area,x
         jmp to_welcome
 
-; --- EU: the caller edits his profile (LOCAL/DATA/PROFILE/NNN.TXT; the REG overlay reads and writes it) ---
+; --- EU: the caller edits his profile (LOCAL/PROFILE/NNN.TXT; the REG overlay reads and writes it) ---
 ; Two fields for now, asked one after the other: 1 where he is from (16 characters), 2 his banner (47). Enter keeps what
 ; is there, a minus clears it. n_ea (the account an EA edits) is the field number here.
 eu_start:
@@ -3848,6 +3881,8 @@ _w      ldx cur
         tya
 _40     ldx #B_EAS
         jmp start_screen
+ae_key  lda #9                  ; the key that answers "Delete the files too?" (cmd_arg)
+        .byte $2C
 ae_in   lda #1                  ; B_AEI: a line typed at a prompt of the area editor
         .byte $2C
 ae_start lda #0                 ; the command itself (ovl_op 0)
@@ -3865,9 +3900,12 @@ ae_start lda #0                 ; the command itself (ovl_op 0)
 _aer    lda ea_res              ; 0: the overlay set the state itself, 2: it asks (screen AEQ), else its answer is in v108
         beq _aeb
         cmp #2
-        bne ea_show_msg
-        lda #SCR_AEQ
+        bcc ea_show_msg
         ldx #B_AEI
+        cmp #3                  ; 3: a question answered with one key (the state "Are you sure?")
+        bcc _aeq
+        ldx #B_SURES
+_aeq    lda #SCR_AEQ
         jmp start_screen
 _aeb    rts
 ea_show_msg  lda #SCR_EAMSG          ; the overlay left its text in v108
@@ -3949,6 +3987,7 @@ n_ea        .fill 6, 0          ; the account being edited, per node
 n_eup       .fill 6, 0          ; the account whose profile EU or EA edits (n_ea is then the field)
 n_eaf       .fill 6, 0          ; 1: the profile field is edited from EA or EU
 n_eum       .fill 6, 0          ; 1: the table is the caller's own (EU): no level, password or delete
+n_mask      .fill 6, 0          ; the input mask of a node's line in B_AEI (see line_key): 0 none, $80 + n = A-Z 0-9 only, n characters at most
 n_ask       .fill 6, 0          ; the y/N question of a node: 0 "Are you sure?" (log off), 1 "see the global commands?"
 
 n_area      .fill 6, 0              ; the area each node is in: 0 = the main menu
@@ -4016,22 +4055,35 @@ ar_nptr:
         sta ZP_STR+1
         rts
 
-; ar_dir: A = an area (1 or more) -> the folder of its files in sc_dir/sc_dlen2: DATA/<its name>. Every area has a folder of its
-; own (AL makes it), the sub-areas too, all of them flat in DATA (a name is used once on the board): PFILES, GFILES, GAMES, ...
+; ar_dir: A = an area (1 or more) -> the folder of its files in sc_dir/sc_dlen2: <its name>, and <its name>/<the folder or base the node is in>.
+; Every folder and base is a child of its area's folder, flat there (a name is used once in an area): PFILES/GAMES, GFILES/ANSIANIM, BOARDS/GENERAL.
 ar_dir: jsr ar_nptr
-        jsr ar_fn               ; (in a folder: the folder's name)
         ldx #0
-        ldy #0
-_c      lda (ZP_STR),y
-        sta sc_dir,x
+        jsr ar_cp               ; the area's name
+        ldy cur
+        lda n_fold,y
         beq _d
+        lda #'/'
+        sta sc_dir,x
         inx
-        iny
-        bne _c
+        stx al_n
+        jsr ar_fn               ; ZP_STR = the folder's name
+        ldx al_n
+        jsr ar_cp
 _d      stx sc_dlen2
         lda #0
         sta sc_cwdok
         rts
+
+; ar_cp: (ZP_STR) is copied to sc_dir from X on, zero ended; X = the end
+ar_cp   ldy #0
+_c      lda (ZP_STR),y
+        sta sc_dir,x
+        beq _r
+        inx
+        iny
+        bne _c
+_r      rts
 
 ; ar_fn: node cur is in a folder: ZP_STR = the folder's name (rg_name + cur * 17: free after the registration), else it is left as it is.
 ; A folder is a list inside the area (its files are in DATA/<FOLDER>, the programs of its PFiles in the folder of the area).
@@ -5588,7 +5640,7 @@ CMD_END = $BE
         .cerror ring_tail + 6 > $C433, "the mux variables ($C400) have grown into the bss pocket at $C433"
         .cerror cmd_deny + 1 > $A000, "the command parser variables ($9F00) have grown into the console code at $A000"
         .cerror rg_pw + 6 * 17 > $B372, "the per node text buffers ($B000) have grown into the bss pocket at $B372"
-        .cerror sc_dname + 512 > $FE60, "the screen cache names ($FC60) have grown into the bss pocket at $FE60"
+        .cerror sc_dname + SC_ENTRIES * SC_NAMEMAX * 2 > $FE60, "the screen cache names ($FC60) have grown into the bss pocket at $FE60"
         .enc "none"
 
 program_end:

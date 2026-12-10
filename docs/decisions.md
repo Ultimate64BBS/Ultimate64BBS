@@ -18,9 +18,9 @@ Newest first inside each section. Dates are the day the decision was made.
 
 ### Nightly maintenance (2026-12-02)
 - The board cleans up by itself once a day, like C-Net's auto-maintenance. **Version 1 deletes only old log files**
-  (`BOARD/DATA/LOG/YYYYMMDD.TXT`). Sysop's rule: "logs can be pruned but nothing else": no mail, user or message is
+  (`BOARD/LOG/YYYYMMDD.TXT`). Sysop's rule: "logs can be pruned but nothing else": no mail, user or message is
   ever deleted by maintenance. BBSs do not see the activity they once did.
-- 04:00 by default, 30 days by default (`BOARD/DATA/MAINT.CFG`: `HOUR=`, `LOGDAYS=`, at least 7 days).
+- 04:00 by default, 30 days by default (`BOARD/MAINT.CFG`: `HOUR=`, `LOGDAYS=`, at least 7 days).
 - **Nobody is kicked off and sign-ins stay open.** Deleting a few files takes a moment; the first design (send
   callers away, block sign-ins) was dropped once the job was only log pruning.
 - Ten files per minute (`MT_MAX`), `mt_more` carries a backlog over to the next minute. Only the first page of the
@@ -178,7 +178,7 @@ Newest first inside each section. Dates are the day the decision was made.
    compare `md5sum dist/U64BBS.prg dist/SYSTEM/OVERLAYS/*.OVL | sort -k2 | md5sum` on both sides; if it still
    differs, send once more and wait. Never upload a half-synced set.
 3. `c64_deploy` the overlays folder to `/flash/U64BBS/SYSTEM/OVERLAYS`, the PRG to `/flash`; module text
-   (`MODULE.TXT`, `MAIN.MEN`) goes to `/flash/U64BBS/SYSTEM/DATA/MAIN`, the global commands and messages (`GLOBAL.MEN`,
+   (`MODULE.TXT`, `MAIN.MEN`) goes to `/flash/U64BBS/SYSTEM/MAIN`, the global commands and messages (`GLOBAL.MEN`,
    `MODULE.TXT`) to `.../DATA/GLOBAL` (module 5 since 2026-12-07), `HELP.TXT` to `.../DATA/EDITOR`.
 4. `c64_system reset`, wait 9 s, `c64_program run_prg /flash/U64BBS.prg`, wait about 40 s, then `read_screen`.
 - Keep file names stable when rebuilding (a build number is printed inside the program instead).

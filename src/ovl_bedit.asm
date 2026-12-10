@@ -499,30 +499,8 @@ _d      lda #$11
         bne _d
         rts
 
-; bd_mkdir: ZP_STR = a full path: make the folder and its DATA
+; bd_mkdir: ZP_STR = a full path: make the folder
 bd_mkdir
-        lda ZP_STR
-        sta ZP_PTR
-        lda ZP_STR+1
-        sta ZP_PTR+1
-        jsr _mk
-        ldy #0                  ; path + "/DATA" in dos_path
-_cp     lda (ZP_PTR),y
-        sta dos_path,y
-        beq _a
-        iny
-        bne _cp
-_a      ldx #0
-_d      lda s_data,x
-        sta dos_path,y
-        beq _go
-        iny
-        inx
-        bne _d
-_go     lda #<dos_path
-        sta ZP_STR
-        lda #>dos_path
-        sta ZP_STR+1
 _mk     lda #$01
         sta dos_hdr
         lda #$16
@@ -530,7 +508,6 @@ _mk     lda #$01
         ldx #2
         jsr dos_str
         jmp dos_send
-s_data   .text "/DATA", 0
 
 ; ---- the screen of the editor
 e_draw  lda #<s_bhead

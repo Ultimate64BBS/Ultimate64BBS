@@ -10,13 +10,13 @@ edit files in `SYSTEM`**: copy the file into `BOARD` (same module folder, same n
 
 | What | Put your version in | Falls back to |
 | --- | --- | --- |
-| Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `BOARD/DATA/<module>/` | `SYSTEM/DATA/<module>/` |
-| Text sections of `MODULE.TXT` | `BOARD/DATA/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
-| Command lists | `BOARD/DATA/MAIN/MAIN.MEN` and `BOARD/DATA/GLOBAL/GLOBAL.MEN` (only your lines; the shipped file is read behind yours) | the shipped lists |
-| P-Files | `BOARD/DATA/<AREA>/<NAME>/` | `SYSTEM/DATA/<AREA>/<NAME>/` |
+| Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `BOARD/<module>/` | `SYSTEM/<module>/` |
+| Text sections of `MODULE.TXT` | `BOARD/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
+| Command lists | `BOARD/MAIN/MAIN.MEN` and `BOARD/GLOBAL/GLOBAL.MEN` (only your lines; the shipped file is read behind yours) | the shipped lists |
+| P-Files | `BOARD/<AREA>/<NAME>/` | `SYSTEM/<AREA>/<NAME>/` |
 | Overlays | `BOARD` (only for the same build; the overlays are loaded once and shared by all boards, so not one board's own) | `SYSTEM/OVERLAYS` |
 
-`BOARD/DATA` (accounts, logs, mail, P-File stores) is data, not an override, and is always used.
+`BOARD` (accounts, logs, mail, P-File stores) is data, not an override, and is always used.
 
 After a change, press **F5** on the console: the screens are read again at once, even with callers online. The command
 lists (`.MEN` files) are read when the board starts.
@@ -46,7 +46,7 @@ text with codes
 
 A section name has at most nine letters or digits. The modules that have one: `MAIN` (menus, prompts, lists, mail,
 chat, the editor), `NEWUSER` (what a new caller sees, the security question), `LOGOFF`, `CONSOLE`, `TERMTYPE` (the
-terminal detection notices). Copy the stock file into `BOARD/DATA/<module>/` and change what you want, or carry
+terminal detection notices). Copy the stock file into `BOARD/<module>/` and change what you want, or carry
 just the sections you change.
 
 **Two limits:**
@@ -100,7 +100,7 @@ copying every one of them. The roles (the stock colour is in the last column):
 
 `j`, `v`, `w`, `x`, `y` and `z` are free for your own roles. The palette is two sections of the file `PALETTE.TXT`: `[PALETTE]` for ANSI callers and `[PALETTEP]` for PETSCII callers (the numbers are the same 16 colours as above). A
 line is `t=6 PTEXT`: the role letter, `=`, a colour 0-9 or a-f, and a name for people (every stock name starts with `P`, for palette).
-Copy the shipped `PALETTE.TXT` into the board's `BOARD/DATA` folder (a file there is used instead of the shipped one, as a whole; a role you leave out is black) and change the colours. A number in a screen (`\c6`) still works, so mixed files are fine.
+Copy the shipped `PALETTE.TXT` into the board's `BOARD` folder (a file there is used instead of the shipped one, as a whole; a role you leave out is black) and change the colours. A number in a screen (`\c6`) still works, so mixed files are fine.
 
 To read a file by role name, `python3 scripts/palnames.py --expand <file>` turns `\ct` into `\c<PTEXT>`, and `--compact` turns it back
 before the file goes on the board (the board only knows the letters). `python3 scripts/palettize.py <file>` rewrites a `MODULE.TXT` of yours from numbers to roles by the same rules the stock files were rewritten with (check the result: `c6` is "text"
@@ -135,7 +135,7 @@ in the repository for the file formats.
 
 ## P-Files
 
-A P-File is a program for the board, in its own folder `BOARD/DATA/<AREA>/<NAME>/` (`AREA` is the area that lists it) with a `PFILE.INF` and the
+A P-File is a program for the board, in its own folder `BOARD/<AREA>/<NAME>/` (`AREA` is the area that lists it) with a `PFILE.INF` and the
 program parts. Copy the folder in, add it to an area with the area editor, then press F5. Developers: the PFile SDK
 is `docs/pfile-sdk.md` in the repository, and the chapter *Advanced: the P-File SDK* explains it. How the board's own code is split into overlays is in *Advanced: overlays*.
 
@@ -149,16 +149,16 @@ user (number, handle, level, calls, From and Banner; never the real name or emai
 
 A caller can set a security question and answer at sign-up or later (`SQ`, or item 6 of `EU`). After a wrong password
 the board shows the question; the right answer lets the caller set a new password. The answer is stored only as a
-salted SHA-256 hash, so you cannot read it; deleting `BOARD/DATA/USERS/<number>/SECQ.SEQ` removes an account's question.
+salted SHA-256 hash, so you cannot read it; deleting `BOARD/USERS/<number>/SECQ.SEQ` removes an account's question.
 
 ## Changing a screen safely
 
-Ideally keep a second instance of the board, on a second Ultimate, to test on. (Testing in another folder on the same Ultimate means taking the live board down while you test, which costs you downtime.) Make and try your change there. When it looks right, send the file to your live board over FTP, into `BOARD/DATA/<module>/`, and press F5 on the console to reload it. Keep a copy of the file you are replacing, and back up `BOARD` first.
+Ideally keep a second instance of the board, on a second Ultimate, to test on. (Testing in another folder on the same Ultimate means taking the live board down while you test, which costs you downtime.) Make and try your change there. When it looks right, send the file to your live board over FTP, into `BOARD/<module>/`, and press F5 on the console to reload it. Keep a copy of the file you are replacing, and back up `BOARD` first.
 
 ## A checklist for a board with its own look
 
 1. Start a board with an empty folder once and note every screen a caller sees.
-2. Copy the `MODULE.TXT` of MAIN, GLOBAL, NEWUSER, LOGOFF, CONSOLE and TERMTYPE into `BOARD/DATA/<module>/`.
+2. Copy the `MODULE.TXT` of MAIN, GLOBAL, NEWUSER, LOGOFF, CONSOLE and TERMTYPE into `BOARD/<module>/`.
    (GLOBAL holds the messages of the commands that work everywhere: help, WHO, OLM, EU/EA/EP/PW, mail, chat, the editor. A board made before
    2026-12-07 kept them in MAIN and NEWUSER: run `python3 scripts/migrate_global.py <the MODULES folder>` once to move them; until then
    the board shows the stock texts and has no global commands, because `GLOBAL.MEN` is read from `DATA/GLOBAL` only.)

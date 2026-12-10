@@ -250,10 +250,14 @@ _x      lda s_lst,x
 _d      rts
 s_lst   .null ".LST"
 
-; ae_swin: the name of the area of this node is kept and NM takes its place (PF_SCRATCH is not touched); ae_swout puts it back
+; ae_swin: the node goes into a folder called NM for a moment (the services of the lists use the folder AREA/NM): n_fold and the name of
+; the folder it is in are kept and NM takes their place (PF_SCRATCH is not touched); ae_swout puts them back
 ae_swin ldx cur
-        lda n_area,x
-        jsr ar_nptr
+        lda n_fold,x
+        sta SP
+        lda #1
+        sta n_fold,x
+        jsr ar_fn
         ldy #8
 _s      lda (ZP_STR),y
         sta SN,y
@@ -263,14 +267,15 @@ _s      lda (ZP_STR),y
         bpl _s
         rts
 ae_swout
-        ldx cur
-        lda n_area,x
-        jsr ar_nptr
+        jsr ar_fn
         ldy #8
 _s      lda SN,y
         sta (ZP_STR),y
         dey
         bpl _s
+        ldx cur
+        lda SP
+        sta n_fold,x
         rts
 
 ; ae_load: the list of the caller's area is read and its entries are found (cnt, TBL). ae_nf = 1: there is no such file
@@ -549,22 +554,21 @@ k_pfile .null "pfile"
 k_file  .null "file"
 k_folder .null "folder"
 k_area  .null "area"
-m_nolist .null "No list here."
-m_unk   .null "Unknown command."
-m_ua    .null "Usage: A folder [0-3] [title]"
-m_ual   .null "Usage: AL name [0-3] [title]"
+m_nolist .null "No list."
+m_unk   .null "Unknown."
+m_ua    .null "Usage: A name [0-3] [title]"
 m_uml   .null "Usage: ML from to"
 m_nomod .null "Not a PFile."
-m_used  .null "That name is in use."
+m_used  .null "Name in use."
 m_full  .null "List full."
-m_none  .null "List is empty."
-m_nonum .null "No such item."
+m_none  .null "Empty."
+m_nonum .null "No item."
 m_fail  .null "Write failed."
 m_added .null "Added."
 m_gone  .null "Removed."
 m_changed .null "Changed."
 m_moved .null "Moved."
-m_sorted .null "Alphabetized."
+m_sorted .null "Sorted."
 ap      .byte 0
 cnt     .byte 0
 lv      .byte 0
@@ -586,6 +590,6 @@ best    .byte 0
 ci      .byte 0
 kx      .byte 0
 kn      .byte 0
-t_exts  .text "ANSP80P40ASC"
+t_exts  .text "ANSP80P40ASCLST"
 ex      .byte 0
 ey      .byte 0

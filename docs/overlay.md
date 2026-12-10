@@ -50,7 +50,7 @@ of the board, an overlay included, can therefore hash a password at any time wit
 | 4 | `REG.OVL` | `OVL_REG` | new users, PW and the security question, chosen by `ovl_op` (`OP_REGNAME` 10 ... `OP_PWAGAIN` 15, 21-25 `OP_BADPW`..`OP_FANS`: the question at registration, at a wrong password, and SECQ): the name, password and confirmation typed after New, and PW's current/new/again. `reg_ovl` in `board.asm` starts it; the data (`rg_name`, `rg_pw`) stays in the core and the routines leave any carry (the entry clears it). Missing: registering shows the closed-to-new-users screen, PW says it is not available. Read at start (not from disk during a caller's command) |
 | 5 | `TALK.OVL` | `OVL_TALK` | paging the sysop and chat between callers (`ovl_talk.asm`) |
 | 6 | `ED.OVL` | `OVL_ED` | the line editor: every key of the text typed in state B_ED, and the dot commands (`ovl_ed.asm`) |
-| 7 | `MAIL.OVL` | `OVL_MAIL` | mail and feedback: one file per message in `BOARD/DATA/USERS/NNN/MAIL`, the commands `MS`, `ML`, `R` and the new-mail notice (`ovl_mail.asm`) |
+| 7 | `MAIL.OVL` | `OVL_MAIL` | mail and feedback: one file per message in `BOARD/USERS/NNN/MAIL`, the commands `MS`, `ML`, `R` and the new-mail notice (`ovl_mail.asm`) |
 | 8 | `ED2.OVL` | `OVL_ED2` | the editor's help and the further dot commands (chained from ED.OVL) |
 | 9 | `ED3.OVL` | `OVL_ED3` | the editor's help screens (op 1, 4) and `.Q`, quote the last message read (op 7); chained from ED2.OVL |
 | 10 | `EP.OVL` | `OVL_EP` | EP, the caller's preferences: local time (the clock moved by whole hours) and editor (ED.OVL chains here when the operand is XEP) |

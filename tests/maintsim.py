@@ -6,7 +6,7 @@ from sim import Uci, run_scenario, check
 import boardsim, muxsim
 
 CFG = b"NAME=My BBS\r\nHOST=10.0.0.5\r\nPORT=6401\r\n"
-L = "LOCAL/DATA/LOG/"
+L = "LOCAL/LOG/"
 
 
 def run(prg, time_text, extra, steps=14_000_000, quit_after=2_500_000):
@@ -48,7 +48,7 @@ def main():
     ok &= check("all files are still there", all(n in got for n in base_names(base)), got)
     print("maint 3: MAINT.CFG: HOUR=9, LOGDAYS=10")
     cfg = dict(base)
-    cfg["LOCAL/DATA/MAINT.CFG"] = b"hour=9\r\nLOGDAYS=10\r\n"
+    cfg["LOCAL/MAINT.CFG"] = b"hour=9\r\nLOGDAYS=10\r\n"
     uci, mc, done = run(prg, b"Sat 2026/11/28 09:00:30", cfg)
     got = logs(uci)
     ok &= check("18 days old is deleted now", "20261110.TXT" not in got and "20261127.TXT" in got and "NOTES.TXT" in got, got)
@@ -65,7 +65,7 @@ def main():
     muxsim.Uci = TUci
     seen = lambda n, text: (lambda r: text in re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(n)))
     vfs = boardsim.systext()
-    vfs[b"LOCAL/DATA/USERS"] = boardsim.users_file(boardsim.user_rec(b"Boss", b"secret", 1, 3), boardsim.user_rec(b"Bob", b"secret"))
+    vfs[b"LOCAL/USERS"] = boardsim.users_file(boardsim.user_rec(b"Boss", b"secret", 1, 3), boardsim.user_rec(b"Bob", b"secret"))
     vfs.update({k.encode(): v for k, v in base.items()})
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.1")),

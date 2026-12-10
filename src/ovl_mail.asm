@@ -1,6 +1,6 @@
 ; ovl_mail.asm - mail and feedback, an overlay (see docs/overlay.md)
 ;
-; One file per message in LOCAL/DATA/USERS/<account, 3 digits>/MAIL: M<number, 5 hex digits>.TXT, written by this
+; One file per message in LOCAL/USERS/<account, 3 digits>/MAIL: M<number, 5 hex digits>.TXT, written by this
 ; overlay from what the line editor (ED.OVL) collected: the first lines are From:, Date:, Subj:, a blank line, then
 ; the text (CR after every line). NEXT holds the number the next message gets (one per account), PTR the last one read.
 ;
@@ -488,7 +488,7 @@ m_wl    .word 0
 m_wp    .word 0
 m_wc    .word 0
 
-; m_cd: into the mail folder of the account m_dst, LOCAL/DATA/USERS/NNN/MAIL (the folders on the way are made when they are not there)
+; m_cd: into the mail folder of the account m_dst, LOCAL/USERS/NNN/MAIL (the folders on the way are made when they are not there)
 m_cd    jsr m_acct
         lda #<n_mail
         ldy #>n_mail
@@ -515,7 +515,7 @@ _m      stx m_i                 ; each folder on the way: the name is cut short 
         ldy #>n_mail
         jmp pf_cd
 _r      rts
-m_cut   .byte 4, 9, 15, 19, 24
+m_cut   .byte 4, 4, 10, 14, 19
 m_i     .byte 0
 m_sv    .byte 0
 
@@ -532,7 +532,7 @@ _b      adc #100
         txa
         clc
         adc #'0'
-        sta n_mail+16
+        sta n_mail+11
         pla
         ldx #0
 _c      sec
@@ -545,11 +545,11 @@ _d      adc #10
         txa
         clc
         adc #'0'
-        sta n_mail+17
+        sta n_mail+12
         pla
         clc
         adc #'0'
-        sta n_mail+18
+        sta n_mail+13
         rts
 
 ; m_next: m_seq = the number in NEXT (1 when there is no such file)
@@ -907,7 +907,7 @@ m_fmt5  lda m_seq+2
         sta m_wp+1
         rts
 
-n_mail  .null "PROF/DATA/USERS/000/MAIL"
+n_mail  .null "PROF/USERS/000/MAIL"
 m_dirn  .null "MAIL"
 m_nx    .null "NEXT"
 m_ext   .null ".TXT"

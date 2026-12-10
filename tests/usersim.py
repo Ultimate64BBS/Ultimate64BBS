@@ -20,8 +20,8 @@ def scenario(prg, fs):
         return r
     sysop_salt = bytes(range(1, 9))
     fs2 = dict(fs)
-    fs2[b"SYSTEM/DATA/LOGON/WELCOME.ASC"] = b"WELCOMEFILE Welcome, \x11v1}!\r\n"          # shown after a registration and after every logon
-    fs2[b"LOCAL/DATA/USERS"] = b"U64U" + bytes([1, 64, 1, 0]) + rec(b"Sysop", b"letmein", sysop_salt, 3, 3)
+    fs2[b"SYSTEM/LOGON/WELCOME.ASC"] = b"WELCOMEFILE Welcome, \x11v1}!\r\n"          # shown after a registration and after every logon
+    fs2[b"LOCAL/USERS"] = b"U64U" + bytes([1, 64, 1, 0]) + rec(b"Sysop", b"letmein", sysop_salt, 3, 3)
     seen_n = {}
     snap = {}
     def after(text, send, node=1):
@@ -84,7 +84,7 @@ def scenario(prg, fs):
         after(b"Welcome, Amy", b""), after(b"Main: ", b"sq\r\n"),             # SECQ: the question is changed
         after(b"delete it all", b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fPet?\r\n"), after(b"Pet", b""), after(b"Answer", b"Tom\r\n"), after(b"Answer again", b"Tom\r\n"),
         after(b"Security question saved", b""), after(b"Main: ", b"o!\r"),
-        (lambda r: r.count(2, 1) == 4 and r.count(3, 1) == 5, lambda r, mc: snap.update(q=bytes(r.uci.files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/002/SECQ.SEQ", b"")))),
+        (lambda r: r.count(2, 1) == 4 and r.count(3, 1) == 5, lambda r, mc: snap.update(q=bytes(r.uci.files.get("/FLASH/U64BBS/LOCAL/USERS/002/SECQ.SEQ", b"")))),
     ] + connect(5) + [
         after(b"Handle", b"amy\r\n"), after(b"Password", b"newpw1\r\n"),
         after(b"Welcome, Amy", b""), after(b"Main: ", b"sq\r\n"),
@@ -123,18 +123,18 @@ def scenario(prg, fs):
     ok &= check("WELCOME.ASC: shown after the registration of Amy and after each of the three logons, before the main menu", plain.count(b"WELCOMEFILE") == 6 and plain.find(b"You are registered.") < plain.find(b"WELCOMEFILE") < plain.find(b"Main: "), str(plain.count(b"WELCOMEFILE")))
     ok &= check("three wrong passwords hang up (no fourth try)", plain.count(b"Invalid ") == 10 and relay.count(2, 1) == 8, "calls ended: %d" % relay.count(2, 1))
     ok &= check("the security question is offered only after the third wrong password, once", plain.count(b"Forgot your Password") == 1 and plain.find(b"Forgot your Password") > plain.rfind(b"Invalid password", 0, plain.find(b"Forgot your Password")) > 0)
-    prof = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/002/PROFILE.TXT", b""))
+    prof = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/USERS/002/PROFILE.TXT", b""))
     ok &= check("where the new user is from is kept in the profile file of account 2 (lines: from, banner, real name, email)", prof == b"Round Rock, TX\r\n\r\nAmy Smith\r\namy@example.org\r\n", repr(prof))
     ok &= check("EA on his own account: the handle changes at once (no note, the table shows it)", b"Handle changed." not in plain and re.search(rb"1\) Handle +: +SYSop", plain) is not None)
-    p1 = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/001/PROFILE.TXT", b""))
+    p1 = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/USERS/001/PROFILE.TXT", b""))
     ok &= check("EA on his own account edits his real name (line 3 of his profile file)", p1 == b"\r\n\r\nSys Op\r\n\r\n" and re.search(rb"2\) Name +: +Sys Op", plain) is not None, repr(p1))
     ok &= check("EU: the table shows the current values (Name, From, Email, Banner), Enter keeps one, an emptied banner is cleared, an emptied required line is kept", re.search(rb"3\) From +: +Austin, tx", plain) is not None and re.search(rb"7\) Banner +: +Hello there from Amy, a ba", plain) is not None and re.search(rb"4\) Email +: +amy@example\.org", plain) is not None and re.search(rb"2\) Name +: +Amy Smith", plain) is not None)
     ok &= check("the account is made after the review: the question, the real name and where from come first, then 'You are registered.' and the welcome", plain.find(b"Your real name") < plain.find(b"Where are you from") < plain.find(b"Is this correct") < plain.find(b"You are registered.") < plain.find(b"WELCOMEFILE"))
     q = snap.get("q", b"")
     ok &= check("the security question: the question as typed, its own salt, and a hash of salt + ?ANSWER (not the answer)", len(q) == 64 and q[:4] == b"Pet\x00" and q[4:40] == bytes(36) and q[48:64] == hashlib.sha256(q[40:48] + b"?TOM").digest()[:16] and b"Tom" not in q and b"TOM" not in q, q.hex())
-    sq = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/DATA/USERS/002/SECQ.SEQ", b""))
+    sq = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/USERS/002/SECQ.SEQ", b""))
     ok &= check("SECQ with a minus removes the question: the file is all zeros", sq == bytes(64), sq.hex())
-    f = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/DATA/USERS.SEQ", b""))
+    f = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/USERLIST.BIN", b""))
     ok &= check("the USERS file: header and two records", len(f) == 8 + 128 and f[:8] == b"U64U" + bytes([1, 64, 2, 0]), str(len(f)))
     if len(f) == 136:
         amy = f[8 + 64:]
@@ -148,7 +148,7 @@ def scenario(prg, fs):
         reu = bytes(uci.reu.mem.get(1 * 65536 + 64 + i, 0) for i in range(128))
         ok &= check("the REU table holds the same records", reu == f[8:], reu[:8].hex())
     fs3 = dict(fs)
-    fs3.pop(b"LOCAL/DATA/USERS", None)           # a new board: nobody has registered
+    fs3.pop(b"LOCAL/USERS", None)           # a new board: nobody has registered
     seen_n.clear()
     script = connect(1) + [after(b"Handle", b"new\r\n"), after(b"has not set up the board yet", b""), after(b"Handle", b""),
                            (lambda r: False, stop)]
@@ -159,7 +159,7 @@ def scenario(prg, fs):
 
     print("scenario I2: EA sets a blank password with a minus, and the account then logs on with Enter alone")
     fs4 = dict(fs)
-    fs4[b"LOCAL/DATA/USERS"] = b"U64U" + bytes([1, 64, 2, 0]) + rec(b"Sysop", b"letmein", sysop_salt, 3, 3) + rec(b"Amy", b"secret1", bytes(range(11, 19)), 1, 1)
+    fs4[b"LOCAL/USERS"] = b"U64U" + bytes([1, 64, 2, 0]) + rec(b"Sysop", b"letmein", sysop_salt, 3, 3) + rec(b"Amy", b"secret1", bytes(range(11, 19)), 1, 1)
     seen_n.clear()
     script = connect(1) + [
         after(b"Handle", b"sysop\r\n"), after(b"Password", b"letmein\r\n"),

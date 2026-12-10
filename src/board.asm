@@ -4829,7 +4829,10 @@ pg_tick:
         .byte $2C
 _off    lda #0
         sta $D020
-_s      lda JIFFY               ; the paging sound: one frame of the tune for every jiffy (SOUND.OVL),
+_s      lda sd_ptr+1            ; (the tune is over: no call into MAINT.OVL, which swapped the window every jiffy for nothing)
+        cmp #$FF
+        beq _r
+        lda JIFFY               ; the paging sound: one frame of the tune for every jiffy (SOUND.OVL),
         sec                     ; and the frames the main loop was too slow for are played too
         sbc sd_last
         beq _r

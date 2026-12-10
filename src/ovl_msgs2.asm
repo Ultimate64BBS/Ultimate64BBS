@@ -16,22 +16,16 @@ ms2_entry
         lda ovl_op
         cmp #3
         bne _n3
-        jsr ms_subj
-        clc
-        rts
+        jmp ms_subj             ; (jumps: to_prompt may load another overlay, which a return into this window would not survive)
 _n3     cmp #9
         bne _n9
-        jsr ms_dlv
-        clc
-        rts
+        jmp ms_dlv
 _n9     cmp #30
         bcc _po
         jsr ms_del
         clc
         rts
-_po     jsr ms_post
-        clc
-        rts
+_po     jmp ms_post
 
 ; ======== posting (P, RES): MAIL.OVL's W starts it (entry WB / WBR), the line editor collects the text, MAIL.OVL's deliver hands over again ========
 ; ovl_op 29: P / RES: the state page of the editor gets the post (e_pur = 2, e_ovl = this overlay, e_cur = 1 for a reply), then the subject is asked
@@ -164,6 +158,7 @@ ms_dlv  jsr p_stin
         sta ov_chain
         lda #33
         sta ov_chain+1
+        clc
         rts
 _dl        jsr st_load
         jsr inf_get

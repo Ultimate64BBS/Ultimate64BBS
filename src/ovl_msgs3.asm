@@ -25,9 +25,7 @@ _n34    cmp #33
         jsr ms3_begin
         clc
         rts
-_sv     jsr ms3_save
-        clc
-        rts
+_sv     jmp ms3_save            ; (a jump: to_prompt may load another overlay, which a return into this window would not survive)
 
 ; ---- 32: begin
 ms3_begin
@@ -192,6 +190,7 @@ _no     sec
 
 ; ---- 33: the editor saved
 ms3_save
+        jsr sv7
         jsr p_stin
         jsr st_load
         lda e_sub
@@ -267,7 +266,10 @@ _w0     jsr wr_out
         bne _say
 _fail   lda #<m_efail
         ldy #>m_efail
-_say    jsr p_str
+_say    pha
+        jsr rs7
+        pla
+        jsr p_str
         jsr p_flush
         jmp to_prompt
 
@@ -315,6 +317,7 @@ _r      rts
 ; ---- 34: M n BASE (BOARDS.MEN: entry BASE M, sysop): message n is copied into the base BASE as a new root (its Reply-To line is dropped), then MSGS2.OVL
 ; deletes it here (op 30)
 ms3_move
+        jsr sv7
         jsr st_load
         jsr argnum
         lda an
@@ -474,6 +477,7 @@ _z2     sta REC,x
         jsr inf_put
         lda #0
         sta tgt
+        jsr rs7
         lda #<m_copied
         ldy #>m_copied
         jsr ob_msg
@@ -489,7 +493,10 @@ _us     lda #<m_usage
         bne _ms
 _nf     lda #<m_nomsg
         ldy #>m_nomsg
-_ms      jsr ob_msg
+_ms      pha
+        jsr rs7
+        pla
+        jsr ob_msg
         clc
         rts
 
@@ -518,6 +525,18 @@ m_usage .null "Usage: M n BASE"
 m_copied .null "Copied to the other base."
 m_mfail .null "The message could not be moved."
 
+; sv7 / rs7: the text pointer ($F7) is the core's: it comes back as it was
+sv7     lda $F7
+        sta s7
+        lda $F8
+        sta s7+1
+        rts
+rs7     lda s7
+        sta $F7
+        lda s7+1
+        sta $F8
+        rts
+s7      .word 0
 hs      .byte 0
 ln      .byte 0
 rc      .byte 0

@@ -1316,7 +1316,7 @@ def base_edit_scenario(prg, fs):
         (lambda r: n(r, b"First post") >= 1, send(b"e 2\r")),
         (lambda r: n(r, b"Editing the text") >= 1, send(b"Added by edit\r")),
         (lambda r: n(r, b"Added by edit") >= 1, send(b".s\r")),
-        (lambda r: n(r, b"Message edited") >= 1, send(b"r 2\r")),
+        (lambda r: n(r, b"Message edited") >= 1 and strip(r).rstrip().endswith(b"General talk:"), send(b"r 2\r")),
         (lambda r: n(r, b"Second body") >= 1 and n(r, b"Added by edit") >= 2, send(b"e 9\r")),
         (lambda r: n(r, b"No such message") >= 1, stop),
     ]

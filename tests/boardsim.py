@@ -1151,23 +1151,28 @@ def bases_scenario(prg, fs):
         (lambda r: n(r, b"Local boards") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
         (lambda r: n(r, b"General talk") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
         (lambda r: n(r, b"Third post") >= 1, lambda r, mc: r.send(0, 1, b"r 1\r")),
-        (lambda r: n(r, b"Hello board one") >= 1, lambda r, mc: r.send(0, 1, b"r\r")),
-        (lambda r: n(r, b"Reply three") >= 1, lambda r, mc: r.send(0, 1, b"r\r")),
-        (lambda r: n(r, b"Reply four") >= 1, lambda r, mc: r.send(0, 1, b"r 1/1\r")),
-        (lambda r: n(r, b"Reply three") >= 2, lambda r, mc: r.send(0, 1, b"r 3\r")),
-        (lambda r: n(r, b"Third body") >= 1, lambda r, mc: r.send(0, 1, b"n\r")),
-        (lambda r: n(r, b"No new messages.") >= 1, lambda r, mc: r.send(0, 1, b"r 9\r")),
+        (lambda r: n(r, b"There has been 2 responses.") >= 1 and n(r, b"More responses. Respond, Pass, or ENTER to continue>") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
+        (lambda r: n(r, b"Reply three") >= 1 and n(r, b"continue>") >= 2, lambda r, mc: r.send(0, 1, b"l")),
+        (lambda r: n(r, b"Reply four") >= 1 and n(r, b"End of item. Respond or Pass>") >= 1, lambda r, mc: r.send(0, 1, b"a")),
+        (lambda r: n(r, b"Reply four") >= 2 and n(r, b"End of item. Respond or Pass>") >= 2, lambda r, mc: r.send(0, 1, b"?")),
+        (lambda r: n(r, b"Again, Last, Pass, Quit, Respond") >= 1 and n(r, b"End of item. Respond or Pass>") >= 3, lambda r, mc: r.send(0, 1, b"p")),
+        (lambda r: n(r, b"General talk: ") >= 2, lambda r, mc: r.send(0, 1, b"r 1/1\r")),
+        (lambda r: n(r, b"Reply three") >= 2 and n(r, b"continue>") >= 3, lambda r, mc: r.send(0, 1, b"p")),
+        (lambda r: n(r, b"General talk: ") >= 3, lambda r, mc: r.send(0, 1, b"n\r")),
+        (lambda r: n(r, b"Third body") >= 1 and n(r, b"End of item. Respond or Pass>") >= 4, lambda r, mc: r.send(0, 1, b"\r")),
+        (lambda r: n(r, b"General talk: ") >= 4, lambda r, mc: r.send(0, 1, b"r 9\r")),
         (lambda r: n(r, b"No such message.") >= 1, lambda r, mc: r.send(0, 1, b"r 1/5\r")),
-        (lambda r: n(r, b"No such message.") >= 2, lambda r, mc: r.send(0, 1, b"s\r")),
-        (lambda r: n(r, b"Third body") >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: n(r, b"No such message.") >= 2, lambda r, mc: r.send(0, 1, b"n\r")),
+        (lambda r: n(r, b"No new messages.") >= 1, lambda r, mc: r.send(0, 1, b"s\r")),
+        (lambda r: n(r, b"Third post") >= 2, lambda r, mc: r.send(0, 1, b"q\r")),
         (lambda r: n(r, b"Local boards") >= 2, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
     ok = check("finished", done and finished, d[-600:])
     ok &= check("the base's list: threads newest first, replies counted", d.find(b"Third post") < d.find(b"Second post") < d.find(b"First post") and b"(+2)" in d, d[-900:])
-    ok &= check("R 1 reads item one, R goes on to its responses 1/1 and 1/2 (the thread)", b"Item 1\r\n" in d and b"Item 1/1" in d and b"Item 1/2" in d and b"Reply four" in d, d[-900:])
-    ok &= check("R 1/1 reads a response by its number, R 3 reads item three (message five)", n(relay, b"Reply three") >= 2 and b"Item 3" in d and b"Third body" in d, d[-900:])
+    ok &= check("R 1 reads item one, R goes on to its responses 1/1 and 1/2 (the thread)", b"Item 1\r\n" in d and b"Item 1/1" in d and b"Item 1/2" in d and b"Reply four" in d and b"More responses." in d, d[-900:])
+    ok &= check("R 1/1 reads a response by its number, N reads item three (message five)", n(relay, b"Reply three") >= 2 and b"Item 3" in d and b"Third body" in d, d[-900:])
     ok &= check("the list shows item numbers (3, 2, 1: messages 3 and 4 are responses and have none)", re.search(rb"\n3 +Third post.*\n2 +Second post.*\n1 +First post", d, re.S) is not None, d[-900:])
     ok &= check("R 9 and R 1/5 say there is no such message", n(relay, b"No such message.") >= 2, d[-300:])
     ok &= check("Q leaves the base", n(relay, b"Local boards") >= 2, d[-300:])
@@ -1213,10 +1218,11 @@ def base_post_scenario(prg, fs):
         (lambda r: n(r, b"Subject:") >= 1, send(b"New topic\r")),
         (lambda r: n(r, b"Line Editor") >= 1, send(b"hello world\r.s\r")),
         (lambda r: n(r, b"Posted as item 4.") >= 1, send(b"r 4\r")),
-        (lambda r: n(r, b"hello world") >= 1, send(b"res\r")),
+        (lambda r: n(r, b"hello world") >= 1 and n(r, b"End of item. Respond or Pass>") >= 1, send(b"r")),
         (lambda r: n(r, b"Line Editor") >= 2, send(b"the answer\r.s\r")),
         (lambda r: n(r, b"Response posted.") >= 1, send(b"r 4/1\r")),
-        (lambda r: n(r, b"the answer") >= 1, send(b"s\r")),
+        (lambda r: n(r, b"the answer") >= 1 and n(r, b"End of item. Respond or Pass>") >= 2, send(b"p")),
+        (lambda r: n(r, b"the answer") >= 1 and strip(r).rstrip().endswith(b"General talk:"), send(b"s\r")),
         (lambda r: n(r, b"(+1)") >= 1, send(b"d 4/1\r")),
         (lambda r: n(r, b"Message deleted.") >= 1, send(b"ud 4/1\r")),
         (lambda r: n(r, b"Message restored.") >= 1, send(b"d 4/1\r")),
@@ -1326,7 +1332,8 @@ def base_edit_scenario(prg, fs):
         (lambda r: n(r, b"Editing the text") >= 1, send(b"Added by edit\r")),
         (lambda r: n(r, b"Added by edit") >= 1, send(b".s\r")),
         (lambda r: n(r, b"Message edited") >= 1 and strip(r).rstrip().endswith(b"General talk:"), send(b"r 2\r")),
-        (lambda r: n(r, b"Second body") >= 1 and n(r, b"Added by edit") >= 2, send(b"e 9\r")),
+        (lambda r: n(r, b"Second body") >= 1 and n(r, b"Added by edit") >= 2 and n(r, b"End of item. Respond or Pass>") >= 1, send(b"p")),
+        (lambda r: strip(r).rstrip().endswith(b"General talk:"), send(b"e 9\r")),
         (lambda r: n(r, b"No such message") >= 1, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)

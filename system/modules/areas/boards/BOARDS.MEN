@@ -6,8 +6,8 @@ S, SCAN, LST  0  list
 <, PREV  0  entry BASE P
 >, NEXT  0  entry BASE X
 #  0  select
-R, READ  0  entry BASE R
-N, RN, NEW  0  entry BASE N
+R, READ  0  entry CR
+N, RN, NEW  0  entry CN
 M, MOVE  3  entry BASE M
 E, EDIT  3  entry CE
 D, DEL, DELETE  3  entry BASE D

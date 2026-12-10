@@ -75,7 +75,7 @@ Inside a base (the prompt shows the path and `(n)title`):
 | `S` | scan the items (threads): number, subject, `(+replies)`, and on 80 columns the author and date; the 40-column (PETSCII) list leaves out author and date |
 | `<` `>` | previous and next base of the list (folders are passed over; "No such board." at the ends) |
 | a number | go to that board of the list |
-| `R n`, `R n/k`, `R`, `N` | read item n, the k-th response of item n (`R 3/2`), the next message of the thread, what is new. A message is shown after a line `Item n` or `Item n/k` |
+| `R n`, `R n/k`, `R`, `N` | read item n, the k-th response of item n (`R 3/2`), the next message of the thread, what is new. A message is shown after a line `Item n` or `Item n/k`, then the key prompt (below) |
 | `P` | post: asks the subject, then the line or visual editor, `.S` to save |
 | `RES` | respond to the message read last (subject "Re: ...", a `Reply-To: n` line) |
 | `Q` | back to the list the base is in |
@@ -83,6 +83,8 @@ Inside a base (the prompt shows the path and `(n)title`):
 | `E n` | (level 3) edit the text of message n in the line editor (entry `CE`, MSGS3.OVL, slot 39): the header lines stay, `.S` writes the file again, `.A` aborts; the line editor is used even on an ANSI terminal |
 | `RB` | (level 3) rebuild the index and BASE.INF from the message files (header lines From:, Date:, Subj:, Reply-To:); a response to a message that is gone becomes a root, the deleted flag is kept, the reply counts include deleted responses |
 | `D n`, `UD n` | (level 3) delete message n / bring it back: the deleted flag of its index record, a response also counts down (up) its thread's reply count; the thread links stay and the readers skip deleted records |
+
+**The reading prompt (MSGS5.OVL, slot 41; `R`, `N` are the entries `CR`, `CN` of CC.OVL):** after a message "There has been n responses." (a first post), then `More responses. Respond, Pass, or ENTER to continue>` or, on the last one, `End of item. Respond or Pass>`. One key answers: ENTER the next response (at the end it leaves), `P` or `Q` pass (leave), `R` respond (the response is posted as with `RES`), `A` the message again, `L` the last response, `?` the keys. Not built yet: `N`, `OV`, `S`, `Y`, `.`, `+/- n`, `</> n`.
 
 **Items:** a thread is an *item* (C-Net: items and responses). Only the first post of a thread has an item number (1, 2, 3, ...), shown in `S`/`L`; the responses are counted inside the item (`n/1`, `n/2`). `D`, `UD`, `E`, `M` take the same `n` or `n/k`. The message numbers stay inside (file names, `Reply-To:`). A base made before 2026-12-10 has no item numbers: run `RB` in it once.
 

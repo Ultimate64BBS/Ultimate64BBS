@@ -121,7 +121,7 @@ Mail, feedback and the test file are written in one of two editors. Each caller 
 
 `B` at the main menu opens the Boards area, a list of message bases (and folders of bases). Enter a base by its number. In a base:
 `L` lists the boards, `S` scans the threads, `<` and `>` go to the previous and next board, a number jumps to that board, `R n` reads
-item n (a thread is an item, and only its first post has a number; `R n/k` reads the k-th response, `R` alone goes on along the thread), `N` reads what is new, `P` posts a message, `RES` answers the message read last and `Q` goes back.
+item n (a thread is an item, and only its first post has a number; `R n/k` reads the k-th response, `R` alone goes on along the thread), `N` reads what is new, and after each message the prompt "More responses. Respond, Pass, or ENTER to continue>" waits for one key (ENTER the next response, `P` pass, `R` respond, `A` again, `L` the last response, `?` the keys), `P` posts a message, `RES` answers the message read last and `Q` goes back.
 Posting uses the same line or visual editor as mail (`.S` saves). The board remembers how far each caller has read in each base.
 On a 40-column (PETSCII) terminal the scan leaves out the author and the date. The sysop can delete a message with `D n` and bring it back with `UD n`; `RB` rebuilds the index from the message files (after copying messages in by hand, or if the index is damaged); `E n` edits the text of a message in the line editor (`.S` saves it, `.A` aborts); `M n BASE` moves a message to another base (a copy there, deleted here).
 

@@ -209,13 +209,17 @@ vi_go   ldx cur
         jsr ed_store
         jmp _d
 _t      jsr ed_load
-_d      jsr v_all
+_d      lda #0
+        sta vm_l
+        jsr v_all
         jsr v_pos
         jsr ed_flush
         jmp ed_state_out
 
 ; --- one key ---
-vi_key  jsr ed_state_in
+vi_key  lda #0
+        sta vm_l
+        jsr ed_state_in
         jsr ed_load
         lda #0
         sta v_rd
@@ -1179,8 +1183,19 @@ v_drawbar
         jmp v_str
 
 ; v_seek: A = a line -> ZP_CT = its place in TR_BASE
-v_seek  sta v_n
-        lda #<TR_BASE
+v_seek  sta v_n                 ; (vm_l / vm_p: the line the last seek ended at and its place: a seek for a later line goes on from there; v_ins, v_del and every key start forget it)
+        lda vm_l
+        beq _z
+        cmp v_n
+        beq _m
+        bcs _z
+_m      tax
+        lda vm_p
+        sta ZP_CT
+        lda vm_p+1
+        sta ZP_CT+1
+        bne _l
+_z      lda #<TR_BASE
         sta ZP_CT
         lda #>TR_BASE
         sta ZP_CT+1
@@ -1196,7 +1211,15 @@ _i      cmp #13
         bne _s
         inx
         bne _l
-_d      rts
+_d      lda v_n
+        sta vm_l
+        lda ZP_CT
+        sta vm_p
+        lda ZP_CT+1
+        sta vm_p+1
+        rts
+vm_l    .byte 0
+vm_p    .word 0
 
 ; v_llen: A = Y = the length of the line at ZP_CT
 v_llen  ldy #0
@@ -1210,6 +1233,8 @@ _r      tya
 
 ; v_ins: A = a byte that goes in at ZP_CT (the rest moves up)
 v_ins   pha
+        lda #0
+        sta vm_l
         lda #<TR_BASE
         clc
         adc e_tl
@@ -1251,7 +1276,9 @@ _d      pla
 _r      rts
 
 ; v_del: the byte at ZP_CT goes (the rest moves down)
-v_del   lda #<TR_BASE
+v_del   lda #0
+        sta vm_l
+        lda #<TR_BASE
         clc
         adc e_tl
         sta v_e

@@ -701,7 +701,7 @@ def ovlmiss_scenario(prg, fs):
 
 def pfile_scenario(prg, fs):
     """a PFile (examples/hello.asm): MAIN.MEN names it, the caller types its command, talks to it, Q leaves; the visit
-    counter is in the store, which the board writes to LOCAL/DATA/PFILES/HELLO/HELLO.BIN"""
+    counter is in the store, which the board writes to LOCAL/DATA/HELLO/HELLO.BIN (next to the program)"""
     subprocess.check_call(["64tass", "-b", "-C", "-B", "-o", os.path.join(ROOT, "build", "HELLO.PF"),
                            os.path.join(ROOT, "examples", "hello.asm")], stdout=subprocess.DEVNULL)
     pf = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
@@ -731,7 +731,7 @@ def pfile_scenario(prg, fs):
     ok &= check("visit number 1, then 2", b"Visit number 1" in d and b"Visit number 2" in d, d[-400:])
     ok &= check("a line is echoed back by the PFile", b"You said: abc" in d, d[-400:])
     ok &= check("Q leaves: Bye! and the main prompt again", b"Bye!" in d and prompts(relay) >= 3, d[-300:])
-    store = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/PFILES/HELLO/HELLO.BIN")
+    store = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/DATA/HELLO/HELLO.BIN")
     ok &= check("the store was written to disk (2048 bytes, record 0 = 1, count 2)", store is not None and len(store) == 2048 and store[0] == 1 and store[1] == 2, repr(store[:8]) if store else "no file")
     return ok
 

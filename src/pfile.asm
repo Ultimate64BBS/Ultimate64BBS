@@ -793,12 +793,27 @@ ps_save:
 _n      lda pf_names,x          ; <name>.BIN
         beq _nd
         sta sc_name,y
-        sta sc_dir,y            ; and the folder of the store, LOCAL/DATA/DATA/<name>
         inx
         iny
         bne _n
 _nd     lda #0
+        sta sc_name,y
+        sty ps_ny
+        lda #<sc_dir            ; the folder of the store is the folder of the program: <area>/<name>
+        sta pf_ast+1
+        lda #>sc_dir
+        sta pf_ast+2
+        ldx pf_slot
+        lda pf_ar,x
+        jsr pf_adir
+        ldx #0
+_dn     lda sc_name,x
         sta sc_dir,y
+        beq _dd
+        inx
+        iny
+        bne _dn
+_dd     ldy ps_ny
         ldx #0
 _e      lda n_binext,x
         sta sc_name,y
@@ -806,8 +821,8 @@ _e      lda n_binext,x
         inx
         iny
         bne _e
-_ed     lda #<n_dmods           ; LOCAL/DATA/DATA/<name> (made when it is not there yet)
-        ldy #>n_dmods
+_ed     lda #<n_lomod           ; DATA/<area>/<name> (made when it is not there yet)
+        ldy #>n_lomod
         jsr pm_cd
         bcs _out
         lda #0
@@ -923,7 +938,7 @@ pm_ck    .word 0
 n_mods   .text "PROF/DATA/"
 pm_nx   .byte 0
 n_binext .null ".BIN"
-n_dmods  .null "PROF/DATA/PFILES"
+ps_ny    .byte 0
 n_menu   .null "MAIN"
 pm_dir   .fill 32
 n_lomod  .null "PROF/DATA"

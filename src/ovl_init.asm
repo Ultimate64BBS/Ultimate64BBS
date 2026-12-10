@@ -1127,7 +1127,7 @@ _hp     dec pf_pn
 _pd     lda #0
         sta pf_dig
 _out    rts
-; pf_sd: X = 0: the store <pf_nm>.BIN in LOCAL/DATA/PFILES/<pf_nm>; X = 7: the tune <pf_nm>.SEQ in LOCAL/DATA/SOUNDS/<pf_nm> (place 3 is
+; pf_sd: X = 0: the store <pf_nm>.BIN next to the program (sc_dir = <area>/<name>); X = 7: the tune <pf_nm>.SEQ in LOCAL/DATA/SOUNDS/<pf_nm> (place 3 is
 ; LOCAL/DATA), read by pf_get. C=1: not there
 pf_sd   stx pf_xo
         ldy #0
@@ -1144,6 +1144,7 @@ _sa     lda pf_exts,x
         bne _sa
 _sd     sty sc_nlen
         ldx pf_xo
+        beq _g3                 ; the store: the folder of the program is in sc_dir still (<area>/<name>)
         ldy #0
 _sm     lda pf_pfx,x
         sta sc_dir,y
@@ -1159,7 +1160,7 @@ _sn     lda pf_nm,x
         iny
         bne _sn
 _sf     sty sc_dlen2
-        lda #3
+_g3     lda #3
         sta pf_gm
         jmp pf_get
 pf_xo       .byte 0

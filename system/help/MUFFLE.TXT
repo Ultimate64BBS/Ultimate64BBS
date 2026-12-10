@@ -1,5 +1,5 @@
 \+
-\f1\ch\zuMUF or MUFFLE{.39}\z0
+\f1\ch\zuMUF or MUFFLE{.99}\z0
 
 Switches messages and new mail notices
 off. \ckMUF\ct \ckON\ct and \ckMUF\ct \ckOFF\ct set it; with

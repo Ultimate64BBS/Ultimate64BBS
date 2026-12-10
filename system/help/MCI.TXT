@@ -1,5 +1,5 @@
 \+
-\f1\ch\zuMCI: colours and codes{.39}\z0
+\f1\ch\zuMCI: colours and codes{.99}\z0
 
 Messages can carry command codes for
 colour and cursor control. In the

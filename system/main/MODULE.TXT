@@ -11,7 +11,7 @@
 cs (dir)
 
 [ALH]
-n1chzu#    Title.39}z0n1
+n1chzu#    Title.99}z0n1
 
 [ALN]
 n1coThere are no entries.cin1
@@ -57,7 +57,7 @@
 n1ctEnter your Handle or ckNEWct to register.n1cs: ci
 
 [MAINMENU]
-f1chzuv49}.39}z0n2
+f1chzuv49}.99}z0n2
 
 [MAINMENUQ]
 n1cqShow the global commandscs? ck(Y/n) 

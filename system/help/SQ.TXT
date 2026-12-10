@@ -1,5 +1,5 @@
 \+
-\f1\ch\zuSQ{.39}\z0
+\f1\ch\zuSQ{.99}\z0
 
 Sets or removes your security
 question. If you forget your

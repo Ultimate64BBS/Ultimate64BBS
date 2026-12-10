@@ -1,5 +1,5 @@
 \+
-\f1\ch\zuOLM: one-line messages{.39}\z0
+\f1\ch\zuOLM: one-line messages{.99}\z0
 
 \ckOLM\ct sends a short line to someone who
 is online. It asks for the port

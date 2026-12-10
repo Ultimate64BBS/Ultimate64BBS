@@ -1,5 +1,5 @@
 \+
-\f1\ch\zuThe main menu{.39}\z0
+\f1\ch\zuThe main menu{.99}\z0
 
 From the main menu you can reach:
 

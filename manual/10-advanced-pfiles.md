@@ -132,7 +132,7 @@ off and the board logs it.
 ### The store
 
 Each P-File has a **store** of 64 records of 32 bytes (2 KB), kept in the REU and written to
-`BOARD/PFILES/<NAME>/<NAME>.BIN` by the board after a change (at most once a minute, and at shutdown). High-score
+`<area>/[<folder>/]FILES/<NAME>/<NAME>.BIN` (next to the program) by the board at every put: only the 32-byte record is written to the disk. High-score
 tables, a message wall or a shared board are built on it. A handler runs to the end before the next one starts, so a `get`
 then `put` inside one event cannot be interleaved with another caller's.
 

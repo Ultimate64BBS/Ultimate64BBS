@@ -1,5 +1,5 @@
 \+
-\f1\ch\zuHELP: how it works{.39}\z0
+\f1\ch\zuHELP: how it works{.99}\z0
 
 At any prompt, \ck?\ct shows the commands
 you can use. \ckQ\ct or \ckO\ct logs off.

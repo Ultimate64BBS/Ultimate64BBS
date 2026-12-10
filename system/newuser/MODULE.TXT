@@ -62,7 +62,7 @@
 n1ctLet's go through it again.n1
 
 [NEWREVIEW]
-f1chzuYour account.39}z0n2ctHandle.12}cs:ck v108}n1ctReal name.12}cs:ck v111}n1ctFrom.12}cs:ck v109}n1ctQuestion.12}cs:ck v110}n2ctIs this correct? ck(Y/n/q) 
+f1chzuYour account.99}z0n2ctHandle.12}cs:ck v108}n1ctReal name.12}cs:ck v111}n1ctFrom.12}cs:ck v109}n1ctQuestion.12}cs:ck v110}n2ctIs this correct? ck(Y/n/q) 
 
 [NEWSHORT]
 n1crA Password needs 4 characters.n1n1ctChoose a Password (Enter to cancel)n1cs: ci

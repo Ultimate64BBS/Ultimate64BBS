@@ -1,5 +1,5 @@
 \+
-\f1\ch\zuHELP topics: type HELP <topic>{.39}\z0
+\f1\ch\zuHELP topics: type HELP <topic>{.99}\z0
 
 \ckMENU\ct     how help works, abort, pause
 \ckMAIN\ct     the main menu

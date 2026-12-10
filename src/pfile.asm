@@ -820,7 +820,36 @@ _ed     lda #<n_lomod           ; DATA/<area>/<name> (made when it is not there 
         ldy #>n_lomod
         jsr pm_cd
         bcs _out
+        lda #DA_RW              ; the file is there: only the record that was put is written (32 bytes at key * 32), not all 2048
+        ldx #<sc_name
+        ldy #>sc_name
+        jsr dos_open
+        bcs _mk
+        lda ps_key
+        lsr a
+        lsr a
+        lsr a
+        sta dos_pos+1
+        lda ps_key
+        and #7
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        sta dos_pos
+        jsr dos_seek
+        lda ps_buf
+        sta dos_dp
+        lda ps_buf+1
+        sta dos_dp+1
+        lda #32
+        sta dos_dn
         lda #0
+        sta dos_dn+1
+        jsr dos_write
+        jmp dos_close
+_mk     lda #0                  ; not there yet: the whole store is written
         sta dos_pos
         sta dos_pos+1
         lda #DA_CREATE

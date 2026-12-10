@@ -1,5 +1,5 @@
 \+
-\f1\ch\zuHI or HIDE{.39}\z0
+\f1\ch\zuHI or HIDE{.99}\z0
 
 Hides you from the \ckWHO\ct list. Type it
 again to show yourself.

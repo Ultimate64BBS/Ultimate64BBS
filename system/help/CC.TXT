@@ -1,5 +1,5 @@
 \+
-\f1\ch\zuCC, CONF and J{.39}\z0
+\f1\ch\zuCC, CONF and J{.99}\z0
 
 Join the conference: talk with the
 other callers who are online.

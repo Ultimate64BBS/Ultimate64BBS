@@ -1,5 +1,5 @@
 \+
-\f1\ch\zuMS and MR: mail{.39}\z0
+\f1\ch\zuMS and MR: mail{.99}\z0
 
 \ckMS\ct <name or number> writes a message
 to another user. Without a name it

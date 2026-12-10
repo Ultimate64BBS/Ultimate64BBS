@@ -1,5 +1,5 @@
 \+
-\f1\ch\zuThe editors{.39}\z0
+\f1\ch\zuThe editors{.99}\z0
 
 Mail and feedback are written in an
 editor. \ckEP\ct sets which one you get:

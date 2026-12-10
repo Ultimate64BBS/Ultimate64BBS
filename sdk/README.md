@@ -231,7 +231,7 @@ and `api_term` for anything that depends on the terminal.
 ### The store
 
 64 records of 32 bytes per PFile (2 KB). The store is kept in the REU and saved to
-`LOCAL/PFILES/<NAME>/<NAME>.BIN` after a change, at most once a minute and at shutdown. A high-score
+`<area>/[<folder>/]FILES/<NAME>/<NAME>.BIN` (next to the program) at every put; only the 32-byte record is written. A high-score
 table or a message wall is built on it. A handler runs to the end before the next starts, so `get` then `put`
 inside one event cannot be interleaved with another caller.
 

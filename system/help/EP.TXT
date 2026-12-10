@@ -1,5 +1,5 @@
 \+
-\f1\ch\zuEP{.39}\z0
+\f1\ch\zuEP{.99}\z0
 
 Edit your preferences:
  1  the local time: your hours from

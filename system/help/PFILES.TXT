@@ -1,5 +1,5 @@
 \+
-\f1\ch\zuP or PFILES{.39}\z0
+\f1\ch\zuP or PFILES{.99}\z0
 
 The \ckP\ct-Files area: games and programs
 that run on the board. Choose one by

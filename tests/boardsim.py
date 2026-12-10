@@ -747,8 +747,8 @@ def folder_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/"
-    vfs[a0 + b"PFILES/PFILES.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, LST 0 list\r\n# 0 select\r\n"
-    vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
+    vfs[a0 + b"PFILES/PFILES.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, S 0 entry BASE E\r\n# 0 select\r\n"
+    vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder GAMES Card Games\r\nITEM 0 folder TOOLS Utilities\r\n"
     vfs[a0 + b"PFILES/GAMES/GAMES.LST"] = b"TITLE 9 title Games\r\nITEM 0 pfile HELLO Hello World\r\n"
     vfs[a0 + b"PFILES/GAMES/FILES/HELLO/HELLO.PF"] = pf
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
@@ -759,7 +759,8 @@ def folder_scenario(prg, fs):
     ] + login(1, b"Boss") + [
         (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"pf\r")),
         (lambda r: n(r, b"Card Games") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
-        (lambda r: n(r, b"Hello World") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"Hello World") >= 1, lambda r, mc: r.send(0, 1, b"s\r")),
+        (lambda r: n(r, b"Hello World") >= 2, lambda r, mc: r.send(0, 1, b"1\r")),
         (lambda r: n(r, b"Hello from a PFile") >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
         (lambda r: n(r, b"Bye!") >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
         (lambda r: n(r, b"Card Games") >= 2, lambda r, mc: r.send(0, 1, b"q\r")),
@@ -844,7 +845,7 @@ def folder_del_scenario(prg, fs):
         (lambda r: n(r, b"Level 0-3") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
         (lambda r: n(r, b"Done.") >= 1, lambda r, mc: r.send(0, 1, b"k 2\r")),
         (lambda r: n(r, b"Delete files too?") >= 1, lambda r, mc: r.send(0, 1, b"y")),
-        (lambda r: n(r, b"Removed and deleted.") >= 1, stop),
+        (lambda r: n(r, b"Deleted.") >= 1, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)

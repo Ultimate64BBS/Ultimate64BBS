@@ -24,7 +24,7 @@ TR_LEN      = $2400         ; its size: $7600 - $99FF
 TR_LIMIT_HI = $9A
 SC_ENTRIES  = 16
 SC_NAMEMAX  = 16        ; a screen or file name (the cache arrays below are SC_ENTRIES * this)
-SC_DIRMAX   = 30        ; a folder path: AREA/FOLDER/FILES/NAME (a PFile's) is 6 + 1 + 8 + 1 + 5 + 1 + 8
+SC_DIRMAX   = 35        ; a folder path: AREA/FOLDER/FILES/NAME/SUB (a PFile's files) is 6 + 1 + 8 + 1 + 5 + 1 + 8 + 1 + 8
 SC_LFN      = 2
 
 
@@ -32,7 +32,7 @@ sc_dev      .byte 8
 sc_dlen2    .byte 0         ; length of sc_dir (0 = the root folder)
 sc_dir      .fill SC_DIRMAX
 sc_cwdok    .byte 0
-sc_cmd      .fill 38
+sc_cmd      .fill 43
 sc_dosname  .fill SC_NAMEMAX+1
 sc_ci       .byte 0
 sc_wp       .word 0

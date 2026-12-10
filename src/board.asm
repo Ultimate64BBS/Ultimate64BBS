@@ -4130,6 +4130,7 @@ area_go ldx cur
         sta n_area,x
         lda #0
         sta n_fold,x            ; (an area is entered at its own list, not in a folder)
+        inc ar_art
         jsr set_area_name
         jmp area_show
 area_unk:
@@ -4146,6 +4147,7 @@ area_back:
         lda #3                  ; one folder up (AREALST.OVL, op 26, pops the stack: an empty one is the list of the area)
         sta n_fold,x
         jsr set_area_name
+        inc ar_art
         jmp area_show
 _bg     lda #0
         sta n_fold,x
@@ -4162,7 +4164,8 @@ _ab
         lda n_area,x
         bne _up
         jmp main_top            ; back at the main menu
-_up     jmp area_show
+_up     inc ar_art
+        jmp area_show
 
 ; a number typed in an area: its n-th entry (an area or a PFile)
 area_select:
@@ -4207,7 +4210,10 @@ _dn     lda al_n
         bcc area_go
         bcs area_unk
 _np     cmp #CA_ITEM | CA_FOLDER
-        beq area_show           ; a folder: AREALST.OVL entered it (n_fold, its name and title)
+        bne _nfo
+        inc ar_art              ; a folder: AREALST.OVL entered it (n_fold, its name and title)
+        jmp area_show
+_nfo
         cmp #CA_ITEM | CA_FILE
         beq area_file           ; a file of the area: NAME.ANS, .P80, .P40 or .ASC, shown like the area's art
         cmp #CA_ITEM | CA_PFILE
@@ -4219,6 +4225,7 @@ _np     cmp #CA_ITEM | CA_FOLDER
         jmp pf_start
 
 ; area_show: the art of the area (NAME.ASC, if there is one), the list of its entries, then its prompt
+ar_art  .byte 0
 area_show:
         lda #26                 ; a folder's list is read first, then the strings of the list (MENU.OVL op 22) (AREALST.OVL)
         sta ovl_op
@@ -4233,7 +4240,11 @@ as_go   lda #1
         lda n_area,x
         jsr ar_nptr
         jsr ar_fn               ; (the folder's own art: AREAS/<FOLDER>/<FOLDER>.ASC)
-        ldy #0
+        lda ar_art              ; the art only when the area or folder is entered (not for L, S, a redisplay or the way back)
+        beq _na
+        lda #0
+        sta ar_art
+        tay
 _n      lda (ZP_STR),y
         beq _nd
         sta sc_name,y
@@ -4262,6 +4273,8 @@ _e      lda s_asc,x
 _ed     sty sc_nlen
         jsr scr_dyn
         bcc _have
+_na     lda #0
+        sta raw
         lda #<TR_BASE
         sta ms_lo
         lda #>TR_BASE

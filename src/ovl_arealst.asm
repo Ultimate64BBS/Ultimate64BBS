@@ -64,6 +64,9 @@ _p1     cmp #'X'
         bne _nf1
         lda #0
 _mv     jsr as_move
+        lda as_got              ; it moved to another folder: its art is shown
+        beq _nf1
+        inc ar_art
 _nf1    ldx cur
         lda n_fold,x
         cmp #3                  ; Q was typed (area_back): one folder up, or out to the list of the area
@@ -357,6 +360,8 @@ as_dir  .byte 0
 as_fnd  .byte 0
 as_got  .byte 0
 as_boards
+        lda #0
+        sta as_flt
         jsr as_par
         lda #0
         sta al_n
@@ -823,6 +828,55 @@ _bk     lda as_pb,x
 _r2     rts
 as_pb   .fill 18, 0
 as_inb  .byte 0
+as_flt  .byte 0
+; as_hasl: X = 2 when the list in view has an entry that is not a folder (or an area), else 1
+as_hasl lda #0
+        sta off
+        sta off+1
+_l      jsr nx_item
+        bcs _no
+        lda as_lv
+        ldx cur
+        cmp n_level,x
+        beq _v
+        bcs _l
+_v      lda as_kd
+        cmp #CA_ITEM | CA_FOLDER
+        beq _l
+        cmp #CA_ITEM | CA_AREA
+        beq _l
+        ldx #2
+        rts
+_no     ldx #1
+        rts
+; as_hw: the header bar is as wide as the terminal: the tab in AL_H (^Q.39}, the width form) gets the number of columns less one (two digits)
+as_hw   ldy #0
+_f      lda AL_H,y
+        beq _x
+        cmp #'.'
+        bne _n
+        lda AL_H+3,y
+        cmp #'}'
+        beq _d
+_n      iny
+        bne _f
+_x      rts
+_d      ldx cur
+        lda ncols,x
+        sec
+        sbc #1
+        cmp #100
+        bcs _x                  ; (three digits: left as it is)
+        ldx #'0'-1
+_t      inx
+        sec
+        sbc #10
+        bcs _t
+        adc #'0'+10
+        sta AL_H+2,y
+        txa
+        sta AL_H+1,y
+        rts
 as_bn   .byte 0
 
 ; as_list: the entries as a numbered list, appended at ($F7)
@@ -862,8 +916,17 @@ as_msgs lda #28                 ; in a message base: MSGS.OVL (the headers, or t
         sta ovl_op
         lda #OVL_MSGS
         jmp ovl_call
-as_al   lda #0
+as_al   ldx #0                  ; BASE E (G-Files, P-Files, Boards: S and L): the entries of the list when it has any, else its folders
+        lda ms_req
+        beq _nf
+        jsr as_sub
+        cmp #'E'
+        bne _nf
+        jsr as_hasl
+_nf     stx as_flt
+        lda #0
         sta ms_req              ; (a base command typed outside a base: forgotten)
+as_alr
         lda af_f                ; a file was shown (area_file): no list after it
         beq _go
         lda #0
@@ -889,9 +952,29 @@ _rec    jsr nx_item
         cmp n_level,x
         beq _vv
         bcs _rec
-_vv     lda al_h
+_vv     lda as_flt
+        beq _sh
+        ldx #0                  ; the kind is a folder (or an area): 1, else 0
+        lda as_kd
+        cmp #CA_ITEM | CA_AREA
+        beq _k1
+        cmp #CA_ITEM | CA_FOLDER
+        bne _k2
+_k1     inx
+_k2     cpx #1
+        lda as_flt
+        bcs _k3                 ; (a folder: shown for L)
+        cmp #2
+        beq _sh
+        bne _hd
+_k3     cmp #1
+        beq _sh
+_hd     inc al_n                ; (not shown: its number is still counted)
+        jmp _rec
+_sh     lda al_h
         bne _row
         inc al_h
+        jsr as_hw
         lda #<AL_H
         ldy #>AL_H
         jsr ob_str

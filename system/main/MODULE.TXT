@@ -81,10 +81,10 @@
 A|Add|Add an entry.
 
 [ZMAL]
-AL|Add folder|Add a folder (a sub list).
+AL|Folder|Add a folder.
 
 [ZMAT]
-AT|Attribute|Change entry attributes.
+AT|Attribute|Change attributes.
 
 [ZMB]
 B|Base|Public message base.
@@ -141,7 +141,7 @@ E|Edit|Edit a message (E n).
 L|List|List the threads.
 
 [ZBM]
-M|Move|Move to another base (M n BASE).
+M|Move|Move message (M n B).
 
 [ZBN]
 N|New|Read the new messages.
@@ -156,22 +156,22 @@ R|Read|Read a message (R n).
 RB|Rebuild|Rebuild the index.
 
 [ZBRES]
-RES|Respond|Reply to the message read.
+RES|Respond|Reply to message read.
 
 [ZBS]
 S|Scan|Scan the headers.
 
 [ZBUD]
-UD|Undelete|Restore a message (UD n).
+UD|Undelete|Restore message (UD n).
 
 [ZBA]
 A|Add|Add an entry.
 
 [ZBAL]
-AL|Add folder|Add a folder (a sub list).
+AL|Folder|Add a folder.
 
 [ZBAT]
-AT|Attribute|Change entry attributes.
+AT|Attribute|Change attributes.
 
 [ZBK]
 K|Kill|Remove an entry (K n).

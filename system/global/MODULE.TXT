@@ -311,7 +311,7 @@ Yesn1
 C|Chat|Chat with the sysop.
 
 [ZCCC]
-CC|Conference|Chat with callers.
+CC|Chat room|Chat with callers.
 
 [ZCHI]
 HI|Hide|Hide from the WHO list.
@@ -326,7 +326,7 @@ OLM|Message|Send an online message.
 WHO|Who is on|Who is online.
 
 [ZHEP]
-EP|Preferences|Local time, editor.
+EP|Prefs|Local time, editor.
 
 [ZHEU]
 EU|Edit info|Edit profile, banner.
@@ -338,7 +338,7 @@ F|Feedback|Note for the sysop.
 MR|Read mail|Read your messages.
 
 [ZHMS]
-MS|Write mail|Write to a user.
+MS|Mail send|Write to a user.
 
 [ZHO]
 O|Log off|Log off (O! = no ask).

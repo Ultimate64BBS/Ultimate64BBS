@@ -1,14 +1,14 @@
 TITLE  9  title P-Files
 ?, H, HELP  0  entry MENU
 Q, BACK, /  0  back
-L, S, LST   0  list
-<, PREV  0  entry BASE P
->, NEXT  0  entry BASE X
+L, S  0  entry BASE E
+<  0  entry BASE P
+>  0  entry BASE X
 #  0  select
-A, ADD  3  entry AREAED A
+A  3  entry AREAED A
 AL  3  entry AREAED L
 AT  3  entry AREAED T
-K, KILL  3  entry AREAED K
+K  3  entry AREAED K
 ML  3  entry AREAED M
 X  3  entry AREAED X
 AO  3  entry AREAED O

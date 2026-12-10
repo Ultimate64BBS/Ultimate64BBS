@@ -628,6 +628,8 @@ ae_lsdir
         lda n_area,x
         jsr ar_dir              ; <area>[/<folder>]/FILES: its program folders
         ldy #0
+        sty nadd
+        sty NM                  ; (no entry name in front of the messages)
 _q2     cpy sc_dlen2
         bcs _q4
         lda sc_dir,y
@@ -649,7 +651,7 @@ _qd     jsr ae_pre5
         ldx #1                  ; folders only
         jsr pa_files
         bcc _sc
-        jmp ae_back
+        jmp ae_ns               ; (no folder there: the message, no question)
 _sc     jmp ae_scan
 ae_pre5
         ldy #4
@@ -794,7 +796,7 @@ _go     lda #0
 _nx     inc bi
         jmp _lp
 _end    lda nskip
-        beq _ns
+        beq ae_ns
         ldx #0                  ; "n skipped: ..." (a name of more than 8 letters or digits cannot be an entry: rename the file)
         stx nsk2
         sec
@@ -827,7 +829,7 @@ _sm2    ldx cur
         lda #<PB
         ldy #>PB
         jsr node_puts
-_ns     ldx cur
+ae_ns     ldx cur
         lda nadd
         bne _sm
         lda #<m_nofl2           ; nothing to offer: no question
@@ -923,7 +925,7 @@ _dn     jsr ae_swout
         jmp ae_msg
 _q      rts
 s_tt    .null "TITLE  9  title "
-m_gonef .null "Removed and deleted."
+m_gonef .null "Deleted."
 
         .include "ovl_areaed.inc"
 

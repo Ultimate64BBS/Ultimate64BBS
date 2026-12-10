@@ -29,8 +29,6 @@ _f      lda s_ff,y
         iny
         bne _f
 _fd     stx sc_dlen2
-        lda #0
-        sta sc_cwdok
         ldy #0                  ; PROF/<sc_dir>
 _p0     lda s_pm,y
         sta PF_SCRATCH,y
@@ -120,8 +118,6 @@ _after  lda gf_e
         cmp #ST_RUN
         beq _rd
 _eof    jsr dos_close
-        lda #0
-        sta sc_cwdok
         lda #<TR_BASE           ; shown: raw, nothing left for the core to send
         sta ms_lo
         lda #>TR_BASE

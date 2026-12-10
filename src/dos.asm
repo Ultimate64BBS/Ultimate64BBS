@@ -173,10 +173,6 @@ _z      lda #0
         rts
 
 dos_dir:
-        pha
-        lda #0
-        sta sc_cwdok            ; the screen loader no longer knows its folder
-        pla
         jsr dos_mkpath
         lda #<dos_path
         ldy #>dos_path

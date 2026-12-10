@@ -217,6 +217,7 @@ rec_open
         ldy #>n_idx
         jsr dos_open
         bcs _f
+rec_seek = *
         lda t1                  ; position = ((n - 1) mod 512) * 64
         and #1
         asl a

@@ -60,7 +60,6 @@ ur_i       .byte 0
 ur_t       .byte 0
 n_usr      .text "USERLIST.BIN", 0
 n_sysdata  .text "PROF", 0
-n_syslocal .text "PROF", 0
 ur_s       .byte 0
 
 ; ur_seek: A = record number -> the transfer registers for ur_rec
@@ -297,9 +296,6 @@ _s      lda ur_idx
 
 ; ur_enter: into the folder LOCAL, made when it is not there yet
 ur_enter:
-        lda #<n_syslocal
-        ldy #>n_syslocal
-        jsr dos_mkdir
         lda #<n_sysdata
         ldy #>n_sysdata
         jsr dos_mkdir           ; (fails when it exists: nothing to do about that)

@@ -1453,12 +1453,10 @@ _n      lda s_sdn,x
         lda #3                  ; place 3: the board's folder
         sta sc_mods
         lda #0
-        sta sc_cwdok
         jsr scr_dyn
         php
         lda #0
         sta sc_mods
-        sta sc_cwdok
         plp
         bcs _bell
         lda ms_len_hi           ; at most 9000 bytes

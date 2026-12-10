@@ -52,7 +52,9 @@ _ok     lda m_rq
         ; (L, S: the list)
 
 ; ---- the list of the threads
-ms_list lda rt                  ; (an empty base has no header)
+ms_list lda #0
+        sta lg_op
+        lda rt                  ; (an empty base has no header)
         ora rt+1
         bne _h
         lda #<m_none
@@ -82,7 +84,7 @@ _l      lda ln
         sta mn
         lda cs+1
         sta mn+1
-        jsr rec_get
+        jsr lst_get
         bcs _end
         lda REC+10              ; the next one down the chain
         sta cs
@@ -94,13 +96,68 @@ _l      lda ln
         jsr emit_line
         inc ln
         jmp _l
-_end    lda ln
+_end    jsr lst_close
+        lda ln
         bne _ok
         lda #<m_none
         ldy #>m_none
         jsr ob_msg
 _ok     jmp st_put
 
+; lst_get: like rec_get, but the IDX file of the shard stays open while the next records come from the same shard (one open for the page, not one for each record)
+lst_get lda mn
+        ora mn+1
+        beq _f
+        lda mn
+        sec
+        sbc #1
+        sta t0
+        lda mn+1
+        sbc #0
+        sta t1
+        lsr a
+        ldx lg_op
+        beq _new
+        cmp lg_sh
+        bne _new
+        jsr rec_seek
+        jmp _rd
+_new    pha
+        jsr lst_close
+        pla
+        sta lg_sh
+        lda #DA_READ
+        jsr rec_open
+        bcs _f
+        lda #1
+        sta lg_op
+_rd     lda #64
+        ldx #0
+        jsr dos_read
+        lda uci_resp_len
+        cmp #64
+        bcc _f
+        ldx #63
+_cp     lda uci_resp,x
+        sta REC,x
+        dex
+        bpl _cp
+        lda REC
+        beq _f
+        clc
+        rts
+_f      sec
+        rts
+; lst_close: close the IDX file the page was reading
+lst_close
+        lda lg_op
+        beq _x
+        lda #0
+        sta lg_op
+        jmp dos_close
+_x      rts
+lg_op   .byte 0
+lg_sh   .byte 0
 ; ms_hw: the header bar is as wide as the terminal (the same as as_hw in AREALST.OVL): the tab in AL_H (^Q.39}) gets the columns less one
 ms_hw   ldy #0
 _f      lda AL_H,y

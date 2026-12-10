@@ -286,8 +286,6 @@ _pe     lda #0
         .send                   ; (dos_dir_root stays: the overlays call it)
 ; into /FLASH/CONFIG (made when it is not there yet); C=1 failed
 dos_dir_root
-        lda #0
-        sta sc_cwdok            ; the screen loader no longer knows its folder
         lda #<n_cfgdir
         ldy #>n_cfgdir
         jsr dos_cd

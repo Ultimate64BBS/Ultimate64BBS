@@ -764,8 +764,6 @@ ctx_go  cmp bctx
         jsr ctx_leave
         lda #RC_FETCH
         jsr ctx_do
-        lda #0
-        sta sc_cwdok            ; the screen loader no longer knows its folder
 _r      rts
 ; ctx_do: A = RC_STASH or RC_FETCH for every range of ctx_tab (one after the other in bank 9)
 ctx_do  sta ctx_c
@@ -1489,22 +1487,32 @@ _yes    ldy sf_t
         rts
 
 ; sf_nextline: ZP_PTR to the start of the next line (or the end of the bundle)
-sf_nextline:
-_l      lda ZP_PTR+1
+sf_nextline:                    ; (Y runs through the page, ZP_PTR is the page's start: 14 cycles a byte; only the last page of the bundle checks the end)
+        ldy ZP_PTR
+        lda #0
+        sta ZP_PTR
+_pg     lda ZP_PTR+1
         cmp sf_end+1
-        bcc _ck
-        bne _x
-        lda ZP_PTR
-        cmp sf_end
-        bcs _x
-_ck     ldy #0
+        bcc _f
+        bne _e                  ; (already beyond the end: stay)
+_s      cpy sf_end
+        bcs _e
         lda (ZP_PTR),y
-        inc ZP_PTR
-        bne _n
-        inc ZP_PTR+1
-_n      cmp #$0A
-        bne _l
-_x      rts
+        iny
+        cmp #$0A
+        bne _s
+_e      sty ZP_PTR
+        rts
+_f      lda (ZP_PTR),y
+        iny
+        beq _w
+        cmp #$0A
+        bne _f
+        beq _e
+_w      inc ZP_PTR+1
+        cmp #$0A
+        beq _e
+        bne _pg
 
 all_down:
         lda #1
@@ -4071,8 +4079,6 @@ ar_dir: jsr ar_nptr
         ldx al_n
         jsr ar_cp
 _d      stx sc_dlen2
-        lda #0
-        sta sc_cwdok
         rts
 
 ; ar_cp: (ZP_STR) is copied to sc_dir from X on, zero ended; X = the end
@@ -4240,8 +4246,11 @@ as_go   lda #1
         lda n_area,x
         jsr ar_nptr
         jsr ar_fn               ; (the folder's own art: AREAS/<FOLDER>/<FOLDER>.ASC)
+        lda af_f                ; (a file entry is always shown)
+        bne _ar
         lda ar_art              ; the art only when the area or folder is entered (not for L, S, a redisplay or the way back)
         beq _na
+_ar
         lda #0
         sta ar_art
         tay

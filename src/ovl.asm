@@ -328,7 +328,6 @@ _lf     lda #<ov_ev
         ldy #>ov_ev
         jsr log_sys
         lda #0
-        sta sc_cwdok            ; (the log changed the DOS target's folder)
         rts
 
 ov_ty   .byte 0
@@ -345,7 +344,6 @@ ov_sh   .byte >s_ovl0, >s_ovl1, >s_ovl2
 
 ; ovl_ld: read the file of ovl_want fresh (the places by sc_mods)
 ovl_ld: lda #0
-        sta sc_cwdok
         sta sc_loaded
         jmp scr_loadnow
 
@@ -443,7 +441,6 @@ _x      lda s_dovl,x
 _dx     sty sc_nlen
         lda #0
         sta sc_dlen2            ; the folder itself
-        sta sc_cwdok
         sta sc_loaded
         lda #8
         sta sc_mods             ; LOCAL first, then SYSTEM (see ovl_ld)
@@ -490,7 +487,6 @@ _ldone  php
         lda #0
         sta sc_dyn
         sta sc_mods
-        sta sc_cwdok            ; the screen loader no longer knows its folder
         plp
         rts
 

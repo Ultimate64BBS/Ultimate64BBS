@@ -34,7 +34,6 @@ RDTIM = $FFDE               ; KERNAL jiffy clock
         .include "uci.asm"
         .include "dos.asm"
         .include "lz4.asm"
-sc_cwdok .byte 0                ; (dos.asm shares this with the board's screen loader)
 scr_root rts
 
 RAW     = $1800                 ; a file is unpacked here (to $75FF at most)

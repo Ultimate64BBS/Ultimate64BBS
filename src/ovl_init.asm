@@ -761,8 +761,6 @@ _o4     lda ai_ff               ; a folder of the area: <the area>/<the folder>
         ldx #0
         beq _o1
 _o2     sty sc_dlen2
-        lda #0
-        sta sc_cwdok
 _hd     pla
         sta ZP_STR+1
         pla
@@ -931,12 +929,10 @@ _skip   rts
 pf_get: lda pf_gm
         sta sc_mods
         lda #0
-        sta sc_cwdok
         jsr scr_dyn
         php
         lda #0
         sta sc_mods
-        sta sc_cwdok
         plp
         rts
 pf_gm   .byte 2

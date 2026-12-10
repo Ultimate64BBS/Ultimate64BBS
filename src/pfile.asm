@@ -872,11 +872,7 @@ _clo    jsr dos_close
 _out    rts
 ps_chunk .byte 0
 ; pf_cd: dos_dir, and the screen loader is told that the folder it was in is not the current one any more
-pf_cd   pha
-        lda #0
-        sta sc_cwdok
-        pla
-        jmp dos_dir
+pf_cd   jmp dos_dir
 
 ; pm_cd: into <the folder A/Y>/<sc_dir> (below the board's folder). When it is not there, LOCAL, the folder A/Y and it are made
 ; (each is a command to the Ultimate; LOCAL is made at start-up). C=1: no folder
@@ -1303,18 +1299,15 @@ pf_pfx  .fill 8
 pf_oget lda #2
         sta sc_mods
         lda #0
-        sta sc_cwdok
         jsr scr_dyn
         bcc _ok
         lda #4
         sta sc_mods
         lda #0
-        sta sc_cwdok
         jsr scr_dyn
 _ok     php
         lda #0
         sta sc_mods
-        sta sc_cwdok
         plp
         rts
 

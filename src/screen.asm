@@ -31,12 +31,9 @@ SC_LFN      = 2
 sc_dev      .byte 8
 sc_dlen2    .byte 0         ; length of sc_dir (0 = the root folder)
 sc_dir      .fill SC_DIRMAX
-sc_cwdok    .byte 0
 sc_cmd      .fill 43
 sc_dosname  .fill SC_NAMEMAX+1
-sc_ci       .byte 0
 sc_wp       .word 0
-sc_ch       .byte 0
 sc_nlen     .byte ?
 sc_name     .fill SC_NAMEMAX
 sc_toplo    .byte ?
@@ -70,7 +67,6 @@ _c      sta sc_dlen,x
         lda #>SC_BASE
         sta sc_tophi
         lda #0
-        sta sc_cwdok
         sta sc_dyn
         lda #SC_LIMIT_HI
         sta sc_limit
@@ -272,33 +268,24 @@ _rd     lda #0                  ; 256 bytes at a time
         lda uci_resp_len
         ora uci_resp_len+1
         beq _eof
-        lda #0
-        sta sc_ci
-        sta sc_ch
-_cp     lda sc_ci
-        cmp uci_resp_len
-        bne _more
-        lda sc_ch
-        cmp uci_resp_len+1
-        beq _chunk
-_more   lda ZP_RG+1
+        lda ZP_RG+1             ; room for a whole chunk (and the sentinel): one page left at least
+        clc
+        adc #1
         cmp sc_limit
         bcs _bad                ; cache full
-        ldx sc_ci
-        lda sc_ch
-        bne _hi
-        lda uci_resp,x
-        jmp _st
-_hi     lda uci_resp+256,x
-_st     ldy #0
+        ldy #0
+_cp     lda uci_resp,y
         sta (ZP_RG),y
-        inc ZP_RG
-        bne _nc
-        inc ZP_RG+1
-_nc     inc sc_ci
+        iny
+        cpy uci_resp_len
         bne _cp
-        inc sc_ch
-        jmp _cp
+        tya                     ; (a chunk of 256 bytes ends with Y = 0 and a length high byte of 1)
+        clc
+        adc ZP_RG
+        sta ZP_RG
+        lda uci_resp_len+1
+        adc ZP_RG+1
+        sta ZP_RG+1
 _chunk  lda ZP_RG
         sta sc_wp
         lda ZP_RG+1
@@ -416,8 +403,6 @@ scr_set ldx sc_idx              ; hand the cached screen to the interpreter
 ; scr_enter: make sc_dir the current folder: <place>/<module>, the place by sc_pre (see n_places).
 ; C=1: the folder is not there
 scr_enter:
-_go     lda #0
-        sta sc_cwdok            ; unknown until we are there
         lda sc_pre
         cmp #9
         bne _tab

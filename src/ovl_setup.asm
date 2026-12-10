@@ -109,12 +109,10 @@ _sn
         lda #9                  ; the place: the folder in FPATH, below the board's
         sta sc_mods
         lda #0
-        sta sc_cwdok
         jsr scr_dyn
         php
         lda #0
         sta sc_mods
-        sta sc_cwdok
         plp
         bcs _x
         ldx cur

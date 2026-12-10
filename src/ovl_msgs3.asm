@@ -38,11 +38,16 @@ ms3_begin
         sta $F8
         pla
         sta $F7
-        lda #<m_ed
-        ldy #>m_ed
-        bcc _ok
+        bcc _good
         lda #<m_nomsg
         ldy #>m_nomsg
+        bcs _ok
+_good   lda #OVL_VISED          ; a caller who has the visual editor gets it (VISED.OVL op 4 decides; the line editor stays when it does not)
+        sta ov_chain
+        lda #4
+        sta ov_chain+1
+        lda #<m_ed
+        ldy #>m_ed
 _ok     jsr p_str
         jmp p_flush
 ms3_go  jsr st_load
@@ -557,5 +562,6 @@ m_edited .null "Message edited."
 m_efail .null "The message could not be saved."
 m_nomsg .null "No such message."
 
+MS3     = 1                     ; (this overlay does not save the state of a caller: mslib.asm leaves st_put out)
 MS5     = 0
         .include "mslib.asm"

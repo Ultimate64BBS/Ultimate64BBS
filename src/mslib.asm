@@ -23,6 +23,7 @@ st_load jsr st_ptr
         lda rg_pw+3,x
         sta cm+1
         rts
+        .if MS3 == 0
 st_put  jsr st_ptr
         lda cs
         sta rg_pw,x
@@ -33,6 +34,7 @@ st_put  jsr st_ptr
         lda cm+1
         sta rg_pw+3,x
         rts
+        .endif
 
 ; ---- paths and names
 ; bdir: PTH = PROF/<the area>/<the name of the base>, pl = its length

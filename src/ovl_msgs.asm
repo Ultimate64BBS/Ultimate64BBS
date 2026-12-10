@@ -287,6 +287,7 @@ _n      lda #0
         rts
 
 
+MS3     = 0
 MS5     = 0
         .include "mslib.asm"
 

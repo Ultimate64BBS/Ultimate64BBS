@@ -573,6 +573,7 @@ rc      .byte 0
 
 msg_flush = o_flush
 MSG_DEF = SCR_PROMPT
+MS3     = 0
 MS5     = 1                     ; (mslib.asm leaves out the list texts this overlay does not use)
         .include "mslib.asm"
         .include "msg.inc"

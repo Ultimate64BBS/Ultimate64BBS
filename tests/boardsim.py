@@ -2439,7 +2439,7 @@ def main():
     ok &= check("ASCII: plain letters, no escapes, no $93", b"\x1b" not in body and b"\x93" not in body and b"Welcome, Bob!" in body)
     ok &= check("ASCII caller gets the ASCII banner before the Handle prompt", 0 < d.find(b"A multinode BBS for the Commodore 64 Ultimate.") < d.find(b"Handle"))
     ok &= check("80 columns: long lines allowed", max(len(l) for l in body.split(b"\r\n")) > 39, [len(l) for l in body.split(b"\r\n")])
-    ok &= check("80 columns: no line over 79", max(len(l) for l in body.split(b"\r\n")) <= 79)
+    ok &= check("80 columns: no line over 79 (the form feed that clears the screen does not count)", max(len(l.replace(b"\x0c", b"")) for l in body.split(b"\r\n")) <= 79)
     print("scenario OLM: Bob sends an online message to Amy, she sees it at her next idle prompt and replies")
     def seen(n, text, k=1):
         return lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(n)).count(text) >= k

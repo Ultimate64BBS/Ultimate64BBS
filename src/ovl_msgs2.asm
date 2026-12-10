@@ -491,6 +491,7 @@ m_posted .null "Posted as item "
 m_respd .null "Response posted."
 m_pfail .null "The post could not be saved. (0)"
 
+MS3     = 0
 MS5     = 0
         .include "mslib.asm"
 m_nobase .null "No such base."

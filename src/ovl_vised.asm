@@ -116,6 +116,8 @@ vi_entry
         beq vi_key
         cmp #3
         beq vi_resume
+        cmp #4
+        beq vi_edit
         clc
         rts
 
@@ -156,6 +158,16 @@ _z      sta ED_ST,x
         ldx cur
         jsr vi_go
         clc
+        rts
+
+; op 4: the text is in the editor's page already (E n of MSGS3.OVL): the visual editor when the caller chose it (EP) and has an ANSI terminal
+vi_edit ldx cur
+        lda n_uidx,x
+        beq _r
+        jsr ur_get
+        lda ur_rec+UR_ED
+        bne vi_resume
+_r      clc
         rts
 
 ; .V in the line editor: the visual editor with the text that is there (not for a terminal that is not ANSI)
@@ -1346,7 +1358,7 @@ s_head  .byte 27
 s_to    .text " To: ", 0
 s_sj    .text "  Subj: ", 0
 s_st    .byte 27
-        .text "[K", 27, "[2;55H", 27, "[0;37;40mLine: ", 0
+        .text "[2;1H", 27, "[1;36;44m", 27, "[K", 27, "[2;55H", 27, "[0;37;40mLine: ", 0
 s_of    .text " of ", 0
 s_co    .text "  Col: ", 0
 s_bar   .byte 27

@@ -115,19 +115,8 @@ sha_load:
         sta ovl_want
         jsr ovl_read
         bcs _fm
-        lda SHA_BASE
-        cmp #'O'
-        bne _fb
-        lda SHA_BASE+1
-        cmp #'V'
-        bne _fb
-        lda SHA_BASE+2
-        cmp #<BUILD
-        bne _fb
-        lda SHA_BASE+3
-        cmp #>BUILD
-        bne _fb
-        clc
+        jsr ovl_hdrok           ; (it looks at SHA_BASE for this slot)
+        bcs _fb
         rts
 _fm     lda #0                  ; not found
         beq _f
@@ -214,18 +203,8 @@ _rd     jsr ovl_read
         ldx ovl_want
         lda #1
         sta ovl_inreu,x
-_check  lda OVL_BASE            ; the header: "OV" and this build
-        cmp #'O'
-        bne _fbad
-        lda OVL_BASE+1
-        cmp #'V'
-        bne _fbad
-        lda OVL_BASE+2
-        cmp #<BUILD
-        bne _fbad
-        lda OVL_BASE+3
-        cmp #>BUILD
-        bne _fbad
+_check  jsr ovl_hdrok           ; the header: "OV" and this build
+        bcs _fbad
         lda ovl_want
         sta ovl_cur
 _ok     clc

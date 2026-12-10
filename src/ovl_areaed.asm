@@ -52,11 +52,8 @@ _f      cmp t_sub,x
         bne ae_msg
 _g      lda #0
         sta fm
-        cpx #1                  ; AL inside a folder: a folder in it, like AD (the areas are not nested)
+        cpx #1                  ; AL is AD: only the P-Files area is an area (an area copies its commands into the 2 KB table: a sub list is a folder)
         bne _g0
-        ldy cur
-        lda n_fold,y
-        beq _g0
         ldx #8
 _g0     cpx #7                  ; F: A for one file (the entry kind file), D: A for a folder (fm = 2), B: for a message base (fm = 3)
         bcc _g1

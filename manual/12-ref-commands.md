@@ -53,7 +53,7 @@ to rename them, change the level, or switch one off.
 | `M` n BASE, `MOVE` n BASE | 3 | move message n to another base |
 | `E` n, `EDIT` n | 3 | edit the text of message n in the line editor |
 | `RB`, `REBUILD` | 3 | rebuild the index of the base from its message files |
-| `A name [level] [title]` | 3 | add a base (the area editor's `B` entry); `AL`, `AD`, `AT`, `K`, `ML`, `X`: the area editor |
+| `A name [level] [title]` | 3 | add a base (the area editor's `B` entry); `AL` (a folder), `AT`, `K`, `ML`, `X`: the area editor |
 
 ## The editors (mail, feedback)
 

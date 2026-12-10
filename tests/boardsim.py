@@ -813,7 +813,7 @@ def folder_edit_scenario(prg, fs):
     ok &= check("A adds one to the folder's list (not the area's)", b"Added" in d and b"Again" in d, d[-500:])
     al = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/MODULES/AREAS/PFILES/PFILES.LST")
     nl = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/MODULES/AREAS/NEWF/NEWF.LST")
-    ok &= check("AD adds a folder entry to the area's list", al is not None and b"folder NEWF Fresh" in al, repr((al, nl)))
+    ok &= check("AL adds a folder entry to the area's list", al is not None and b"folder NEWF Fresh" in al, repr((al, nl)))
     ok &= check("the folder's file has the new entry, the area's list is as it was", lst is not None and b"HELLO Again" in lst and b"HELLO World" not in lst, repr(lst))
     return ok
 
@@ -1426,10 +1426,10 @@ def area_mkdir_scenario(prg, fs):
 
 
 def base_add_scenario(prg, fs):
-    """the Boards tree has the same list commands as G-Files and P-Files: AD makes a folder, A makes a message base in it (kind base, no area slot),
+    """the Boards tree has the same list commands as G-Files and P-Files: AL makes a folder, A makes a message base in it (kind base, no area slot),
     the new base opens empty, an AT changes its title, K takes it out; inside a base the list commands say so"""
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
-    print("scenario base add: AD, A (a base), AT, K in the Boards tree")
+    print("scenario base add: AL, A (a base), AT, K in the Boards tree")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/MODULES/AREAS/"

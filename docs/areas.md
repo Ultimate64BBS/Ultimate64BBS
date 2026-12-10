@@ -60,7 +60,7 @@ An area has 8 slots on a board (MAIN counts), so groups of entries are **folders
 (`MODULES/AREAS/GAMES/GAMES.LST`, its art `GAMES.ASC/.ANS` and its `FILES` folder next to it) and takes no slot. The caller enters it with its number, the prompt
 shows `[P-Files/Games]`, `Q` goes up to the area (`Q!` to Main). Its entries are `pfile` or `file` (no folder in a folder). **A PFile listed in a folder lives in the folder
 of the AREA** (`AREAS/PFILES/MINES/MINES.PF`, not in the folder's own); INIT compiles the entries of every folder behind the area's own, so the PFiles are loaded and
-named. The area editor works on the list in view: inside a folder `A`, `K`, `AT`, `ML`, `X`, `AO` change the folder's list; **`AD name [0-3] [title]`** (in the area) adds a
+named. The area editor works on the list in view: inside a folder `A`, `K`, `AT`, `ML`, `X`, `AO` change the folder's list; **`AL name [0-3] [title]`** (in the area) adds a
 folder and makes its list.
 
 ## Message bases
@@ -110,7 +110,7 @@ parent (P-Files, then Main) and `Q!` straight to Main.
 
 ## The area editor (sysop, in the area)
 
-`A` adds an entry (in a G-Files area one file; `A` alone lists the folders or files that can be added), `AL` links an area, `AT n`
+`A` adds an entry (in a G-Files area one file; `A` alone lists the folders or files that can be added), `AL` adds a folder (there is no `AD`; only the P-Files area is an area, because every area copies its commands into the 2 KB command table: see the P-Files rule in `docs/rebuild-plan.md`), `AT n`
 changes the title and level of entry `n`, `ML` moves, `X` alphabetizes, `AO` adopts every file of the area's `FILES` folder that the list does not
 have yet (one `file` entry each, the name as the title). `K` removes entries: `K 3` one (a file entry then asks whether its files go too),
 and a set removes list entries only (their files stay): `K *` all, `K 2-5` a range, `K 1,4,7` a list, `K 1-3,7` both. The level of a new

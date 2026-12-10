@@ -81,7 +81,7 @@
 A|Add|Add an entry.
 
 [ZMAL]
-AL|Add list|Add a subdirectory.
+AL|Add folder|Add a folder (a sub list).
 
 [ZMAT]
 AT|Attribute|Change entry attributes.
@@ -167,11 +167,8 @@ UD|Undelete|Restore a message (UD n).
 [ZBA]
 A|Add|Add an entry.
 
-[ZBAD]
-AD|Add folder|Add a folder.
-
 [ZBAL]
-AL|Add list|Add a subdirectory.
+AL|Add folder|Add a folder (a sub list).
 
 [ZBAT]
 AT|Attribute|Change entry attributes.

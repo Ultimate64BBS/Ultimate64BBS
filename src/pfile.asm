@@ -36,7 +36,6 @@ ps_key      .byte ?
 ps_buf      .word ?
 pf_tmpnm    .fill PF_NAMELEN    ; the name of the PFile while the tables are rebuilt
 pf_rl       .byte ?             ; 1: the area lists were changed, rebuild them after this event
-pf_from     .byte ?             ; the area whose list the area editor changed (INIT op 1 reads the lists from that area on; 0: all of them)
 pf_argp     .word ?             ; where pf_enter finds its argument
 pf_ar       .fill PF_MAX        ; per PFile: the index of the area whose list names it (its folder is AREAS/<area>/<name>; area 0, MAIN: AREAS/<name>)
 pf_pfirst   .fill PF_MAX        ; per PFile: the slot index of its part 1 (parts 2 and 3 follow downwards), 0 none
@@ -1560,4 +1559,5 @@ _c      lda n_area,x
 _ok     dex
         bpl _c
         rts
+pf_from   .byte 0              ; the area whose list the area editor changed (INIT op 1 reads the lists from that area on; 0: all of them; set to 0 in the file: the variables above are not cleared at start)
 n_pfext   .null ".PF"

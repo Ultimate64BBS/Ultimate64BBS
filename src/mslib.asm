@@ -35,7 +35,7 @@ st_put  jsr st_ptr
         rts
 
 ; ---- paths and names
-; bdir: PTH = PROF/DATA/BASES/<the name of the base>, pl = its length
+; bdir: PTH = PROF/DATA/<the name of the base>, pl = its length
 bdir    jsr ar_fn
         lda tgt                 ; M: the other base (TN)
         beq _g
@@ -411,7 +411,7 @@ ptr_put jsr ptr_dir
         jsr dos_write
         jmp dos_close
 _r      rts
-s_bases .null "PROF/DATA/BASES/"
+s_bases .null "PROF/DATA/"
 s_users .null "PROF/DATA/USERS/"
 s_txt   .null ".TXT"
 s_ptr   .null ".PTR"

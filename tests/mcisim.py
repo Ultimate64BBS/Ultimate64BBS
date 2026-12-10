@@ -47,7 +47,7 @@ class Box:
         mem.subscribe_to_read(range(sim.CTRL, sim.SDAT + 1), lambda a: self.uci.read(a))
         mem.subscribe_to_write(range(sim.CTRL, sim.SDAT + 1), lambda a, v: self.uci.write(a, v))
 
-    SYS = "/FLASH/U64BBS/SYSTEM/MODULES/TEST/"
+    SYS = "/FLASH/U64BBS/SYSTEM/DATA/TEST/"
 
     @property
     def vfs(self):
@@ -59,7 +59,7 @@ class Box:
         self.vfs_ = files
         for k in [k for k in self.uci.files if k.startswith(self.SYS)]:
             del self.uci.files[k]
-        self.uci.dirs.update(["/FLASH/U64BBS/SYSTEM", "/FLASH/U64BBS/SYSTEM/MODULES", self.SYS.rstrip("/")])
+        self.uci.dirs.update(["/FLASH/U64BBS/SYSTEM", "/FLASH/U64BBS/SYSTEM/DATA", self.SYS.rstrip("/")])
         for name, data in files.items():
             self.uci.files[self.SYS + name.decode()] = bytearray(data)
 
@@ -293,9 +293,9 @@ def main():
     get(b"MAIN")
     ok &= check("reload (scr_init) empties the cache", box.opens == o + 1)
 
-    # LOCAL beats SYSTEM: a file of the same name in LOCAL/MODULES/<module> is the one that is read
-    box.uci.dirs.update(["/FLASH/U64BBS/LOCAL", "/FLASH/U64BBS/LOCAL/MODULES", "/FLASH/U64BBS/LOCAL/MODULES/TEST"])
-    box.uci.files["/FLASH/U64BBS/LOCAL/MODULES/TEST/MAIN"] = bytearray(b"mine")
+    # LOCAL beats SYSTEM: a file of the same name in LOCAL/DATA/<module> is the one that is read
+    box.uci.dirs.update(["/FLASH/U64BBS/LOCAL", "/FLASH/U64BBS/LOCAL/DATA", "/FLASH/U64BBS/LOCAL/DATA/TEST"])
+    box.uci.files["/FLASH/U64BBS/LOCAL/DATA/TEST/MAIN"] = bytearray(b"mine")
     box.call("scr_init")
     c = get(b"MAIN")
     base = box.mem[box.L["ms_lo"]] | (box.mem[box.L["ms_hi"]] << 8)

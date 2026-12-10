@@ -128,7 +128,7 @@ On a 40-column (PETSCII) terminal the scan leaves out the author and the date. T
 ## P-Files (games and programs)
 
 A P-File is a program written for the board (see the PFile SDK in the repository, `docs/pfile-sdk.md`). Install one
-by copying its files into `BOARD/MODULES/AREAS/<AREA>/` (the area that will list it) and adding an entry with the area editor (`A` in the P-Files menu).
+by copying its files into `BOARD/DATA/<AREA>/` (the area that will list it) and adding an entry with the area editor (`A` in the P-Files menu).
 Only one caller at a time can be inside a P-File marked single-player. After adding or changing a P-File press F5.
 
 ## Maintenance

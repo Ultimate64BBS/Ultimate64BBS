@@ -57,7 +57,7 @@ You need **64tass** on your PATH and **Python 3** to run the tools.
    ```
 
    This writes `addons/MYGAME/MYGAME.PF` and `addons/MYGAME/PFILE.INF`, and prints the `ITEM` line for the area.
-4. Copy the `MYGAME` folder to `LOCAL/MODULES/PFILES/` on the board, add the `ITEM` line to an area's `.MEN`
+4. Copy the `MYGAME` folder to `LOCAL/DATA/PFILES/` on the board, add the `ITEM` line to an area's `.MEN`
    file, and restart the board (or press F5 to reload PFiles live).
 5. Test on every terminal type (see the [testing checklist](#testing-checklist)).
 

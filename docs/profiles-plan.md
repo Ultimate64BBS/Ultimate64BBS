@@ -22,12 +22,12 @@ The `P` mode of the old `Use BOARD (Y/N/P)` goes away. `BOARD=Y` becomes a profi
     U64BBS.CFG                    the machine file: SYSDIR, DEFAULT, the registered profiles
   U64BBS/                         SYSDIR: the shipped part, replaced on an update
     SYSTEM/
-      MODULES/  (PFILES/)         shipped screens, menus, MODULE.TXT, PFiles
+      DATA/  (PFILES/)         shipped screens, menus, MODULE.TXT, PFiles
       OVERLAYS/                   shipped overlays
 
 /SD/PROD/                         a profile: everything of the sysop's
     BBS.CFG                       this BBS's settings
-    MODULES/  (PFILES/)           own screens, menus, command lists, PFiles
+    DATA/  (PFILES/)           own screens, menus, command lists, PFiles
     OVERLAYS/                     an overlay of the sysop's
     DATA/
       USERS.SEQ                   the accounts

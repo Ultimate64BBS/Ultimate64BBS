@@ -19,10 +19,10 @@ MAIN's `MODULE.TXT` has 151 sections, of three kinds:
 NEWUSER holds the EU and EA table screens (`EUTAB`, `EUTAB8`, `EAUSER`, `EAUSER8`, `EAOWN`, `EAOWN8`). LOGOFF holds `[BYE]` (log off).
 
 ## The new module
-`system/modules/global/` with a `GLOBAL.MEN` (moved from MAIN) and a `MODULE.TXT` that holds the sections of the global commands:
+`system/data/global/` with a `GLOBAL.MEN` (moved from MAIN) and a `MODULE.TXT` that holds the sections of the global commands:
 HELP, HELPC, WHO, SURE/YES/NO, OLM*, ULIST/ULDET, DENIED, the EU/EA/PW screens and messages, the MAIL, ED, EP and chat sections, `ZH*`
-and `ZC*`. `MAIN.MEN` and the menu/logon screens stay in MAIN. Boards override it like any module: `BOARD/MODULES/GLOBAL/` or
-`<board>/MODULES/GLOBAL/` holds only what they change.
+and `ZC*`. `MAIN.MEN` and the menu/logon screens stay in MAIN. Boards override it like any module: `BOARD/DATA/GLOBAL/` or
+`<board>/DATA/GLOBAL/` holds only what they change.
 
 ## What the core needs (the hard part)
 Modules are fixed in the core. `MOD_COUNT` is 5 (TERMTYPE, MAIN, LOGOFF, CONSOLE, NEWUSER); LOGON is a sixth folder without a bundle.
@@ -43,9 +43,9 @@ and a few INIT.OVL bytes (INIT can give up code to the core only if the core has
 ## Compatibility
 A board that customised MAIN's `MODULE.TXT` (the Golden Temple has 143 sections there, many styled) would lose every moved section: it
 is looked up in GLOBAL now. Options:
-1. `scripts/migrate_board.py` moves the sections and `GLOBAL.men` from `<board>/MODULES/MAIN` to `<board>/MODULES/GLOBAL` once (recommended).
+1. `scripts/migrate_board.py` moves the sections and `GLOBAL.men` from `<board>/DATA/MAIN` to `<board>/DATA/GLOBAL` once (recommended).
 2. Fall back: when GLOBAL's bundle lacks a section, try MAIN's board copy (costs core bytes and keeps two places for one thing).
-Either way the version notes tell the sysop. Tests that seed `MODULES/MAIN/GLOBAL.MEN` (cmdsim, cfgsim, boardsim) change their paths.
+Either way the version notes tell the sysop. Tests that seed `DATA/MAIN/GLOBAL.MEN` (cmdsim, cfgsim, boardsim) change their paths.
 
 ## Steps
 0. Free core and INIT bytes (no behaviour change; tests as usual).

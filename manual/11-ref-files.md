@@ -9,14 +9,14 @@ The program and the shipped files live in the system folder; the machine file is
 /FLASH/U64BBS/                   the system folder (SYSDIR)
   SYSTEM/                        shipped: an upgrade replaces this folder; never edit it
     OVERLAYS/*.OVL               the board's own code, made for one build; shared by all boards
-    MODULES/<MODULE>/            the stock screens, menus and MODULE.TXT of each module
+    DATA/<MODULE>/            the stock screens, menus and MODULE.TXT of each module
   BOARD/                         the folder of a board that was upgraded or made with the default name
 /SD/PROD/                        another board's folder: any path, one folder for each board
   BBS.CFG                        the board's own settings: NAME, VIA, TPORT, SPORT, COLOR
   OVERLAYS/*.OVL                 (an overlay of yours: only the first board's folder is read, the overlays are shared)
-  MODULES/<MODULE>/              the board's versions of screens, menus and MODULE.TXT; the lists the area commands write
-  MODULES/AREAS/<AREA>/          one folder per area: <AREA>.MEN, <AREA>.LST, FILES/ (file entries)
-  MODULES/AREAS/<AREA>/<NAME>/   the P-Files that area lists
+  DATA/<MODULE>/              the board's versions of screens, menus and MODULE.TXT; the lists the area commands write
+  DATA/<AREA>/          one folder per area: <AREA>.MEN, <AREA>.LST, FILES/ (file entries)
+  DATA/<AREA>/<NAME>/   the P-Files that area lists
   DATA/                          written by the board
     USERS.SEQ                    the accounts
     USERS/<NNN>/                 one folder per account: PROFILE.TXT, SECQ.SEQ, MAIL/

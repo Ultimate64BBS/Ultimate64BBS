@@ -3,7 +3,7 @@
 ;
 ; A PFile is a native overlay (assembled for the window $E000, header "PF") that the board runs as an event
 ; handler: pf_enter when a caller types its command, pf_input for every line he sends after that. The command is
-; a line of MAIN.MEN:  G, GAME  1  pfile HELLO   and the code is LOCAL/MODULES/PFILES/HELLO/HELLO.PF. The INIT overlay
+; a line of MAIN.MEN:  G, GAME  1  pfile HELLO   and the code is LOCAL/DATA/PFILES/HELLO/HELLO.PF. The INIT overlay
 ; reads the file at start-up into the REU (bank 14, slot 16+n of the overlay loader) and installs the
 ; service table at PF_API; here is what runs while a caller is in a PFile.
 ; ---------------------------------------------------------------------------
@@ -372,8 +372,8 @@ pf_api_img:
         jmp pa_area             ; 17 api_area   out: A = the caller's area, X/Y = its name
         jmp pa_mrd              ; 18 api_menu_read   PF_SCRATCH = NAME.LST/.MEN -> AY = its text (at the transient buffer); C=1 not there
         jmp pa_mwr              ; 19 api_menu_write  PF_SCRATCH = NAME.LST/.MEN, AY = the text; C=1 failed or a .MEN that is there already
-        jmp pa_modok            ; 20 api_module_ok   AY = a name: C=0 when LOCAL/MODULES/PFILES/NAME/NAME.PF is there
-        jmp pa_files            ; 21 api_files       PF_SCRATCH = a folder below the board's (LOCAL/MODULES), X = 1 folders only -> AY = names (zero ended each, an extra zero at the end), X = count; C=1 not there
+        jmp pa_modok            ; 20 api_module_ok   AY = a name: C=0 when LOCAL/DATA/PFILES/NAME/NAME.PF is there
+        jmp pa_files            ; 21 api_files       PF_SCRATCH = a folder below the board's (LOCAL/DATA), X = 1 folders only -> AY = names (zero ended each, an extra zero at the end), X = count; C=1 not there
         jmp pa_oread            ; 22 api_read_own    PF_SCRATCH = a file name in the PFile's own folder -> AY = its text (zero ended); C=1 not there
         jmp pa_show             ; 23 api_show        AY = a name: NAME.ANS (ANSI), NAME.P80/.P40 (PETSCII) from the PFile's own folder, shown as it is; C=1 not there
         jmp pa_after            ; 24 api_after       A = jiffies: pf_input gets A = 0, Y = $FF after that long (this node only)
@@ -793,7 +793,7 @@ ps_save:
 _n      lda pf_names,x          ; <name>.BIN
         beq _nd
         sta sc_name,y
-        sta sc_dir,y            ; and the folder of the store, LOCAL/DATA/MODULES/<name>
+        sta sc_dir,y            ; and the folder of the store, LOCAL/DATA/DATA/<name>
         inx
         iny
         bne _n
@@ -806,7 +806,7 @@ _e      lda n_binext,x
         inx
         iny
         bne _e
-_ed     lda #<n_dmods           ; LOCAL/DATA/MODULES/<name> (made when it is not there yet)
+_ed     lda #<n_dmods           ; LOCAL/DATA/DATA/<name> (made when it is not there yet)
         ldy #>n_dmods
         jsr pm_cd
         bcs _out
@@ -895,7 +895,7 @@ _p4     lda #<pm_dir
         ldy #>pm_dir
         jsr pf_cd
         bcc _ok
-        ldx #3                  ; the folder is not there: made with every folder on the way (PROF, PROF/MODULES, PROF/MODULES/AREAS, ...)
+        ldx #3                  ; the folder is not there: made with every folder on the way (PROF, PROF/DATA, PROF/DATA, ...)
 _m1     inx
         lda pm_dir,x
         beq _m2
@@ -920,13 +920,13 @@ pm_q    .byte 0
 pm_n    .byte 0
 pm_px   .word 0
 pm_ck    .word 0
-n_mods   .text "PROF/MODULES/AREAS/"
+n_mods   .text "PROF/DATA/"
 pm_nx   .byte 0
 n_binext .null ".BIN"
 n_dmods  .null "PROF/DATA/PFILES"
 n_menu   .null "MAIN"
 pm_dir   .fill 32
-n_lomod  .null "PROF/MODULES"
+n_lomod  .null "PROF/DATA"
 
 ; --- the services of the area editor (17-20) ---
 pa_area ldx cur
@@ -1238,7 +1238,7 @@ pf_sub  .byte 0                 ; the length of the prefix (0: none)
 pf_t    .byte 0
 pf_pfx  .fill 8
 
-; pf_oget: scr_dyn for sc_name/sc_nlen from the folder of the PFile: LOCAL/MODULES/PFILES/<it>, then SYSTEM/MODULES/PFILES/<it>
+; pf_oget: scr_dyn for sc_name/sc_nlen from the folder of the PFile: LOCAL/DATA/PFILES/<it>, then SYSTEM/DATA/PFILES/<it>
 pf_oget lda #2
         sta sc_mods
         lda #0
@@ -1360,7 +1360,7 @@ pa_mwr  sta pm_tp
         sty pm_tp+1
         jsr pm_chk
         bcs _fail
-        ldx cur                 ; LOCAL/MODULES/<the module of the area>: the files of an area are in its module's folder
+        ldx cur                 ; LOCAL/DATA/<the module of the area>: the files of an area are in its module's folder
         lda n_area,x
         bne _am
         ldy #4
@@ -1458,21 +1458,21 @@ _fail   sec
 pa_modok sta ZP_STR
         sty ZP_STR+1
         ldx #0
-_m      lda n_mods,x            ; PROF/MODULES/AREAS/<area>/NAME
+_m      lda n_mods,x            ; PROF/DATA/<area>/NAME
         sta pf_path,x
         inx
-        cpx #19
+        cpx #10
         bcc _m
-        lda #<(pf_path+19)
+        lda #<(pf_path+10)
         sta pf_ast+1
-        lda #>(pf_path+19)
+        lda #>(pf_path+10)
         sta pf_ast+2
         ldx cur
         lda n_area,x
         jsr pf_adir
         tya
         clc
-        adc #19
+        adc #10
         sta pm_nx
         tax
         ldy #0

@@ -7,7 +7,7 @@
 ;   5  a line (e_line, e_len) the overlay asked for (e_ps says which question)
 ;   6  a key (lc) the overlay asked for (J: the justify mode)
 ; The text is in REU bank 12 as for ED.OVL; a command that reads or changes it loads it into TR_BASE with ed_load.
-; The help file SYSTEM/MODULES/EDITOR/HELP.TXT is shown page by page: a line that starts with @ ends a page, the rest of it is
+; The help file SYSTEM/DATA/EDITOR/HELP.TXT is shown page by page: a line that starts with @ ends a page, the rest of it is
 ; the question that asks for the next page.
 
         .enc "none"

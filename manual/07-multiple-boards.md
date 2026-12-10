@@ -12,7 +12,7 @@ You do not need this chapter for a single board. A board with one folder works a
 | --- | --- |
 | The program `U64BBS.PRG` and the overlays (`SYSTEM/OVERLAYS`) | The accounts and the user list |
 | The four caller nodes: any free node takes a caller for any board | Mail and feedback |
-| The shipped screens, menus and PFiles (`SYSTEM/MODULES`) | The daily logs and the nightly maintenance settings |
+| The shipped screens, menus and PFiles (`SYSTEM/DATA`) | The daily logs and the nightly maintenance settings |
 | The link to the relay, and the machine file | The board's name, colour and relay ports (`BBS.CFG`) |
 | The REU (each board uses its own part of it, see *REU size*) | Its own screens, menus and PFiles, and what the PFiles store |
 
@@ -29,10 +29,10 @@ The overlays are shared: every board runs the same code. A board cannot have its
 /FLASH/U64BBS.PRG                the program
 /FLASH/U64BBS/                   the system folder (SYSDIR): shipped, replaced on every upgrade
   SYSTEM/OVERLAYS/*.OVL
-  SYSTEM/MODULES/<MODULE>/
+  SYSTEM/DATA/<MODULE>/
 /SD/PROD/                        a board's folder (any path; it can be on flash or SD)
   BBS.CFG                        the board's own settings
-  MODULES/<MODULE>/              the board's own screens, menus and PFiles (all optional)
+  DATA/<MODULE>/              the board's own screens, menus and PFiles (all optional)
   DATA/                          written by the board: accounts, mail, logs, PFile stores
 /SD/STOCK/                       a second board, the same layout
 ```
@@ -191,9 +191,9 @@ per board:
 
 | What | Put it in | Falls back to |
 | --- | --- | --- |
-| Screens and `MODULE.TXT` sections | `<board folder>/MODULES/<module>/` | `SYSTEM/MODULES/<module>/` |
-| Menu files (`MAIN.MEN`, `GLOBAL.MEN`, area lists) | `<board folder>/MODULES/MAIN/` (`GLOBAL.MEN`: `.../MODULES/GLOBAL/`) | the shipped lists |
-| PFiles (games and tools) | `<board folder>/MODULES/AREAS/<AREA>/<NAME>/` | `SYSTEM/MODULES/AREAS/<AREA>/<NAME>/` |
+| Screens and `MODULE.TXT` sections | `<board folder>/DATA/<module>/` | `SYSTEM/DATA/<module>/` |
+| Menu files (`MAIN.MEN`, `GLOBAL.MEN`, area lists) | `<board folder>/DATA/MAIN/` (`GLOBAL.MEN`: `.../DATA/GLOBAL/`) | the shipped lists |
+| PFiles (games and tools) | `<board folder>/DATA/<AREA>/<NAME>/` | `SYSTEM/DATA/<AREA>/<NAME>/` |
 
 A PFile in a board's folder with the name of a shipped one replaces it for that board (counted as **Changed** on the boot
 screen). A PFile the system does not ship counts as **Added**. A PFile is only run by the board whose folder holds it, and
@@ -224,7 +224,7 @@ strange ways (for example empty lists, or errors while loading). If a second boa
 
 | Symptom | Check |
 | --- | --- |
-| The board's PFiles menu is empty after a start | Press F5 on the console with that board in view. If it stays empty, the board's folder has no `MODULES/AREAS/...` and the system folder has none either, or the REU is too small for the number of boards |
+| The board's PFiles menu is empty after a start | Press F5 on the console with that board in view. If it stays empty, the board's folder has no `DATA/...` and the system folder has none either, or the REU is too small for the number of boards |
 | Callers get "all systems are currently offline" | No board of this Ultimate is connected to the relay: is the Ultimate on, is `HOST` the relay's address, is the board past its boot countdown? See *The relay and your network* |
 | A second board is not in the relay's menu | It is not active (F3), or the start has not finished, or the relay's menu ports clash with another Ultimate's. The relay refuses a board whose name or port is already in use by another registration |
 | The second board starts with strange errors or empty lists | The REU is too small for the number of boards (see *REU size*) |

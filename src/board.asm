@@ -4016,17 +4016,11 @@ ar_nptr:
         sta ZP_STR+1
         rts
 
-; ar_dir: A = an area (1 or more) -> the folder of its files in sc_dir/sc_dlen2: MODULES/AREAS/<its name>. Every area has a folder of its
-; own (AL makes it), the sub-areas too, all of them flat in MODULES/AREAS: PFILES, GFILES, ANSIGAME (opened from PFILES), ...
-n_areas .text "AREAS/"
+; ar_dir: A = an area (1 or more) -> the folder of its files in sc_dir/sc_dlen2: DATA/<its name>. Every area has a folder of its
+; own (AL makes it), the sub-areas too, all of them flat in DATA (a name is used once on the board): PFILES, GFILES, GAMES, ...
 ar_dir: jsr ar_nptr
         jsr ar_fn               ; (in a folder: the folder's name)
         ldx #0
-_p      lda n_areas,x
-        sta sc_dir,x
-        inx
-        cpx #6
-        bcc _p
         ldy #0
 _c      lda (ZP_STR),y
         sta sc_dir,x
@@ -4040,7 +4034,7 @@ _d      stx sc_dlen2
         rts
 
 ; ar_fn: node cur is in a folder: ZP_STR = the folder's name (rg_name + cur * 17: free after the registration), else it is left as it is.
-; A folder is a list inside the area (its files are in MODULES/AREAS/<FOLDER>, the programs of its PFiles in the folder of the area).
+; A folder is a list inside the area (its files are in DATA/<FOLDER>, the programs of its PFiles in the folder of the area).
 ar_fn   ldx cur
         lda n_fold,x
         beq _r

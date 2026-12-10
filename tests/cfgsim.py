@@ -121,8 +121,8 @@ def main():
     mc, done = run_scenario(prg, uci, b"", steps=8_000_000, vfs={b"BBS.CFG": cfg2}, on_step=stop_when_dialled(uci))
     hosts = [(s["host"], s["port"]) for s in uci.sockets.values()]
     ok &= check("host and port from the file (keys in any case)", done and hosts[:1] == [("relay.example.org", 7000)], str(hosts))
-    cds = [p for p in uci.cds if "MODULES" in p]
-    ok &= check("screens come from SYSTEM/MODULES/<module>, no theme folder", any(p.endswith("MODULES/MAIN") for p in cds) and not any("RETRO" in p or "DEFAULT" in p for p in cds), str(cds[:6]))
+    cds = [p for p in uci.cds if "DATA" in p]
+    ok &= check("screens come from SYSTEM/DATA/<module>, no theme folder", any(p.endswith("DATA/MAIN") for p in cds) and not any("RETRO" in p or "DEFAULT" in p for p in cds), str(cds[:6]))
     ok &= check("the setup hint is shown", "F3 Setup" in screen_text(mc) or "F3=Setup" in screen_text(mc), screen_text(mc)[-120:])
 
     print("scenario 3: F3 at start-up opens the menu; <- leaves it unchanged")

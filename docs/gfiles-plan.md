@@ -11,14 +11,14 @@ for now.
 ## Decisions so far (owner, 2026-12-09)
 
 - Content: ANSI, PETSCII, ASCII. Read only, no download.
-- Location: the board's own folder, `<board>/MODULES/GFILES/`. Filled over FTP for now.
+- Location: the board's own folder, `<board>/DATA/GFILES/`. Filled over FTP for now.
 - Admin tools (area editor) are not a PFile: they become built-in, shared by every area (see the last section).
 - The limit of 8 areas per board stays.
 
 ## Layout on the board
 
 ```
-<board>/MODULES/GFILES/
+<board>/DATA/GFILES/
   GFILES.MEN          the area (commands, as P-Files: ?, Q, L, #)
   GFILES.LST          its entries (written by the area editor later; by hand now)
   RULES.ANS           one entry, one file per terminal:
@@ -43,8 +43,8 @@ text the area's list and prompt come back. The level before `file` is the lowest
 1. `src/cmd_const.asm` and the area compiler: the `file` entry kind (an `ITEM` whose name has no `.MEN` and no PFile). The
    decision today is "area if `NAME.MEN` exists, else PFile"; it needs a way to say "file".
 2. The code that runs an entry: pick the file name by terminal and build the `{*0 ...}` text (reuse `hp_try`'s way).
-3. `system/modules/main/MAIN.MEN`: `G, GFILES  0  area GFILES` instead of the "under construction" screen, plus a shipped
-   `GFILES.MEN` in `system/modules/gfiles/` (empty list, art).
+3. `system/data/main/MAIN.MEN`: `G, GFILES  0  area GFILES` instead of the "under construction" screen, plus a shipped
+   `GFILES.MEN` in `system/data/gfiles/` (empty list, art).
 4. A `[ZM...]` help row for the area's commands, the module text (`MODULE.TXT`) for the messages.
 5. Tests: a scenario in `tests/boardsim.py` for each terminal (ANSI, PETSCII 80, PETSCII 40, ASCII) and the fallback.
 

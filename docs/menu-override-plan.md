@@ -5,12 +5,12 @@ disable stock commands. Applies to every menu: `MAIN.MEN`, `GLOBAL.MEN` and each
 
 ## Rules (as agreed)
 
-- `BOARD/MODULES/<module>/NAME.MEN` holds only what the sysop changes; the stock `SYSTEM/MODULES/<module>/NAME.MEN` is read as well.
+- `BOARD/DATA/<module>/NAME.MEN` holds only what the sysop changes; the stock `SYSTEM/DATA/<module>/NAME.MEN` is read as well.
 - **Add:** a new name is added.
 - **Redefine:** a name in the BOARD file replaces the same name in the stock file, at any level (also a higher one). Other names of the stock line stay (each name is its own record).
 - **Disable:** the action `off`, for example `SQ  0  off`. The name is unknown to everybody and is not listed by `?`.
 - Stock lines nobody mentions stay as they are, so new stock commands still arrive with an update.
-- `.LOC` is dropped (Golden's one line `WOF 1 pfile WOF` moves to `BOARD/MODULES/MAIN/GLOBAL.MEN`).
+- `.LOC` is dropped (Golden's one line `WOF 1 pfile WOF` moves to `BOARD/DATA/MAIN/GLOBAL.MEN`).
 
 ## How it works today (found while reading the code)
 
@@ -42,4 +42,4 @@ No change to the core, `cmd_scan`, `MENU.OVL` or any area code, except the place
 
 - `tests/cmdsim.py`/`boardsim.py`: a BOARD `GLOBAL.MEN` that adds a command, redefines one at a higher level (caller below it: unknown) and disables one (`off`: unknown and missing from `?`); the stock list otherwise unchanged; an area with `NAME.MEN` only in BOARD still opens.
 - `docs/design.md` ("Your own commands"), `docs/layout.md`, `docs/local.md` (the table row for `.LOC`), the comments in `ovl_init.asm` and `cmd.asm`.
-- Golden repo: `BOARD/MODULES/MAIN/GLOBAL.LOC` becomes `GLOBAL.MEN`; the board copy too.
+- Golden repo: `BOARD/DATA/MAIN/GLOBAL.LOC` becomes `GLOBAL.MEN`; the board copy too.

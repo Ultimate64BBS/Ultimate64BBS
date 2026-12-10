@@ -21,7 +21,7 @@ BOARD/DATA/USERS/<NNN>/              one folder per account, NNN = the account n
         M<number, 5 hex>.TXT         one file per message
         NEXT                         this user's next message number
         PTR                          this user's read pointer (now STORE/MAIL/PNN.PTR)
-BOARD/DATA/BASES/<NAME>/            one folder per message base (added 2026-12-10)
+BOARD/DATA/<NAME>/            one folder per message base (added 2026-12-10)
     BASE.INF                         "NNNNN RRRRR" in hex: the next message number and the newest root
     <hex2>/IDX                       64-byte index records, 512 to a shard; M<5 hex>.TXT beside it: the messages
 BOARD/DATA/USERS/<NNN>/<NAME>.PTR    the caller's read pointer in base NAME
@@ -83,7 +83,7 @@ The core has 75 bytes free on 2026-12-04 (`python3 scripts/memmap.py`; it had 2 
 
 - Folder per account under `BOARD/DATA/USERS/<NNN>/`; stores under `BOARD/DATA/PFILES/<NAME>/`; `USERS.SEQ` stays.
 - Console and the other text modules have no data folder.
-- PAGE.SEQ is at `BOARD/DATA/SOUNDS/PAGE/PAGE.SEQ` (changed during the build: not `MODULES/PAGE/`).
+- PAGE.SEQ is at `BOARD/DATA/SOUNDS/PAGE/PAGE.SEQ` (changed during the build: not `DATA/PAGE/`).
 - Per-user mail counter and pointer.
 - One-time migration script, no dual reading in the board code.
 

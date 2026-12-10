@@ -120,7 +120,7 @@ Newest first inside each section. Dates are the day the decision was made.
   prompt code and the table-driven preload in `ovl.asm` gave **75 bytes** of headroom.
 - **No entries.** An area whose list is empty shows the section `[ALN]` ("There are no entries.") instead of a bare header.
 - `MS` takes a handle or a number (`ms 1`); the security question and its answer text can be set at registration or later.
-- The release zip has no README and no `BOARD` folder (`release.py` asserts that); the tests load the stock `system/modules/` and no C-Net
+- The release zip has no README and no `BOARD` folder (`release.py` asserts that); the tests load the stock `system/data/` and no C-Net
   screens; the PFile test fixture is `tests/showown.asm` (the RANDIMG add-on lives in the Golden Temple repo).
 
 ### Screen and prompt standards (2026-12-05)
@@ -178,8 +178,8 @@ Newest first inside each section. Dates are the day the decision was made.
    compare `md5sum dist/U64BBS.prg dist/SYSTEM/OVERLAYS/*.OVL | sort -k2 | md5sum` on both sides; if it still
    differs, send once more and wait. Never upload a half-synced set.
 3. `c64_deploy` the overlays folder to `/flash/U64BBS/SYSTEM/OVERLAYS`, the PRG to `/flash`; module text
-   (`MODULE.TXT`, `MAIN.MEN`) goes to `/flash/U64BBS/SYSTEM/MODULES/MAIN`, the global commands and messages (`GLOBAL.MEN`,
-   `MODULE.TXT`) to `.../MODULES/GLOBAL` (module 5 since 2026-12-07), `HELP.TXT` to `.../MODULES/EDITOR`.
+   (`MODULE.TXT`, `MAIN.MEN`) goes to `/flash/U64BBS/SYSTEM/DATA/MAIN`, the global commands and messages (`GLOBAL.MEN`,
+   `MODULE.TXT`) to `.../DATA/GLOBAL` (module 5 since 2026-12-07), `HELP.TXT` to `.../DATA/EDITOR`.
 4. `c64_system reset`, wait 9 s, `c64_program run_prg /flash/U64BBS.prg`, wait about 40 s, then `read_screen`.
 - Keep file names stable when rebuilding (a build number is printed inside the program instead).
 - The sysop tests with SyncTERM (ANSI/CGFX). A node whose password has not been accepted shows as "Logging on" on
@@ -188,7 +188,7 @@ Newest first inside each section. Dates are the day the decision was made.
 ### Terminals and callers
 - Pasting a user name and password types fast: the logon must take every waiting key per pass (the `_e` paste loop).
 - Ctrl-Y cannot be typed in SyncTERM's ANSI mode; use the backslash (see above).
-- Help for global commands (`?`) is built from `[ZH<name>]` sections in `system/modules/global/MODULE.TXT`; keep the
+- Help for global commands (`?`) is built from `[ZH<name>]` sections in `system/data/global/MODULE.TXT`; keep the
   columns aligned (name padded to 3, label padded to 10) or the screen looks ragged on the caller's terminal.
 
 ### Boot ROM (src/boot.asm, 2026-12-05)
@@ -243,7 +243,7 @@ Newest first inside each section. Dates are the day the decision was made.
 
 ### Area lists on demand, G-Files, the editor (2026-12-09)
 
-- **Layout:** every area is `MODULES/AREAS/<NAME>/` (`NAME.MEN`, `NAME.LST`, `FILES/` for the area's file entries); the PFile programs an area lists
+- **Layout:** every area is `DATA/<NAME>/` (`NAME.MEN`, `NAME.LST`, `FILES/` for the area's file entries); the PFile programs an area lists
   are folders inside it (`AREAS/GAMES/MINES/MINES.PF`; the main menu's PFiles are directly in `AREAS/<NAME>/`); PFile names are unique on the board.
   PFile data stays in `DATA/PFILES/<NAME>`. A PFile reads its own folder through `pf_own` (`area/NAME`, from `pf_ar`, the area index of each PFile).
 - **Lists:** `file` entries are not compiled (cmd_compile drops them); INIT's `ai_stash` copies every area's `.LST` text (2,047 bytes at most) into REU

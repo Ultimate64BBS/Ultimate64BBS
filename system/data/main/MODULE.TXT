@@ -181,3 +181,54 @@ ML|Move|Move x to y (ML x y).
 
 [ZBX]
 X|Sort|Alphabetize this list.
+
+[RDI]
+n1chItem 
+
+[RDIE]
+ct
+
+[RDF]
+n1chFrom: cn
+
+[RDD]
+n1chDate: cm
+
+[RDJ]
+n1chSubj: cl
+
+[RDB]
+n1n1ct
+
+[RDX]
+n1ci
+
+[RDT]
+n1coThere has been 
+
+[RDU1]
+ response.n1ci
+
+[RDUN]
+ responses.n1ci
+
+[RDM]
+n1cqMore responses. Respond, Pass, or ENTER to continue>ci
+
+[RDE]
+n1cqEnd of item. Respond or Pass>ci
+
+[RDK]
+n1coAgain, Last, Pass, Quit, Respond, ENTER for the next response.cin1
+
+[RDNB]
+n1crNo such base.cin1
+
+[RDNM]
+n1crNo such message.cin1
+
+[RDNN]
+n1coNo new messages.cin1
+
+[RDEN]
+n1coEnd of the thread.cin1

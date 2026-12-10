@@ -49,10 +49,10 @@ in `SYSTEM`. With several boards each board has its own `BOARD`, so one board ca
 
 | What | Put it in | Instead of |
 | --- | --- | --- |
-| Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `BOARD/MODULES/<module>/` | `SYSTEM/MODULES/<module>/` |
-| Text and prompts (sections of `MODULE.TXT`) | `BOARD/MODULES/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
-| Command lists (`MAIN.MEN`; `GLOBAL.MEN`) | `BOARD/MODULES/MAIN/`; `BOARD/MODULES/GLOBAL/` (only your lines: add a command, redefine one, or switch a shipped one off with `off`) | the shipped lists |
-| PFiles (games and tools) | `BOARD/MODULES/AREAS/<AREA>/<NAME>/` | `SYSTEM/MODULES/AREAS/<AREA>/<NAME>/` |
+| Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `BOARD/DATA/<module>/` | `SYSTEM/DATA/<module>/` |
+| Text and prompts (sections of `MODULE.TXT`) | `BOARD/DATA/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
+| Command lists (`MAIN.MEN`; `GLOBAL.MEN`) | `BOARD/DATA/MAIN/`; `BOARD/DATA/GLOBAL/` (only your lines: add a command, redefine one, or switch a shipped one off with `off`) | the shipped lists |
+| PFiles (games and tools) | `BOARD/DATA/<AREA>/<NAME>/` | `SYSTEM/DATA/<AREA>/<NAME>/` |
 
 `BOARD/DATA` (accounts, logs, mail, stores) is the board's data, not an override: it is always used. **Back up `BOARD` (every
 board's folder) and `/FLASH/CONFIG`** and you have your whole board.

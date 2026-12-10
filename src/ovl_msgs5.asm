@@ -10,6 +10,8 @@
         .word BUILD
         jmp ms5_entry
 
+        .include "msgmac.inc"
+
 REC     = PF_SCRATCH            ; the index record (64 bytes)
 PTH     = PF_SCRATCH + 64       ; a folder (64 bytes)
 NMB     = PF_SCRATCH + 128      ; a file name (32 bytes)
@@ -81,13 +83,7 @@ _nm     lda #<m_nomsg
         bne ms5_say
 _nb     lda #<m_nobase
         ldy #>m_nobase
-ms5_say pha
-        lda #13
-        jsr o_ch
-        pla
-        jsr p_str
-        lda #13
-        jsr o_ch
+ms5_say jsr msg_named           ; (a section of MAIN's MODULE.TXT: RDNB, RDNM, RDNN, RDEN)
         jsr p_flush
         jmp to_prompt
 
@@ -138,7 +134,7 @@ _r      jsr rd_rec              ; the record of cm again; rv = its replies when 
         beq rd_prompt
         lda #<m_there
         ldy #>m_there
-        jsr p_str
+        jsr msg_named
         lda rv
         ldy rv+1
         jsr o_dec
@@ -152,11 +148,7 @@ _r      jsr rd_rec              ; the record of cm again; rv = its replies when 
         bne _pp
 _pl     lda #<m_rn
         ldy #>m_rn
-_pp     jsr p_str
-        lda #13
-        jsr o_ch
-        jsr rd_ln
-        jsr o_flush             ; (the record is read into the page the text is written in)
+_pp     jsr msg_named
 ; rd_prompt: the state of the editor page is set for a key and the prompt is written
 rd_prompt
         jsr rd_rec
@@ -184,7 +176,7 @@ _z      sta ED_ST,x
         bne _w
 _mo     lda #<m_more
         ldy #>m_more
-_w      jsr p_str
+_w      jsr msg_named
         jmp p_flush
 rd_ln   lda #13
         jmp o_ch
@@ -235,12 +227,9 @@ ms5_key jsr p_stin
         beq rd_last
         clc                     ; (any other key, a line feed after the CR too: nothing happens, the prompt stays)
         rts
-rd_help lda #13
-        jsr o_ch
-        lda #<m_keys
+rd_help lda #<m_keys
         ldy #>m_keys
-        jsr p_str
-        jsr o_flush
+        jsr msg_named
         jmp rd_prompt
 ; ENTER: the next response (a deleted one is passed over); none: the item is done
 rd_next lda cm
@@ -323,42 +312,122 @@ _c      lda s_cpr,x
         rts
 s_cpr   .null "CPR"
 
-; show_msg: the file of message mn, sent as it is read (Space stops it)
+; show_msg: message mn goes to the caller in the colours of the palette: the label "Item n", the lines From, Date and Subj (from the index record, whose bytes are
+; copied first: the text on its way out is written over the record), then the text of the file through the MCI interpreter (so the codes in it work)
 show_msg
-        jsr msg_open
+        jsr rec_get
         bcs _x
-        ldx cur
-        lda #ST_RUN
-        sta mc_state,x
-        lda #0
-        sta oi
-        lda #13
-        jsr o_ch
         jsr lbl_put
+        ldx #0
+_hl     stx hx
+        lda hs_t,x
+        ldy hs_t+1,x
+        jsr msg_named
+        ldx hx
+        lda hs_o,x
+        pha
+        lda hs_c,x
+        tax
+        pla
+        jsr pr_fld
+        ldx hx
+        inx
+        inx
+        cpx #6
+        bcc _hl
+        lda #<m_hb
+        ldy #>m_hb
+        jsr msg_named
+        jsr msg_open            ; the file into the transient buffer (the sections above were read through it: now it is free), without its header lines
+        bcs _x
+        lda #<TR_BASE
+        sta dp
+        lda #>TR_BASE
+        sta dp+1
 _rd     lda #120
         ldx #0
-        jsr dos_read
+        jsr dos_read            ; (the DOS routines use ZP_STR: dp is the place in the buffer)
         lda uci_resp_len
         beq _eof
         sta rc
+        lda dp
+        sta ZP_STR
+        lda dp+1
+        sta ZP_STR+1
         ldy #0
 _cv     lda uci_resp,y
-        jsr o_ch
+        sta (ZP_STR),y
         iny
         cpy rc
         bcc _cv
-        jsr o_flush
-        lda #15                 ; (sync_keys looks at the relay every 16th call)
-        sta sy_cnt
-        jsr sync_keys
-        ldx cur
-        lda mc_state,x
-        cmp #ST_RUN
-        beq _rd
+        lda dp
+        clc
+        adc rc
+        sta dp
+        bcc _nc
+        inc dp+1
+_nc     lda dp+1
+        cmp #>TR_BASE + $20     ; (8 KB at most)
+        bcc _rd
 _eof    jsr dos_close
-        lda #13
-        jsr o_ch
-        jsr o_flush
+        lda dp
+        sta ZP_STR
+        lda dp+1
+        sta ZP_STR+1
+        ldy #0
+        tya
+        sta (ZP_STR),y
+        lda #<TR_BASE           ; the text starts after the blank line that ends the header (CR CR)
+        sta ms_lo
+        lda #>TR_BASE
+        sta ms_hi
+        sta ZP_STR+1
+        lda #<TR_BASE
+        sta ZP_STR
+        lda #0
+        sta sk
+_sk     ldy #0
+        lda (ZP_STR),y
+        beq _go
+        cmp #10                 ; (a line feed counts for nothing: the files of the tests have CR LF, the board's CR)
+        beq _sn
+        cmp #13
+        bne _sc
+        lda sk
+        bne _se                 ; the second CR in a row: the header is over
+        inc sk
+        bne _sn
+_sc     lda #0
+        sta sk
+_sn     inc ZP_STR
+        bne _sk
+        inc ZP_STR+1
+        bne _sk
+_se     inc ZP_STR
+        bne _s3
+        inc ZP_STR+1
+_s3     lda ZP_STR
+        sta ms_lo
+        lda ZP_STR+1
+        sta ms_hi
+_go     lda dp                  ; the length of the text: its end minus its start (the MCI interpreter runs from ms_lo for ms_len bytes)
+        sec
+        sbc ms_lo
+        sta ms_len_lo
+        lda dp+1
+        sbc ms_hi
+        sta ms_len_hi
+        ldx cur
+        lda bstate,x
+        sta want
+        lda #0
+        sta fromb
+        sta raw
+        jsr begin_screen
+        jsr run_sync
+        lda #<m_he
+        ldy #>m_he
+        jsr msg_named
         ldx cur
         lda #ST_DONE
         sta mc_state,x
@@ -369,7 +438,34 @@ _eof    jsr dos_close
         rts
 _x      lda #<m_nomsg
         ldy #>m_nomsg
-        jmp p_str
+        jmp msg_named
+; pr_fld: A = where in hb, X = how many characters at most: up to the first zero, control characters left out
+pr_fld  sta pfy
+        stx pfn
+_p      ldy pfy
+        lda hb,y
+        beq _e
+        cmp #' '
+        bcc _s
+        jsr o_ch
+_s      inc pfy
+        dec pfn
+        bne _p
+_e      rts
+pfy     .byte 0
+hx      .byte 0
+hs_t    .word m_hf, m_hd, m_hs
+hs_o    .word 0, 12, 23
+hs_c    .word 12, 11, 22
+hb      = REC + 18              ; (the header fields of the index record; each field's output is at most 22 bytes and starts at OUT = REC, so only fields already printed are overwritten)
+sk      .byte 0
+dp      .word 0
+pfn     .byte 0
+m_hf    #named "RDF"
+m_hd    #named "RDD"
+m_hs    #named "RDJ"
+m_hb    #named "RDB"
+m_he    #named "RDX"
 
 ; lbl_calc: the line before a message is "Item n" (a root) or "Item n/k" (the k-th response): lit = n, lk = k (0 for a root). The record of mn is in REC; mn
 ; stays. (It is done before the file is opened: the printing uses the scratch page the records are read into.)
@@ -423,7 +519,7 @@ _x      rts
 ; lbl_put: the line to the caller
 lbl_put lda #<m_item
         ldy #>m_item
-        jsr p_str
+        jsr msg_named
         lda lit
         ldy lit+1
         jsr o_dec
@@ -434,26 +530,28 @@ lbl_put lda #<m_item
         lda lk
         ldy #0
         jsr o_dec
-_n      lda #13
-        jmp o_ch
+_n      rts                     ; (the section RDF that follows starts a new line)
 lm      .word 0
 lk      .byte 0
 lit     .word 0
-m_item  .null "Item "
+m_item  #named "RDI"
 
 
 rv      .word 0
 rm      .byte 0
-m_nobase .null "No such base."
-m_nomsg .null "No such message."
-m_nonew .null "No new messages."
-m_end   .null "End of the thread."
-m_there .null "There has been "
-m_r1    .null " response."
-m_rn    .null " responses."
-m_more  .null "More responses. Respond, Pass, or ENTER to continue>"
-m_endi  .null "End of item. Respond or Pass>"
-m_keys  .null "Again, Last, Pass, Quit, Respond, ENTER for the next response.",13
+m_nobase #named "RDNB"
+m_nomsg #named "RDNM"
+m_nonew #named "RDNN"
+m_end   #named "RDEN"
+m_there #named "RDT"
+m_r1    #named "RDU1"
+m_rn    #named "RDUN"
+m_more  #named "RDM"
+m_endi  #named "RDE"
+m_keys  #named "RDK"
 rc      .byte 0
 
+msg_flush = o_flush
+MSG_DEF = SCR_PROMPT
         .include "mslib.asm"
+        .include "msg.inc"

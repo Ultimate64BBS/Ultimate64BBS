@@ -46,19 +46,19 @@ upload storage: its own plan). 4. Messages (storage, threads, read pointers: its
 ## Refactor of PFiles to fit the model (owner, 2026-12-09: no backwards compatibility needed, the system is young)
 
 Today "PFile" means two things: the program runtime (`pfile.asm`, INIT loads `.PF` files into overlay slots) and the home of
-every area (`MODULES/PFILES/` holds the `.MEN` and `.LST` of all areas, `ITEM` entries guess "area if NAME.MEN exists, else
+every area (`DATA/PFILES/` holds the `.MEN` and `.LST` of all areas, `ITEM` entries guess "area if NAME.MEN exists, else
 PFile", `screen.asm` special-cases the module `PFILES`, the area editor PFADM is a PFile). The runtime stays; the rest changes.
 
 1. **Entry kind is explicit and required.** `ITEM <level> pfile|area|file <NAME> <description>`. The guess in INIT
    (`ovl_init.asm`, the area and PFile passes) and in `area_select` is removed; the old `ITEM n item NAME` form is dropped.
    The `.LST` lines the editor writes carry the kind.
-2. **Every area has its own folder**: `MODULES/<AREA>/<AREA>.MEN` and `.LST` (plus its art and `MODULE.TXT` sections).
-   `MODULES/PFILES/` holds only program folders (`<NAME>/<NAME>.PF`). `P-Files` is an ordinary area, `Games` a sub-area with its
+2. **Every area has its own folder**: `DATA/<AREA>/<AREA>.MEN` and `.LST` (plus its art and `MODULE.TXT` sections).
+   `DATA/PFILES/` holds only program folders (`<NAME>/<NAME>.PF`). `P-Files` is an ordinary area, `Games` a sub-area with its
    own folder. No fallback to the old location: GOLDEN and STOCK files are moved by hand once.
 3. **No special case for the name `PFILES`** in the code (`screen.asm` `BOARD=P`, the place tables in `ovl_init.asm`): it names
    the program store, not an area.
 4. **The area editor is built in** (a shared overlay for `A`, `AL`, `AT`, `K`, `ML`, `X` on any area, aware of the three kinds), and
-   PFADM is removed from `system/modules/pfiles/`. Needs overlay space (all 16 slots are used): decide where it lives first.
+   PFADM is removed from `system/data/pfiles/`. Needs overlay space (all 16 slots are used): decide where it lives first.
 5. Update `areas.md`, `pfile-sdk.md` where it names the area folder, and the `pfadmsim`, `cmdsim` and `boardsim` scenarios.
 
 Order: 1, then 2 and 3 together, then 4, then G-Files (`gfiles-plan.md`).

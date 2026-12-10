@@ -230,7 +230,7 @@ _nf     lda ar_cnt              ; a board has 8 areas (the main menu counts)
         lda #<m_noroom
         ldy #>m_noroom
         jmp ae_msg
-_ro     jsr ae_cname            ; the folder of the new area is MODULES/NAME: its list is there already? Then it is taken as it is
+_ro     jsr ae_cname            ; the folder of the new area is DATA/NAME: its list is there already? Then it is taken as it is
         jsr ae_swin             ; (the area is called NAME for a moment: the services of the lists use the folder of the area)
         jsr pa_mrd
         php

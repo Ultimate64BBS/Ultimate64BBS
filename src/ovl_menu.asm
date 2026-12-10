@@ -1201,7 +1201,7 @@ _e      lda #0
         sta (ZP_RG),y
         rts
 ; hp_try: HELP <topic> (SCR_HELP or SCR_MAINMENU with an argument): the first word is the topic (letters and digits, 8 at most). Its file is
-; PROF/MODULES/HELP/<TOPIC>.TXT (the sysop's own) or else SYSTEM/MODULES/HELP/<TOPIC>.TXT; the text made here is only the
+; PROF/DATA/HELP/<TOPIC>.TXT (the sysop's own) or else SYSTEM/DATA/HELP/<TOPIC>.TXT; the text made here is only the
 ; command {*0 path} that shows it (MCI: the board shows files that way, so Space and Ctrl-S work on it), and the question
 ; "Want to see more?" is dropped (want = B_UNK: the prompt follows). C=1: no argument, the command list is made as before.
 hp_try:
@@ -1323,7 +1323,7 @@ _cm     lda hp_mn-1,x
 _no     sec
         rts
 
-; hp_find: A/Y = the folder prefix ("PROF/MODULES/HELP/"): FPATH = prefix + the topic + ".TXT". C=0 if the file can be opened.
+; hp_find: A/Y = the folder prefix ("PROF/DATA/HELP/"): FPATH = prefix + the topic + ".TXT". C=0 if the file can be opened.
 hp_find:
         sta ZP_STR
         sty ZP_STR+1
@@ -1383,8 +1383,8 @@ hp_len  .byte 0
 hp_c    .byte 0         ; 1: ? : the global commands and the ways to talk to other callers go on one screen
 hp_w    .byte 0
 hp_sl   .byte 0
-hp_p1   .null "PROF/MODULES/HELP/"
-hp_p2   .null "SYSTEM/MODULES/HELP/"
+hp_p1   .null "PROF/DATA/HELP/"
+hp_p2   .null "SYSTEM/DATA/HELP/"
 hp_ext  .null ".TXT"
 hp_no   .text $19, "n1No help on that topic. HELP LIST shows the topics.", $19, "n1", 0
 
@@ -1438,11 +1438,11 @@ preload:
         sta mod
 _pl     lda mod
         jsr set_bundle
-        lda #0                  ; the sysop's own MODULE.TXT (LOCAL/MODULES/<module>) first: the sections in it are found before the shipped ones
+        lda #0                  ; the sysop's own MODULE.TXT (LOCAL/DATA/<module>) first: the sections in it are found before the shipped ones
         sta lo_len
         sta lo_len+1
         lda #10
-        sta sc_mods             ; (LOCAL/MODULES alone)
+        sta sc_mods             ; (LOCAL/DATA alone)
         jsr scr_dyn
         php
         lda #0
@@ -1478,7 +1478,7 @@ _nl     lda mod
         lda JIFFY
         sta t0
         lda #1
-        sta sc_mods             ; (the shipped one: SYSTEM/MODULES alone)
+        sta sc_mods             ; (the shipped one: SYSTEM/DATA alone)
         jsr scr_dyn             ; the bundle into the transient buffer ...
         php
         lda #0

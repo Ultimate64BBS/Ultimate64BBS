@@ -4,7 +4,7 @@
     python3 scripts/mkbase.py OUTDIR NAME < messages.txt
 
 writes OUTDIR/NAME/BASE.INF, OUTDIR/NAME/ITEMS (item n -> the number of its root message, two bytes each), OUTDIR/NAME/<shard>/IDX and OUTDIR/NAME/<shard>/M<5 hex>.TXT, ready to be copied to
-<board folder>/DATA/BASES/ on the Ultimate. messages.txt: one message to a block, blocks separated by a line of three dashes:
+<board folder>/DATA/ on the Ultimate. messages.txt: one message to a block, blocks separated by a line of three dashes:
 
     parent: 0            (0 = a new thread, else the number of the message it answers; numbers are 1, 2, 3 ... in order)
     from: Boss

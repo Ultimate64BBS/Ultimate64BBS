@@ -20,17 +20,9 @@ n_nolog    .text "NOCLOCK.TXT", 0
 n_nolt     .text "--:--:--"
 
         .section init
-n_modl  .text "PROF/MODULES", 0
-n_mara  .text "PROF/MODULES/AREAS", 0     ; the folders of the sub-areas (ar_dir)
 log_init:
         lda #<n_logl
         ldy #>n_logl
-        jsr dos_mkdir
-        lda #<n_modl
-        ldy #>n_modl
-        jsr dos_mkdir
-        lda #<n_mara
-        ldy #>n_mara
         jsr dos_mkdir
         lda #<n_logd
         ldy #>n_logd

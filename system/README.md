@@ -5,9 +5,9 @@ runs with the MCI interpreter (src/mci.asm). Edit them with any text editor
 that keeps control bytes (^Y = 0x19, ^Q = 0x11 and `}` end), restart the board
 and the change shows. No assembler needed.
 
-Copy the `modules` folder to `SYSTEM/MODULES` in the folder the board is started from. Your own versions of these files go in `LOCAL/MODULES` (see ../docs/layout.md).
+Copy the `data` folder to `SYSTEM/DATA` in the folder the board is started from. Your own versions of these files go in `LOCAL/DATA` (see ../docs/layout.md).
 
-The module folders are `console`, `editor`, `logoff`, `logon`, `main`, `newuser`, `pfiles` and `termtype`. `console`, `logoff`, `main`, `newuser` and `termtype` hold a `MODULE.TXT`: one file
+The module folders are `console`, `editor`, `logoff`, `logon`, `main`, `newuser`, `pfiles`, `gfiles`, `boards` and `termtype`. `console`, `logoff`, `main`, `newuser` and `termtype` hold a `MODULE.TXT`: one file
 with every screen of that module that should stay in memory. A screen starts at a
 line `[NAME]` (capitals/digits, up to 9) and runs to the next marker or the end.
 The bundles are read once at start-up (and by F5). Cached screens may wait for
@@ -52,11 +52,11 @@ shows its built-in status screen.
 Console keys: F1 status screen on/off, F2 watch a caller (see the main README), F3 setup, F5 reload the systext screens,
 F6 sysop Avail or Away, F7 local logon (asks for a handle like a telnet caller), F8 local logon as the sysop (no questions), RUN/STOP + RESTORE quits (RUN/STOP alone ends a local call).
 
-Layout on the drive: `SYSTEM/MODULES/<module>/<file>`. The drive does not accept
+Layout on the drive: `SYSTEM/DATA/<module>/<file>`. The drive does not accept
 a path inside a file name, so the board changes folder with `CD//`, `CD:SYSTEM` and `CD:<module>`, reads that module's files, and goes back to the
 root. 
 
-The files here are the sysop's to change: edit them in place. Better: put your own versions in `LOCAL/MODULES/<module>/` (they win, section by
+The files here are the sysop's to change: edit them in place. Better: put your own versions in `LOCAL/DATA/<module>/` (they win, section by
 section for a `MODULE.TXT`), so a new release can replace `SYSTEM` without touching them.
 
 ## Writing MODULE.TXT in plain text

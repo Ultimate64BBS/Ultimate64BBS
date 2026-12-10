@@ -25,8 +25,8 @@ edits and reloads without rebuilding anything.
   Passwords are stored as SHA-256 hashes only. Five wrong passwords lock an account for ten minutes;
   the idle warning and idle logoff are off for now (a caller idle in a PFile for 300 seconds goes back to the main menu).
 - Terminal detection per call: ANSI first, else ASCII or Commodore graphics, then 40 or 80 columns.
-- Screens from `SYSTEM/MODULES/<module>/` (see [system/README.md](system/README.md)), cached per module,
-  with per-terminal overrides, and a board's own versions in its folder (`BOARD/MODULES/...` for a single board).
+- Screens from `SYSTEM/DATA/<module>/` (see [system/README.md](system/README.md)), cached per module,
+  with per-terminal overrides, and a board's own versions in its folder (`BOARD/DATA/...` for a single board).
 - A dated text log in the board's `DATA/LOG/YYYYMMDD.TXT`.
 - A boot console that shows what was loaded (the system folder, then each board's own and added modules) with a short
   countdown (`BOOTSECS`, 5 seconds; Enter starts at once, Space pauses).
@@ -94,7 +94,7 @@ sysop copies onto the board as one folder. The menu that lists them is called **
 | The board | this repo | the BBS itself: the program, the screens, the menus and the shipped PFiles |
 | The PFile SDK | `sdk/` | the build and check tools (`pfbuild.py`, `pfcheck.py`) and `u64bbs.inc`. The contract is [docs/pfile-sdk.md](docs/pfile-sdk.md); the author's guide is [sdk/README.md](sdk/README.md) |
 | Sample PFiles | `examples/` | small commented PFiles that teach the SDK: `hello.asm` |
-| Shipped areas | `system/modules/areas/` | the P-Files and G-Files area menus that come with the board |
+| Shipped areas | `system/data/pfiles/`, `gfiles/`, `boards/` | the P-Files and G-Files area menus that come with the board |
 | Other PFiles | [Ultimate64BBSPFiles](https://github.com/Ultimate64BBS/Ultimate64BBSPFiles) | PFiles by their authors, one folder each (for example Minesweeper, `MINES/`), each with its own README, tests and release. They build against this repo's `sdk/` |
 
 The **ABI** is the service-table version a PFile was written for; its `PFILE.INF` states it. The board refuses a PFile
@@ -127,7 +127,7 @@ the board and zips `U64BBS.PRG` with the `U64BBS/SYSTEM/...` folders; it never t
 | `src/sha256.asm`, `src/lz4.asm` | Password hashing; LZ4 for the installer's packs. |
 | `src/install.asm`, `scripts/mkpak.py`, `scripts/mkd81.py` | The old disk installer. Not part of a release (the board no longer fits its packs). |
 | `src/socktest.asm`, `muxdemo`, `stattest`, `logread`, `fsbench`, `pathtest`, `probe` | Test and demo programs. |
-| `system/modules/` | The shipped modules: screens, menus and PFiles (the board's `SYSTEM/MODULES` folder). |
+| `system/data/` | The shipped modules: screens, menus and PFiles (the board's `SYSTEM/DATA` folder). |
 | `sdk/`, `examples/` | The PFile SDK (`u64bbs.inc`, `pfbuild.py`) and example PFiles (`hello.asm`). |
 | `scripts/` | Build and release tools: `ovl.py` (overlays), `release.py`, `memmap.py` (the memory map), the `migrate_*.py` data migrations. |
 | `tests/` | 6502 simulator tests (`pip install py65`): `python3 tests/boardsim.py`, `cfgsim.py`, `mcisim.py`, `muxsim.py`, `sim.py`, `sha.py`, `lz4sim.py`, `cmdsim.py`, `maintsim.py`, `usersim.py`, `profsim.py`, `twoboard.py` (two boards at once). `boardsim.py` takes about 6 minutes; run everything with `sh scripts/rolling_tests.sh <dir>` (a snapshot, results in `<dir>/results/summary.log`). CI runs sha, lz4sim, cmdsim, mcisim, muxsim, sim, cfgsim, boardsim, profsim and twoboard. The simulators build with `BOOTSECS=0` (no boot countdown). |

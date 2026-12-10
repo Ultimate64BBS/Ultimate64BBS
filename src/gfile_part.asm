@@ -31,11 +31,11 @@ _f      lda s_ff,y
 _fd     stx sc_dlen2
         lda #0
         sta sc_cwdok
-        ldy #0                  ; PROF/MODULES/<sc_dir>
+        ldy #0                  ; PROF/DATA/<sc_dir>
 _p0     lda s_pm,y
         sta PF_SCRATCH,y
         iny
-        cpy #13
+        cpy #10
         bcc _p0
         ldx #0
 _p1     lda sc_dir,x
@@ -137,7 +137,7 @@ _eof    jsr dos_close
 _out    clc
         rts
 s_ff    .null "/FILES"
-s_pm    .text "PROF/MODULES/"
+s_pm    .text "PROF/DATA/"
 c_all   .byte 0, $FF, 1, 2, $FF, 2, $FF
 x_ext   .null ".ANS"
         .null ".P80"

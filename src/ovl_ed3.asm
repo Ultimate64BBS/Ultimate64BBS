@@ -4,7 +4,7 @@
 ; last message this caller read: the pointer file PTR of the account's mail folder (LOCAL/DATA/USERS/NNN/MAIL) names the message
 ; (five hex digits), M<digits>.TXT is read, and its lines go to the end of the text as "> line", under a "<name> wrote:" line;
 ; colour markers are dropped). (The quote was its own overlay, ED4.OVL, until 2026-12-07: its slot is free.)
-; The help file SYSTEM/MODULES/EDITOR/HELP.TXT is shown page by page: a line that starts with @ ends a page, the rest of it
+; The help file SYSTEM/DATA/EDITOR/HELP.TXT is shown page by page: a line that starts with @ ends a page, the rest of it
 ; is the question that asks for the next page.
 
         .enc "none"
@@ -323,7 +323,7 @@ e_rp    .word 0
 e_pp    .word 0
 e_ci    .byte 0
 e_ch    .byte 0
-n_dir   .null "SYSTEM/MODULES/EDITOR"
+n_dir   .null "SYSTEM/DATA/EDITOR"
 n_file  .null "HELP.TXT"
 m_name  .text "Help", 13, 0
 m_more  .text " [No]? ", 0

@@ -522,7 +522,7 @@ ai_app  pha
 _r      rts
 
 ; ai_fold: the area just read has a list with entries of the kind folder (records CA_ITEM | CA_FOLDER in its table): each folder's list
-; (MODULES/AREAS/<FOLDER>/<FOLDER>.LST, read like an area's) is compiled behind the table, so that its PFiles are loaded and named in the area. A TITLE
+; (DATA/<FOLDER>/<FOLDER>.LST, read like an area's) is compiled behind the table, so that its PFiles are loaded and named in the area. A TITLE
 ; in it is not the area's own. Only the records the area itself had are looked at (a folder in a folder is not followed).
 ai_fold lda ai_t+1
         beq _x
@@ -759,13 +759,8 @@ cl_read:
         jsr set_bundle
         lda ai_inarea           ; (the MEN files of MAIN and GLOBAL are in the module's folder)
         beq _hd
-        ldx ai_sb               ; the area is read in a folder of its own in MODULES/AREAS, named like it (or like the area whose commands it uses: ai_sb)
+        ldx ai_sb               ; the area is read in a folder of its own in DATA, named like it (or like the area whose commands it uses: ai_sb)
         ldy #0
-_p1     lda ai_ar,y
-        sta sc_dir,y
-        iny
-        cpy #6
-        bcc _p1
         cpx #$FF
         bne _o3
         ldx #0
@@ -836,7 +831,7 @@ PF_ABI     = 1
 PF_API     = $FC00
 STORE_BANK = 13
 
-; pf_load: install the service table, then read MODULES/<NAME>/<NAME>.PF (and STORE.BIN) for every
+; pf_load: install the service table, then read DATA/<NAME>/<NAME>.PF (and STORE.BIN) for every
 ; "pfile NAME" command of MAIN.MEN
 pf_load:
         lda ovl_op              ; 1: the lists only (a sysop edit): the PFiles that are loaded stay as they are, only new ones are read
@@ -948,7 +943,7 @@ _ce     lda #0
         inc pf_bad
 _skip   rts
 
-; pf_get: scr_dyn for sc_name in the place pf_gm (2 LOCAL/MODULES/PFILES/<sc_dir>, 3 LOCAL/DATA, 4 SYSTEM/MODULES/PFILES/<sc_dir>): C=1 not there
+; pf_get: scr_dyn for sc_name in the place pf_gm (2 LOCAL/DATA/PFILES/<sc_dir>, 3 LOCAL/DATA, 4 SYSTEM/DATA/PFILES/<sc_dir>): C=1 not there
 pf_get: lda pf_gm
         sta sc_mods
         lda #0
@@ -962,7 +957,7 @@ pf_get: lda pf_gm
         rts
 pf_gm   .byte 2
 
-; pf_read: LOCAL/MODULES/PFILES/<pf_nm>/<pf_nm>.PF (or SYSTEM/MODULES/PFILES/<pf_nm>/, for the ones that ship) into the REU (slot 16 + pf_count of the overlay loader), and its LOCAL/DATA/PFILES/<pf_nm>/<pf_nm>.BIN
+; pf_read: LOCAL/DATA/PFILES/<pf_nm>/<pf_nm>.PF (or SYSTEM/DATA/PFILES/<pf_nm>/, for the ones that ship) into the REU (slot 16 + pf_count of the overlay loader), and its LOCAL/DATA/PFILES/<pf_nm>/<pf_nm>.BIN
 pf_rd2:
         lda #0
         sta pf_ok
@@ -995,7 +990,7 @@ _e      lda pf_ext,x
         inx
         bne _e
 _ed     sty sc_nlen
-        lda #2                  ; LOCAL/MODULES/PFILES/<name> first, then the shipped ones in SYSTEM/MODULES/PFILES/<name>
+        lda #2                  ; LOCAL/DATA/PFILES/<name> first, then the shipped ones in SYSTEM/DATA/PFILES/<name>
         sta pf_gm
         jsr pf_get
         bcc _got
@@ -1192,7 +1187,6 @@ ai_fn       .fill 14, 0
 ai_ext      .null ".MEN"
 ai_extl     .null ".LST"
 ai_sx       .byte 0
-ai_ar       .text "AREAS/"
 ai_sb       .byte $FF       ; the offset in ar_name of the folder cl_read uses (the source of the commands), or $FF: the area's own
 ai_src      .byte 0
 pf_j        .byte 0

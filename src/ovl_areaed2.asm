@@ -210,18 +210,18 @@ ae_files
         jsr ar_dir              ; sc_dir = the folder of the area
         ldy #0
 _d      lda sc_dir,y
-        sta PF_SCRATCH+13,y
+        sta PF_SCRATCH+10,y
         beq _dd
         iny
         bne _d
 _dd     ldx #0                  ; the files of the entries are in the FILES folder of the area
 _fx     lda s_ff,x
-        sta PF_SCRATCH+13,y
+        sta PF_SCRATCH+10,y
         beq _fe
         inx
         iny
         bne _fx
-_fe     jsr ae_pre13
+_fe     jsr ae_pre10
         ldx #0
         jsr pa_files            ; the names at TR_BASE, zero ended, a last zero
         bcc ae_scan
@@ -512,7 +512,7 @@ ae_delf lda LIN
 _p0     lda n_lomod_,y
         sta PB,y
         iny
-        cpy #13
+        cpy #10
         bcc _p0
         ldx #0
 _p1     lda sc_dir,x
@@ -581,43 +581,37 @@ _x3     stx ey
 _no     lda #<m_gone
         ldy #>m_gone
         jmp ae_msg
-n_lomod_ .text "PROF/MODULES/"
+n_lomod_ .text "PROF/DATA/"
 s_ff    .null "/FILES"
-; ---- the folders that can be added with A: the PFile folders (LOCAL/MODULES/PFILES) that this list does not have yet, listed before the question
+; ---- the folders that can be added with A: the PFile folders (LOCAL/DATA/PFILES) that this list does not have yet, listed before the question
 ; (AREAED op 4 asks it afterwards)
 ae_lsdir
         lda #1
         sta fmode
         ldy #0
-_p      lda s_pfd,y
-        beq _pd
-        sta PF_SCRATCH+13,y
-        iny
-        bne _p
-_pd     sty ae_ty
+        sty ae_ty
         ldx cur
         lda n_area,x
         jsr ar_nptr             ; AREAS/<this area>: its program folders
         ldx #0
         ldy ae_ty
 _q2     lda (ZP_STR,x)
-        sta PF_SCRATCH+13,y
+        sta PF_SCRATCH+10,y
         beq _qd
         inc ZP_STR
         bne _q3
         inc ZP_STR+1
 _q3     iny
         bne _q2
-_qd     jsr ae_pre13
+_qd     jsr ae_pre10
         ldx #1                  ; folders only
         jsr pa_files
         bcc _sc
         jmp ae_back
 _sc     jmp ae_scan
-s_pfd   .null "AREAS/"
 ae_ty   .byte 0
-ae_pre13
-        ldy #12
+ae_pre10
+        ldy #9
 _q      lda n_lomod_,y
         sta PF_SCRATCH,y
         dey

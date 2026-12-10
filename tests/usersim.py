@@ -20,7 +20,7 @@ def scenario(prg, fs):
         return r
     sysop_salt = bytes(range(1, 9))
     fs2 = dict(fs)
-    fs2[b"SYSTEM/MODULES/LOGON/WELCOME.ASC"] = b"WELCOMEFILE Welcome, \x11v1}!\r\n"          # shown after a registration and after every logon
+    fs2[b"SYSTEM/DATA/LOGON/WELCOME.ASC"] = b"WELCOMEFILE Welcome, \x11v1}!\r\n"          # shown after a registration and after every logon
     fs2[b"LOCAL/DATA/USERS"] = b"U64U" + bytes([1, 64, 1, 0]) + rec(b"Sysop", b"letmein", sysop_salt, 3, 3)
     seen_n = {}
     snap = {}

@@ -1,5 +1,5 @@
 ; hello.asm - the smallest PFile: greets, counts visits in the store, echoes lines, Q leaves.
-;   64tass -b -C -B -o HELLO.PF examples/hello.asm        (MODULES/HELLO/HELLO.PF, MAIN.MEN: HI 1 pfile HELLO)
+;   64tass -b -C -B -o HELLO.PF examples/hello.asm        (DATA/HELLO/HELLO.PF, MAIN.MEN: HI 1 pfile HELLO)
         .enc "none"
         .include "../sdk/u64bbs.inc"
         * = $E000

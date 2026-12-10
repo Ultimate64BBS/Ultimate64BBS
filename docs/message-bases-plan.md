@@ -35,13 +35,13 @@ An entry kind is one of: `pfile`, `file`, `base` (messages), `folder`. An area's
 ## Files
 
 ```
-MODULES/AREAS/<AREA>/<AREA>.MEN         the commands of the area (shipped for PFILES and GFILES)
-MODULES/AREAS/<AREA>/<AREA>.LST         the area's list: ITEM lines (folders, and entries that are not in a folder)
-MODULES/AREAS/<AREA>/<FOLDER>/<FOLDER>.LST   the list of one folder (its own ITEM lines)
-MODULES/AREAS/<AREA>/<FOLDER>/FILES/    the files of its `file` entries (NAME.ANS .P80 .P40 .ASC)
-MODULES/AREAS/<AREA>/<FOLDER>/<FOLDER>.ANS (.P80 .P40 .ASC)   optional art shown above the folder's list
-MODULES/AREAS/<AREA>/<NAME>/<NAME>.PF   a PFile program (kept flat in the area, whatever folder lists it: the names are unique on the board)
-DATA/BASES/<NAME>/                      a message base (NEXT, INDEX, M<5 hex>.TXT)
+DATA/<AREA>/<AREA>.MEN         the commands of the area (shipped for PFILES and GFILES)
+DATA/<AREA>/<AREA>.LST         the area's list: ITEM lines (folders, and entries that are not in a folder)
+DATA/<AREA>/<FOLDER>/<FOLDER>.LST   the list of one folder (its own ITEM lines)
+DATA/<AREA>/<FOLDER>/FILES/    the files of its `file` entries (NAME.ANS .P80 .P40 .ASC)
+DATA/<AREA>/<FOLDER>/<FOLDER>.ANS (.P80 .P40 .ASC)   optional art shown above the folder's list
+DATA/<AREA>/<NAME>/<NAME>.PF   a PFile program (kept flat in the area, whatever folder lists it: the names are unique on the board)
+DATA/<NAME>/                      a message base (NEXT, INDEX, M<5 hex>.TXT)
 ```
 
 Folder names are unique on a board, like areas and PFiles (8 letters and digits), so the editor and the lists need no path.
@@ -60,7 +60,7 @@ An entry `ITEM  0  base GENERAL General discussion` opens the base: prompt `[Boa
 | `Q` | back to the folder |
 | sysop: `D n`, `M n BASE`, `E n`, `X` | delete, move to another base, edit (back into the line editor), rebuild the index |
 
-- Messages: `DATA/BASES/<NAME>/M<5 hex>.TXT`, in the board's own data folder (isolated per board). Same text format as mail: `From:`, `Date:`,
+- Messages: `DATA/<NAME>/M<5 hex>.TXT`, in the board's own data folder (isolated per board). Same text format as mail: `From:`, `Date:`,
   `Subj:`, optional `Reply-To:`, a blank line, the text, CR after every line. Unknown `Key:` lines are kept as they are, so a later network can add
   `Msgid:` and `Origin:` without a conversion.
 - `NEXT` (the number the next message gets) and `INDEX`, fixed 48-byte records (number, from, date, subject, reply-to, flags), written when a message
@@ -78,7 +78,7 @@ numbers (current base, the page cursor, the message last read) in the node's sta
 base in a folder's list), so BOARDS can hold 60 folders of 60 bases (3,600 bases) with no table in the core. A base's name is 8 letters and digits,
 unique on the board.
 
-**One base on disk** (`DATA/BASES/<NAME>/`, 512 messages to a shard because `dos_seek` addresses 64 KB):
+**One base on disk** (`DATA/<NAME>/`, 512 messages to a shard because `dos_seek` addresses 64 KB):
 
 ```
 BASE.INF            NEXT (hex 5), LASTROOT (hex 5), title; small, rewritten on a post
@@ -108,7 +108,7 @@ root (3, roots only), last reply (3, roots only), reply count (2, roots only), f
 folder-like entry (`n_fold` = 2 for a base), the prompt shows `[Boards/Local/General]:`, the list view is MSGS.OVL (AREALST op 24 hands over), and
 `R`, `N`, `T` are `entry BASE R` lines in BOARDS.MEN (one core hook for the letter B). The core change is about 7 bytes.
 
-**Stage 1 is built (2026-12-10):** `MSGS.OVL` (slot 38) with `L`, `R`, `T`, `N`; the `base` entry kind (`ITEM 0 base NAME title`, in an area's list or a folder's); BOARDS area (`system/modules/areas/boards/BOARDS.MEN`, main menu `B`); message numbers are 16 bit (65,535 to a base), a message is streamed from its file as read; the pointer is `DATA/USERS/<acct>/<NAME>.PTR`. `scripts/mkbase.py` makes a base (BASE.INF, IDX, messages) from a text file, to be copied to `DATA/BASES/`. Not yet: posting, replies, the sysop tools, the base editor (bases are listed by hand in the list file), colours in the message header.
+**Stage 1 is built (2026-12-10):** `MSGS.OVL` (slot 38) with `L`, `R`, `T`, `N`; the `base` entry kind (`ITEM 0 base NAME title`, in an area's list or a folder's); BOARDS area (`system/data/boards/BOARDS.MEN`, main menu `B`); message numbers are 16 bit (65,535 to a base), a message is streamed from its file as read; the pointer is `DATA/USERS/<acct>/<NAME>.PTR`. `scripts/mkbase.py` makes a base (BASE.INF, IDX, messages) from a text file, to be copied to `DATA/`. Not yet: posting, replies, the sysop tools, the base editor (bases are listed by hand in the list file), colours in the message header.
 
 **Stage 2 (write side) and C-Net style movement are built (2026-12-10).** Modelled on the C-Net help and menus (`D:/SysText/help/base`, `scan`, `read`, `ranges`; `menu/base`): **L lists the boards** (the list the base is in, the caller stays in the base), **S scans the items** (the threads), `<` and `>` (PREV, NEXT) go to the previous and next *base* of that list (folders are passed over; "No such board." at the ends), a number goes to that board of the list (the prompt shows "(n)title"), Q (BACK) to the list the base is in, RN (the same as N) reads what is new. Posting: `P` (POST) asks the subject, `RES` (RESPOND) answers the message read last (subject "Re: ..." and a `Reply-To: n` line); both run through the line editor (or the visual one) and `.S`. The pieces: BOARDS.MEN `entry CP` / `entry CPR` (CC.OVL op 1 sees the `P` and chains to MSGS2.OVL op 29, CC.OVL had room), MSGS2.OVL (slot 36: ask the subject, op 3; deliver, op 9), MAIL.OVL's deliver forwards to MSGS2 when `e_pur` is 2 (the editor chains to MAIL when `e_ovl` was cleared by a help or abort question). A post writes the message file, the index record (a new shard folder when needed), the thread links (the thread's last message, the root's last reply and reply count, the previous root for a new root), BASE.INF, and moves the caller's pointer when he had read everything. `mslib.asm` is the code MSGS.OVL and MSGS2.OVL share (paths, index records, pointer, output). The command names `<` and `>` need the core's `cmd_isname` to accept them (+4 bytes of core). Not built yet: the sysop tools (delete, move, edit), `SN` (scan new), `RA`/`SA` (all boards), DROP/JOIN, the base editor.
 

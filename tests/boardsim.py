@@ -775,6 +775,39 @@ def folder_scenario(prg, fs):
     ok &= check("Q: the PFile ends, Q leaves the folder (the area's list again), Q leaves the area (main prompt)", n(relay, b"Card Games") >= 2 and n(relay, b"Main: ") >= 2, d[-300:])
     return ok
 
+def fileentry_scenario(prg, fs):
+    """a file entry (ITEM ... file NAME) is shown when its number is typed: NAME.ANS from the FILES folder of the area, and of a folder inside it"""
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario file entries: shown from FILES of the area and of a folder")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
+    a0 = b"LOCAL/"
+    vfs[a0 + b"PFILES/PFILES.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, S 0 entry BASE E\r\n# 0 select\r\n"
+    vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder ART Art Folder\r\nITEM 0 file TOP Top File\r\n"
+    vfs[a0 + b"PFILES/FILES/TOP.ANS"] = b"TOP-ANSI-DATA\r\n"
+    vfs[a0 + b"PFILES/ART/ART.LST"] = b"TITLE 9 title Art\r\nITEM 0 file PIC1 Pic One\r\n"
+    vfs[a0 + b"PFILES/ART/FILES/PIC1.ANS"] = b"PIC1-ANSI-DATA\r\n"
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, s: strip(r).count(s)
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"pf\r")),
+        (lambda r: n(r, b"Top File") >= 1, lambda r, mc: r.send(0, 1, b"2\r")),
+        (lambda r: n(r, b"TOP-ANSI-DATA") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"Pic One") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"PIC1-ANSI-DATA") >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: n(r, b"Top File") >= 2, lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: n(r, b"Main: ") >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-500:])
+    ok &= check("a file entry of the area is shown", b"TOP-ANSI-DATA" in d, d[-500:])
+    ok &= check("a file entry of a folder is shown", b"PIC1-ANSI-DATA" in d, d[-500:])
+    return ok
+
 def folder_edit_scenario(prg, fs):
     """the area editor inside a folder works on the folder's list (AREAS/GAMES/GAMES.LST): A adds an entry, K removes one, and the folder shows it at once"""
     subprocess.check_call(["64tass", "-b", "-C", "-B", "-o", os.path.join(ROOT, "build", "HELLO.PF"),
@@ -2543,6 +2576,7 @@ def main():
     ok &= pw_scenario(prg, fs)
     ok &= pfile_scenario(prg, fs)
     ok &= folder_scenario(prg, fs)
+    ok &= fileentry_scenario(prg, fs)
     ok &= folder_edit_scenario(prg, fs)
     ok &= folder_del_scenario(prg, fs)
     ok &= folder_nest_scenario(prg, fs)

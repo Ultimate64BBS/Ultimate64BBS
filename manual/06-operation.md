@@ -123,7 +123,7 @@ Mail, feedback and the test file are written in one of two editors. Each caller 
 `L` lists the boards, `S` scans the threads, `<` and `>` go to the previous and next board, a number jumps to that board, `R n` reads
 message n, `N` reads what is new, `T n` reads a thread, `P` posts a message, `RES` answers the message read last and `Q` goes back.
 Posting uses the same line or visual editor as mail (`.S` saves). The board remembers how far each caller has read in each base.
-On a 40-column (PETSCII) terminal the scan leaves out the author and the date. The sysop can delete a message with `D n` and bring it back with `UD n`; `RB` rebuilds the index from the message files (after copying messages in by hand, or if the index is damaged); move and edit are not built yet.
+On a 40-column (PETSCII) terminal the scan leaves out the author and the date. The sysop can delete a message with `D n` and bring it back with `UD n`; `RB` rebuilds the index from the message files (after copying messages in by hand, or if the index is damaged); `E n` edits the text of a message in the line editor (`.S` saves it, `.A` aborts); move is not built yet.
 
 ## P-Files (games and programs)
 

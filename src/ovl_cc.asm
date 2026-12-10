@@ -43,7 +43,15 @@ cc_join lda cmd_opp             ; entry CP / CPR (BOARDS.MEN): a post or a respo
         ldy #1
         lda (ZP_STR),y
         cmp #'P'
+        beq _po
+        cmp #'E'              ; entry CE: E n, the sysop edits a message (MSGS3.OVL)
         bne cc_jn
+        lda #OVL_MSGS3
+        sta ov_chain
+        lda #32
+        sta ov_chain+1
+        rts
+_po
         lda #OVL_MSGS2
         sta ov_chain
         lda #29

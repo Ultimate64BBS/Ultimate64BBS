@@ -1287,6 +1287,50 @@ def base_rebuild_scenario(prg, fs):
     return ok
 
 
+def base_edit_scenario(prg, fs):
+    """E n (sysop) puts the text of message n through the line editor: the file keeps its header lines and gets the new text"""
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import mkbase
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario message bases: E")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
+    a0 = b"LOCAL/MODULES/AREAS/"
+    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "modules", "areas", "boards", "BOARDS.MEN"), "rb").read()
+    vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
+    vfs[a0 + b"LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\n"
+    msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
+            (0, b"Amy", b"12/09 11:00", b"Second post", b"Second body")]
+    for rel, data in mkbase.build(msgs).items():
+        vfs[b"LOCAL/DATA/BASES/GEN/" + rel] = data
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, t: strip(r).count(t)
+    send = lambda t: (lambda r, mc: r.send(0, 1, t))
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, send(b"bd\r")),
+        (lambda r: n(r, b"Local boards") >= 1, send(b"1\r")),
+        (lambda r: n(r, b"General talk") >= 1, send(b"1\r")),
+        (lambda r: n(r, b"First post") >= 1, send(b"e 2\r")),
+        (lambda r: n(r, b"Editing the text") >= 1, send(b"Added by edit\r")),
+        (lambda r: n(r, b"Added by edit") >= 1, send(b".s\r")),
+        (lambda r: n(r, b"Message edited") >= 1, send(b"r 2\r")),
+        (lambda r: n(r, b"Second body") >= 1 and n(r, b"Added by edit") >= 2, send(b"e 9\r")),
+        (lambda r: n(r, b"No such message") >= 1, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-700:])
+    files = getattr(uci, "files", {})
+    f = bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/BASES/GEN/00/M00002.TXT", b""))
+    ok &= check("the file has its header and the old and new text", f.startswith(b"From: Amy") and b"Subj: Second post" in f and b"Second body" in f
+                and b"Added by edit" in f, str(f))
+    ok &= check("one blank line between the header and the text", f.count(b"\r\r") == 1, str(f))
+    return ok
+
+
 def base_add_scenario(prg, fs):
     """the Boards tree has the same list commands as G-Files and P-Files: AD makes a folder, A makes a message base in it (kind base, no area slot),
     the new base opens empty, an AT changes its title, K takes it out; inside a base the list commands say so"""
@@ -2336,6 +2380,7 @@ def main():
     ok &= bases_scenario(prg, fs)
     ok &= base_post_scenario(prg, fs)
     ok &= base_rebuild_scenario(prg, fs)
+    ok &= base_edit_scenario(prg, fs)
     ok &= base_add_scenario(prg, fs)
     ok &= mainmenu_scenario(prg, fs)
     ok &= menucols_scenario(prg, fs)

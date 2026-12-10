@@ -36,7 +36,6 @@ _po     jsr ms_post
 ; ======== posting (P, RES): MAIL.OVL's W starts it (entry WB / WBR), the line editor collects the text, MAIL.OVL's deliver hands over again ========
 ; ovl_op 29: P / RES: the state page of the editor gets the post (e_pur = 2, e_ovl = this overlay, e_cur = 1 for a reply), then the subject is asked
 ; (a reply takes "Re: " and the subject of the message read last) and the editor starts. ovl_op 3: the subject typed. ovl_op 9: the editor saved.
-        .include "edvars.asm"
 
 ms_post jsr st_load
         ldx #0
@@ -153,55 +152,20 @@ p_ed    lda #OVL_ED
         clc
         rts
 
-; the state page of the editor in the REU (as MAIL.OVL does)
-p_reu   lda cur
-        asl a
-        asl a
-        asl a
-        asl a
-        asl a
-        sta reu_off+1
-        lda #0
-        sta reu_off
-        lda #ED_BANK
-        sta reu_bank
-        lda #<ED_ST
-        sta reu_c64
-        lda #>ED_ST
-        sta reu_c64+1
-        lda #0
-        sta reu_len
-        lda #1
-        sta reu_len+1
-        rts
-p_stin  jsr p_reu
-        lda #RC_FETCH
-        jmp reu_do
-p_stout jsr p_reu
-        lda #RC_STASH
-        jmp reu_do
-; p_str: AY = a text to the caller (o_ch), p_flush sends it
-p_str   sta ZP_STR
-        sty ZP_STR+1
-        ldy #0
-_l      lda (ZP_STR),y
-        beq _r
-        sty pq
-        jsr o_ch
-        ldy pq
-        iny
-        bne _l
-_r      rts
-p_flush jsr o_flush
-        clc
-        rts
-pq      .byte 0
 pn      .byte 0
 pr      .byte 0
 
 ; ms_dlv: the text was saved in the editor: it becomes message nn (the next number of BASE.INF)
 ms_dlv  jsr p_stin
-        jsr st_load
+        lda e_pur               ; 3: the text of a message that was edited (E n): MSGS3.OVL writes the file
+        cmp #3
+        bne _dl
+        lda #OVL_MSGS3
+        sta ov_chain
+        lda #33
+        sta ov_chain+1
+        rts
+_dl        jsr st_load
         jsr inf_get
         lda nx
         sta nn
@@ -618,44 +582,6 @@ _no     lda #<m_nomsg
 _lv     lda #<m_nobase
         ldy #>m_nobase
 _sy     jmp ob_msg
-; argnum: the number typed after the command (cmd_arg) -> an (0: none)
-argnum  lda #0
-        sta an
-        sta an+1
-        ldy #0
-_a      lda cmd_arg,y
-        sec
-        sbc #'0'
-        cmp #10
-        bcs _e
-        pha
-        asl an
-        rol an+1
-        lda an
-        sta t0
-        lda an+1
-        sta t1
-        asl an
-        rol an+1
-        asl an
-        rol an+1
-        clc
-        lda an
-        adc t0
-        sta an
-        lda an+1
-        adc t1
-        sta an+1
-        pla
-        clc
-        adc an
-        sta an
-        bcc _i
-        inc an+1
-_i      iny
-        bne _a
-_e      rts
-an      .word 0
 dm      .byte 0
 m_deld  .null "Message deleted."
 m_rest  .null "Message restored."

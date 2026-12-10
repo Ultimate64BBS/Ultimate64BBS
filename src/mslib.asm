@@ -1,6 +1,7 @@
 ; mslib.asm - shared by MSGS.OVL and MSGS2.OVL: the state of the caller in a base, the paths, BASE.INF, the index records, the read pointer.
 ; The includer defines REC, PTH and NMB (scratch areas) first.
 
+        .include "edvars.asm"
 ; ---- the state of the caller (rg_pw of the node)
 st_ptr  lda cur
         asl a
@@ -667,3 +668,109 @@ nn      .word 0
 lr      .word 0
 ll      .word 0
 rn      .word 0
+
+; msg_open: the file of message mn, open for reading. C=1: not there. msg_opn: A = the mode (DA_CREATE writes it again)
+msg_open
+        lda #DA_READ
+msg_opn pha
+        lda mn
+        sec
+        sbc #1
+        lda mn+1
+        sbc #0
+        lsr a
+        jsr bshard
+        lda #<PTH
+        ldy #>PTH
+        jsr pf_cd
+        bcs _x
+        jsr mname
+        pla
+        ldx #<NMB
+        ldy #>NMB
+        jmp dos_open
+_x      pla
+        rts
+
+; argnum: the number typed after the command (cmd_arg) -> an (0: none)
+argnum  lda #0
+        sta an
+        sta an+1
+        ldy #0
+_d      lda cmd_arg,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _e
+        pha
+        asl an
+        rol an+1
+        lda an
+        sta t0
+        lda an+1
+        sta t1
+        asl an
+        rol an+1
+        asl an
+        rol an+1
+        clc
+        lda an
+        adc t0
+        sta an
+        lda an+1
+        adc t1
+        sta an+1
+        pla
+        clc
+        adc an
+        sta an
+        bcc _i
+        inc an+1
+_i      iny
+        bne _d
+_e      rts
+an      .word 0
+
+; the state page of the editor in the REU (as MAIL.OVL does)
+p_reu   lda cur
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        sta reu_off+1
+        lda #0
+        sta reu_off
+        lda #ED_BANK
+        sta reu_bank
+        lda #<ED_ST
+        sta reu_c64
+        lda #>ED_ST
+        sta reu_c64+1
+        lda #0
+        sta reu_len
+        lda #1
+        sta reu_len+1
+        rts
+p_stin  jsr p_reu
+        lda #RC_FETCH
+        jmp reu_do
+p_stout jsr p_reu
+        lda #RC_STASH
+        jmp reu_do
+; p_str: AY = a text to the caller (o_ch), p_flush sends it
+p_str   sta ZP_STR
+        sty ZP_STR+1
+        ldy #0
+_l      lda (ZP_STR),y
+        beq _r
+        sty pq
+        jsr o_ch
+        ldy pq
+        iny
+        bne _l
+_r      rts
+p_flush jsr o_flush
+        clc
+        rts
+pq      .byte 0

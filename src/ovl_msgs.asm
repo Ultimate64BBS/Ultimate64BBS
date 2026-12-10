@@ -253,26 +253,6 @@ do_read jsr show_msg
         jmp ptr_put
 _r      rts
 
-; msg_open: the file of message mn, open for reading. C=1: not there
-msg_open
-        lda mn
-        sec
-        sbc #1
-        lda mn+1
-        sbc #0
-        lsr a
-        jsr bshard
-        lda #<PTH
-        ldy #>PTH
-        jsr pf_cd
-        bcs _x
-        jsr mname
-        lda #DA_READ
-        ldx #<NMB
-        ldy #>NMB
-        jmp dos_open
-_x      rts
-
 ; ---- RB (BOARDS.MEN: entry BASE Z, sysop): the index and BASE.INF again from the message files. Message 1, 2, ... : the header lines (From:, Date:, Subj:,
 ; Reply-To:) of the file make the record again; a response to a message that is not there becomes a root; the deleted flag stays; a number without a file is
 ; an empty record until BASE.INF's next number. (The reply counts include responses that were deleted.)
@@ -661,43 +641,6 @@ _c      and #$DF
         rts
 _n      lda #0
         rts
-; argnum: the number typed after the command (cmd_arg) -> an (0: none)
-argnum  lda #0
-        sta an
-        sta an+1
-        ldy #0
-_d      lda cmd_arg,y
-        sec
-        sbc #'0'
-        cmp #10
-        bcs _e
-        pha
-        asl an
-        rol an+1
-        lda an
-        sta t0
-        lda an+1
-        sta t1
-        asl an
-        rol an+1
-        asl an
-        rol an+1
-        clc
-        lda an
-        adc t0
-        sta an
-        lda an+1
-        adc t1
-        sta an+1
-        pla
-        clc
-        adc an
-        sta an
-        bcc _i
-        inc an+1
-_i      iny
-        bne _d
-_e      rts
 
 
         .include "mslib.asm"
@@ -712,6 +655,5 @@ m_rep   .null " (+"
 m_more  .null "More: T "
 
 m_rq    .byte 0
-an      .word 0
 ln      .byte 0
 rc      .byte 0

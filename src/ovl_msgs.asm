@@ -287,6 +287,7 @@ _n      lda #0
         rts
 
 
+MS5     = 0
         .include "mslib.asm"
 
 m_nobase .null "No such base."

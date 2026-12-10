@@ -496,6 +496,7 @@ ob_put  sty oy
         inc $F8
 _r      ldy oy
         rts
+        .if MS5 == 0
 ob_str  sta ZP_STR
         sty ZP_STR+1
         ldy #0
@@ -519,6 +520,7 @@ ob_msg  pha
         lda #<AL_3
         ldy #>AL_3
         jmp ob_str
+        .endif
 
 ; ob_dec: AY = a number, in decimal without leading zeros
 ob_dec  sta dv

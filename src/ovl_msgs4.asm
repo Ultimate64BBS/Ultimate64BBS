@@ -358,4 +358,5 @@ m_nomsg .null "No such message."
 
 m_nobase .null "No such base."
 
+MS5     = 0
         .include "mslib.asm"

@@ -114,13 +114,16 @@ _none   lda #<m_nonew
         bne ms5_say
 
 ; rd_show: message mn (its record is in REC) goes to the caller, it is the one read last, the pointer moves up, the key is asked for
-rd_show jsr lbl_calc
-        jsr show_msg
+rd_show lda lsk
+        bne _sk                 ; (ENTER: the label is known, lbl_calc would walk the whole thread again)
+        jsr lbl_calc
+_sk     jsr show_msg
         lda mn
         sta cm
         lda mn+1
         sta cm+1
         jsr st_put
+        jsr lk_sv
         jsr ptr_get
         lda pt
         cmp mn
@@ -180,16 +183,37 @@ _w      jsr msg_named
         jmp p_flush
 rd_ln   lda #13
         jmp o_ch
-; rd_rec: the record of cm -> rv (the replies, 0 for a response), rm (the next message of the thread is there)
-rd_rec  lda cm
+; rd_gcm: the record of cm -> REC. lk_ld, lk_sv: the label of the message read last (lk, lit) is kept in the state of the node, after cm
+rd_gcm  lda cm
         sta mn
         lda cm+1
         sta mn+1
-        lda #0
+        jmp rec_get
+lk_ld   jsr st_ptr              ; (lk, lit, lit+1 are three bytes in a row: rg_pw + 4 ...)
+        ldy #0
+_l      lda rg_pw+4,x
+        sta lk,y
+        inx
+        iny
+        cpy #3
+        bne _l
+        rts
+lk_sv   jsr st_ptr
+        ldy #0
+_l      lda lk,y
+        sta rg_pw+4,x
+        inx
+        iny
+        cpy #3
+        bne _l
+        rts
+lsk     .byte 0
+; rd_rec: the record of cm -> rv (the replies, 0 for a response), rm (the next message of the thread is there)
+rd_rec  lda #0
         sta rv
         sta rv+1
         sta rm
-        jsr rec_get
+        jsr rd_gcm
         bcs _r
         lda REC+7
         ora REC+8
@@ -232,11 +256,8 @@ rd_help lda #<m_keys
         jsr msg_named
         jmp rd_prompt
 ; ENTER: the next response (a deleted one is passed over); none: the item is done
-rd_next lda cm
-        sta mn
-        lda cm+1
-        sta mn+1
-        jsr rec_get
+rd_next jsr lk_ld
+        jsr rd_gcm
         bcs rd_pass
 _l      lda REC+7
         sta mn
@@ -244,26 +265,20 @@ _l      lda REC+7
         sta mn+1
         ora mn
         beq rd_pass
+        inc lk                  ; (one link down the chain: the label of the next one is lk + 1)
         jsr rec_get
         bcs rd_pass
         lda REC
         and #2
         bne _l
+        inc lsk
         jmp rd_show
 rd_again
-        lda cm
-        sta mn
-        lda cm+1
-        sta mn+1
-        jsr rec_get
+        jsr rd_gcm
         bcs rd_pass
         jmp rd_show
 ; L: the last response of the item
-rd_last lda cm
-        sta mn
-        lda cm+1
-        sta mn+1
-        jsr rec_get
+rd_last jsr rd_gcm
         bcs rd_pass
         lda REC+1
         sta mn
@@ -315,9 +330,14 @@ s_cpr   .null "CPR"
 ; show_msg: message mn goes to the caller in the colours of the palette: the label "Item n", the lines From, Date and Subj (from the index record, whose bytes are
 ; copied first: the text on its way out is written over the record), then the text of the file through the MCI interpreter (so the codes in it work)
 show_msg
-        jsr rec_get
+        lda lsk
+        beq _g
+        lda #0                  ; (ENTER: the record of mn is in REC still)
+        sta lsk
+        beq _h
+_g      jsr rec_get
         bcs _x
-        jsr lbl_put
+_h      jsr lbl_put
         ldx #0
 _hl     stx hx
         lda hs_t,x
@@ -553,5 +573,6 @@ rc      .byte 0
 
 msg_flush = o_flush
 MSG_DEF = SCR_PROMPT
+MS5     = 1                     ; (mslib.asm leaves out the list texts this overlay does not use)
         .include "mslib.asm"
         .include "msg.inc"

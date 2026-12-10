@@ -557,4 +557,5 @@ m_edited .null "Message edited."
 m_efail .null "The message could not be saved."
 m_nomsg .null "No such message."
 
+MS5     = 0
         .include "mslib.asm"

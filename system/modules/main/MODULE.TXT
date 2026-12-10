@@ -130,3 +130,57 @@ V|Vote|Vote on topics.
 
 [ZMX]
 X|Sort|Alphabetize this list.
+
+[ZBD]
+D|Delete|Delete a message (D n).
+
+[ZBE]
+E|Edit|Edit a message (E n).
+
+[ZBL]
+L|List|List the threads.
+
+[ZBM]
+M|Move|Move to another base (M n BASE).
+
+[ZBN]
+N|New|Read the new messages.
+
+[ZBP]
+P|Post|Post a new message.
+
+[ZBR]
+R|Read|Read a message (R n).
+
+[ZBRB]
+RB|Rebuild|Rebuild the index.
+
+[ZBRES]
+RES|Respond|Reply to the message read.
+
+[ZBS]
+S|Scan|Scan the headers.
+
+[ZBUD]
+UD|Undelete|Restore a message (UD n).
+
+[ZBA]
+A|Add|Add an entry.
+
+[ZBAD]
+AD|Add folder|Add a folder.
+
+[ZBAL]
+AL|Add list|Add a subdirectory.
+
+[ZBAT]
+AT|Attribute|Change entry attributes.
+
+[ZBK]
+K|Kill|Remove an entry (K n).
+
+[ZBML]
+ML|Move|Move x to y (ML x y).
+
+[ZBX]
+X|Sort|Alphabetize this list.

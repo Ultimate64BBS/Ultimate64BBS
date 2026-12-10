@@ -44,13 +44,12 @@ to rename them, change the level, or switch one off.
 | `S`, `SCAN`, `LST` | 0 | scan the threads of this base |
 | `<`, `PREV`; `>`, `NEXT` | 0 | previous / next board |
 | a number | 0 | go to that board |
-| `R n`, `READ` | 0 | read message n |
+| `R n`, `R n/k`, `READ` | 0 | read item n, or its k-th response; `R` alone reads the next message of the thread |
 | `N`, `RN`, `NEW` | 0 | read what is new |
-| `T n`, `THREAD` | 0 | read the thread of message n |
 | `P`, `POST` | 1 | post a message |
 | `RES`, `RESPOND` | 1 | respond to the message read last |
 | `Q`, `BACK` | 0 | back to the list |
-| `D n`, `UD n` | 3 | delete message n / bring it back |
+| `D n`, `UD n` | 3 | delete item n (or n/k) / bring it back |
 | `M` n BASE, `MOVE` n BASE | 3 | move message n to another base |
 | `E` n, `EDIT` n | 3 | edit the text of message n in the line editor |
 | `RB`, `REBUILD` | 3 | rebuild the index of the base from its message files |

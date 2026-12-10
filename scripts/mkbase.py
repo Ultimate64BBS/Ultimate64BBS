@@ -3,7 +3,7 @@
 
     python3 scripts/mkbase.py OUTDIR NAME < messages.txt
 
-writes OUTDIR/NAME/BASE.INF, OUTDIR/NAME/<shard>/IDX and OUTDIR/NAME/<shard>/M<5 hex>.TXT, ready to be copied to
+writes OUTDIR/NAME/BASE.INF, OUTDIR/NAME/ITEMS (item n -> the number of its root message, two bytes each), OUTDIR/NAME/<shard>/IDX and OUTDIR/NAME/<shard>/M<5 hex>.TXT, ready to be copied to
 <board folder>/DATA/BASES/ on the Ultimate. messages.txt: one message to a block, blocks separated by a line of three dashes:
 
     parent: 0            (0 = a new thread, else the number of the message it answers; numbers are 1, 2, 3 ... in order)
@@ -25,6 +25,7 @@ def build(msgs):
     last_root = 0
     tail = {}
     root_of = {}
+    items = []
     for n, (parent, frm, date, subj, text) in enumerate(msgs, 1):
         root = n if parent == 0 else root_of[parent]
         root_of[n] = root
@@ -37,6 +38,9 @@ def build(msgs):
         r[41:63] = subj[:21].ljust(22, b"\0")
         recs[n] = r
         if parent == 0:
+            items.append(n)                       # item number = the place in ITEMS (1, 2, ...): bytes 3 and 6 of a root's record
+            r[3] = len(items) & 255
+            r[6] = len(items) >> 8
             r[10:12] = last_root.to_bytes(2, "little")
             last_root = n
         else:
@@ -48,6 +52,7 @@ def build(msgs):
             cnt = int.from_bytes(rr[16:18], "little") + 1
             rr[16:18] = cnt.to_bytes(2, "little")
     out = {b"BASE.INF": hex5(len(msgs) + 1) + b" " + hex5(last_root) + b"\r\n"}
+    out[b"ITEMS"] = b"".join(m.to_bytes(2, "little") for m in items)
     shards = {}
     for n, r in recs.items():
         s = (n - 1) >> 9

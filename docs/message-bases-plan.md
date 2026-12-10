@@ -95,7 +95,7 @@ root (3, roots only), last reply (3, roots only), reply count (2, roots only), f
   replies. `L` again continues with the next ten (the cursor is in the state page), `L <number>` starts at that root.
 - `R <n>` reads message n (opens `M<n>.TXT`, streams it in 256-byte windows through the node's output, Space stops it; the header is built from the
   record). `R` alone reads the next message of the thread (the `next in thread` link), and when the thread ends, the next root.
-- `T` lists the thread of the current post: the root, then follow `next in thread`, ten to a page.
+- (`T`, a thread list, was dropped 2026-12-10: C-Net has no such command; `R` follows the thread.)
 - `N` reads what is new: messages with a number above the caller's pointer, oldest first, in number order (the thread header shows when a reply is
   read out of its thread). The pointer moves as messages are read.
 - A post writes the file, then the record in its shard (a seek and a write), then links it: a root sets `previous root` and `LASTROOT`; a reply sets

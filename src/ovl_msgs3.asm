@@ -50,7 +50,8 @@ ms3_go  jsr st_load
         lda n_fold,x
         cmp #2
         bcc _no                 ; (not in a base)
-        jsr argnum
+        jsr argmsg
+        bcs _no
         lda an
         sta mn
         lda an+1
@@ -319,7 +320,8 @@ _r      rts
 ms3_move
         jsr sv7
         jsr st_load
-        jsr argnum
+        jsr argmsg
+        bcs _nf
         lda an
         ora an+1
         beq _us
@@ -433,6 +435,7 @@ _eof    jsr dos_close
         sta nn+1
         ora nn
         beq _mf
+        jsr next_item           ; (the item number it gets there)
         lda #5                  ; the record: a root of its own
         sta REC
         lda nn
@@ -454,6 +457,10 @@ _z2     sta REC,x
         sta REC+10
         lda rt+1
         sta REC+11
+        lda it
+        sta REC+3
+        lda it+1
+        sta REC+6
         lda nn
         sta mn
         lda nn+1
@@ -470,6 +477,7 @@ _z2     sta REC,x
         jsr wr_out
         bcs _mf
         jsr rec_put
+        jsr itm_put
         lda nn
         sta rn
         lda nn+1

@@ -740,6 +740,201 @@ _i      iny
 _e      rts
 an      .word 0
 
+; ---- the items: a root has the item number (REC+3 low, REC+6 high), ITEMS in the folder of the base maps item n to the number of its root (two bytes at 2 * (n - 1)).
+; A response is addressed as n/k: the k-th message down the chain of item n.
+n_itm   .null "ITEMS"
+it      .word 0
+rk      .byte 0
+ay      .byte 0
+; itm_open: A = the mode: ITEMS is open and at the entry of item it. C=1: no file, or an item above 32,768
+itm_open
+        pha
+        lda it
+        sec
+        sbc #1
+        sta t0
+        lda it+1
+        sbc #0
+        bmi _p
+        sta t1
+        jsr bdir
+        lda #<PTH
+        ldy #>PTH
+        jsr pf_cd
+        bcs _p
+        pla
+        ldx #<n_itm
+        ldy #>n_itm
+        jsr dos_open
+        bcs _f
+        lda t0
+        asl a
+        sta dos_pos
+        lda t1
+        rol a
+        sta dos_pos+1
+        jmp dos_seek
+_p      pla
+_f      sec
+        rts
+; itm_get: the root of item it -> mn. C=1: there is none
+itm_get lda #DA_READ
+        jsr itm_open
+        bcs _f
+        lda #2
+        ldx #0
+        jsr dos_read
+        lda uci_resp_len
+        cmp #2
+        bcc _c
+        lda uci_resp
+        sta mn
+        lda uci_resp+1
+        sta mn+1
+        jsr dos_close
+        lda mn
+        ora mn+1
+        beq _f
+        clc
+        rts
+_c      jsr dos_close
+_f      sec
+        rts
+; itm_put: message mn is the root of item it
+itm_put lda #DA_RW
+        jsr itm_open
+        bcc _w
+        lda #DA_CREATE
+        jsr itm_open
+        bcs _r
+_w      lda mn
+        sta NMB
+        lda mn+1
+        sta NMB+1
+        lda #<NMB
+        ldx #>NMB
+        ldy #2
+        jsr wr_buf
+        jmp dos_close
+_r      rts
+; next_item: it = the number the next root gets (the newest root's, rt, plus one)
+next_item
+        lda #1
+        sta it
+        lda #0
+        sta it+1
+        lda rt
+        ora rt+1
+        beq _r
+        lda rt
+        sta mn
+        lda rt+1
+        sta mn+1
+        jsr rec_get
+        bcs _r
+        lda REC+3
+        clc
+        adc #1
+        sta it
+        lda REC+6
+        adc #0
+        sta it+1
+_r      rts
+; argmsg: "n" or "n/k" after the command -> an = the message (n alone: the root of item n), Y = after it. C=0 and an=0: nothing typed; C=1: there is no such message
+argmsg  jsr argnum
+        lda an
+        ora an+1
+        beq _z
+        sty ay
+        lda #0
+        sta rk
+        lda cmd_arg,y
+        cmp #'/'
+        bne _go
+        iny
+_k      lda cmd_arg,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _e
+        sta t0
+        lda rk
+        asl a
+        sta t1
+        asl a
+        asl a
+        clc
+        adc t1
+        adc t0
+        sta rk
+        iny
+        bne _k
+_e      sty ay
+_go     lda an
+        sta it
+        lda an+1
+        sta it+1
+        jsr itm_get
+        bcs _x
+_w      lda rk
+        beq _d
+        dec rk
+        jsr rec_get
+        bcs _x
+        lda REC+7
+        sta mn
+        lda REC+8
+        sta mn+1
+        ora mn
+        bne _w
+        beq _x
+_d      lda mn
+        sta an
+        lda mn+1
+        sta an+1
+        ldy ay
+_z      clc
+        rts
+_x      lda #0
+        sta an
+        sta an+1
+        ldy ay
+        sec
+        rts
+; o_dec: A/Y = a number, written to the caller (o_ch)
+o_dec   pha
+        lda $F7
+        sta od7
+        lda $F8
+        sta od7+1
+        lda #<NMB
+        sta $F7
+        lda #>NMB
+        sta $F8
+        pla
+        jsr ob_dec
+        lda $F7
+        sec
+        sbc #<NMB
+        sta odn
+        lda od7
+        sta $F7
+        lda od7+1
+        sta $F8
+        ldx #0
+_l      cpx odn
+        bcs _r
+        stx odx
+        lda NMB,x
+        jsr o_ch
+        ldx odx
+        inx
+        bne _l
+_r      rts
+od7     .word 0
+odn     .byte 0
+odx     .byte 0
+
 ; the state page of the editor in the REU (as MAIL.OVL does)
 p_reu   lda cur
         asl a

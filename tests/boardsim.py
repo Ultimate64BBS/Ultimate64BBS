@@ -1121,13 +1121,13 @@ def sketch_scenario(prg, fs):
     return ok
 
 def bases_scenario(prg, fs):
-    """message bases, read side: BOARDS lists a folder, the folder lists a base (ITEM 0 base GEN General), the base shows its threads newest first
-    with the reply counts; R n reads a message, R goes on along the thread, T lists the thread, N reads what is above the pointer (kept in the
+    """message bases, read side: BOARDS lists a folder, the folder lists a base (ITEM 0 base GEN General), the base shows its items newest first
+    with the reply counts; R n reads item n, R n/k its k-th response, R goes on along the thread, N reads what is above the pointer (kept in the
     caller's folder); Q leaves the base"""
     sys.path.insert(0, os.path.join(ROOT, "scripts"))
     import mkbase
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
-    print("scenario message bases: threads, R, T, N, pointer")
+    print("scenario message bases: items, R, N, pointer")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/MODULES/AREAS/"
@@ -1150,10 +1150,15 @@ def bases_scenario(prg, fs):
         (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"bd\r")),
         (lambda r: n(r, b"Local boards") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
         (lambda r: n(r, b"General talk") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
-        (lambda r: n(r, b"Third post") >= 1, lambda r, mc: r.send(0, 1, b"r 3\r")),
+        (lambda r: n(r, b"Third post") >= 1, lambda r, mc: r.send(0, 1, b"r 1\r")),
+        (lambda r: n(r, b"Hello board one") >= 1, lambda r, mc: r.send(0, 1, b"r\r")),
         (lambda r: n(r, b"Reply three") >= 1, lambda r, mc: r.send(0, 1, b"r\r")),
-        (lambda r: n(r, b"Reply four") >= 1, lambda r, mc: r.send(0, 1, b"t\r")),
-        (lambda r: n(r, b"Re: First post") >= 4, lambda r, mc: r.send(0, 1, b"n\r")),
+        (lambda r: n(r, b"Reply four") >= 1, lambda r, mc: r.send(0, 1, b"r 1/1\r")),
+        (lambda r: n(r, b"Reply three") >= 2, lambda r, mc: r.send(0, 1, b"r 3\r")),
+        (lambda r: n(r, b"Third body") >= 1, lambda r, mc: r.send(0, 1, b"n\r")),
+        (lambda r: n(r, b"No new messages.") >= 1, lambda r, mc: r.send(0, 1, b"r 9\r")),
+        (lambda r: n(r, b"No such message.") >= 1, lambda r, mc: r.send(0, 1, b"r 1/5\r")),
+        (lambda r: n(r, b"No such message.") >= 2, lambda r, mc: r.send(0, 1, b"s\r")),
         (lambda r: n(r, b"Third body") >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
         (lambda r: n(r, b"Local boards") >= 2, stop),
     ]
@@ -1161,9 +1166,10 @@ def bases_scenario(prg, fs):
     d = strip(relay)
     ok = check("finished", done and finished, d[-600:])
     ok &= check("the base's list: threads newest first, replies counted", d.find(b"Third post") < d.find(b"Second post") < d.find(b"First post") and b"(+2)" in d, d[-900:])
-    ok &= check("R 3 reads message three, R goes on to four (the thread)", b"Reply three" in d and b"Reply four" in d, d[-900:])
-    ok &= check("T lists the thread of the message read", n(relay, b"Re: First post") >= 4, d[-900:])
-    ok &= check("N reads the first message above the pointer (R 3 and R set it to four: message five is Third, one is below it)", b"Third body" in d, d[-900:])
+    ok &= check("R 1 reads item one, R goes on to its responses 1/1 and 1/2 (the thread)", b"Item 1\r\n" in d and b"Item 1/1" in d and b"Item 1/2" in d and b"Reply four" in d, d[-900:])
+    ok &= check("R 1/1 reads a response by its number, R 3 reads item three (message five)", n(relay, b"Reply three") >= 2 and b"Item 3" in d and b"Third body" in d, d[-900:])
+    ok &= check("the list shows item numbers (3, 2, 1: messages 3 and 4 are responses and have none)", re.search(rb"\n3 +Third post.*\n2 +Second post.*\n1 +First post", d, re.S) is not None, d[-900:])
+    ok &= check("R 9 and R 1/5 say there is no such message", n(relay, b"No such message.") >= 2, d[-300:])
     ok &= check("Q leaves the base", n(relay, b"Local boards") >= 2, d[-300:])
     return ok
 
@@ -1206,15 +1212,14 @@ def base_post_scenario(prg, fs):
         (lambda r: n(r, b"Third post") >= 2, send(b"p\r")),
         (lambda r: n(r, b"Subject:") >= 1, send(b"New topic\r")),
         (lambda r: n(r, b"Line Editor") >= 1, send(b"hello world\r.s\r")),
-        (lambda r: n(r, b"Posted as message 6") >= 1, send(b"r 6\r")),
+        (lambda r: n(r, b"Posted as item 4.") >= 1, send(b"r 4\r")),
         (lambda r: n(r, b"hello world") >= 1, send(b"res\r")),
         (lambda r: n(r, b"Line Editor") >= 2, send(b"the answer\r.s\r")),
-        (lambda r: n(r, b"Posted as message 7") >= 1, send(b"t\r")),
-        (lambda r: n(r, b"Re: New topic") >= 1, send(b"r 7\r")),
+        (lambda r: n(r, b"Response posted.") >= 1, send(b"r 4/1\r")),
         (lambda r: n(r, b"the answer") >= 1, send(b"s\r")),
-        (lambda r: n(r, b"(+1)") >= 1, send(b"d 7\r")),
-        (lambda r: n(r, b"Message deleted.") >= 1, send(b"ud 7\r")),
-        (lambda r: n(r, b"Message restored.") >= 1, send(b"d 7\r")),
+        (lambda r: n(r, b"(+1)") >= 1, send(b"d 4/1\r")),
+        (lambda r: n(r, b"Message deleted.") >= 1, send(b"ud 4/1\r")),
+        (lambda r: n(r, b"Message restored.") >= 1, send(b"d 4/1\r")),
         (lambda r: n(r, b"Message deleted.") >= 2, send(b"d 99\r")),
         (lambda r: n(r, b"No such message.") >= 1, send(b"root\r")),
         (lambda r: n(r, b"Local boards") >= 2, stop),
@@ -1233,6 +1238,7 @@ def base_post_scenario(prg, fs):
     idx = g("00/IDX")
     ok &= check("the index has seven records, the new root is linked to the old one, the response to its thread", len(idx) == 7 * 64 and idx[5 * 64 + 10:5 * 64 + 12] == b"\x05\x00" and idx[5 * 64 + 7:5 * 64 + 9] == b"\x07\x00", idx[320:448].hex())
     ok &= check("D deleted the response (flag 2 on, the root's count back to 0), UD and D again left it deleted", idx[6 * 64] & 2 == 2 and idx[5 * 64 + 16:5 * 64 + 18] == b"\x00\x00", idx[320:448].hex())
+    ok &= check("the new root is item 4 (record and ITEMS)", idx[5 * 64 + 3] == 4 and g("ITEMS")[6:8] == b"\x06\x00", idx[320:328].hex() + " " + g("ITEMS").hex())
     ok &= check("BASE.INF: the next number 8 and the newest root 6", g("BASE.INF").startswith(b"00008 00006"), str(g("BASE.INF")))
     ok &= check("S scans the new post, ROOT goes to the list of the area", b"(+1)" in d and n(relay, b"Local boards") >= 2, d[-400:])
     return ok
@@ -1260,7 +1266,7 @@ def base_rebuild_scenario(prg, fs):
     for rel, data in built.items():
         if rel == b"BASE.INF":
             continue
-        vfs[b"LOCAL/DATA/BASES/GEN/" + rel] = bytes(len(data)) if rel.endswith(b"IDX") else data
+        vfs[b"LOCAL/DATA/BASES/GEN/" + rel] = bytes(len(data)) if rel.endswith(b"IDX") or rel == b"ITEMS" else data
     vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, t: strip(r).count(t)
     send = lambda t: (lambda r, mc: r.send(0, 1, t))
@@ -1273,8 +1279,8 @@ def base_rebuild_scenario(prg, fs):
         (lambda r: n(r, b"General talk") >= 1, send(b"1\r")),
         (lambda r: n(r, b"There are no messages") >= 1 or n(r, b"General talk: ") >= 1, send(b"rb\r")),
         (lambda r: n(r, b"Index rebuilt, messages: 5") >= 1, send(b"s\r")),
-        (lambda r: n(r, b"Third post") >= 1, send(b"t 1\r")),
-        (lambda r: n(r, b"Re: First post") >= 2, stop),
+        (lambda r: n(r, b"Third post") >= 1, send(b"r 1/1\r")),
+        (lambda r: n(r, b"Reply three") >= 1, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
@@ -1282,8 +1288,9 @@ def base_rebuild_scenario(prg, fs):
     files = getattr(uci, "files", {})
     g = lambda k: bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/BASES/GEN/" + k, b""))
     ok &= check("the index is what it was", g("00/IDX") == built[b"00/IDX"], g("00/IDX").hex() + "\n" + built[b"00/IDX"].hex())
+    ok &= check("ITEMS is back: items 1, 2, 3 are the messages 1, 2, 5", g("ITEMS") == bytes([1, 0, 2, 0, 5, 0]), g("ITEMS").hex())
     ok &= check("BASE.INF is back: next number 6, newest root 5", g("BASE.INF")[:11] == b"00006 00005", str(g("BASE.INF")))
-    ok &= check("S and T read through the new index", b"Third post" in d and d.count(b"Re: First post") >= 2, d[-500:])
+    ok &= check("S and R read through the new index", b"Third post" in d and b"Reply three" in d, d[-500:])
     return ok
 
 
@@ -1313,7 +1320,9 @@ def base_edit_scenario(prg, fs):
         (lambda r: n(r, b"Main: ") >= 1, send(b"bd\r")),
         (lambda r: n(r, b"Local boards") >= 1, send(b"1\r")),
         (lambda r: n(r, b"General talk") >= 1, send(b"1\r")),
-        (lambda r: n(r, b"First post") >= 1, send(b"e 2\r")),
+        (lambda r: n(r, b"First post") >= 1, send(b"?\r")),
+        (lambda r: n(r, b"Show the global commands") >= 1, send(b"n")),
+        (lambda r: n(r, b"Post a new message") >= 1 and strip(r).rstrip().endswith(b"General talk:"), send(b"e 2\r")),
         (lambda r: n(r, b"Editing the text") >= 1, send(b"Added by edit\r")),
         (lambda r: n(r, b"Added by edit") >= 1, send(b".s\r")),
         (lambda r: n(r, b"Message edited") >= 1 and strip(r).rstrip().endswith(b"General talk:"), send(b"r 2\r")),
@@ -1328,6 +1337,7 @@ def base_edit_scenario(prg, fs):
     ok &= check("the file has its header and the old and new text", f.startswith(b"From: Amy") and b"Subj: Second post" in f and b"Second body" in f
                 and b"Added by edit" in f, str(f))
     ok &= check("one blank line between the header and the text", f.count(b"\r\r") == 1, str(f))
+    ok &= check("? in a base lists the base's commands (P is Post, not P-Files)", b"Edit a message" in d and b"P-Files" not in d, d[-900:])
     return ok
 
 
@@ -1357,9 +1367,9 @@ def base_move_scenario(prg, fs):
         (lambda r: n(r, b"Main: ") >= 1, send(b"bd\r")),
         (lambda r: n(r, b"Local boards") >= 1, send(b"1\r")),
         (lambda r: n(r, b"General talk") >= 1, send(b"1\r")),
-        (lambda r: n(r, b"First post") >= 1, send(b"m 2 gen\r")),
-        (lambda r: n(r, b"could not be moved") + n(r, b"Usage: M") >= 1, send(b"m 2 oth\r")),
-        (lambda r: n(r, b"Message deleted") >= 1, send(b"m 2 oth\r")),
+        (lambda r: n(r, b"First post") >= 1, send(b"m 1/1 gen\r")),
+        (lambda r: n(r, b"could not be moved") + n(r, b"Usage: M") >= 1, send(b"m 1/1 oth\r")),
+        (lambda r: n(r, b"Message deleted") >= 1, send(b"m 1/1 oth\r")),
         (lambda r: n(r, b"No such message") >= 1, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
@@ -1371,8 +1381,40 @@ def base_move_scenario(prg, fs):
     ok &= check("the message is in the other base with its header and text", f.startswith(b"From: Amy") and b"Reply two" in f, str(f))
     ok &= check("its Reply-To line is gone", b"Reply-To" not in f, str(f))
     ok &= check("the record there is a root of its own", g("OTH/00/IDX")[:3] == bytes([5, 1, 0]), g("OTH/00/IDX")[:8].hex())
+    ok &= check("the moved message is item 1 there (record and ITEMS)", g("OTH/00/IDX")[3] == 1 and g("OTH/00/IDX")[6] == 0 and g("OTH/ITEMS") == bytes([1, 0]), g("OTH/00/IDX")[:8].hex() + " " + g("OTH/ITEMS").hex())
     ok &= check("BASE.INF of the other base: next 2, newest root 1", g("OTH/BASE.INF")[:11] == b"00002 00001", str(g("OTH/BASE.INF")))
     ok &= check("deleted in the first base (flag 2)", g("GEN/00/IDX")[64] & 2 == 2, g("GEN/00/IDX")[64:72].hex())
+    return ok
+
+
+def area_mkdir_scenario(prg, fs):
+    """AL on a board that has no MODULES/AREAS folder of its own: the folders on the way are made (it said "Write failed" when only MODULES was there)"""
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario area editor: AL makes the folders on the way")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
+    vfs[b"LOCAL/MODULES/KEEP.TXT"] = b"x"
+    vfs[b"SYSTEM/MODULES/AREAS/BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "modules", "areas", "boards", "BOARDS.MEN"), "rb").read()
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, t: strip(r).count(t)
+    send = lambda t: (lambda r, mc: r.send(0, 1, t))
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, send(b"bd\r")),
+        (lambda r: n(r, b"no entries") >= 1, send(b"al\r")),
+        (lambda r: n(r, b"New area name") >= 1, send(b"zork\r")),
+        (lambda r: n(r, b"Title") >= 1, send(b"Zork\r")),
+        (lambda r: n(r, b"Level 0-3") >= 1, send(b"\r")),
+        (lambda r: n(r, b"Done.") + n(r, b"Write failed") >= 1, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-500:])
+    ok &= check("Done, not Write failed", b"Done." in d and b"Write failed" not in d, d[-300:])
+    files = getattr(uci, "files", {})
+    ok &= check("BOARDS.LST is in LOCAL/MODULES/AREAS/BOARDS", any(k.endswith("/MODULES/AREAS/BOARDS/BOARDS.LST") for k in files), str(list(files)[-8:]))
     return ok
 
 
@@ -2427,6 +2469,7 @@ def main():
     ok &= base_rebuild_scenario(prg, fs)
     ok &= base_edit_scenario(prg, fs)
     ok &= base_move_scenario(prg, fs)
+    ok &= area_mkdir_scenario(prg, fs)
     ok &= base_add_scenario(prg, fs)
     ok &= mainmenu_scenario(prg, fs)
     ok &= menucols_scenario(prg, fs)

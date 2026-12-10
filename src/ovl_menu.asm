@@ -119,9 +119,13 @@ _sv     lda sc_name-1,x
         ldy #'C'
 _hp     pla
         jmp _go
-_m      lda cmd_menu
+_m      ldy #'M'                ; (in an area, a base too, the sections are ZB<name>: a name means other things there, P is Post)
+        ldx cur
+        lda n_area,x
+        beq _mm
+        ldy #'B'
+_mm     lda cmd_menu
         ldx cmd_menu+1
-        ldy #'M'
 _go     sta bm_t
         stx bm_t+1
         sta bm_t0

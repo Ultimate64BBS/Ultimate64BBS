@@ -22,9 +22,8 @@ _n3     cmp #9
         jmp ms_dlv
 _n9     cmp #30
         bcc _po
-        jsr ms_del
-        clc
-        rts
+        lda #OVL_MSGS4          ; D, UD: MSGS4.OVL
+        jmp ovl_call
 _po     jmp ms_post
 
 ; ======== posting (P, RES): MAIL.OVL's W starts it (entry WB / WBR), the line editor collects the text, MAIL.OVL's deliver hands over again ========
@@ -146,8 +145,6 @@ p_ed    lda #OVL_ED
         clc
         rts
 
-pn      .byte 0
-pr      .byte 0
 
 ; ms_dlv: the text was saved in the editor: it becomes message nn (the next number of BASE.INF)
 ms_dlv  jsr p_stin
@@ -254,7 +251,10 @@ _w      lda wp
         sta wl+1
         jmp _wr
 _wd     jsr dos_close
-        jsr bld_rec             ; the index record, then the links, then BASE.INF
+        lda e_cur
+        bne _ni
+        jsr next_item           ; a root: its item number
+_ni     jsr bld_rec             ; the index record, then the links, then BASE.INF
         jsr rec_put
         lda e_cur
         beq _root
@@ -263,6 +263,11 @@ _wd     jsr dos_close
         ldy rt+1
         jmp _inf
 _root   lda nn
+        sta mn
+        lda nn+1
+        sta mn+1
+        jsr itm_put
+        lda nn
         ldy nn+1
 _inf    sta rn
         sty rn+1
@@ -286,32 +291,21 @@ _inf    sta rn
         lda nn+1
         sta mn+1
         jsr ptr_put
-_ps     lda #<m_posted
+_ps     lda e_cur
+        bne _rs
+        lda #<m_posted
         ldy #>m_posted
         jsr p_str
-        lda #<NMB
-        sta $F7
-        lda #>NMB
-        sta $F8
-        lda nn
-        ldy nn+1
-        jsr ob_dec
-        ldx #0
-        lda $F7
-        sec
-        sbc #<NMB
-        sta pn
-        ldx #0
-_pn     cpx pn
-        bcs _pe
-        stx pr
-        lda NMB,x
+        lda it
+        ldy it+1
+        jsr o_dec
+        lda #'.'
         jsr o_ch
-        ldx pr
-        inx
-        bne _pn
-_pe
-        lda #13
+        jmp _pe
+_rs     lda #<m_respd
+        ldy #>m_respd
+        jsr p_str
+_pe     lda #13
         jsr o_ch
         jsr p_flush
         jmp to_prompt
@@ -433,6 +427,10 @@ _f      sta REC
         sta REC+1
         lda nn+1
         sta REC+2
+        lda it
+        sta REC+3
+        lda it+1
+        sta REC+6
         lda rt
         sta REC+10
         lda rt+1
@@ -479,81 +477,9 @@ s_rto   .null "Reply-To: "
 m_re    .null "Re: "
 m_subjp .null "Subject: "
 m_canc  .null "Cancelled."
-m_posted .null "Posted as message "
+m_posted .null "Posted as item "
+m_respd .null "Response posted."
 m_pfail .null "The post could not be saved."
-
-; ---- D n (ovl_op 30) deletes message n, UD n (31) brings it back: the deleted flag of its index record, and the root's count of replies follows.
-; The thread links stay as they are: the readers skip a deleted record and go on to the next one.
-ms_del  lda ovl_op
-        sta dm
-        jsr st_load
-        jsr inf_get
-        bcs _lv
-        jsr argnum
-        lda an
-        sta mn
-        lda an+1
-        sta mn+1
-        ora an
-        beq _no
-        jsr rec_get
-        bcs _no
-        lda REC
-        and #1
-        beq _no                 ; (not there)
-        lda REC
-        and #2
-        ldx dm
-        cpx #31
-        bne _d
-        eor #2                  ; (a restore needs a deleted one: 2 became 0)
-_d      ora #0
-        bne _no                 ; (a delete needs one that is not deleted)
-        lda REC
-        eor #2
-        sta REC
-        jsr rec_put
-        lda REC+1
-        sta mn
-        ora REC+2
-        beq _ok                 ; (a root has no root to count)
-        lda REC+2
-        sta mn+1
-        jsr rec_get
-        bcs _ok
-        lda dm
-        cmp #31
-        bne _dc
-        inc REC+16
-        bne _pu
-        inc REC+17
-        bne _pu
-_dc     lda REC+16
-        ora REC+17
-        beq _ok
-        lda REC+16
-        bne _d1
-        dec REC+17
-_d1     dec REC+16
-_pu     jsr rec_put
-_ok     lda #<m_deld
-        ldy #>m_deld
-        ldx dm
-        cpx #31
-        bne _sy
-        lda #<m_rest
-        ldy #>m_rest
-        bne _sy
-_no     lda #<m_nomsg
-        ldy #>m_nomsg
-        bne _sy
-_lv     lda #<m_nobase
-        ldy #>m_nobase
-_sy     jmp ob_msg
-dm      .byte 0
-m_deld  .null "Message deleted."
-m_rest  .null "Message restored."
-m_nomsg .null "No such message."
 
         .include "mslib.asm"
 m_nobase .null "No such base."

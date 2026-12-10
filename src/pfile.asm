@@ -895,26 +895,35 @@ _p4     lda #<pm_dir
         ldy #>pm_dir
         jsr pf_cd
         bcc _ok
-        lda #<n_local
-        ldy #>n_local
-        jsr dos_mkdir
-        lda pm_px
-        ldy pm_px+1
-        jsr dos_mkdir
+        ldx #3                  ; the folder is not there: made with every folder on the way (PROF, PROF/MODULES, PROF/MODULES/AREAS, ...)
+_m1     inx
+        lda pm_dir,x
+        beq _m2
+        cmp #'/'
+        bne _m1
+_m2     sta pm_q
+        stx pm_n
+        lda #0
+        sta pm_dir,x
         lda #<pm_dir
         ldy #>pm_dir
         jsr dos_mkdir
+        ldx pm_n
+        lda pm_q
+        sta pm_dir,x
+        bne _m1
         lda #<pm_dir
         ldy #>pm_dir
         jmp pf_cd
 _ok     rts
+pm_q    .byte 0
+pm_n    .byte 0
 pm_px   .word 0
 pm_ck    .word 0
 n_mods   .text "PROF/MODULES/AREAS/"
 pm_nx   .byte 0
 n_binext .null ".BIN"
 n_dmods  .null "PROF/DATA/PFILES"
-n_local  .null "PROF"
 n_menu   .null "MAIN"
 pm_dir   .fill 32
 n_lomod  .null "PROF/MODULES"

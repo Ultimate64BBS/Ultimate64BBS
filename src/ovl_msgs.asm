@@ -37,7 +37,9 @@ ms_entry
         beq _go
         jsr sub_letter
         cmp #'Z'
-        beq ms_rebuild
+        bne _go
+        lda #OVL_MSGS4          ; RB: MSGS4.OVL
+        jmp ovl_call
 _go     jsr inf_get
         bcc _ok
         lda #<m_nobase
@@ -52,8 +54,6 @@ _ok     lda m_rq
         beq ms_read
         cmp #'N'
         beq ms_new
-        cmp #'T'
-        beq ms_thread
         ; (not a command: the list)
 
 ; ---- the list of the threads
@@ -105,74 +105,9 @@ _end    lda ln
         jsr ob_msg
 _ok     jmp st_put
 
-; ---- T [n]: the thread of the message read last (or of n): the chain from the root, twelve to a page
-ms_thread
-        jsr argnum
-        lda an
-        ora an+1
-        bne _go
-        lda cm
-        ora cm+1
-        bne _m
-        lda #<m_first
-        ldy #>m_first
-        jmp ob_msg
-_m      lda cm
-        sta mn
-        lda cm+1
-        sta mn+1
-        jsr rec_get
-        bcs _go
-        lda REC+1               ; its root
-        ora REC+2
-        beq _go                 ; (it is a root itself)
-        lda REC+1
-        sta an
-        lda REC+2
-        sta an+1
-_go     lda an
-        sta mn
-        lda an+1
-        sta mn+1
-        ora mn
-        beq _no
-        lda #<AL_H
-        ldy #>AL_H
-        jsr ob_str
-        lda #0
-        sta ln
-_t      jsr rec_get
-        bcs _no
-        lda REC
-        and #2
-        bne _sk
-        jsr emit_line
-        inc ln
-_sk     lda REC+7
-        sta mn
-        lda REC+8
-        sta mn+1
-        ora mn
-        beq _end
-        lda ln
-        cmp #12
-        bcc _t
-_more   lda #<m_more
-        ldy #>m_more
-        jsr ob_str
-        lda mn
-        ldy mn+1
-        jsr ob_dec
-        lda #<AL_3
-        ldy #>AL_3
-        jsr ob_str
-_end    rts
-_no     lda #<m_nomsg
-        ldy #>m_nomsg
-        jmp ob_msg
-
 ; ---- R [n]: read message n, or the next one of the thread
-ms_read jsr argnum
+ms_read jsr argmsg
+        bcs _nm
         lda an
         ora an+1
         bne _g
@@ -238,7 +173,8 @@ _none   lda #<m_nonew
         jmp ob_msg
 
 ; do_read: message mn (its record is in REC) goes to the caller, then it is the one read last and the pointer moves up
-do_read jsr show_msg
+do_read jsr lbl_calc
+        jsr show_msg
         lda mn
         sta cm
         lda mn+1
@@ -253,248 +189,6 @@ do_read jsr show_msg
         jmp ptr_put
 _r      rts
 
-; ---- RB (BOARDS.MEN: entry BASE Z, sysop): the index and BASE.INF again from the message files. Message 1, 2, ... : the header lines (From:, Date:, Subj:,
-; Reply-To:) of the file make the record again; a response to a message that is not there becomes a root; the deleted flag stays; a number without a file is
-; an empty record until BASE.INF's next number. (The reply counts include responses that were deleted.)
-STASH   = PF_SCRATCH + 160
-ms_rebuild
-        lda #1
-        sta nn
-        lda #0
-        sta nn+1
-        sta rr
-        sta rr+1
-_lp     lda nn
-        sta mn
-        lda nn+1
-        sta mn+1
-        lda #0
-        sta od
-        jsr rec_get
-        bcs _nf
-        lda REC
-        and #2
-        sta od
-_nf     jsr msg_open
-        bcs _gap
-        ldx #63
-        lda #0
-_z      sta STASH,x
-        dex
-        bpl _z
-        sta lr
-        sta lr+1
-        lda #120
-        ldx #0
-        jsr dos_read
-        jsr parse
-        jsr dos_close
-        lda lr
-        ora lr+1
-        beq _root
-        lda lr
-        sta mn
-        lda lr+1
-        sta mn+1
-        jsr rec_get
-        bcs _r0
-        lda REC
-        and #1
-        beq _r0
-        lda REC
-        and #4
-        bne _pr
-        lda REC+1
-        sta tr
-        lda REC+2
-        sta tr+1
-        jmp _rp
-_pr     lda lr
-        sta tr
-        lda lr+1
-        sta tr+1
-        jmp _rp
-_r0     lda #0
-        sta lr
-        sta lr+1
-_root   jsr cp_rec
-        lda od
-        ora #5
-        sta REC
-        lda nn
-        sta REC+1
-        lda nn+1
-        sta REC+2
-        lda rr
-        sta REC+10
-        lda rr+1
-        sta REC+11
-        lda nn
-        sta rr
-        lda nn+1
-        sta rr+1
-        jmp _pu
-_rp     jsr cp_rec
-        lda od
-        ora #1
-        sta REC
-        lda tr
-        sta REC+1
-        lda tr+1
-        sta REC+2
-        lda lr
-        sta REC+4
-        lda lr+1
-        sta REC+5
-_pu     lda nn
-        sta mn
-        lda nn+1
-        sta mn+1
-        jsr rec_put
-        lda REC+4
-        ora REC+5
-        beq _nx
-        lda tr
-        sta lr
-        lda tr+1
-        sta lr+1
-        jsr lnk_rep
-_nx     inc nn
-        bne _lp
-        inc nn+1
-        jmp _lp
-_gap    lda nn
-        cmp nx
-        lda nn+1
-        sbc nx+1
-        bcs _end
-        ldx #63
-        lda #0
-_g      sta REC,x
-        dex
-        bpl _g
-        jsr rec_put
-        jmp _nx
-_end    lda nn
-        bne _d1
-        dec nn+1
-_d1     dec nn
-        lda rr
-        sta rn
-        lda rr+1
-        sta rn+1
-        jsr inf_put
-        lda #<AL_3
-        ldy #>AL_3
-        jsr ob_str
-        lda #<m_rb
-        ldy #>m_rb
-        jsr ob_str
-        lda nn
-        ldy nn+1
-        jsr ob_dec
-        lda #<AL_3
-        ldy #>AL_3
-        jmp ob_str
-; cp_rec: REC = STASH
-cp_rec  ldx #63
-_c      lda STASH,x
-        sta REC,x
-        dex
-        bpl _c
-        rts
-; parse: the header lines in uci_resp go to STASH (name, date, subject) and lr (Reply-To)
-parse   ldy #0
-_ln     cpy uci_resp_len
-        bcs _pd
-        lda uci_resp,y
-        cmp #10                 ; (a line feed after the CR: files from outside)
-        bne _l1
-        iny
-        bne _ln
-_l1     cmp #13
-        beq _pd
-        ldx #3
-_f      cmp t_let,x
-        beq _g
-        dex
-        bpl _f
-        bmi _sk
-_g      tya
-        clc
-        adc t_off,x
-        tay
-        cpx #3
-        beq _dg
-        lda t_dst,x
-        sta pd
-        lda t_max,x
-        sta pm
-_cp     cpy uci_resp_len
-        bcs _pd
-        lda uci_resp,y
-        cmp #13
-        beq _sk
-        ldx pm
-        beq _ny
-        dec pm
-        ldx pd
-        sta STASH,x
-        inc pd
-_ny     iny
-        bne _cp
-_dg     cpy uci_resp_len
-        bcs _pd
-        lda uci_resp,y
-        sec
-        sbc #'0'
-        cmp #10
-        bcs _sk
-        pha
-        lda lr
-        sta t0
-        lda lr+1
-        sta t1
-        asl lr
-        rol lr+1
-        asl lr
-        rol lr+1
-        clc
-        lda lr
-        adc t0
-        sta lr
-        lda lr+1
-        adc t1
-        sta lr+1
-        asl lr
-        rol lr+1
-        pla
-        clc
-        adc lr
-        sta lr
-        bcc _dn
-        inc lr+1
-_dn     iny
-        bne _dg
-_sk     cpy uci_resp_len
-        bcs _pd
-        lda uci_resp,y
-        iny
-        cmp #13
-        bne _sk
-        jmp _ln
-_pd     rts
-t_let   .text "FDSR"
-t_dst   .byte 18, 30, 41, 0
-t_max   .byte 11, 11, 21, 0
-t_off   .byte 6, 15, 6, 10
-rr      .word 0
-tr      .word 0
-od      .byte 0
-pd      .byte 0
-pm      .byte 0
-m_rb    .null "Index rebuilt, messages: "
-
 ; show_msg: the file of message mn, sent as it is read (Space stops it)
 show_msg
         jsr msg_open
@@ -506,6 +200,7 @@ show_msg
         sta oi
         lda #13
         jsr o_ch
+        jsr lbl_put
 _rd     lda #120
         ldx #0
         jsr dos_read
@@ -542,14 +237,84 @@ _x      lda #<m_nomsg
         ldy #>m_nomsg
         jmp ob_msg
 
+; lbl_calc: the line before a message is "Item n" (a root) or "Item n/k" (the k-th response): lit = n, lk = k (0 for a root). The record of mn is in REC; mn
+; stays. (It is done before the file is opened: the printing uses the scratch page the records are read into.)
+lbl_calc
+        lda #0
+        sta lk
+        lda REC+3
+        sta lit
+        lda REC+6
+        sta lit+1
+        lda REC+1
+        cmp mn
+        bne _re
+        lda REC+2
+        cmp mn+1
+        beq _x                  ; (a root)
+_re     lda mn
+        sta lm
+        lda mn+1
+        sta lm+1
+        lda REC+1
+        sta mn
+        lda REC+2
+        sta mn+1
+        jsr rec_get
+        bcs _rs
+        lda REC+3
+        sta lit
+        lda REC+6
+        sta lit+1
+_w      lda REC+7
+        sta mn
+        lda REC+8
+        sta mn+1
+        ora mn
+        beq _rs
+        inc lk
+        lda mn
+        cmp lm
+        bne _g
+        lda mn+1
+        cmp lm+1
+        beq _rs
+_g      jsr rec_get
+        bcc _w
+_rs     lda lm
+        sta mn
+        lda lm+1
+        sta mn+1
+_x      rts
+; lbl_put: the line to the caller
+lbl_put lda #<m_item
+        ldy #>m_item
+        jsr p_str
+        lda lit
+        ldy lit+1
+        jsr o_dec
+        lda lk
+        beq _n
+        lda #'/'
+        jsr o_ch
+        lda lk
+        ldy #0
+        jsr o_dec
+_n      lda #13
+        jmp o_ch
+lm      .word 0
+lk      .byte 0
+lit     .word 0
+m_item  .null "Item "
+
 ; ---- the lines of the list
 ; emit_line: message mn (REC): the number, the subject, (+replies), and on 80 columns the author and the date
 emit_line
         lda #<AL_1
         ldy #>AL_1
         jsr ob_str
-        lda mn
-        ldy mn+1
+        lda REC+3               ; (the item number)
+        ldy REC+6
         jsr ob_dec
         lda #<AL_2
         ldy #>AL_2
@@ -650,9 +415,8 @@ m_none  .null "There are no messages."
 m_nomsg .null "No such message."
 m_nonew .null "No new messages."
 m_end   .null "End of the thread."
-m_first .null "Read a message first (R n), or T n."
+m_first .null "Read a message first (R n)."
 m_rep   .null " (+"
-m_more  .null "More: T "
 
 m_rq    .byte 0
 ln      .byte 0

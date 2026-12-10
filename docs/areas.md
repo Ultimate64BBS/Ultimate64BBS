@@ -50,8 +50,9 @@ ITEM  1  pfile MINES Minesweeper       <level> <kind> <NAME> <description>
 - The main menu enters an area with `P, PFILES  1  area PFILES`.
 - Files need **CRLF** line endings.
 - Names are up to 8 letters and digits (a `file` entry may have 12). A board holds **8 areas** (the main menu counts as one) and **16 PFile parts**.
-- `?` lists the commands that have a `[ZM<name>]` section in `MODULE.TXT`, for example `[ZML]` and `[ZMQ]`. Add a
-  section there for every command you want shown.
+- `?` at the main menu lists the commands that have a `[ZM<name>]` section in `MODULE.TXT`, for example `[ZML]` and `[ZMQ]`. In an area (a list, a folder or a
+  message base) the sections are `[ZB<name>]` instead (`[ZBL]`, `[ZBP]` = Post, ...): the same name means other things there (`P` is P-Files at the main menu and Post in a base).
+  Add a section for every command you want shown.
 
 ## Folders
 
@@ -74,7 +75,7 @@ Inside a base (the prompt shows the path and `(n)title`):
 | `S` | scan the items (threads): number, subject, `(+replies)`, and on 80 columns the author and date; the 40-column (PETSCII) list leaves out author and date |
 | `<` `>` | previous and next base of the list (folders are passed over; "No such board." at the ends) |
 | a number | go to that board of the list |
-| `R n`, `N`, `RN`, `T n` | read message n, read what is new, read the thread of n |
+| `R n`, `R n/k`, `R`, `N` | read item n, the k-th response of item n (`R 3/2`), the next message of the thread, what is new. A message is shown after a line `Item n` or `Item n/k` |
 | `P` | post: asks the subject, then the line or visual editor, `.S` to save |
 | `RES` | respond to the message read last (subject "Re: ...", a `Reply-To: n` line) |
 | `Q` | back to the list the base is in |
@@ -83,7 +84,9 @@ Inside a base (the prompt shows the path and `(n)title`):
 | `RB` | (level 3) rebuild the index and BASE.INF from the message files (header lines From:, Date:, Subj:, Reply-To:); a response to a message that is gone becomes a root, the deleted flag is kept, the reply counts include deleted responses |
 | `D n`, `UD n` | (level 3) delete message n / bring it back: the deleted flag of its index record, a response also counts down (up) its thread's reply count; the thread links stay and the readers skip deleted records |
 
-Data: `DATA/BASES/<NAME>/BASE.INF` (next number and newest root, hex), `<hex2>/IDX` (64-byte index records, 512 to a shard),
+**Items:** a thread is an *item* (C-Net: items and responses). Only the first post of a thread has an item number (1, 2, 3, ...), shown in `S`/`L`; the responses are counted inside the item (`n/1`, `n/2`). `D`, `UD`, `E`, `M` take the same `n` or `n/k`. The message numbers stay inside (file names, `Reply-To:`). A base made before 2026-12-10 has no item numbers: run `RB` in it once.
+
+Data: `DATA/BASES/<NAME>/ITEMS` (item n -> the number of its first message, two bytes each, little endian), `DATA/BASES/<NAME>/BASE.INF` (next number and newest root, hex), `<hex2>/IDX` (64-byte index records, 512 to a shard),
 `M<5 hex>.TXT` (the message), and each caller's read pointer `DATA/USERS/<acct>/<NAME>.PTR`. Message numbers are 16 bit.
 `scripts/mkbase.py` builds a base from a text file; the first post to a new base makes its folders. Not built yet: the sysop
 `SN`, `RA`/`SA`, `DROP`/`JOIN`, a base editor. Design: `docs/message-bases-plan.md`.

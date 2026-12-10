@@ -59,7 +59,8 @@ ms_list lda rt                  ; (an empty base has no header)
         ldy #>m_none
         jsr ob_msg
         jmp st_put
-_h      lda #<AL_H
+_h      jsr ms_hw
+        lda #<AL_H
         ldy #>AL_H
         jsr ob_str
         lda cs
@@ -100,6 +101,34 @@ _end    lda ln
         jsr ob_msg
 _ok     jmp st_put
 
+; ms_hw: the header bar is as wide as the terminal (the same as as_hw in AREALST.OVL): the tab in AL_H (^Q.39}) gets the columns less one
+ms_hw   ldy #0
+_f      lda AL_H,y
+        beq _x
+        cmp #'.'
+        bne _n
+        lda AL_H+3,y
+        cmp #'}'
+        beq _d
+_n      iny
+        bne _f
+_x      rts
+_d      ldx cur
+        lda ncols,x
+        sec
+        sbc #1
+        cmp #100
+        bcs _x
+        ldx #'0'-1
+_t      inx
+        sec
+        sbc #10
+        bcs _t
+        adc #'0'+10
+        sta AL_H+2,y
+        txa
+        sta AL_H+1,y
+        rts
 ; ---- the lines of the list
 ; emit_line: message mn (REC): the number, the subject, (+replies), and on 80 columns the author and the date
 emit_line

@@ -22,10 +22,10 @@ U64BBS/
     OVERLAYS/*.OVL   your own overlay, if you have one (see below)
     PALETTE.TXT      your colours (optional)
     MAIN/ LOGON/ ... your versions of screens and menus
-    PFILES/ GFILES/ BOARDS/   the three areas: NAME.LST (the entries, written by the area commands), NAME.MEN, art
-    GAMES/ TOOLS/ ...         every folder you made with AL, and every message base: a folder of its own
-    PFILES/<NAME>/            a PFile's program (NAME.PF) and its saved records (NAME.BIN)
-    <BASE>/                   a message base: BASE.INF, ITEMS, <hex>/IDX and M<hex>.TXT
+    PFILES/ GFILES/ BOARDS/   the three areas: <AREA>.LST (the entries, written by the area commands), <AREA>.MEN, art (see "Areas, folders, bases" below)
+      <FOLDER>/ <BASE>/         every folder (AL) and message base of the area is a folder of its own inside it: PFILES/GAMES, GFILES/ANSIANIM, BOARDS/GENERAL
+      FILES/                    the files of the area's file entries and the programs of its PFiles (PFILES/FILES/<NAME>/<NAME>.PF)
+    <NAME>/<NAME>.PF          a PFile named in MAIN.MEN (the main menu is the one area with no folder of its own): its program and saved records (NAME.BIN)
     USERLIST.BIN                 the accounts
     USERS/<NNN>/              one folder for each account: PROFILE.TXT, SECQ.SEQ, MAIL/, the *.PTR files
     SOUNDS/PAGE/PAGE.SEQ      the paging tune
@@ -33,9 +33,7 @@ U64BBS/
     MAINT.CFG                 the nightly maintenance settings, made by the sysop; optional
 ```
 
-**Names are used once.** Every folder, base and PFile folder of a board lives directly in the board's folder, so its name must be used only once on the
-board and must not be one of the names the board keeps for itself: `MAIN GLOBAL LOGON LOGOFF CONSOLE TERMTYPE NEWUSER EDITOR HELP USERS LOG SOUNDS OVERLAYS` (and the files `BBS.CFG`, `PALETTE.TXT`, `USERLIST.BIN`, `MAINT.CFG`). The area editor does not check this yet.
-(PFiles are the exception: a PFile's program folder is inside the folder of the area that lists it.)
+**Names.** The board's own folder holds the areas (`PFILES GFILES BOARDS`) and what the board keeps for itself: `MAIN GLOBAL LOGON LOGOFF CONSOLE TERMTYPE NEWUSER EDITOR HELP USERS LOG SOUNDS OVERLAYS` (and the files `BBS.CFG`, `PALETTE.TXT`, `USERLIST.BIN`, `MAINT.CFG`). A folder, base or PFile of an area lives **inside that area's folder** (`PFILES/GAMES`, not `GAMES`), so its name only has to be unused in that area: the area editor refuses a name that is taken ("Name in use.", asked before the title) and a name made of anything but A-Z and 0-9 (typed letters are capitalised, 8 characters at most). `scripts/migrate_layout.py` moves an older board into this shape.
 
 `LOGON/` holds the two plain screens that are not part of a `MODULE.TXT`: `LOGON.xxx` (before the user name prompt) and
 `WELCOME.xxx` (after a logon, the console's F7/F8 logon and a new user's registration, before the main menu). Each
@@ -52,7 +50,7 @@ menus, PFiles). New features (G-files, mail, the user list) become new modules n
 ## One rule
 
 A file is looked up in `BOARD/<module>/` first and then in `SYSTEM/<module>/`. The first one found
-is used. PFiles follow the same rule (`BOARD/<area>/NAME`, then `SYSTEM/<area>/NAME`, `<area>` being the area that lists it). So:
+is used. PFiles follow the same rule (`BOARD/<area>/FILES/NAME`, then `SYSTEM/<area>/FILES/NAME`, `<area>` being the area that lists it, see below). So:
 
 - To change a shipped screen or menu, copy it from `SYSTEM/<module>` into the same module of `BOARD` and
   edit the copy.
@@ -67,12 +65,29 @@ Overlays follow the rule too: `BOARD/OVERLAYS/REG.OVL` replaces `SYSTEM/OVERLAYS
 board, so one in `BOARD` that is not for the running build is skipped (the board says so on the console and in the
 log) and the shipped one is used. Replace the overlays together with `U64BBS.PRG`.
 
+## Areas, folders, bases and PFiles (2026-12-10)
+
+Everything an area owns is inside its folder, and every list has a `FILES` folder for the things its entries point at:
+
+```
+BOARD/PFILES/                  the P-Files area            BOARD/GFILES/ and BOARD/BOARDS/ the same way
+  PFILES.MEN  PFILES.LST       its commands and its entries
+  PFILES.ANS .P80 .P40 .ASC    optional art, shown when the caller enters it
+  FILES/MINES/MINES.PF         the PFiles named in PFILES.LST (the area's own), each in a folder: program, NAME.BIN (its saved records), its data
+  GAMES/                       a folder made with AL: GAMES.LST, art
+    FILES/WOF/WOF.PF           the PFiles named in GAMES.LST (and WOF1.PF ... the parts)
+```
+
+- **Creating a folder or base makes its path at once**, with its `.LST` (`AL`, `A` in Boards); entering an area or folder makes the directory and its `FILES` folder when they are missing (a base has no `FILES`). So the place for `.ANS`, `.P80`, `.P40` and `.ASC` files exists as soon as the entry does.
+- **G-Files file entries** (`ITEM ... file NAME`) are read from `<area or folder>/FILES`, apart from the list's own art.
+- **A PFile is found in** `<area>/FILES/<NAME>/<NAME>.PF` or, when the list that names it is a folder of the area, `<area>/<folder>/FILES/<NAME>/<NAME>.PF` (the area's own `FILES` first, then the folders in list order). The folder is remembered for each PFile (16 bytes a slot at `$8000` of REU bank 13) and every path the PFile uses starts from it: its store, `api_show`, `api_files`, its parts. A PFile of the main menu (MAIN.MEN) is directly in the board's folder. The area editor's `A` lists the program folders that can be added from the right `FILES` folder.
+- The longest path is `PFILES/FOLDER88/FILES/NAME8888/SUBFOLDR` (35 characters, `SC_DIRMAX`).
+
 ## Upgrading and backing up
 
 - **Upgrade:** replace `U64BBS.PRG` and `SYSTEM/`. Nothing else changes; `BOARD/` is not in a release.
 - **Back up:** copy `BOARD/` (with several boards: every board's folder) and the machine file `/FLASH/CONFIG/U64BBS.CFG`. That is all the site's own data.
-- **Share a PFile:** zip its `BOARD/<area>/NAME/` folder. Its saved records are in
-  `BOARD/PFILES/NAME/NAME.BIN`, which stays with your board.
+- **Share a PFile:** zip its `NAME/` folder (`BOARD/<area>/FILES/NAME/`). Its saved records, `NAME.BIN`, are in the same folder; leave that file out when you share.
 
 ## Deleting an account
 

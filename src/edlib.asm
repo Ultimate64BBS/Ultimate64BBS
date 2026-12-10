@@ -229,32 +229,37 @@ ed_insert
         sec                     ; the shift: len + 1
         adc #0
         sta e_sh
-        lda ZP_STR              ; the destination: end + shift
+        lda ZP_CT+1             ; the bases are the place plus whole pages, Y runs from the last byte down
         clc
-        adc e_sh
+        adc e_mv+1
+        sta ZP_STR+1
+        lda ZP_CT
+        sta ZP_STR
+        clc
+        adc e_sh                ; the destination: the same + shift
         sta ZP_SRC
         lda ZP_STR+1
         adc #0
         sta ZP_SRC+1
-_mv     lda e_mv
-        ora e_mv+1
-        beq _cp
-        lda ZP_STR
-        bne _a
-        dec ZP_STR+1
-_a      dec ZP_STR
-        lda ZP_SRC
-        bne _b
-        dec ZP_SRC+1
-_b      dec ZP_SRC
-        ldy #0
+        ldy e_mv
+        beq _pg
+_a      dey
         lda (ZP_STR),y
         sta (ZP_SRC),y
-        lda e_mv
-        bne _c
+        tya
+        bne _a
+_pg     lda e_mv+1
+        beq _cp
+        dec ZP_STR+1
+        dec ZP_SRC+1
+        ldy #0
+_b      dey
+        lda (ZP_STR),y
+        sta (ZP_SRC),y
+        tya
+        bne _b
         dec e_mv+1
-_c      dec e_mv
-        jmp _mv
+        jmp _pg
 _cp     ldy #0
 _l      cpy e_ll
         beq _e

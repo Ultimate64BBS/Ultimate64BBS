@@ -1291,35 +1291,48 @@ v_ins   pha
         lda #<TR_BASE
         clc
         adc e_tl
-        sta ZP_STR
+        sta v_e
         lda #>TR_BASE
         adc e_tl+1
+        sta v_e+1
+        lda v_e                 ; n = the bytes from the cursor to the end of the text
+        sec
+        sbc ZP_CT
+        sta v_q
+        lda v_e+1
+        sbc ZP_CT+1
+        sta v_q+1
+        lda ZP_CT+1             ; (the bases are the cursor plus whole pages: Y runs from the last byte down)
+        clc
+        adc v_q+1
         sta ZP_STR+1
-        lda ZP_STR
+        lda ZP_CT
+        sta ZP_STR
         clc
         adc #1
         sta ZP_SRC
         lda ZP_STR+1
         adc #0
         sta ZP_SRC+1
-_l      lda ZP_STR
-        cmp ZP_CT
-        bne _m
-        lda ZP_STR+1
-        cmp ZP_CT+1
-        beq _d
-_m      lda ZP_STR
-        bne _a
-        dec ZP_STR+1
-_a      dec ZP_STR
-        lda ZP_SRC
-        bne _b
-        dec ZP_SRC+1
-_b      dec ZP_SRC
-        ldy #0
+        ldy v_q
+        beq _p
+_a      dey
         lda (ZP_STR),y
         sta (ZP_SRC),y
-        jmp _l
+        tya
+        bne _a
+_p      lda v_q+1
+        beq _d
+        dec ZP_STR+1
+        dec ZP_SRC+1
+        ldy #0
+_c      dey
+        lda (ZP_STR),y
+        sta (ZP_SRC),y
+        tya
+        bne _c
+        dec v_q+1
+        jmp _p
 _d      pla
         ldy #0
         sta (ZP_CT),y
@@ -1339,34 +1352,43 @@ v_del   lda #0
         adc e_tl+1
         sta v_e+1
         lda ZP_CT
-        sta ZP_SRC
+        sta ZP_STR              ; the target
         clc
         adc #1
-        sta ZP_STR
+        sta ZP_SRC
         lda ZP_CT+1
-        sta ZP_SRC+1
-        adc #0
         sta ZP_STR+1
-_l      lda ZP_STR
-        cmp v_e
-        bne _m
-        lda ZP_STR+1
-        cmp v_e+1
-        beq _d
-_m      ldy #0
-        lda (ZP_STR),y
-        sta (ZP_SRC),y
-        inc ZP_STR
-        bne _a
-        inc ZP_STR+1
-_a      inc ZP_SRC
-        bne _l
+        adc #0
+        sta ZP_SRC+1
+        lda v_e                 ; n = the bytes after the one that goes
+        sec
+        sbc ZP_SRC
+        sta v_q
+        lda v_e+1
+        sbc ZP_SRC+1
+        sta v_q+1
+_p      lda v_q+1
+        beq _t
+        ldy #0
+_c      lda (ZP_SRC),y
+        sta (ZP_STR),y
+        iny
+        bne _c
         inc ZP_SRC+1
-        jmp _l
+        inc ZP_STR+1
+        dec v_q+1
+        jmp _p
+_t      ldy #0
+_u      cpy v_q
+        beq _d
+        lda (ZP_SRC),y
+        sta (ZP_STR),y
+        iny
+        bne _u
 _d      lda e_tl
-        bne _t
+        bne _w
         dec e_tl+1
-_t      dec e_tl
+_w      dec e_tl
         rts
 
 v_fk    .byte $8A, $86, $8B, $85, $89
@@ -1388,6 +1410,7 @@ v_ln    .byte 0
 v_a     .byte 0
 v_si    .byte 0
 v_e     .word 0
+v_q     .word 0
 v_lp    .word 0
 v_ll    .byte 0                 ; the wrapped line: its length, its rows
 v_nr    .byte 0

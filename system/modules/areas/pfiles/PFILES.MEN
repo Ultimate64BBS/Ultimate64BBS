@@ -2,6 +2,8 @@ TITLE  9  title P-Files
 ?, H, HELP  0  entry MENU
 Q, BACK, /  0  back
 L, S, LST   0  list
+<, PREV  0  entry BASE P
+>, NEXT  0  entry BASE X
 #  0  select
 A, ADD  3  entry AREAED A
 AL  3  entry AREAED L

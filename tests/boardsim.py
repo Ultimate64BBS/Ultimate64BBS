@@ -1425,6 +1425,39 @@ def area_mkdir_scenario(prg, fs):
     return ok
 
 
+def folder_move_scenario(prg, fs):
+    """< and > in a folder of G-Files go to the previous / next folder of its list (the last one stays), Q goes up"""
+    strip = lambda r: re.sub(rb"\x1b[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario folders: < and > move between the folders of a list")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = open(os.path.join(ROOT, "system", "modules", "main", "MAIN.MEN"), "rb").read()
+    vfs[b"SYSTEM/MODULES/AREAS/GFILES/GFILES.MEN"] = open(os.path.join(ROOT, "system", "modules", "areas", "gfiles", "GFILES.MEN"), "rb").read()
+    vfs[b"LOCAL/MODULES/AREAS/GFILES/GFILES.LST"] = b"ITEM  0  folder ONE One\r\nITEM  0  folder TWO Two\r\nITEM  0  folder THREE Three\r\n"
+    for nme in (b"ONE", b"TWO", b"THREE"):
+        vfs[b"LOCAL/MODULES/AREAS/" + nme + b"/" + nme + b".LST"] = b"TITLE  9  title " + nme + b"\r\n"
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, t: strip(r).count(t)
+    send = lambda t: (lambda r, mc: r.send(0, 1, t))
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, send(b"g\r")),
+        (lambda r: n(r, b"G-Files: ") >= 1, send(b"1\r")),
+        (lambda r: n(r, b"G-Files/One: ") >= 1, send(b">\r")),
+        (lambda r: n(r, b"G-Files/Two: ") >= 1, send(b">\r")),
+        (lambda r: n(r, b"G-Files/Three: ") >= 1, send(b">\r")),
+        (lambda r: n(r, b"G-Files/Three: ") >= 2, send(b"<\r")),
+        (lambda r: n(r, b"G-Files/Two: ") >= 2, send(b"q\r")),
+        (lambda r: n(r, b"G-Files: ") >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-500:])
+    ok &= check("One > Two > Three, > at the end stays, < goes back, Q goes up", d.count(b"G-Files/Three: ") == 2 and d.count(b"G-Files/Two: ") == 2 and d.rstrip().endswith(b"G-Files:"), d[-400:])
+    return ok
+
+
 def base_add_scenario(prg, fs):
     """the Boards tree has the same list commands as G-Files and P-Files: AL makes a folder, A makes a message base in it (kind base, no area slot),
     the new base opens empty, an AT changes its title, K takes it out; inside a base the list commands say so"""
@@ -2478,6 +2511,7 @@ def main():
     ok &= base_move_scenario(prg, fs)
     ok &= area_mkdir_scenario(prg, fs)
     ok &= base_add_scenario(prg, fs)
+    ok &= folder_move_scenario(prg, fs)
     ok &= mainmenu_scenario(prg, fs)
     ok &= menucols_scenario(prg, fs)
     ok &= numlogin_scenario(prg, fs)

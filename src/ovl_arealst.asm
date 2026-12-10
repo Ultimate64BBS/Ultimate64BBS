@@ -29,6 +29,21 @@ _n21    cmp #25
 as_folder
         ldx cur
         lda n_fold,x
+        cmp #1                  ; in a folder: < and > (BASE P and X) go to the previous or next folder of the list it is in
+        bne _nf1
+        lda ms_req
+        beq _nf1
+        jsr as_sub
+        cmp #'P'
+        bne _p1
+        lda #1
+        bne _mv
+_p1     cmp #'X'
+        bne _nf1
+        lda #0
+_mv     jsr as_move
+_nf1    ldx cur
+        lda n_fold,x
         cmp #3                  ; Q was typed (area_back): one folder up, or out to the list of the area
         bne _np
         jsr fs_pop
@@ -312,6 +327,7 @@ as_rst  ldx cur
         sta n_fold,x
         rts
 as_sv   .byte 0
+as_kind .byte 0
 as_dir  .byte 0
 as_fnd  .byte 0
 as_got  .byte 0
@@ -328,6 +344,13 @@ as_boards
         jmp as_rst
 ; as_move: A = 0 the next base of the list, 1 the previous one
 as_move sta as_dir
+        ldx cur                 ; in a base the entries that count are bases, in a folder (as_fmove) folders
+        lda n_fold,x
+        ldy #CA_ITEM | CA_FOLDER
+        cmp #2
+        bcc _k
+        ldy #CA_ITEM | CA_BASE
+_k      sty as_kind
         jsr as_par
         lda #0
         sta as_h
@@ -344,7 +367,7 @@ _nx     jsr nx_item
         bcs _nx
 _v      inc as_h                ; (the number of the entry in the list)
         lda as_kd
-        cmp #CA_ITEM | CA_BASE
+        cmp as_kind
         bne _nx
         jsr as_cmp
         bcc _cur
@@ -365,10 +388,18 @@ _cur    lda #1
 _end    jsr as_rst
         lda as_got
         bne _go
+        lda as_kind
+        cmp #CA_ITEM | CA_FOLDER
+        beq _fr                 ; (a folder: it stays where it is)
         lda #<m_nomv
         ldy #>m_nomv
         jmp ob_msg
-_go     lda as_bn
+_go     lda as_kind
+        cmp #CA_ITEM | CA_FOLDER
+        bne _gb
+        jmp as_nb               ; the folder: its name and title are the caller's now (as_folder goes on and reads its list)
+_fr     rts
+_gb     lda as_bn
         jsr as_pfx
         jsr as_nb
         lda #0

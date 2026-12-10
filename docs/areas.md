@@ -74,6 +74,8 @@ Inside a base (the prompt shows the path and `(n)title`):
 | `L` | list the boards (the list the base is in); the caller stays in the base |
 | `S` | scan the items (threads): number, subject, `(+replies)`, and on 80 columns the author and date; the 40-column (PETSCII) list leaves out author and date |
 | `<` `>` | previous and next base of the list (folders are passed over; "No such board." at the ends) |
+
+In a folder of P-Files, G-Files or Boards, `<` and `>` (entries `BASE P` / `BASE X` of the area's menu) go to the previous and next folder of the list the folder is in (the last and the first stay where they are).
 | a number | go to that board of the list |
 | `R n`, `R n/k`, `R`, `N` | read item n, the k-th response of item n (`R 3/2`), the next message of the thread, what is new. A message is shown after a line `Item n` or `Item n/k`, then the key prompt (below) |
 | `P` | post: asks the subject, then the line or visual editor, `.S` to save |

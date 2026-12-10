@@ -327,33 +327,6 @@ _fail   lda #<m_pfail
         jsr p_flush
         jmp to_prompt
 
-; ensure: PTH is a folder, made with the ones on the way when it is not there. C=1: it cannot be made
-ensure  lda #<PTH
-        ldy #>PTH
-        jsr pf_cd
-        bcc _r
-        ldx #9                  ; (PROF/DATA is there)
-_m      inx
-        lda PTH,x
-        beq _l
-        cmp #'/'
-        bne _m
-_l      sta pq
-        stx pt0
-        lda #0
-        sta PTH,x
-        lda #<PTH
-        ldy #>PTH
-        jsr dos_mkdir
-        ldx pt0
-        lda pq
-        sta PTH,x
-        bne _m
-        lda #<PTH
-        ldy #>PTH
-        jmp pf_cd
-_r      rts
-pt0     .byte 0
 
 ; mk_head: TR_BASE = From:, Date:, Subj:, Reply-To: (a response) and a blank line, then the text from the editor's page in the REU; wl = the length
 mk_head lda #<TR_BASE

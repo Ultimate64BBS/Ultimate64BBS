@@ -17,7 +17,10 @@ ED_TOP  = >TR_BASE + >ED_MAXTL  ; the high byte where the text must stop (7,680 
 
 ms3_entry
         lda ovl_op
-        cmp #33
+        cmp #34
+        bne _n34
+        jmp ms3_move
+_n34    cmp #33
         beq _sv
         jsr ms3_begin
         clc
@@ -257,9 +260,21 @@ _eof    jsr dos_close
         lda wl+1
         adc e_tl+1
         sta wl+1
-_w0     lda #DA_CREATE
-        jsr msg_opn
+_w0     jsr wr_out
         bcs _fail
+        lda #<m_edited
+        ldy #>m_edited
+        bne _say
+_fail   lda #<m_efail
+        ldy #>m_efail
+_say    jsr p_str
+        jsr p_flush
+        jmp to_prompt
+
+; wr_out: TR_BASE, wl bytes -> the file of message mn, made new. C=1: failed
+wr_out  lda #DA_CREATE
+        jsr msg_opn
+        bcs _r
         lda #<TR_BASE
         sta wp
         lda #>TR_BASE
@@ -291,15 +306,217 @@ _a2     lda wl
         dec wl+1
         jmp _wr
 _wd     jsr dos_close
-        lda #<m_edited
-        ldy #>m_edited
-        bne _say
+        clc
+        rts
 _bad    jsr dos_close
-_fail   lda #<m_efail
-        ldy #>m_efail
-_say    jsr p_str
-        jsr p_flush
-        jmp to_prompt
+        sec
+_r      rts
+
+; ---- 34: M n BASE (BOARDS.MEN: entry BASE M, sysop): message n is copied into the base BASE as a new root (its Reply-To line is dropped), then MSGS2.OVL
+; deletes it here (op 30)
+ms3_move
+        jsr st_load
+        jsr argnum
+        lda an
+        ora an+1
+        beq _us
+        ldx #0
+_sk     lda cmd_arg,y
+        cmp #' '
+        bne _nm
+        iny
+        bne _sk
+_nm     lda cmd_arg,y
+        beq _nd
+        cmp #' '
+        beq _nd
+        cmp #'a'
+        bcc _up
+        cmp #'{'
+        bcs _up
+        and #$DF
+_up     sta TN,x
+        inx
+        iny
+        cpx #16
+        bcc _nm
+_nd     lda #0
+        sta TN,x
+        cpx #0
+        beq _us
+        jsr ar_fn               ; (not the base it is in)
+        ldy #0
+_sm     lda (ZP_STR),y
+        cmp TN,y
+        bne _df
+        iny
+        cmp #0
+        bne _sm
+        beq _us
+_df     lda an
+        sta mn
+        lda an+1
+        sta mn+1
+        jsr rec_get
+        bcs _nf
+        lda REC
+        and #3
+        cmp #1
+        bne _nf                 ; (it must be there and not deleted)
+        jsr msg_open
+        bcs _nf
+        lda #<TR_BASE
+        sta $F7
+        lda #>TR_BASE
+        sta $F8
+        lda #1
+        sta hs
+_rd     lda #120
+        ldx #0
+        jsr dos_read
+        lda uci_resp_len
+        beq _eof
+        sta rc
+        ldy #0
+_cv     lda uci_resp,y
+        cmp #10
+        beq _nx
+        ldx hs
+        cpx #2
+        bcs _bd
+        cpx #1
+        bne _ob                 ; (the start of a header line: where it goes)
+        ldx $F7
+        stx lpp
+        ldx $F8
+        stx lpp+1
+_ob     jsr ob_put
+        cmp #13
+        bne _h0
+        ldx hs
+        cpx #1
+        beq _h2                 ; (the empty line: the header is done)
+        jsr rt_chk
+        lda #1
+        sta hs
+        bne _nx
+_h2     lda #2
+        sta hs
+        bne _nx
+_h0     lda #0
+        sta hs
+        beq _nx
+_bd     jsr ob_put
+_nx     iny
+        cpy rc
+        bcc _cv
+        lda $F8
+        cmp #$98                ; (the buffer ends at $99FF)
+        bcc _rd
+_eof    jsr dos_close
+        lda $F7
+        sec
+        sbc #<TR_BASE
+        sta wl
+        lda $F8
+        sbc #>TR_BASE
+        sta wl+1
+        lda #1
+        sta tgt                 ; from here on the base is the other one
+        jsr inf_get
+        lda nx
+        sta nn
+        lda nx+1
+        sta nn+1
+        ora nn
+        beq _mf
+        lda #5                  ; the record: a root of its own
+        sta REC
+        lda nn
+        sta REC+1
+        lda nn+1
+        sta REC+2
+        ldx #4
+        lda #0
+_zr     sta REC,x
+        inx
+        cpx #10
+        bcc _zr
+        ldx #13
+_z2     sta REC,x
+        inx
+        cpx #18
+        bcc _z2
+        lda rt
+        sta REC+10
+        lda rt+1
+        sta REC+11
+        lda nn
+        sta mn
+        lda nn+1
+        sta mn+1
+        lda mn
+        sec
+        sbc #1
+        lda mn+1
+        sbc #0
+        lsr a
+        jsr bshard
+        jsr ensure
+        bcs _mf
+        jsr wr_out
+        bcs _mf
+        jsr rec_put
+        lda nn
+        sta rn
+        lda nn+1
+        sta rn+1
+        jsr inf_put
+        lda #0
+        sta tgt
+        lda #<m_copied
+        ldy #>m_copied
+        jsr ob_msg
+        lda #30
+        sta ovl_op
+        lda #OVL_MSGS2
+        jmp ovl_call
+_mf     lda #<m_mfail
+        ldy #>m_mfail
+        bne _ms
+_us     lda #<m_usage
+        ldy #>m_usage
+        bne _ms
+_nf     lda #<m_nomsg
+        ldy #>m_nomsg
+_ms      jsr ob_msg
+        clc
+        rts
+
+; rt_chk: the line that began at lpp is "Reply-To: ...": it is taken out ($F7 goes back to its start)
+rt_chk  sty ry
+        lda lpp
+        sta ZP_STR
+        lda lpp+1
+        sta ZP_STR+1
+        ldy #8
+_c      lda (ZP_STR),y
+        cmp s_rt,y
+        bne _x
+        dey
+        bpl _c
+        lda lpp
+        sta $F7
+        lda lpp+1
+        sta $F8
+_x      ldy ry
+        rts
+s_rt    .text "Reply-To:"
+lpp     .word 0
+ry      .byte 0
+m_usage .null "Usage: M n BASE"
+m_copied .null "Copied to the other base."
+m_mfail .null "The message could not be moved."
 
 hs      .byte 0
 ln      .byte 0

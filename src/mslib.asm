@@ -1,6 +1,7 @@
 ; mslib.asm - shared by MSGS.OVL and MSGS2.OVL: the state of the caller in a base, the paths, BASE.INF, the index records, the read pointer.
 ; The includer defines REC, PTH and NMB (scratch areas) first.
 
+TN      = PF_SCRATCH + 192      ; the name of the other base (16 letters, zero ended)
         .include "edvars.asm"
 ; ---- the state of the caller (rg_pw of the node)
 st_ptr  lda cur
@@ -36,6 +37,13 @@ st_put  jsr st_ptr
 ; ---- paths and names
 ; bdir: PTH = PROF/DATA/BASES/<the name of the base>, pl = its length
 bdir    jsr ar_fn
+        lda tgt                 ; M: the other base (TN)
+        beq _g
+        lda #<TN
+        sta ZP_STR
+        lda #>TN
+        sta ZP_STR+1
+_g
         ldx #0
 _a      lda s_bases,x
         beq _n
@@ -665,6 +673,7 @@ hw2     pha
         rts
 
 nn      .word 0
+tgt     .byte 0
 lr      .word 0
 ll      .word 0
 rn      .word 0
@@ -774,3 +783,31 @@ p_flush jsr o_flush
         clc
         rts
 pq      .byte 0
+
+; ensure: PTH is a folder, made with the ones on the way when it is not there. C=1: it cannot be made
+ensure  lda #<PTH
+        ldy #>PTH
+        jsr pf_cd
+        bcc _r
+        ldx #9                  ; (PROF/DATA is there)
+_m      inx
+        lda PTH,x
+        beq _l
+        cmp #'/'
+        bne _m
+_l      sta pq
+        stx pt0
+        lda #0
+        sta PTH,x
+        lda #<PTH
+        ldy #>PTH
+        jsr dos_mkdir
+        ldx pt0
+        lda pq
+        sta PTH,x
+        bne _m
+        lda #<PTH
+        ldy #>PTH
+        jmp pf_cd
+_r      rts
+pt0     .byte 0

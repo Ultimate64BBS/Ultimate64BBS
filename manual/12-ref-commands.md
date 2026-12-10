@@ -51,6 +51,7 @@ to rename them, change the level, or switch one off.
 | `RES`, `RESPOND` | 1 | respond to the message read last |
 | `Q`, `BACK` | 0 | back to the list |
 | `D n`, `UD n` | 3 | delete message n / bring it back |
+| `M` n BASE, `MOVE` n BASE | 3 | move message n to another base |
 | `E` n, `EDIT` n | 3 | edit the text of message n in the line editor |
 | `RB`, `REBUILD` | 3 | rebuild the index of the base from its message files |
 | `A name [level] [title]` | 3 | add a base (the area editor's `B` entry); `AL`, `AD`, `AT`, `K`, `ML`, `X`: the area editor |

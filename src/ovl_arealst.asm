@@ -787,7 +787,13 @@ _n1     cmp #'X'
         bne _n2
         lda #0
         beq as_move
-_n2     ldx #30                 ; D n / UD n (sysop): MSGS2.OVL deletes and restores a message
+_n2     cmp #'M'              ; M n BASE (sysop): MSGS3.OVL copies the message to the other base, MSGS2.OVL deletes it here
+        bne _n3
+        lda #34
+        sta ovl_op
+        lda #OVL_MSGS3
+        jmp ovl_call
+_n3     ldx #30                 ; D n / UD n (sysop): MSGS2.OVL deletes and restores a message
         cmp #'D'
         beq _sc
         inx

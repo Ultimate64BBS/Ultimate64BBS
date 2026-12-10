@@ -1331,6 +1331,51 @@ def base_edit_scenario(prg, fs):
     return ok
 
 
+def base_move_scenario(prg, fs):
+    """M n BASE (sysop) copies message n to another base as a new root (no Reply-To line) and deletes it in this one"""
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import mkbase
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario message bases: M")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
+    a0 = b"LOCAL/MODULES/AREAS/"
+    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "modules", "areas", "boards", "BOARDS.MEN"), "rb").read()
+    vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
+    vfs[a0 + b"LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\nITEM 0 base OTH Other talk\r\n"
+    msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
+            (1, b"Amy", b"12/09 11:00", b"Re: First post", b"Reply two")]
+    for rel, data in mkbase.build(msgs).items():
+        vfs[b"LOCAL/DATA/BASES/GEN/" + rel] = data
+    vfs[b"LOCAL/DATA/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, t: strip(r).count(t)
+    send = lambda t: (lambda r, mc: r.send(0, 1, t))
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, send(b"bd\r")),
+        (lambda r: n(r, b"Local boards") >= 1, send(b"1\r")),
+        (lambda r: n(r, b"General talk") >= 1, send(b"1\r")),
+        (lambda r: n(r, b"First post") >= 1, send(b"m 2 gen\r")),
+        (lambda r: n(r, b"could not be moved") + n(r, b"Usage: M") >= 1, send(b"m 2 oth\r")),
+        (lambda r: n(r, b"Message deleted") >= 1, send(b"m 2 oth\r")),
+        (lambda r: n(r, b"No such message") >= 1, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-700:])
+    files = getattr(uci, "files", {})
+    g = lambda k: bytes(files.get("/FLASH/U64BBS/LOCAL/DATA/BASES/" + k, b""))
+    f = g("OTH/00/M00001.TXT")
+    ok &= check("the message is in the other base with its header and text", f.startswith(b"From: Amy") and b"Reply two" in f, str(f))
+    ok &= check("its Reply-To line is gone", b"Reply-To" not in f, str(f))
+    ok &= check("the record there is a root of its own", g("OTH/00/IDX")[:3] == bytes([5, 1, 0]), g("OTH/00/IDX")[:8].hex())
+    ok &= check("BASE.INF of the other base: next 2, newest root 1", g("OTH/BASE.INF")[:11] == b"00002 00001", str(g("OTH/BASE.INF")))
+    ok &= check("deleted in the first base (flag 2)", g("GEN/00/IDX")[64] & 2 == 2, g("GEN/00/IDX")[64:72].hex())
+    return ok
+
+
 def base_add_scenario(prg, fs):
     """the Boards tree has the same list commands as G-Files and P-Files: AD makes a folder, A makes a message base in it (kind base, no area slot),
     the new base opens empty, an AT changes its title, K takes it out; inside a base the list commands say so"""
@@ -2381,6 +2426,7 @@ def main():
     ok &= base_post_scenario(prg, fs)
     ok &= base_rebuild_scenario(prg, fs)
     ok &= base_edit_scenario(prg, fs)
+    ok &= base_move_scenario(prg, fs)
     ok &= base_add_scenario(prg, fs)
     ok &= mainmenu_scenario(prg, fs)
     ok &= menucols_scenario(prg, fs)

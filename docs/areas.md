@@ -78,6 +78,7 @@ Inside a base (the prompt shows the path and `(n)title`):
 | `P` | post: asks the subject, then the line or visual editor, `.S` to save |
 | `RES` | respond to the message read last (subject "Re: ...", a `Reply-To: n` line) |
 | `Q` | back to the list the base is in |
+| `M n BASE` | (level 3) copy message n into the base BASE (its name as in the list; the base may be new) as a new root, without its Reply-To line, then delete it here (`D`); its replies stay behind |
 | `E n` | (level 3) edit the text of message n in the line editor (entry `CE`, MSGS3.OVL, slot 39): the header lines stay, `.S` writes the file again, `.A` aborts; the line editor is used even on an ANSI terminal |
 | `RB` | (level 3) rebuild the index and BASE.INF from the message files (header lines From:, Date:, Subj:, Reply-To:); a response to a message that is gone becomes a root, the deleted flag is kept, the reply counts include deleted responses |
 | `D n`, `UD n` | (level 3) delete message n / bring it back: the deleted flag of its index record, a response also counts down (up) its thread's reply count; the thread links stay and the readers skip deleted records |
@@ -85,7 +86,7 @@ Inside a base (the prompt shows the path and `(n)title`):
 Data: `DATA/BASES/<NAME>/BASE.INF` (next number and newest root, hex), `<hex2>/IDX` (64-byte index records, 512 to a shard),
 `M<5 hex>.TXT` (the message), and each caller's read pointer `DATA/USERS/<acct>/<NAME>.PTR`. Message numbers are 16 bit.
 `scripts/mkbase.py` builds a base from a text file; the first post to a new base makes its folders. Not built yet: the sysop
-tool move (`M`), `SN`, `RA`/`SA`, `DROP`/`JOIN`, a base editor. Design: `docs/message-bases-plan.md`.
+`SN`, `RA`/`SA`, `DROP`/`JOIN`, a base editor. Design: `docs/message-bases-plan.md`.
 
 ## Adding a game
 

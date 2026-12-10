@@ -9,6 +9,7 @@ S, SCAN, LST  0  list
 R, READ  0  entry BASE R
 N, RN, NEW  0  entry BASE N
 T, THREAD  0  entry BASE T
+M, MOVE  3  entry BASE M
 E, EDIT  3  entry CE
 D, DEL, DELETE  3  entry BASE D
 UD, UNDELETE  3  entry BASE U

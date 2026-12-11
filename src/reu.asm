@@ -48,18 +48,14 @@ reu_do:
         sta REU_ADDR
         lda reu_off+1
         sta REU_ADDR+1
-        lda reu_bank            ; the banks of a board (users 1, screens 2, override screens 11, PFiles 12-14) move up by bk_off
+        lda reu_bank            ; the banks of a board (users 1, screens 2, core caches 9, paging tune 10, override screens 11, PFiles 12-14) move up by bk_off
         beq _sb                 ; (16 for each board after the first: board 0 is the map as it always was)
         cmp #3
         bcc _pb
         cmp #9
         bcc _sb
-        cmp #10
-        bcc _pb                 ; (bank 9: the board's core caches, ctx_go in board.asm)
-        cmp #11
-        bcc _sb
         cmp #15
-        bcs _sb
+        bcs _sb                 ; (bank 9: the board's core caches, ctx_go in board.asm; 10: its paging tune; 11-14 as above)
 _pb     clc
         adc bk_off
 _sb     sta REU_ADDR+2

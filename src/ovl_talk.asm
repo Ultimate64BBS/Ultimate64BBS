@@ -177,6 +177,8 @@ tk_sent ldx cur
         sta pg_on,x
         sta pg_any
         sta stat_dirty
+        lda bk_off              ; (the tune of the caller's board)
+        sta sd_bk
         lda #0                  ; the paging sound starts from the first frame (SOUND.OVL plays it, pg_tick calls it)
         sta sd_ptr
         sta sd_ptr+1

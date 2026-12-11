@@ -24,13 +24,10 @@ _n2     cmp #4                  ; 4: the PFiles only (F5 with callers online)
 _n4     cmp #6                  ; 6: the PFiles of a board at start-up, then the paging sound
         bne _n6
         jsr pf_load
-        lda bk_off              ; (bank 10 is shared by all boards: the first board's tune or bell stays; a later board without a tune stashed the bell over it)
-        bne _rt6
         lda #28                 ; (MENU.OVL op 28: the paging tune)
         sta ovl_op
         lda #OVL_MENU
         jmp ovl_call
-_rt6    rts
 _n6     cmp #9                  ; 9: the system's line on the boot console (what the first board loaded from the system folder)
         beq _rp                 ; 10: a board's lines (what it has of its own: counted while its screens, menus and PFiles were read)
         cmp #10                 ; (both are MENU.OVL ops 25 and 26: ovl_init.asm has no room for them)

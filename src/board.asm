@@ -4956,6 +4956,7 @@ bd_sel  .byte 0
 bd_loaded .byte 0
 bd_na   .byte 0                 ; how many boards are active (bd_ai), set at start by MAINT.OVL op 4
 bd_ai   .fill 4                 ; the bd_tab index of each active board, in order: the relay's board number n is bd_ai[n]
+sd_bk   .byte 0                 ; the board (bk_off) of the caller who is paging: its tune plays (REU bank 10 + bk_off)
 sd_ptr  .word 0                 ; where the next frame is in the REU (bank 10); ovl_talk starts it from 0
 sd_last .byte 0
 ; pg_clear: X = node: it no longer pages (it hung up, or the sysop is talking to it)

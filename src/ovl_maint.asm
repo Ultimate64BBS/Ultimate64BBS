@@ -659,8 +659,12 @@ sd_entry
         sta reu_len
         lda #0
         sta reu_len+1
+        ldx bk_off              ; (the tune of the board of the caller who is paging: its REU bank 10 + the board's offset)
+        lda sd_bk
+        sta bk_off
         lda #RC_FETCH
         jsr reu_do
+        stx bk_off
         lda sd_buf
         cmp #$FF
         beq _end

@@ -588,10 +588,14 @@ _r      rts
 ; ed_leave: back to the main prompt
 ed_leave
         jsr ed_flush
-        lda #OVL_ED             ; the prompt is drawn by op 8 of the next run: in an area to_prompt loads another overlay into this window, and a return into it is not survived
-        sta ov_ns
-        lda #8
-        sta ov_no
+        lda #OVL_ED             ; the prompt comes with op 8 of the next run (a return into a window that to_prompt replaced is not survived)
+        ldx #8
+        ldy e_up
+        beq _l
+        lda #OVL_ZRECV          ; an upload that is not saved: its file goes (ZRECV.OVL op 3)
+        ldx #3
+_l      sta ov_ns
+        stx ov_no
         rts
 
 ed_a    lda #<m_sure            ; .A asks first
@@ -808,7 +812,8 @@ _b      sta e_tgt
         jmp ed_msg
 
 ; .S: the text goes to a file; back to the prompt
-ed_s    lda e_nl
+ed_s    lda e_nl                ; (an upload needs no description)
+        ora e_up
         bne _t
         lda #<m_none
         ldy #>m_none
@@ -939,9 +944,9 @@ m_wrapoff
 m_deleted
         #named "EDDEL"
 m_edit  .text "Line ", 0
-m_edit2 .text ": (blank keeps it)", 13, 0
+m_edit2 .text ": (blank keeps)", 13, 0
 m_ins   .text "Insert before line ", 0
-m_ins2  .text " (blank ends it)", 13, 0
+m_ins2  .text " (blank ends)", 13, 0
 m_saved
         #named "EDSAVED"
 m_sfail

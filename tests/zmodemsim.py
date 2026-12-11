@@ -253,6 +253,46 @@ class Send:
         self.st = "wait_eof"
         self.out(r, out)
 
+def adopt_scenario(prg, fs):
+    print("scenario ADOPT: A in a file base adopts a file that was put in its FILES folder")
+    data = bytes((i * 7) & 255 for i in range(1234))
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"UD 1 area UDBOARDS\r\nUL 1 entry UL\r\n"
+    vfs[b"LOCAL/UDBOARDS/UDBOARDS.MEN"] = open(os.path.join(ROOT, "system", "udboards", "UDBOARDS.MEN"), "rb").read()
+    vfs[b"LOCAL/UDBOARDS/UDBOARDS.LST"] = b"ITEM 0 base NEWFILES New files\r\n"
+    vfs[b"LOCAL/UDBOARDS/NEWFILES/FILES/Hand.bin"] = data
+    vfs[b"LOCAL/UDBOARDS/NEWFILES/FILES/Other.dat"] = b"x" * 10
+    ur = bytearray(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[b"LOCAL/USERS"] = users_file(bytes(ur))
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    n = lambda r, s: strip(r).count(s)
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"ud\r")),
+        (lambda r: n(r, b"New files") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"New files: ") >= 1, lambda r, mc: r.send(0, 1, b"a\r")),
+        (lambda r: n(r, b"Files without a post:") >= 1 and n(r, b"2 Other.dat") >= 1, lambda r, mc: r.send(0, 1, b"a hand.bin\r")),
+        (lambda r: n(r, b"Line Editor") >= 1, lambda r, mc: r.send(0, 1, b".a\r")),
+        (lambda r: n(r, b"(y/N)") >= 1, lambda r, mc: r.send(0, 1, b"y")),
+        (lambda r: n(r, b"Not saved.") >= 1, lambda r, mc: r.send(0, 1, b"a 1\r")),
+        (lambda r: n(r, b"Line Editor") >= 2, lambda r, mc: r.send(0, 1, b"adopted file\r.s\r")),
+        (lambda r: n(r, b"Posted as item 1.") >= 1, lambda r, mc: r.send(0, 1, b"s\r")),
+        (lambda r: re.search(rb"Hand\.bin +1234", strip(r)) is not None, lambda r, mc: r.send(0, 1, b"a\r")),
+        (lambda r: n(r, b"Files without a post:") >= 2 and n(r, b"1 Other.dat") >= 1, lambda r, mc: r.send(0, 1, b"d1\r")),
+        (lambda r: n(r, b"Start your ZMODEM") >= 1, lambda r, mc: None),
+        (lambda r: True, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-600:])
+    got = [bytes(v) for k, v in uci.files.items() if k.upper().endswith("/FILES/HAND.BIN")]
+    ok &= check("the adopted file is still there, untouched", bool(got) and got[0] == data, "%s" % ([len(g) for g in got],))
+    txt = [bytes(v) for k, v in uci.files.items() if k.upper().endswith("/M00001.TXT")]
+    ok &= check("the post has File:, Size: and the description", bool(txt) and b"File: Hand.bin" in txt[0] and b"Size: 1234 bytes" in txt[0] and b"adopted file" in txt[0], str(txt[:1])[:300])
+    return ok
+
 def upload_scenario(prg, fs, corrupt=False):
     sys.path.insert(0, os.path.join(ROOT, "scripts"))
     print("scenario ZMODEM upload: U in a file base%s" % (", one subpacket damaged" if corrupt else ""))
@@ -266,7 +306,8 @@ def upload_scenario(prg, fs, corrupt=False):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"UD 1 area UDBOARDS\r\nUL 1 entry UL\r\n"
     vfs[b"LOCAL/UDBOARDS/UDBOARDS.MEN"] = open(os.path.join(ROOT, "system", "udboards", "UDBOARDS.MEN"), "rb").read()
-    vfs[b"LOCAL/UDBOARDS/UDBOARDS.LST"] = b"ITEM 0 base NEWFILES New files\r\n"
+    vfs[b"LOCAL/UDBOARDS/UDBOARDS.LST"] = b"ITEM 0 folder VINTAGE Vintage Adult\r\n" if os.environ.get("FOLDER") else b"ITEM 0 base NEWFILES New files\r\n"
+    vfs[b"LOCAL/UDBOARDS/VINTAGE/VINTAGE.LST"] = b"ITEM 0 base TEST Test\r\n"
     ur = bytearray(user_rec(b"Boss", b"secret", 1, 3))
     if os.environ.get("VISUAL"):
         ur[61] = 1                                         # the visual editor (what the board's own callers use)
@@ -274,6 +315,7 @@ def upload_scenario(prg, fs, corrupt=False):
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     n = lambda r, s: strip(r).count(s)
     sd = Send(1, b"UP.BIN", payload, sp=int(os.environ.get("SP", "512")), corrupt_at=600 if corrupt else None)
+    dup2 = []
     def pump(r):
         sd.feed(r)
         return sd.done or sd.err is not None
@@ -282,16 +324,24 @@ def upload_scenario(prg, fs, corrupt=False):
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
     ] + login(1, b"Boss") + [
         (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"ud\r")),
+    ] + ([
+        (lambda r: n(r, b"Vintage Adult") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"Vintage Adult: ") >= 1, lambda r, mc: r.send(0, 1, b"d1\r")),
+        (lambda r: n(r, b"No such") >= 1, lambda r, mc: r.send(0, 1, b"l\r")),
+        (lambda r: n(r, b"Test") >= 2, lambda r, mc: None),
+        (lambda r: True, stop),
+    ] if os.environ.get("FOLDER") else []) + [
         (lambda r: n(r, b"New files") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
         (lambda r: n(r, b"New files: ") >= 1, lambda r, mc: r.send(0, 1, b"u\r")),
-        (lambda r: n(r, b"Start your ZMODEM upload now") >= 1, lambda r, mc: None),
+        (lambda r: n(r, b"Start your ZMODEM upload") >= 1, lambda r, mc: None),
         (pump, lambda r, mc: None),
-        (lambda r: n(r, b"Visual Editor" if os.environ.get("VISUAL") else b"Line Editor") >= 1, lambda r, mc: r.send(0, 1, (b"\x18s" if os.environ.get("VISUAL") else b".s\r") if os.environ.get("ABORT") else b"a test upload\r.s\r")),
+        (lambda r: n(r, b"Visual Editor" if os.environ.get("VISUAL") else b"Line Editor") >= 1, lambda r, mc: r.send(0, 1, (b"\x18a" if os.environ.get("VISUAL") else b".a\r") if os.environ.get("ABORT") else (b"\x18s" if os.environ.get("VISUAL") else b".s\r") if os.environ.get("EMPTY") else (b"a test upload\x18s" if os.environ.get("VISUAL") else b"a test upload\r.s\r"))),
     ] + ([
-        (lambda r: n(r, b"No text.") >= 1, lambda r, mc: r.send(0, 1, b"s\r")),
+        (lambda r: n(r, b"Abort and throw" if os.environ.get("VISUAL") else b"(y/N)") >= 1, lambda r, mc: r.send(0, 1, b"y")),
+        (lambda r: n(r, b"Upload not saved.") >= 1, lambda r, mc: r.send(0, 1, b"s\r")),
         (lambda r: n(r, b"There are no files.") >= 2, lambda r, mc: None),
         (lambda r: False if os.environ.get("IDLE") else True, stop),
-    ] if os.environ.get("ABORT") else []) + [
+    ] if os.environ.get("ABORT") else []) + (dup2 if os.environ.get("DUP") else []) + [
         (lambda r: n(r, b"Posted as item 1.") >= 1, lambda r, mc: r.send(0, 1, b"s\r")),
         (lambda r: re.search(rb"UP\.BIN +%d" % n_, strip(r)) is not None, lambda r, mc: r.send(0, 1, b"rb\r")),
         (lambda r: n(r, b"Index rebuilt") >= 1, lambda r, mc: r.send(0, 1, b"s\r")),
@@ -300,6 +350,8 @@ def upload_scenario(prg, fs, corrupt=False):
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
+    if os.environ.get("FOLDER"):
+        print("  DUMP bstate", [mc.mem[0x33c3 + i] for i in range(5)], "ovl_cur %02x ovl_op %02x chain %02x %02x" % (mc.mem[0x6630], mc.mem[0x662d], mc.mem[0x2d45], mc.mem[0x2d46]), "pc %04x" % mc.mpu.pc)
     ok = check("finished", done and finished, d[-500:])
     print("  sender saw", sd.hdrs, "err", sd.err, "state", sd.st, "pc %04x" % mc.mpu.pc)
     xs = bytes(uci.reu.mem.get(103 * 65536 + 256 * 1 + i, 0) for i in range(64))
@@ -318,16 +370,20 @@ def upload_scenario(prg, fs, corrupt=False):
         print("  FIRSTDIFF", d_, "window", wn[(d_ or 0):(d_ or 0) + 12].hex(" ") if d_ is not None else "", "payload", payload[(d_ or 0):(d_ or 0) + 12].hex(" ") if d_ is not None else "")
     print("  WIN", bytes(uci.reu.mem.get(104 * 65536 + 32 * 256 + i, 0) for i in range(48)).hex(" "))
     got = None
-    got = [v for k, v in uci.files.items() if k.upper().endswith("/M00001.BIN")]
-    ok &= check("the file is in the base, byte for byte", bool(got) and bytes(got[0]) == payload, "%s" % ([len(bytes(g)) for g in got],))
+    got = [v for k, v in uci.files.items() if k.upper().endswith("/FILES/UP.BIN")]
+    if os.environ.get("ABORT"):
+        return check("the aborted upload's file is gone", not got, "%s" % ([len(bytes(g)) for g in got],)) and ok
+    ok &= check("the file is in the base's FILES folder under its own name, byte for byte", bool(got) and bytes(got[0]) == payload, "%s" % ([len(bytes(g)) for g in got],))
     txt = [bytes(v) for k, v in uci.files.items() if k.upper().endswith("/M00001.TXT")]
-    ok &= check("the post has the File: and Size: lines and the description", txt and b"File: UP.BIN" in txt[0] and (b"Size: %d bytes" % n_) in txt[0] and b"a test upload" in txt[0], str(txt[:1])[:300])
+    ok &= check("the post has the File: and Size: lines and the description", txt and b"File: UP.BIN" in txt[0] and (b"Size: %d bytes" % n_) in txt[0] and (os.environ.get("EMPTY") or b"a test upload" in txt[0]), str(txt[:1])[:300])
     return ok
 
 if __name__ == "__main__":
     fs = boardsim.systext() if hasattr(boardsim, "systext") else {}
     prg = boardsim.build(2)
     which = os.environ.get("WHICH", "down")
+    if which == "adopt":
+        sys.exit(0 if adopt_scenario(prg, fs) else 1)
     if which == "up":
         sys.exit(0 if upload_scenario(prg, fs) else 1)
     if which == "upbad":

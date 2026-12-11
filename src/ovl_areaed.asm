@@ -49,9 +49,12 @@ _cmd    ldx cur
 _a      lda n_fold,x
         cmp #2
         bcc _a1
-        lda #<m_inbase          ; (inside a message base: its entries are messages, not a list)
-        ldy #>m_inbase
-        bne ae_msg
+        lda #OVL_ADOPT          ; inside a base its entries are messages, not a list: ADOPT.OVL (A adds a file of its FILES folder; the rest is "Not in a base.")
+        sta ov_chain
+        lda #1
+        sta ov_chain+1
+        clc
+        rts
 _a1     jsr ae_sub
         ldx #9
 _f      cmp t_sub,x
@@ -1004,7 +1007,6 @@ _none   lda #<m_none
 _ok     clc
         rts
 k_base  .null "base"
-m_inbase .null "Not in a base."
 m_badname .null "Bad name."
 s_crlf  .byte 13, 10, 0
 

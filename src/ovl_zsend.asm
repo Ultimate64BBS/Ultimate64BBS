@@ -69,7 +69,7 @@ hv      = XS+40                 ; (4) the position of the header being sent
 tr      = XS+44                 ; (4) scratch
 xs_rm   = XS+48
 xs_nm   = XS+64                 ; (32) the name the caller gets
-xs_fn   = XS+96                 ; (16) the file's name
+xs_fn   = xs_nm                 ; the file's name is the name the caller gets
 xs_dir  = XS+112                ; (64) the folder
 
 zs_entry
@@ -130,11 +130,6 @@ _d      lda PF_SCRATCH+64,x
         sta xs_dir,x
         dex
         bpl _d
-        ldx #15
-_f      lda PF_SCRATCH+128,x
-        sta xs_fn,x
-        dex
-        bpl _f
         ldx #31
 _n      lda PF_SCRATCH+160,x
         sta xs_nm,x

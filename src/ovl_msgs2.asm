@@ -506,7 +506,11 @@ _d      lda e_sub,x
         sta REC+41,x
         inx
         cpx #21
+        bcs _e
+        cpx #12                 ; (an upload: the list shows the name's first 12 characters, the size follows)
         bcc _d
+        lda e_up
+        beq _d
 _e      lda e_up                ; an upload: the size in digits at the subject's byte 13 (the list shows it)
         beq _x
         cmp #9
@@ -531,7 +535,7 @@ m_subjp .null "Subject: "
 m_canc  .null "Cancelled."
 m_posted .null "Posted as item "
 m_respd .null "Response posted."
-m_pfail .null "The post could not be saved. (0)"
+m_pfail .null "Post not saved. (0)"
 
 MS3     = 0
 MS5     = 0

@@ -688,7 +688,15 @@ _ask    and #$5F
         sta e_ovl
         jsr ed_flush
         jsr ed_state_out
-        jmp to_prompt
+        lda e_up                ; an upload that is not saved: its file goes (ZRECV.OVL op 3)
+        beq _tp
+        lda #OVL_ZRECV
+        sta ov_ns
+        lda #3
+        sta ov_no
+        clc
+        rts
+_tp     jmp to_prompt
 _save   jsr v_bottom
         jsr v_strip
         lda #0

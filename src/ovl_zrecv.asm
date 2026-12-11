@@ -72,8 +72,8 @@ xs_t2   = XS+49
 hv      = XS+50                 ; (4) the position of the header being sent
 tr      = XS+54                 ; (4) scratch
 xs_nl   = XS+60                 ; the length of the name the caller's program sent
-xs_nm   = XS+64                 ; (16) the name the caller's program sent (the subject and the File: line), zero ended
-xs_fn   = XS+80                 ; (16) the file in the base (M<hex>.BIN)
+xs_nm   = XS+64                 ; (32) the name the caller's program sent (the file's own name, the subject and the File: line), zero ended
+xs_fn   = xs_nm                 ; the file in the base's FILES folder
 xs_dir  = XS+96                 ; (64) the folder
 xs_dg   = XS+160                ; (8) the digits of the size
 
@@ -83,7 +83,10 @@ zr_entry
         lda ovl_op
         cmp #2
         beq zr_start
-        jsr st_in
+        cmp #3
+        bne _k3
+        jmp zr_kill             ; 3: the editor was left without saving: the file goes
+_k3     jsr st_in
         lda #1
         sta xf_act              ; (the core reads the socket one pass in four while a file is on its way)
         lda #0
@@ -150,11 +153,6 @@ _d      lda PF_SCRATCH+64,x
         sta xs_dir,x
         dex
         bpl _d
-        ldx #15
-_f      lda PF_SCRATCH+128,x
-        sta xs_fn,x
-        dex
-        bpl _f
         ldx cur
         lda #1
         sta n_muf,x
@@ -192,6 +190,13 @@ zr_ok   jsr ed_setup
         sta n_muf,x
         clc
         rts
+zr_kill lda e_ad               ; (read before the state page comes in: the same RAM)
+        bne _nk                 ; an adopted file stays
+        jsr st_in
+        jsr del_part
+_nk        lda #<m_bad
+        ldy #>m_bad
+        jmp zr_end
 zr_fail jsr cancel_out
         jsr del_part
         lda #<m_bad
@@ -222,6 +227,8 @@ _c      lda #ZDLE
 
 ; del_part: the file is not wanted (a failed transfer): delete it
 del_part
+        lda xs_nm               ; (no name: the file is not ours, a name that is there already)
+        beq _x
         lda #<xs_dir
         ldy #>xs_dir
         jsr pf_cd
@@ -243,18 +250,18 @@ _x      rts
 ed_setup
         jsr digits              ; the size in decimal: xs_dg, y = the number of digits
         sty xs_t2
-        ldx #15                 ; (the page of the editor is the same RAM as XS: what is needed is put aside in RXB first)
+        ldx #31                 ; (the page of the editor is the same RAM as XS: what is needed is put aside in RXB first)
 _s1     lda xs_nm,x
         sta RXB,x
         dex
         bpl _s1
         ldx #7
 _s2     lda xs_dg,x
-        sta RXB+16,x
+        sta RXB+32,x
         dex
         bpl _s2
         lda xs_t2
-        sta RXB+32
+        sta RXB+40
         ldx #0
         txa
 _z      sta ED_ST,x
@@ -269,16 +276,16 @@ _n      lda RXB,x
         sta e_sub,x
         beq _nd
         inx
-        cpx #21
+        cpx #31
         bcc _n
         lda #0
         sta e_sub,x
-_nd     lda RXB+32
+_nd     lda RXB+40
         sta e_up
         ldx #0
 _dg     cpx e_up
         bcs _go
-        lda RXB+16,x
+        lda RXB+32,x
         sta e_ud,x
         inx
         bne _dg
@@ -735,7 +742,7 @@ zfile_got
         sta reu_off+1
         lda #RC_FETCH
         jsr reu_do
-        ldx #0                  ; the name after its last "/" (or ":"), upper case, 12 characters at most
+        ldx #0                  ; the name after its last "/" (or ":"), as the caller's program wrote it, 31 characters at most
         stx xs_t1
 _nm     lda RXB,x
         beq _ne
@@ -749,23 +756,26 @@ _sl     inx
         stx xs_t1               ; the name starts here
         jmp _nm
 _ne     stx xs_t2               ; the end of the name (the zero)
-        ldy #0
+        lda #0
+        sta xs_nl               ; (the length so far)
         ldx xs_t1
 _cp     cpx xs_t2
         bcs _cd
-        cpy #12
+        lda xs_nl
+        cmp #31
         bcs _cd
         lda RXB,x
-        cmp #'a'
-        bcc _up
-        cmp #'z'+1
-        bcs _up
-        and #$DF
-_up     sta xs_nm,y
         inx
-        iny
-        bne _cp
-_cd     lda #0
+        cmp #' '                ; (control characters go; the others the disk takes or refuses: an upload that fails)
+        bcc _cp
+        cmp #$7F
+        bcs _cp
+        ldy xs_nl
+        sta xs_nm,y
+        inc xs_nl
+        jmp _cp
+_cd     ldy xs_nl
+        lda #0
         sta xs_nm,y
         tya
         beq _no                 ; (no name)
@@ -840,7 +850,19 @@ _sd        lda xs_sz
         ldy #>xs_dir
         jsr pf_cd
         bcs _no
-        lda #DA_CREATE
+        lda #DA_READ            ; a file of that name is there already: refused
+        ldx #<xs_fn
+        ldy #>xs_fn
+        jsr dos_open
+        bcs _nx
+        jsr dos_close
+        lda #0
+        sta xs_nm               ; (the file is not ours: del_part leaves it alone)
+        lda #<m_dup
+        ldy #>m_dup
+        jsr node_puts_cur
+        jmp _no
+_nx     lda #DA_CREATE
         ldx #<xs_fn
         ldy #>xs_fn
         jsr dos_open
@@ -1249,8 +1271,9 @@ chk_dl  lda secs
         sbc xs_dl+1
         rts
 
-m_go    .null 13, 10, "Start your ZMODEM upload now. ^X aborts.", 13, 10
-m_bad   .null 13, 10, "Upload failed.", 13, 10
-m_big   .null 13, 10, "That file is too big.", 13, 10
+m_go    .null 13, 10, "Start your ZMODEM upload. ^X aborts.", 13, 10
+m_bad   .null 13, 10, "Not saved.", 13, 10
+m_big   .null 13, 10, "File too big.", 13, 10
+m_dup   .null 13, 10, "Name exists.", 13, 10
 
         .cerror * > RXB, "ZRECV.OVL is longer than $EB00: the buffers would overwrite its end"

@@ -231,6 +231,10 @@ _z1     sta sz_f
         sta pd
         lda t_max,x
         sta pm
+        lda sz_f                ; a file: the name in the list is 12 characters at most (the size starts at byte 54)
+        beq _cp
+        lda #0
+        sta STASH+53
 _cp     cpy uci_resp_len
         bcs _pd
         lda uci_resp,y
@@ -381,29 +385,19 @@ _cp     lda uci_resp,x
         bne _cp
 _ce     lda #0
         sta STASH,y
-        jsr mname               ; M<hex>.TXT: the file is the .BIN
-        ldx #0
-_bn     lda NMB+6,x
-        cmp #'.'
-        beq _bx
-        inx
-        bne _bn
-_bx     lda #'B'
-        sta NMB+7,x
-        lda #'I'
-        sta NMB+8,x
-        lda #'N'
-        sta NMB+9,x
+        jsr fdir                ; the file is in the base's FILES folder, under the name of the File: line
         lda #2
         sta ovl_op
         lda #OVL_ZSEND
         jmp ovl_call
 _no     lda #<m_nofile
         ldy #>m_nofile
-        bne _sy2
+        bne ms_say
 _lv     lda #<m_nobase
         ldy #>m_nobase
-_sy2    jmp ob_msg
+ms_say  ldx cur                 ; (DL and U run outside the list: the message goes to the caller, then the prompt)
+        jsr node_puts
+        jmp to_prompt
 ; ---- U: the next message number of the base is where the file goes (M<hex>.BIN); ZRECV.OVL takes it from the caller, then the description is asked
 ms_up   lda nx
         sta mn
@@ -417,33 +411,32 @@ ms_up   lda nx
         lda mn+1
         sbc #0
         lsr a
-        jsr bshard              ; PTH = the folder
+        jsr fdir                ; PTH = the base's FILES folder
         jsr ensure
         bcs _no3
-        jsr mname
-        ldx #0
-_ub     lda NMB+6,x
-        cmp #'.'
-        beq _ux
-        inx
-        bne _ub
-_ux     lda #'B'
-        sta NMB+7,x
-        lda #'I'
-        sta NMB+8,x
-        lda #'N'
-        sta NMB+9,x
         lda #2
         sta ovl_op
         lda #OVL_ZRECV
         jmp ovl_call
 _no3    lda #<m_nofile
         ldy #>m_nofile
-        jmp ob_msg
-m_nofile .null "No such file."
+        bne ms_say
+; fdir: PTH = the base's FILES folder (the uploaded files, under their own names)
+fdir    jsr bdir
+        ldx pl
+        ldy #0
+_fd     lda s_fdir,y
+        sta PTH,x
+        beq _fe
+        inx
+        iny
+        bne _fd
+_fe     rts
+s_fdir  .null "/FILES"
+m_nofile .null 13, 10, "No such file.", 13, 10
 m_nomsg .null "No such message."
 
-m_nobase .null "No such base."
+m_nobase .null 13, 10, "No such base.", 13, 10
 
 MS3     = 0
 MS5     = 0

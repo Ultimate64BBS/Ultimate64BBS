@@ -2,19 +2,19 @@
 ;   names (comma separated)   access level   action   operand
 ; Access level: 0 new, 1 user, 2 assistant sysop, 3 sysop (the lowest level that may use the command).
 ; Actions: screen NAME, entry NAME, hangup. Typing O! logs off without asking.
-?, H, HELP   0  screen HELP
 C, CHAT      0  entry TALK
+F, FEEDBACK  0  entry FEEDBACK
+MR           1  entry READMAIL
+MS           1  entry WRITEMAIL
+PW, PASSWORD 0  entry PW
+?, H, HELP   0  screen HELP
+O, OFF, Q    0  hangup
 CC, CONF     1  entry CONF
 EU           0  entry INFO
 EP           0  entry XEP
-F, FEEDBACK  0  entry FEEDBACK
 HI, HIDE     1  entry HIDE
-MR           1  entry READMAIL
-MS           1  entry WRITEMAIL
 MUF, MUFFLE  1  entry QUIET
-O, OFF, Q    0  hangup
 OLM          1  entry OLM
-PW, PASSWORD 0  entry PW
 SQ           0  entry SECQ
 WHO          0  screen WHO
 NIGHT        3  entry NIGHT

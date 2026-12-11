@@ -2,14 +2,14 @@
 ; Same format as GLOBAL.MEN.
 ?, H, HELP   0  entry MENU
 B, BOARDS    0  area BOARDS
-G, GFILES    0  area GFILES
-J            1  entry CONF
-LIST, L      0  screen UNDERCON
-N, NEWS      0  screen UNDERCON
-P, PFILES  0  area PFILES
 U, UDBOARDS  0  area UDBOARDS
-UL           0  entry UL
+N, NEWS      0  screen UNDERCON
 V, VOTE      0  screen UNDERCON
+P, PFILES  0  area PFILES
+G, GFILES    0  area GFILES
+LIST, L      0  screen UNDERCON
+UL           0  entry UL
+J            1  entry CONF
 EA           3  entry EA
 #  0  select
 ITEM  0  item PFILES P-Files

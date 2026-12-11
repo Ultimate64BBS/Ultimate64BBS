@@ -77,6 +77,36 @@
 [UNKNOWN]
 n1crUnknown command. Press ? for help.n1q1
 
+; The command grid of the main menu (GRID.OVL): a command is listed when it has a section ZG<name>: key|label|. The label of an area is
+; the title of its entry (ITEM line of MAIN.MEN). The order is the order of MAIN.MEN, then GLOBAL.MEN.
+
+[ZGB]
+B|Boards|
+
+[ZGU]
+U|UD Boards|
+
+[ZGN]
+N|News|
+
+[ZGV]
+V|Voting Booth|
+
+[ZGP]
+P|P-Files|
+
+[ZGG]
+G|G-Files|
+
+[ZGL]
+L|BBS List|
+
+[ZGUL]
+UL|User List|
+
+[ZGJ]
+J|Join|
+
 [ZMA]
 A|Add|Add an entry.
 
@@ -164,8 +194,18 @@ S|Scan|Scan the headers.
 [ZBUD]
 UD|Undelete|Restore message (UD n).
 
+[ZBDL]
+DL|Download|Download a file (DL n).
+
+[ZBU]
+U|Upload|Upload a file (ZMODEM).
+
+[ZBKL]
+KL|Kill base|Remove a sub-board.
+
+
 [ZBA]
-A|Add|Add an entry.
+A|Add|Add a sub-board.
 
 [ZBAL]
 AL|Folder|Add a folder.

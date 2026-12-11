@@ -3509,8 +3509,8 @@ _pr     lda #0
         sta n_muf,x             ; (every call starts unmuffled)
         sta n_hide,x            ; (and visible)
         sta n_ulp,x             ; (and UL starts at page 1)
-        lda #13                ; new mail waiting since the last call? (MAIL.OVL, then the prompt)
-        ldx #OVL_MAIL
+        lda #1                  ; the command grid (GRID.OVL), then the new mail notice (MAIL.OVL op 13) and the prompt
+        ldx #OVL_GRID
         jmp ov_run
 
 ; real_enter: the real name typed by a new user (one character at least): it waits in rg_pw (free until the password is

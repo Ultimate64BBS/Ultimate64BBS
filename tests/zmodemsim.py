@@ -133,7 +133,7 @@ def zmodem_scenario(prg, fs):
     ] + login(1, b"Boss") + [
         (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"ud\r")),
         (lambda r: n(r, b"Test files") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
-        (lambda r: n(r, b"RANDOM.BIN") >= 1, lambda r, mc: r.send(0, 1, b"d 1\r")),
+        (lambda r: n(r, b"RANDOM.BIN") >= 1, lambda r, mc: r.send(0, 1, b"dl 1\r")),
         (pump, lambda r, mc: None),
         (lambda r: True, stop),
     ]
@@ -253,6 +253,33 @@ class Send:
         self.st = "wait_eof"
         self.out(r, out)
 
+def grid_scenario(prg, fs, level=3):
+    print("scenario GRID: the command grid of the main menu, caller level %d" % level)
+    vfs = dict(fs)
+    ur = bytearray(user_rec(b"Boss", b"secret", 1, level))
+    vfs[b"LOCAL/USERS"] = users_file(bytes(ur))
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    n = lambda r, s: strip(r).count(s)
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: None),
+        (lambda r: True, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    raw = relay.data_for(1)
+    d = strip(relay)
+    i = max(d.rfind(b"Welcome"), 0)
+    print(d[-900:].decode("latin1").replace("\r", ""))
+    ok = check("finished", done and finished, d[-300:])
+    for t in (b"Boards", b"UD Boards", b"P-Files", b"G-Files", b"User List", b"Chat Sysop", b"Feedback", b"Password", b"More Cmds", b"Log Off", b"News", b"Voting Booth", b"BBS List"):
+        ok &= check("the grid lists %s" % t.decode(), t in d[i:], "")
+    ok &= check("Join only from level 1", (b"Join" in d[i:]) == (level >= 1), "")
+    ok &= check("Mail Read only from level 1", (b"Mail Read" in d[i:]) == (level >= 1), "")
+    ok &= check("News is grey (c8: bright black)", b"\x1b[1;30mNews" in raw or b"\x1b[1;30m" in raw, "")
+    return ok
+
 def adopt_scenario(prg, fs):
     print("scenario ADOPT: A in a file base adopts a file that was put in its FILES folder")
     data = bytes((i * 7) & 255 for i in range(1234))
@@ -271,7 +298,9 @@ def adopt_scenario(prg, fs):
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
     ] + login(1, b"Boss") + [
         (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"ud\r")),
-        (lambda r: n(r, b"New files") >= 1, lambda r, mc: r.send(0, 1, b"a\r")),
+        (lambda r: n(r, b"New files") >= 1, lambda r, mc: r.send(0, 1, b"?\r")),
+        (lambda r: n(r, b"Add a sub-board.") >= 1 and n(r, b"Download a file (DL n).") >= 1 and n(r, b"Remove a sub-board.") >= 1, lambda r, mc: r.send(0, 1, b"n")),
+        (lambda r: n(r, b"UD Boards: ") >= 2, lambda r, mc: r.send(0, 1, b"a\r")),
         (lambda r: n(r, b"Name:") >= 1, lambda r, mc: r.send(0, 1, b"files\r")),
         (lambda r: n(r, b"Bad name.") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
         (lambda r: n(r, b"Cancel.") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
@@ -283,7 +312,7 @@ def adopt_scenario(prg, fs):
         (lambda r: n(r, b"Line Editor") >= 2, lambda r, mc: r.send(0, 1, b"adopted file\r.s\r")),
         (lambda r: n(r, b"Posted as item 1.") >= 1, lambda r, mc: r.send(0, 1, b"s\r")),
         (lambda r: re.search(rb"Hand\.bin +1234", strip(r)) is not None, lambda r, mc: r.send(0, 1, b"a\r")),
-        (lambda r: n(r, b"Files without a post:") >= 2 and n(r, b"1 Other.dat") >= 1, lambda r, mc: r.send(0, 1, b"d1\r")),
+        (lambda r: n(r, b"Files without a post:") >= 2 and n(r, b"1 Other.dat") >= 1, lambda r, mc: r.send(0, 1, b"dl1\r")),
         (lambda r: n(r, b"Start your ZMODEM") >= 1, lambda r, mc: None),
         (lambda r: True, stop),
     ]
@@ -329,7 +358,7 @@ def upload_scenario(prg, fs, corrupt=False):
         (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"ud\r")),
     ] + ([
         (lambda r: n(r, b"Vintage Adult") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
-        (lambda r: n(r, b"Vintage Adult: ") >= 1, lambda r, mc: r.send(0, 1, b"d1\r")),
+        (lambda r: n(r, b"Vintage Adult: ") >= 1, lambda r, mc: r.send(0, 1, b"dl1\r")),
         (lambda r: n(r, b"Not in a base.") >= 1, lambda r, mc: r.send(0, 1, b"u\r")),
         (lambda r: n(r, b"Not in a base.") >= 2, lambda r, mc: r.send(0, 1, b"l\r")),
         (lambda r: n(r, b"Test") >= 2, lambda r, mc: None),
@@ -386,6 +415,8 @@ if __name__ == "__main__":
     fs = boardsim.systext() if hasattr(boardsim, "systext") else {}
     prg = boardsim.build(2)
     which = os.environ.get("WHICH", "down")
+    if which == "grid":
+        sys.exit(0 if grid_scenario(prg, fs, int(os.environ.get("LEVEL", "3"))) else 1)
     if which == "adopt":
         sys.exit(0 if adopt_scenario(prg, fs) else 1)
     if which == "up":

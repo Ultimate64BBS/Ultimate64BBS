@@ -307,6 +307,29 @@ Yesn1
 [YES]
 ckYesn1
 
+; grid sections: see MAIN
+
+[ZGC]
+C|Chat Sysop|
+
+[ZGF]
+F|Feedback|
+
+[ZGMR]
+MR|Mail Read|
+
+[ZGMS]
+MS|Mail Send|
+
+[ZGPW]
+PW|Password|
+
+[ZGH]
+?|More Cmds|
+
+[ZGO]
+O|Log Off|
+
 [ZCC]
 C|Chat|Chat with the sysop.
 

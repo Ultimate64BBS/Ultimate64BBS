@@ -121,7 +121,11 @@ ep_quit lda #13                 ; (the key that left was not echoed: a new line,
         sta e_len
         jsr ed_flush
         jsr ed_state_out
-        jmp to_prompt
+        ldx cur
+        lda n_area,x
+        bne _tp
+        jmp main_top            ; EP was called at the main menu: the main menu is shown again (the grid may change with item 3)
+_tp     jmp to_prompt
 
 ; op 9: a key at the table
 ep_key  jsr ed_state_in

@@ -49,12 +49,6 @@ _w      stx gr_lw
         sta gr_mode
         sta gr_k
         jsr gr_style            ; numbered or classic labels for the main block (EP item 3)
-        lda #$19                ; a new line above the table
-        jsr gr_put
-        lda #'n'
-        jsr gr_put
-        lda #'1'
-        jsr gr_put
 _ps     jsr gr_head             ; its heading, a section ZGHMAIN / ZGHGLOB of the MAIN module
         jsr gr_load             ; this pass's bundle and table
         bcs _pn
@@ -71,11 +65,11 @@ _pn     inc gr_pass
         cmp #2
         bcc _ps
 _nf     lda gr_o
-        cmp #<MENU_BUF+3
+        cmp #<MENU_BUF
         bne _sh
         lda gr_o+1
-        cmp #>MENU_BUF+3
-        beq _no                 ; nothing listed (the new line only)
+        cmp #>MENU_BUF
+        beq _no                 ; nothing listed
 _sh     lda #$19                ; the text ends with the MCI command q1: every mode off
         jsr gr_put
         lda #'q'

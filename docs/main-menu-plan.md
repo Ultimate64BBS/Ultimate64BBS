@@ -102,3 +102,36 @@ classic or numbered; new users get numbered); the screen is **two headed blocks*
 - **Lesson: GLOBAL's MODULE.TXT may be about 8,960 bytes (9,216 minus 256), not 9,216**: at 8,973 its last sections (ZGC, ZGF, ...) were cut and the grid lost its Global block. To get EP's three
   sections in, blank lines after one-line sections were dropped in the first part of the file (a section needs no blank line after it).
 - The cursor / Enter input (style 3) is still to do: its own flag (user byte 63, bit 0 is free), an overlay in slot 47.
+
+## Stage 3 plan: the cursor / Enter menu (2026-12-11, not built)
+
+A second profile setting, independent of the labels: **EP item 4, "Cursor menu"** (user record byte 63, bit 0; default off). On: the grid has a highlighted
+cell; the cursor keys move it; **Enter on an empty line runs the highlighted command**; anything typed still works (letters, numbers, the normal line).
+
+**How the code reads today (checked):** `line_key` (`board.asm`) drops ESC sequences at the prompt (`esc_st`, final byte at `_xfin`) and PETSCII cursor bytes
+(`$11 $91 $1D $9D` fall under the `cmp #$20` / `cmp #$A0` drops); an empty Enter reaches `do_command`, whose first test (`llen = 0`) shows the prompt again.
+
+**Design (recommended: keep the line prompt, add the cursor on top of it):**
+1. The prompt, its history, idle handling, OLM and the new-mail notice stay exactly as they are (state `B_PROMPT`). Nothing owns the line but the core.
+2. **Enter on an empty line:** `do_command`'s empty-line branch (`lda #SCR_PROMPT / ldx #B_PROMPT / jmp start_screen`, 7 bytes) becomes
+   `lda #3 / ldx #OVL_GRID / jmp ov_run` (same 7 bytes): GRID.OVL op 3 runs the highlighted command (key into `cmd_line`, drop the return address, `jmp dc_run`, as op 2 does);
+   when the caller has no cursor menu or is not at the main menu it shows the prompt as before.
+3. **Cursor keys:** one hook in `line_key` before the drops (about 8-10 core bytes; headroom is 52): the ANSI final bytes `A B C D` of ESC `[` / ESC `O`, and PETSCII `$91 $11 $9D $1D`,
+   go to GRID.OVL op 4 with the key class in `lc`; the overlay returns at once unless the caller is at the main prompt with the cursor menu on.
+4. **Highlight:** moved by drawing two cells only: the old one normal, the new one reversed (ANSI `ESC[7m`, PETSCII `$12`), reached by cursor positioning *relative to the prompt line*
+   (ANSI `ESC[nA`, `ESC[nG`; PETSCII `$91` x n and `$1D` x col from a carriage return), then back to the prompt and its typed text. Needs the grid's row count above the prompt:
+   GRID.OVL stores it per node when it draws (per-node bytes: selected cell, rows below the grid, valid; in the free RAM at `$BE00`, `docs/memory-map.md`).
+5. **Geometry:** the cells of both blocks are one list of rows (Main's rows, then Global's); left/right move one cell along the list, up/down one row keeping the column (clamped to the
+   last cell of a short row); Down from the last Main row goes to the first Global row.
+6. **When it must stop:** anything printed between the grid and the next arrow breaks the relative position (the new-mail notice, an OLM message, a page, a typed command's output):
+   the overlay clears `valid`, the highlight stays where it was and arrows are ignored until the grid is drawn again. The first draw happens in GRID op 1 *after* the mail notice is known
+   (MAIL op 13 reports the lines it printed in a core byte, or the cursor menu starts only when the notice is empty).
+7. **ASCII / no cursor keys:** the setting is ignored (no highlight, normal prompt). A screen shorter than the grid (rows above the top scroll away) also turns it off.
+8. **Size:** GRID.OVL has about 2.2 KB left; ops 3 and 4 and the highlight draw need roughly 500-700 bytes (the cell walk is shared with `gr_find`: one more mode, `gr_mode` 2 = draw the cell).
+   No new overlay slot is expected.
+
+**Open questions for the owner:** the highlight style (reverse video, or a bar colour from the palette: `[ZGSEL]` sections so the sysop can restyle); whether Esc clears the highlight;
+whether the cursor menu is also offered inside areas (the area lists) later.
+
+**Tests:** a caller with the setting sends ESC `[` `C` / `B` and Enter and lands in the third command; PETSCII `$1D`/`$11`; a classic caller's arrow does nothing; an ASCII caller's Enter shows the prompt;
+a mail notice disables the highlight until the next redraw; EP item 4 persists (byte 63).

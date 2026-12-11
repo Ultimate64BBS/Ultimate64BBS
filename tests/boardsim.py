@@ -1603,9 +1603,10 @@ def base_add_scenario(prg, fs):
         (lambda r: n(r, b"Local boards: ") >= 1 or n(r, b"Local boards/") >= 0 and n(r, b"no entries") >= 1, lambda r, mc: r.send(0, 1, b"a gen 1 Talk\r")),
         (lambda r: n(r, b"Added") >= 1, lambda r, mc: r.send(0, 1, b"l\r")),
         (lambda r: n(r, b"Talk") >= 2, lambda r, mc: r.send(0, 1, b"1\r")),
-        (lambda r: n(r, b"no messages") >= 1, lambda r, mc: r.send(0, 1, b"k 1\r")),
+        (lambda r: n(r, b"no messages") >= 1, lambda r, mc: r.send(0, 1, b"kl 1\r")),
         (lambda r: n(r, b"Not in a base") >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
-        (lambda r: n(r, b"Local boards") >= 3, lambda r, mc: r.send(0, 1, b"k 1\r")),
+        (lambda r: n(r, b"Local boards") >= 3, lambda r, mc: r.send(0, 1, b"kl 1\r")),
+        (lambda r: n(r, b"Delete files too? (y/N)") >= 1, lambda r, mc: r.send(0, 1, b"n")),     # (a base is asked like a folder now)
         (lambda r: n(r, b"Removed") >= 1, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
@@ -1678,7 +1679,7 @@ def menucols_scenario(prg, fs):
         ]
         mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
         d = strip(relay)
-        lines = d.split(b"\r\n")
+        lines = d.split(b"Main: ?", 1)[-1].split(b"\r\n")        # (after the ? typed: the grid shown at logon has the names too)
         names = [b"List", b"Edit", b"Eusr", b"Mail"]
         got = []
         for ln in lines:

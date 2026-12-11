@@ -230,6 +230,11 @@ class Uci:
             return self._reply(b"".join(bytes([a]) + n.encode() for a, n in self.dir_ents), b"00,OK")
         if op == 0x09:                                  # DELETE_FILE
             p = self._dos_path(bytes(c[2:]).split(b"\0")[0].decode("latin1"))
+            if p in self.dirs and p != self.ROOT:           # an empty folder goes too (DELETE_FILE of a folder)
+                if any(f.startswith(p + "/") for f in list(self.files) + list(self.dirs)):
+                    return self._reply(status=b"85,DIRECTORY NOT EMPTY")
+                self.dirs.discard(p)
+                return self._reply()
             if p not in self.files:
                 return self._reply(status=b"83,FILE NOT FOUND")
             del self.files[p]

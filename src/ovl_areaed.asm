@@ -17,6 +17,10 @@ ae_wrap jsr ae_entry
         clc                     ; (C=1 from an overlay means: could not run it)
         rts
 
+ae_ch   sta ov_chain            ; A = the overlay and X = the op that run next
+        stx ov_chain+1
+        clc
+        rts
 ae_entry:
         lda #0
         sta ap
@@ -34,11 +38,8 @@ _in     cmp #9
         lda cmd_arg
         sta LIN
         lda #OVL_AREAED2
-        sta ov_chain
-        lda #2
-        sta ov_chain+1
-        clc
-        rts
+        ldx #2
+        jmp ae_ch
 _in1    jmp ae_inp
 _cmd    ldx cur
         lda n_area,x
@@ -50,11 +51,8 @@ _a      lda n_fold,x
         cmp #2
         bcc _a1
         lda #OVL_ADOPT          ; inside a base its entries are messages, not a list: ADOPT.OVL (A adds a file of its FILES folder; the rest is "Not in a base.")
-        sta ov_chain
-        lda #1
-        sta ov_chain+1
-        clc
-        rts
+        ldx #1
+        jmp ae_ch
 _a1     jsr ae_sub
         ldx #9
 _f      cmp t_sub,x
@@ -78,11 +76,8 @@ _g0     cpx #7                  ; F: A for one file (the entry kind file), D: A 
 _g1     cpx #5
         bcc _h
         lda #OVL_AREAED2        ; X and O are in the second part
-        sta ov_chain
-        lda #0                  ; (its op 0: the command; ov_chain+1 keeps the last op otherwise)
-        sta ov_chain+1
-        clc
-        rts
+        ldx #0                  ; (its op 0: the command; ov_chain+1 keeps the last op otherwise)
+        jmp ae_ch
 _h      lda cmd_arg             ; nothing typed after the command: ask for it
         bne _ty
         stx SV
@@ -96,14 +91,11 @@ _h      lda cmd_arg             ; nothing typed after the command: ask for it
         cmp #2
         bcs _pr                 ; (AD, AB: no list of what can be added)
         lda #OVL_AREAED2        ; A: the folders (F: the files) that can be added are listed first (AREAED2 op 3, F op 5), then it asks
-        sta ov_chain
-        lda #3
+        ldx #3
         ldy fm
         beq _o3
-        lda #5
-_o3     sta ov_chain+1
-        clc
-        rts
+        ldx #5
+_o3     jmp ae_ch
 _pr     jmp ae_prompt
 _ty     cpx #2                  ; AT n and ML n: the number alone is not enough, the rest is asked
         beq _ck
@@ -243,6 +235,8 @@ ae_ma   lda #<m_added
 ae_used lda fm
         cmp #2
         bcc _ld
+        cmp #3                  ; (a base has no list of its own: a folder that is there already is adopted, its posts stay)
+        beq _ld
         jsr ae_cname
         jsr ae_swin
         jsr pa_mrd
@@ -334,11 +328,8 @@ _wc     lda TB,y
         bne _wc
 _set    pla                     ; (the saved argument position): AREAED2.OVL removes the set (its op 7)
         lda #OVL_AREAED2
-        sta ov_chain
-        lda #7
-        sta ov_chain+1
-        clc
-        rts
+        ldx #7
+        jmp ae_ch
 _one    pla
         sta ap
         jsr ae_pick
@@ -376,15 +367,17 @@ _nd     lda #0
         jsr ae_del
         jsr ae_save
         bcs ae_fail
+        lda #0
+        sta SV+16               ; (1: a folder: the kind word is "folder", not "file"; a base is asked like a folder)
         lda ae_fk
+        cmp #'B'
+        beq _bs
         cmp #'F'
         bne _gone
-        lda #0
-        sta SV+16               ; (1: a folder: the kind word is "folder", not "file")
         lda ey
         cmp #'O'
         bne _fl
-        inc SV+16
+_bs     inc SV+16
 _fl     ldx #0                  ; the answer is asked: SV = the command 8 and the name
         stx SV+1
 _sn     lda NM,x

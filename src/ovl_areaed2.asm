@@ -514,10 +514,16 @@ _ey     pha                     ; the answer is shown after the question: Y, or 
         pla
         cmp #'Y'
         bne _no
-        lda SV+16               ; a folder: its files (NAME.LST too) and then the folder itself go; a file: its four NAME.ext (in FILES)
-        bne _f1
-        lda #2
-_f1     jsr df_cd
+        lda SV+16               ; a folder or a base: AREAED3.OVL op 3 takes its whole folder tree; a file: its four NAME.ext (in FILES)
+        beq _f0
+        lda #OVL_AREAED3
+        ldx #3
+        sta ov_chain
+        stx ov_chain+1
+        clc
+        rts
+_f0     lda #2
+        jsr df_cd
         lda #0
         sta ex
 _e      jsr df_nm
@@ -541,17 +547,9 @@ _x3     lda t_exts,x
         lda ey
         sta ex
         lda ex
-        cmp #15                 ; (.LST is the last: only a folder has one)
+        cmp #12                 ; (the four endings of a file)
         bcc _e
-        lda SV+16
-        beq _gf
-        lda #0                  ; the folder itself: from its area's folder
-        jsr df_cd
-        jsr df_nm
-        lda #0
-        sta PB,y
-        jsr df_rm
-_gf     lda #<m_gonef
+        lda #<m_gonef
         ldy #>m_gonef
         jmp ae_msg
 _no     lda #<m_gone

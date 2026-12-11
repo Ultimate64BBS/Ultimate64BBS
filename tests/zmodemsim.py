@@ -337,7 +337,7 @@ def adopt_scenario(prg, fs):
     ] + login(1, b"Boss") + [
         (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"ud\r")),
         (lambda r: n(r, b"New files") >= 1, lambda r, mc: r.send(0, 1, b"?\r")),
-        (lambda r: n(r, b"Add a sub-board.") >= 1 and n(r, b"Download a file (DL n).") >= 1 and n(r, b"Remove a sub-board.") >= 1, lambda r, mc: r.send(0, 1, b"n")),
+        (lambda r: n(r, b"Add or adopt.") >= 1 and n(r, b"Add a folder.") >= 1 and n(r, b"Download a file (DL n).") >= 1 and n(r, b"Remove base or folder.") >= 1, lambda r, mc: r.send(0, 1, b"n")),
         (lambda r: n(r, b"UD Boards: ") >= 2, lambda r, mc: r.send(0, 1, b"a\r")),
         (lambda r: n(r, b"Name:") >= 1, lambda r, mc: r.send(0, 1, b"files\r")),
         (lambda r: n(r, b"Bad name.") >= 1, lambda r, mc: r.send(0, 1, b"\r")),

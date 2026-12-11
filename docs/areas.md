@@ -127,3 +127,15 @@ entry is asked last (0-3; Enter keeps what is shown). Names of a PFile or an are
 - **List and help lines.** The help screens put two columns on 80 columns and one on 40: a name is 9 characters at most and a description 23 (`MODULE.TXT`, the sections `[ZB...]`, `[ZM...]`, `[ZH...]`). The header bar of a list (`[ALH]`) is as wide as the terminal when it keeps the `^Q.39}` tab
   (the board puts the width in it).
 - **Core RAM** is nearly used (headroom 4 bytes, `python3 scripts/memmap.py`); INIT.OVL and AREAED2.OVL are at the 3,584-byte limit.
+
+## Terms (2026-12-11)
+
+Use these words, in the help, the prompts, the manual and the code comments:
+
+- **area**: a top-level place the main menu opens (Boards, UD Boards, P-Files, G-Files). One command table each.
+- **folder**: a list inside an area that groups other folders and bases. It holds no posts. Folders nest (5 deep).
+- **base**: the container of posts. A *message base* (in Boards) holds messages; a *file base* (in UD Boards) holds files, each with a description post.
+  "Sub-board" and "subboard" are old words for a base: do not use them in screens (`add a base`, `remove a base`).
+- **post**: one item of a base: a message, or a file's description (the file itself is stored in the base's `FILES` folder). `R n` reads a post, `P` posts.
+- **entry**: one line of an area's or folder's list (an `ITEM` line): a folder, a base, a PFile or a file. The number in the list is the entry's number.
+- **title**: the entry's display name (one title everywhere: list, grid, prompt).

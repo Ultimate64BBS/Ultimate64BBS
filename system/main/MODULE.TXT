@@ -204,11 +204,11 @@ DL|Download|Download a file (DL n).
 U|Upload|Upload a file (ZMODEM).
 
 [ZBKL]
-KL|Kill base|Remove a sub-board.
+KL|Kill|Remove base or folder.
 
 
 [ZBA]
-A|Add|Add a sub-board.
+A|Add|Add or adopt.
 
 [ZBAL]
 AL|Folder|Add a folder.

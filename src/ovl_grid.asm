@@ -26,11 +26,10 @@ gr_entry:
 gr_main:
         ldx cur
         lda ncols,x
-        ldx #16                 ; the label field: 16 characters and a space after the key and label (a cell is 20)
+        ldx #15                 ; the label field: 15 characters, the key 3 and a space: a cell is 19 (two spaces start the line)
         ldy #4                  ; cells to a line
         cmp #60
         bcs _w
-        ldx #15                 ; 40 columns: 19 characters a cell, two to a line
         ldy #2
 _w      stx gr_lw
         sty gr_per
@@ -42,6 +41,12 @@ _w      stx gr_lw
         lda #0
         sta gr_cell
         sta gr_pass
+        lda #$19                ; a new line above the table
+        jsr gr_put
+        lda #'n'
+        jsr gr_put
+        lda #'1'
+        jsr gr_put
 _ps     ldx gr_pass
         lda gr_scr,x
         sta which
@@ -82,11 +87,11 @@ _pn     inc gr_pass
         lda #'1'
         jsr gr_put
 _nf     lda gr_o
-        cmp #<MENU_BUF
+        cmp #<MENU_BUF+3
         bne _sh
         lda gr_o+1
-        cmp #>MENU_BUF
-        beq _no                 ; nothing listed
+        cmp #>MENU_BUF+3
+        beq _no                 ; nothing listed (the new line only)
 _sh     lda #$19                ; the text ends with the MCI command q1: every mode off
         jsr gr_put
         lda #'q'
@@ -249,7 +254,13 @@ _uc     lda (ZP_STR),y
         lda #'8'
         sta gr_kc
         sta gr_tc
-_em     lda #$19
+_em     lda gr_cell             ; a line starts with two spaces
+        bne _ni
+        lda #' '
+        jsr gr_put
+        lda #' '
+        jsr gr_put
+_ni     lda #$19
         jsr gr_put
         lda #'c'
         jsr gr_put

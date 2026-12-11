@@ -1,7 +1,5 @@
 \+
 \f1\ch\zuWHO{.99}\z0
 
-Lists who is online now, which node
-they are on and what they are doing.
-Callers who hide (\ckHI\ct) are not shown.
+\ctLists who is online now, which node they are on and what they are doing. Callers who hide (\ckHI\ct) are not shown.
 

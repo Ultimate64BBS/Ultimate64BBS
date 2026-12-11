@@ -1,8 +1,5 @@
 \+
 \f1\ch\zuCC, CONF and J{.99}\z0
 
-Join the conference: talk with the
-other callers who are online.
-Messages go to everyone in the room.
-Type \ckQ\ct to leave.
+\ctJoin the conference: talk with the other callers who are online. Messages go to everyone in the room. Type \ckQ\ct to leave.
 

@@ -1,8 +1,5 @@
 \+
 \f1\ch\zuP or PFILES{.99}\z0
 
-The \ckP\ct-Files area: games and programs
-that run on the board. Choose one by
-its number. \ckQ\ct leaves. A game may let
-only one caller play at a time.
+\ctThe \ckP\ct-Files area: games and programs that run on the board. Choose one by its number. \ckQ\ct leaves. A game may let only one caller play at a time.
 

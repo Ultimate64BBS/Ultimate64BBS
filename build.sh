@@ -48,7 +48,7 @@ echo $BUILD > build/buildnum
 "$TASS" -D PROMPT_HOST=$PROMPT -D BUILD=$BUILD -D BBSVER=\"${BBSVER}\" -D DEMO_NODES=$DEMO_NODES -D BOARD_NODES=$DEMO_NODES -D TESTCON=${TESTCON:-0} -D BOOTSECS=${BOOTSECS:-0} $TASS_FLAGS -C -B -Wall -o "build/$NAME.prg" -L "build/$NAME.lst" -l "build/$NAME.lab" src/$PROG.asm
 echo "built build/$NAME.prg (build $BUILD)"
 if [ "$PROG" = board ]; then      # the overlays, made against this core build
-    for ov in setup sha users init reg talk ed mail ed2 ed3 ep cc maint menu boards bedit vised visedp areaed areaed2 msgs2 arealst msgs msgs3 msgs4 msgs5; do
+    for ov in setup sha users init reg talk ed mail ed2 ed3 ep cc maint menu boards bedit vised visedp areaed areaed2 msgs2 arealst msgs msgs3 msgs4 msgs5 help; do
         python3 scripts/ovl.py $ov "build/$NAME.lab" "build/$NAME.$ov.ovl" "$BUILD"
     done
     "$TASS" -b -Wall -o build/u64bbs_kernal.bin src/boot.asm >/dev/null && echo "built build/u64bbs_kernal.bin (the boot Kernal ROM, src/boot.asm)"

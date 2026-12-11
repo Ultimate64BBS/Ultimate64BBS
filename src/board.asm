@@ -3303,8 +3303,13 @@ _eb3    cmp #B_EUB
         bne _eb4
         jmp eu_enter
 _eb4    cmp #B_AEI
-        bne _eb5
+        bne _eb6
         jmp ae_in
+_eb6    cmp #B_HLP              ; a help topic typed (HELP.OVL)
+        bne _eb5
+        lda #1
+        ldx #OVL_HELP
+        jmp ov_run
 _eb5    cmp #B_RQ               ; the security question typed (omsg)
         bne _enl
         lda llen,x              ; (kept to 27 characters, as it is typed)
@@ -3963,7 +3968,7 @@ pw_start:
         ldx #B_EAS
         jmp start_screen
 
-lg_st   .byte B_OLMM, B_EUB, B_PGR, B_CC, B_RQ, B_AEI     ; (the lines of up to 47 characters)
+lg_st   .byte B_OLMM, B_EUB, B_PGR, B_CC, B_RQ, B_AEI, B_HLP     ; (the lines of up to 47 characters)
 lg_n = * - lg_st
 
 ; the typing states whose line goes to REG.OVL, and the op of each (a new one costs two bytes here)

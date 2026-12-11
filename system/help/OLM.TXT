@@ -1,10 +1,7 @@
 \+
 \f1\ch\zuOLM: one-line messages{.99}\z0
 
-\ckOLM\ct sends a short line to someone who
-is online. It asks for the port
-number (see \ckWHO\ct) and the message.
-The receiver sees it at once.
+\ckOLM\ct sends a short line to someone who is online. It asks for the port number (see \ckWHO\ct) and the message. The receiver sees it at once.
 
 Receivers who used \ckMUF\ct do not get it.
 

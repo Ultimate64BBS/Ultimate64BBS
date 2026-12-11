@@ -57,6 +57,7 @@ B_RQ     = 51           ; typing the security question (up to 31 characters, in 
 B_RA     = 52           ; typing its answer
 B_RREAL  = 54           ; typing the real name of a new user (kept in rg_pw until the account is made)
 B_AEI    = 55           ; typing an answer in the area editor (AREAED.OVL; the line is in omsg like an online message)
+B_HLP    = 56           ; typing a help topic ("Help: "; HELP.OVL op 1)
 B_FQ     = 53           ; typing the answer to it after a wrong password
 
 DET_JIFFIES = 90        ; 1.5 s to wait for the ANSI answer

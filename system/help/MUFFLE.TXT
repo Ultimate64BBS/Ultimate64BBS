@@ -1,7 +1,5 @@
 \+
 \f1\ch\zuMUF or MUFFLE{.99}\z0
 
-Switches messages and new mail notices
-off. \ckMUF\ct \ckON\ct and \ckMUF\ct \ckOFF\ct set it; with
-no argument it switches.
+\ctSwitches messages and new mail notices off. \ckMUF\ct \ckON\ct and \ckMUF\ct \ckOFF\ct set it; with no argument it switches.
 

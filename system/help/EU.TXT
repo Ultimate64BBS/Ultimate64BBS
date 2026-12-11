@@ -1,9 +1,5 @@
 \+
 \f1\ch\zuEU{.99}\z0
 
-Edit your profile: real name,
-location, email and so on. Enter the
-number of the item to change, or
-press Enter to finish. Your handle
-cannot be changed.
+\ctEdit your profile: real name, location, email and so on. Enter the number of the item to change, or press Enter to finish. Your handle cannot be changed.
 

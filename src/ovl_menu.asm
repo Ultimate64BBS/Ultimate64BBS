@@ -1259,7 +1259,7 @@ _fp     lda #<hp_p1
         ldy #>hp_p2
         jsr hp_find
         bcs _bad
-_got    lda #B_UNK              ; (the prompt follows, not "Want to see more?")
+_got    lda #B_HLP              ; (the help prompt follows, not "Want to see more?": HELP.OVL takes the next topic)
         sta want
                                 ; MENU_BUF: ^Q * 0 path }
         lda #$11
@@ -1282,7 +1282,7 @@ _pe     lda #'}'
         lda #0
         sta MENU_BUF+4,y
         jmp _fin
-_bad    lda #B_UNK
+_bad    lda #B_HLP
         sta want
         ldy #0
 _bm     lda hp_no,y
@@ -1290,7 +1290,10 @@ _bm     lda hp_no,y
         beq _fin
         iny
         bne _bm
-_fin    lda #<MENU_BUF
+_fin    ldx cur                 ; (the line of the help prompt starts empty)
+        lda #0
+        sta llen,x
+        lda #<MENU_BUF
         sta ms_lo
         lda #>MENU_BUF
         sta ms_hi
@@ -1299,7 +1302,14 @@ _fl     lda MENU_BUF,y
         beq _fd
         iny
         bne _fl
-_fd     sty ms_len_lo
+_fd     ldx #0                  ; the prompt "Help: " after the text
+_hq     lda hp_pr,x
+        sta MENU_BUF,y
+        beq _hd
+        iny
+        inx
+        bne _hq
+_hd     sty ms_len_lo
         lda #0
         sta ms_len_hi
         clc
@@ -1389,7 +1399,8 @@ hp_sl   .byte 0
 hp_p1   .null "PROF/HELP/"
 hp_p2   .null "SYSTEM/HELP/"
 hp_ext  .null ".TXT"
-hp_no   .text $19, "n1No help on that topic. HELP LIST shows the topics.", $19, "n1", 0
+hp_no   .text $19, "n1No help on that topic.", 0
+hp_pr   .text $19, "n1", $19, "ct", "Help", $19, "cs", ": ", $19, "ci", 0     ; (the look of the main prompt)
 
 ; the boot console's report. Counts are in the core: c_scn (module screens of the system), c_pfs (PFiles of the system folder),
 ; ovr_scr (screens of the board's own), ovr_men (its menu files), c_pfl (its own PFiles), ar_cnt (menu areas)

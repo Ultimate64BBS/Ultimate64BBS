@@ -1,8 +1,5 @@
 \+
 \f1\ch\zuSQ{.99}\z0
 
-Sets or removes your security
-question. If you forget your
-password, answering the question
-lets you in.
+\ctSets or removes your security question. If you forget your password, answering the question lets you in.
 

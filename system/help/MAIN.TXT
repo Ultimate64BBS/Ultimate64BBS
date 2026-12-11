@@ -1,7 +1,7 @@
 \+
 \f1\ch\zuThe main menu{.99}\z0
 
-From the main menu you can reach:
+\ctFrom the main menu you can reach:
 
  \ckP\ct   the \ckP\ct-Files: games, programs
  \ckUL\ct  the user list
@@ -10,9 +10,7 @@ From the main menu you can reach:
      lists, news, uploads, voting
      (under construction)
 
-The commands that work everywhere
-(\ckMS\ct, \ckMR\ct, \ckWHO\ct, \ckPW\ct, \ckO\ct ...) are shown
-by \ck?\ct at any prompt.
+The commands that work everywhere (\ckMS\ct, \ckMR\ct, \ckWHO\ct, \ckPW\ct, \ckO\ct ...) are shown by \ck?\ct at any prompt.
 
 Other topics: \ckPFILES\ct \ckCC\ct \ckMAIL\ct \ckWHO\ct
 

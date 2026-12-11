@@ -1,6 +1,5 @@
 \+
 \f1\ch\zuO, OFF or Q{.99}\z0
 
-Logs you off. It asks first; \ckO!\ct
-logs off at once.
+\ctLogs you off. It asks first; \ckO!\ct logs off at once.
 

@@ -307,8 +307,6 @@ Yesn1
 [YES]
 ckYesn1
 
-; grid sections: see MAIN
-
 [ZGC]
 C|Chat Sysop|
 

@@ -77,9 +77,6 @@
 [UNKNOWN]
 n1crUnknown command. Press ? for help.n1q1
 
-; The command grid of the main menu (GRID.OVL): a command is listed when it has a section ZG<name>: key|label|. The label of an area is
-; the title of its entry (ITEM line of MAIN.MEN). The order is the order of MAIN.MEN, then GLOBAL.MEN.
-
 [ZGB]
 B|Boards|
 

@@ -52,3 +52,9 @@ screens in `tests/` that read "More Cmds" etc. from the art need the new text.
 
 2. EP item "Main menu": classic (art + letters) or numbered (the areas as a numbered directory, a number at `Main:` enters the area).
 3. Editing the root with the area editor (add, move, kill areas without editing `MAIN.MEN`).
+
+## Lesson (2026-12-11)
+
+A `;` comment in a `MODULE.TXT` is not a comment to the board: a section runs to the next `[marker]`, so a comment written
+after a section is part of that section and is shown to the caller (the comment I put in front of the `[ZG...]` sections
+printed under "Unknown command" and "Yes"). Keep notes out of MODULE.TXT (put them in the docs); text before the first marker is ignored.

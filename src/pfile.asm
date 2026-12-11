@@ -279,6 +279,7 @@ _leave  ldx cur
         rts
 _lv0    lda n_area,x
         beq _lv
+        inc ar_art              ; the art of the area or folder again
         jmp area_show           ; back to the area it was started from
 _lv     jmp main_top            ; back at the main menu: the MAIN screen, then the prompt
 _jmp    jmp (pf_vec)

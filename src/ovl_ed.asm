@@ -38,7 +38,9 @@ ed_main lda #0
         beq ed_sv
         cmp #7
         beq ed_line
-        rts
+        pla                     ; op 8: leave. A jump, so that nothing runs after the window is replaced (to_prompt may load another overlay)
+        pla
+        jmp to_prompt
 
 ED_COLOR = 1
         .include "edlib.asm"
@@ -586,7 +588,11 @@ _r      rts
 ; ed_leave: back to the main prompt
 ed_leave
         jsr ed_flush
-        jmp to_prompt
+        lda #OVL_ED             ; the prompt is drawn by op 8 of the next run: in an area to_prompt loads another overlay into this window, and a return into it is not survived
+        sta ov_ns
+        lda #8
+        sta ov_no
+        rts
 
 ed_a    lda #<m_sure            ; .A asks first
         ldy #>m_sure
@@ -933,9 +939,9 @@ m_wrapoff
 m_deleted
         #named "EDDEL"
 m_edit  .text "Line ", 0
-m_edit2 .text ": (a blank line keeps it)", 13, 0
+m_edit2 .text ": (blank keeps it)", 13, 0
 m_ins   .text "Insert before line ", 0
-m_ins2  .text " (a blank line ends it)", 13, 0
+m_ins2  .text " (blank ends it)", 13, 0
 m_saved
         #named "EDSAVED"
 m_sfail

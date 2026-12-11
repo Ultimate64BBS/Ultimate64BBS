@@ -2,7 +2,7 @@
 ;
 ; B_XRCV runs op 1 every pass of the node (the core: xr_run), op 2 starts an upload. CRC-16 only (ZRINIT does not announce CANFC32).
 ; Per pass: the caller's bytes are read (mux_poll again and again while data keeps coming: 255 bytes a read), unescaped and parsed here; the
-; data goes into a window of 8 KB in the REU (bank XW_BANK + board position, 32 pages for each node); when 4 KB of it are confirmed (the CRC of the
+; data goes into a window of 16 KB in the REU (bank XW_BANK + board position, 64 pages for each node); when 12 KB of it are confirmed (the CRC of the
 ; subpackets was good) the window is written to the file. A bad subpacket is dropped and answered with ZRPOS (the position of the last good byte).
 ; The state of the node is its state page XS in the REU (bank XS_BANK), as in ZSEND.OVL.
 ;
@@ -30,7 +30,7 @@ ZDATA   = 10
 ZEOF    = 11
 ZCRCW   = $6B
 
-FLUSHAT = 4096                  ; confirmed bytes in the window that make it go to the file
+FLUSHAT = 12288                 ; confirmed bytes in the window that make it go to the file
 READS   = 8                     ; reads of the socket in one pass (each 255 bytes at most)
 
 RXB     = $EB00                 ; the bytes of this read (256)
@@ -173,7 +173,7 @@ _f      lda PF_SCRATCH+128,x
 
 send_rinit
         jsr zero_hv
-        lda #$43                ; ZF0: CANFDX, CANOVIO and ESCCTL (every control character escaped: a relay that is not in binary mode would take CR NUL and CR LF apart)
+        lda #3                  ; ZF0: CANFDX and CANOVIO (not ESCCTL: SyncTERM then drops the CR and $8A that end the hex headers of the board)
         sta hv+3
         lda #$10                ; the buffer: 4096 bytes, then the sender ends a subpacket with ZCRCW and waits for the ack
         sta hv+1
@@ -375,7 +375,7 @@ _done   jmp win_put
 win_put lda xs_bi
         beq _x
         lda xs_wo+1
-        cmp #30                 ; (the window is 32 pages: a subpacket that long is refused)
+        cmp #62                 ; (the window is 64 pages: a subpacket that long is refused)
         bcc _wp
         lda #1
         sta xs_ovf
@@ -408,7 +408,10 @@ _z      lda #0
 _x      rts
 ; wpage: A = the REU page of the window at xs_wo (the page of the node's window plus the high byte); the bank is set
 wpage   jsr xw_bank
-        lda cur
+        lda cur                 ; (the callers' nodes are 1-4: 64 pages each)
+        sec
+        sbc #1
+        asl a
         asl a
         asl a
         asl a
@@ -682,18 +685,6 @@ _q      jsr ack_hold
 _w      jmp ack_hold
 _ne     rts
 _bad
-        ldx #0                  ; (diagnosis: the bytes of RXB go to the log as letters A-P, two for a byte, twelve to a line)
-        stx tr+1
-_ln     lda tr+1
-        clc
-        adc #'A'
-        ldy #12
-        jsr dbg
-        ldx tr+2
-        inc tr+1
-        lda tr+1
-        cmp #11
-        bcc _ln
         lda #0                  ; the bytes of the bad subpacket still in RXB go with it
         sta xs_bi
         lda xs_cf               ; dropped: back to the last good byte, and ask for it again
@@ -708,35 +699,6 @@ _h      lda xs_pos,x
         lda #ZRPOS
         jsr hex_hdr
         jmp ob_flush
-dbg     sta XS+193
-        lda #'Z'
-        sta XS+192
-        sty tr
-        ldy #0
-_d      lda RXB,x
-        pha
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        clc
-        adc #'A'
-        sta XS+194,y
-        iny
-        pla
-        and #15
-        adc #'A'
-        sta XS+194,y
-        iny
-        inx
-        dec tr
-        bne _d
-        lda #0
-        sta XS+194,y
-        stx tr+2
-        lda #<(XS+192)
-        ldy #>(XS+192)
-        jmp log_sys
 ack_hold lda xs_nd             ; a write to the file is due: the sender waits for the ack until it is done (it would stream into the pause)
         beq ack
         lda #1
@@ -992,6 +954,9 @@ _part   lda tr                  ; (tr = this chunk)
         sta xs_t2
         jmp _lp
 _end    jsr dos_close
+        lda #0                  ; (the file position was more than 16 bits: the readers of the next files only set two bytes)
+        sta dos_pos+2
+        sta dos_pos+3
         lda xs_fp               ; the window starts after what went out
         clc
         adc xs_cf
@@ -1014,6 +979,9 @@ _ok     lda #0
         clc
         rts
 _bad2   jsr dos_close
+        lda #0
+        sta dos_pos+2
+        sta dos_pos+3
 _bad    sec
         rts
 

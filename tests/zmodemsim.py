@@ -148,7 +148,7 @@ def zmodem_scenario(prg, fs):
     return ok
 
 
-ESCCTL = os.environ.get("ESCCTL", "1") == "1"     # the board's ZRINIT asks for every control character to be escaped (a relay that is not in binary mode changes CR NUL and CR LF)
+ESCCTL = os.environ.get("ESCCTL", "0") == "1"     # ESCCTL=1: every control character escaped (the board no longer asks: SyncTERM then drops the CR and $8A ending the board's hex headers)
 
 def esc(data):
     out = bytearray()
@@ -267,7 +267,10 @@ def upload_scenario(prg, fs, corrupt=False):
     vfs[P("MAIN.MEN", "MAIN")] = b"UD 1 area UDBOARDS\r\nUL 1 entry UL\r\n"
     vfs[b"LOCAL/UDBOARDS/UDBOARDS.MEN"] = open(os.path.join(ROOT, "system", "udboards", "UDBOARDS.MEN"), "rb").read()
     vfs[b"LOCAL/UDBOARDS/UDBOARDS.LST"] = b"ITEM 0 base NEWFILES New files\r\n"
-    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    ur = bytearray(user_rec(b"Boss", b"secret", 1, 3))
+    if os.environ.get("VISUAL"):
+        ur[61] = 1                                         # the visual editor (what the board's own callers use)
+    vfs[b"LOCAL/USERS"] = users_file(bytes(ur))
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     n = lambda r, s: strip(r).count(s)
     sd = Send(1, b"UP.BIN", payload, sp=int(os.environ.get("SP", "512")), corrupt_at=600 if corrupt else None)
@@ -283,7 +286,12 @@ def upload_scenario(prg, fs, corrupt=False):
         (lambda r: n(r, b"New files: ") >= 1, lambda r, mc: r.send(0, 1, b"u\r")),
         (lambda r: n(r, b"Start your ZMODEM upload now") >= 1, lambda r, mc: None),
         (pump, lambda r, mc: None),
-        (lambda r: n(r, b"Line Editor") >= 1, lambda r, mc: r.send(0, 1, b"a test upload\r.s\r")),
+        (lambda r: n(r, b"Visual Editor" if os.environ.get("VISUAL") else b"Line Editor") >= 1, lambda r, mc: r.send(0, 1, (b"\x18s" if os.environ.get("VISUAL") else b".s\r") if os.environ.get("ABORT") else b"a test upload\r.s\r")),
+    ] + ([
+        (lambda r: n(r, b"No text.") >= 1, lambda r, mc: r.send(0, 1, b"s\r")),
+        (lambda r: n(r, b"There are no files.") >= 2, lambda r, mc: None),
+        (lambda r: False if os.environ.get("IDLE") else True, stop),
+    ] if os.environ.get("ABORT") else []) + [
         (lambda r: n(r, b"Posted as item 1.") >= 1, lambda r, mc: r.send(0, 1, b"s\r")),
         (lambda r: re.search(rb"UP\.BIN +%d" % n_, strip(r)) is not None, lambda r, mc: r.send(0, 1, b"rb\r")),
         (lambda r: n(r, b"Index rebuilt") >= 1, lambda r, mc: r.send(0, 1, b"s\r")),

@@ -65,7 +65,7 @@ ms_list lda #0
         bne _h
         lda #<m_none
         ldy #>m_none
-        jsr ob_msg
+        jsr ob_mf
         jmp st_put
 _h      jsr ms_hw
         lda #<AL_H
@@ -107,7 +107,7 @@ _end    jsr lst_close
         bne _ok
         lda #<m_none
         ldy #>m_none
-        jsr ob_msg
+        jsr ob_mf
 _ok     jmp st_put
 
 ; lst_get: like rec_get, but the IDX file of the shard stays open while the next records come from the same shard (one open for the page, not one for each record)
@@ -407,7 +407,10 @@ _no     lda #<m_nomsg
         bne _sy
 _lv     lda #<m_nobase
         ldy #>m_nobase
-_sy     jsr ob_msg
+        jsr ob_msg
+        clc
+        rts
+_sy     jsr ob_mf
         clc
         rts
 ; del_one: message mn is deleted (restored for UD). C=1: not there, or already in that state
@@ -460,11 +463,33 @@ d_c     .byte 0
 d_ap    .byte 0
 d_lo    .word 0
 d_hi    .word 0
-m_deld  .null "Message deleted."
-m_rest  .null "Message restored."
-m_nobase .null "No such base."
+; the four texts come twice, 32 bytes each: the second set (+128) is shown in a file base (the folder of the base is PROF/UDBOARDS/...)
 m_none  .null "There are no messages."
+        .fill 32-(*-m_none), 0
 m_nomsg .null "No such message."
+        .fill 32-(*-m_nomsg), 0
+m_deld  .null "Message deleted."
+        .fill 32-(*-m_deld), 0
+m_rest  .null "Message restored."
+        .fill 32-(*-m_rest), 0
+m_nonef .null "There are no files."
+        .fill 32-(*-m_nonef), 0
+m_nomsgf .null "No such file."
+        .fill 32-(*-m_nomsgf), 0
+m_deldf .null "File deleted."
+        .fill 32-(*-m_deldf), 0
+m_restf .null "File restored."
+        .fill 32-(*-m_restf), 0
+m_nobase .null "No such base."
+; ob_mf: A/Y = one of the four texts: the file version in a file base
+ob_mf   ldx PTH+6             ; (PROF/UDBOARDS/...)
+        cpx #'D'
+        bne _n
+        clc
+        adc #128
+        bcc _n
+        iny
+_n      jmp ob_msg
 m_rep   .null " (+"
 
 m_rq    .byte 0

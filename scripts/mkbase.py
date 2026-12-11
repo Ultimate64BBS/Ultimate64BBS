@@ -26,7 +26,7 @@ def build(msgs):
     tail = {}
     root_of = {}
     items = []
-    for n, (parent, frm, date, subj, text) in enumerate(msgs, 1):
+    for n, (parent, frm, date, subj, text, *extra) in enumerate(msgs, 1):
         root = n if parent == 0 else root_of[parent]
         root_of[n] = root
         r = bytearray(64)
@@ -36,6 +36,8 @@ def build(msgs):
         r[18:30] = frm[:11].ljust(12, b"\0")
         r[30:41] = date[:11].ljust(11, b"\0")
         r[41:63] = subj[:21].ljust(22, b"\0")
+        if extra:                                 # a file base: the size in digits at the subject's byte 13 (the list shows it)
+            r[54:54 + len(extra[0])] = extra[0][:8]
         recs[n] = r
         if parent == 0:
             items.append(n)                       # item number = the place in ITEMS (1, 2, ...): bytes 3 and 6 of a root's record
@@ -63,7 +65,7 @@ def build(msgs):
         idx[off:off + 64] = r
     for s, idx in shards.items():
         out[b"%02X/IDX" % s] = bytes(idx)
-    for n, (parent, frm, date, subj, text) in enumerate(msgs, 1):
+    for n, (parent, frm, date, subj, text, *extra) in enumerate(msgs, 1):
         body = b"From: " + frm + b"\r\nDate: Sat 2026/" + date[:11] + b":00\r\nSubj: " + subj + b"\r\n"
         if parent:
             body += b"Reply-To: " + str(parent).encode() + b"\r\n"

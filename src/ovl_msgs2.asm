@@ -327,6 +327,10 @@ _fail   lda #<m_pfail
         jmp to_prompt
 
 
+s_file  .null "File: "
+s_size  .null "Size: "
+s_byt   .null " bytes", 13
+
 ; mk_head: TR_BASE = From:, Date:, Subj:, Reply-To: (a response) and a blank line, then the text from the editor's page in the REU; wl = the length
 mk_head lda #<TR_BASE
         sta $F7
@@ -369,7 +373,35 @@ _s      lda e_sub,x
         bne _s
 _se     lda #13
         jsr ob_put
-        lda e_cur
+        lda e_up                ; an upload: the file's name and size
+        beq _nu
+        lda #<s_file
+        ldy #>s_file
+        jsr ob_str
+        ldx #0
+_fn     lda e_sub,x
+        beq _fe
+        jsr ob_put
+        inx
+        bne _fn
+_fe     lda #13
+        jsr ob_put
+        lda #<s_size
+        ldy #>s_size
+        jsr ob_str
+        ldx #0
+_sd     cpx e_up
+        bcs _sb
+        stx pt0
+        lda e_ud,x
+        jsr ob_put
+        ldx pt0
+        inx
+        bne _sd
+_sb     lda #<s_byt
+        ldy #>s_byt
+        jsr ob_str
+_nu     lda e_cur
         beq _nr
         lda #<s_rto
         ldy #>s_rto
@@ -475,7 +507,17 @@ _d      lda e_sub,x
         inx
         cpx #21
         bcc _d
-_e      rts
+_e      lda e_up                ; an upload: the size in digits at the subject's byte 13 (the list shows it)
+        beq _x
+        cmp #9
+        bcs _x
+        ldx #0
+_g      lda e_ud,x
+        sta REC+54,x
+        inx
+        cpx e_up
+        bcc _g
+_x      rts
 
 wl      .word 0
 wp      .word 0

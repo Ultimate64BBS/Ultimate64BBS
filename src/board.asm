@@ -585,7 +585,15 @@ _nk     lda link_up
         bne _poll
         jsr link_retry          ; the link is down: try again now and then (not during a local call)
         jmp _nodes
-_poll   jsr mux_poll
+_poll   lda xf_act               ; a file is on its way (ZSEND.OVL sets this every pass): an empty read costs the firmware's 40 ms wait, so only one pass in four reads
+        beq _rd
+        lda #0
+        sta xf_act
+        inc xf_ph
+        lda xf_ph
+        and #3
+        bne _nodes
+_rd     jsr mux_poll
         bcs lost
         lda mux_err
         bne lost
@@ -3049,6 +3057,8 @@ _nocc   lda bstate,x
         beq swait_key
         cmp #B_XFER             ; a file is on its way: ZSEND.OVL every pass
         beq xf_run
+        cmp #B_XRCV             ; a file is coming in: ZRECV.OVL every pass
+        beq xr_run
         cmp #B_SURE
         beq sure_key
         cmp #B_OLMR
@@ -4782,6 +4792,9 @@ cc_len  .fill 6, 0              ; per node: the bytes waiting in its conference 
 xf_run: lda #1
         ldx #OVL_ZSEND
         jmp ov_run
+xr_run: lda #1
+        ldx #OVL_ZRECV
+        jmp ov_run
 dl_start:
         lda #32
         ldx #OVL_MSGS4
@@ -5119,6 +5132,8 @@ lc          .byte 0
 tries       .fill 6, 0              ; empty user names entered so far, per node
 
 ; --- seconds, idle timeout and account lockout ---
+xf_act      .byte 0                 ; 1: a transfer ran in this pass (see _poll)
+xf_ph       .byte 0
 secs        .word 0                 ; seconds since start (wraps after 18 hours: only differences are used)
 sec_last    .byte 0
 ts_n        .byte 60

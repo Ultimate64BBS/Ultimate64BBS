@@ -28,7 +28,13 @@ ST_RUN  = 1
 ST_DONE = 5
 
 ms_entry
-        lda ms_req
+        lda ovl_op
+        cmp #30
+        bcc _n0
+        cmp #32
+        bcs _n0
+        jmp ms_del              ; D (30), UD (31), from MSGS4.OVL
+_n0     lda ms_req
         sta m_rq
         lda #0
         sta ms_req
@@ -205,7 +211,23 @@ _s      lda REC+41,x
         inx
         cpx #22
         bcc _s
-_e      lda REC+16
+_e      lda REC+53              ; a file: the size (digits at the subject's byte 13, the byte before is the end of the name)
+        bne _nz
+        lda REC+54
+        cmp #'0'
+        bcc _nz
+        cmp #'9'+1
+        bcs _nz
+        lda #22
+        jsr ob_tab
+        ldx #0
+_sz     lda REC+54,x
+        beq _nz
+        jsr ob_put
+        inx
+        cpx #9
+        bcc _sz
+_nz     lda REC+16
         ora REC+17
         beq _nr
         lda #<m_rep
@@ -291,6 +313,155 @@ MS3     = 0
 MS5     = 0
         .include "mslib.asm"
 
+; ---- D / UD (ovl_op 30 / 31): `D n` one item (n/k a response), `D 2-5` a range, `D 1,4,7-9` a list, `D *` every item; the deleted flag of its index record,
+; and the root's count of replies follows. The thread links stay as they are: the readers skip a deleted record and go on to the next one.
+ms_del  lda ovl_op
+        sta dm
+        jsr st_load
+        jsr inf_get
+        bcs _lv
+        lda #0
+        sta d_c
+        sta d_ap
+_nx     ldy d_ap
+        lda cmd_arg,y
+        cmp #'*'
+        bne _num
+        iny
+        lda #1
+        sta d_lo
+        lda #0
+        sta d_lo+1
+        lda #$FF
+        sta d_hi
+        sta d_hi+1
+        bne _go1
+_num    jsr argnum_y
+        lda an
+        ora an+1
+        beq _no
+        lda cmd_arg,y
+        cmp #'/'
+        beq _old
+        lda an
+        sta d_lo
+        sta d_hi
+        lda an+1
+        sta d_lo+1
+        sta d_hi+1
+        lda cmd_arg,y
+        cmp #'-'
+        bne _go1
+        iny
+        jsr argnum_y
+        lda an
+        sta d_hi
+        lda an+1
+        sta d_hi+1
+_go1    sty d_ap
+_lp     lda d_hi
+        cmp d_lo
+        lda d_hi+1
+        sbc d_lo+1
+        bcc _en
+        lda d_lo
+        sta it
+        lda d_lo+1
+        sta it+1
+        jsr itm_get
+        bcs _en                 ; (no more items)
+        jsr del_one
+        bcs _sk
+        inc d_c
+_sk     inc d_lo
+        bne _lp
+        inc d_lo+1
+        jmp _lp
+_en     ldy d_ap
+        lda cmd_arg,y
+        cmp #','
+        bne _fin
+        inc d_ap
+        jmp _nx
+_old    jsr argmsg              ; n/k: a response
+        bcs _no
+        lda an
+        sta mn
+        lda an+1
+        sta mn+1
+        jsr del_one
+        bcs _no
+        inc d_c
+_fin    lda d_c
+        beq _no
+        lda #<m_deld
+        ldy #>m_deld
+        ldx dm
+        cpx #31
+        bne _sy
+        lda #<m_rest
+        ldy #>m_rest
+        bne _sy
+_no     lda #<m_nomsg
+        ldy #>m_nomsg
+        bne _sy
+_lv     lda #<m_nobase
+        ldy #>m_nobase
+_sy     jsr ob_msg
+        clc
+        rts
+; del_one: message mn is deleted (restored for UD). C=1: not there, or already in that state
+del_one jsr rec_get
+        bcs _x
+        lda REC
+        and #1
+        beq _x                  ; (not there)
+        lda REC
+        and #2
+        ldx dm
+        cpx #31
+        bne _d
+        eor #2                  ; (a restore needs a deleted one: 2 became 0)
+_d      ora #0
+        bne _x                  ; (a delete needs one that is not deleted)
+        lda REC
+        eor #2
+        sta REC
+        jsr rec_put
+        lda REC+1
+        sta mn
+        ora REC+2
+        beq _ok                 ; (a root has no root to count)
+        lda REC+2
+        sta mn+1
+        jsr rec_get
+        bcs _ok
+        lda dm
+        cmp #31
+        bne _dc
+        inc REC+16
+        bne _pu
+        inc REC+17
+        bne _pu
+_dc     lda REC+16
+        ora REC+17
+        beq _ok
+        lda REC+16
+        bne _d1
+        dec REC+17
+_d1     dec REC+16
+_pu     jsr rec_put
+_ok     clc
+        rts
+_x      sec
+        rts
+dm      .byte 0
+d_c     .byte 0
+d_ap    .byte 0
+d_lo    .word 0
+d_hi    .word 0
+m_deld  .null "Message deleted."
+m_rest  .null "Message restored."
 m_nobase .null "No such base."
 m_none  .null "There are no messages."
 m_nomsg .null "No such message."

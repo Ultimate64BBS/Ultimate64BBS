@@ -270,6 +270,8 @@ class Uci:
             f[self.dos_pos:self.dos_pos + len(data)] = data
             self.dos_pos += len(data)
             return self._reply()
+        if op == 0x07:                                  # FILE_INFO: the size first (4 bytes, low first)
+            return self._reply(len(f).to_bytes(4, "little") + bytes(8), b"00,OK")
         if op == 0x06:                                  # FILE_SEEK
             self.dos_pos = c[2] | (c[3] << 8) | (c[4] << 16) | (c[5] << 24)
             return self._reply()

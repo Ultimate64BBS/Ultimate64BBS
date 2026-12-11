@@ -34,6 +34,7 @@ ZCRCE   = $68
 ZCRCG   = $69
 ZCRCW   = $6B
 
+FRAMES  = 6                     ; frames of data one pass sends (each is its own socket write; more is faster, and holds the other callers up longer)
 SP_LEN  = 512                   ; a subpacket
 RAWMAX  = 240                   ; the bytes of the file one pass reads (the frame stops growing at FRMAX: a frame holds 253)
 FRMAX   = 240
@@ -57,6 +58,8 @@ xs_pn   = XS+22                 ; hex digits read
 xs_pb   = XS+23                 ; (7) type, four position bytes, CRC
 xs_cn   = XS+30                 ; ZDLEs in a row (5: the caller cancelled)
 xs_pc   = XS+31                 ; the count of rx_poll
+xs_fc   = XS+50                 ; frames still to send in this pass
+xs_jk   = XS+49                 ; junk bytes since the last header
 xs_ws   = XS+32                 ; (4) where the window starts in the file (a multiple of 4,096)
 xs_wv   = XS+36                 ; 1 the window is valid
 xs_ob   = XS+37                 ; the bytes in EOB
@@ -74,6 +77,8 @@ zs_entry
         cmp #2
         beq zs_start
         jsr st_in
+        lda #1
+        sta xf_act
         lda #0
         sta xs_ht
         sta xs_ob
@@ -226,7 +231,14 @@ rx_byte ldx xs_ps
         bne _nz
         inc xs_cn
         ldy xs_cn
-        cpy #5
+        lda xs_st
+        cmp #2
+        bcs _cn5                ; before the caller's program has answered, one ^X cancels; after, five (a cancel in the protocol)
+        cpx #0
+        bne _cn5                ; (the ZDLE of a header after its two ZPADs is not a ^X)
+        cpy #1
+        bcs _can
+_cn5    cpy #5
         bcs _can
         cpx #1
         bne _z0
@@ -246,8 +258,21 @@ _nz     ldy #0
         cpx #0
         bne _s1
         cmp #ZPAD
-        bne _r2
-        lda #1
+        beq _zp
+        cmp #$11                ; (flow control and line ends are not junk)
+        beq _r2
+        cmp #$13
+        beq _r2
+        cmp #13
+        beq _r2
+        cmp #10
+        beq _r2
+        inc xs_jk               ; what a ZMODEM receiver never sends: the caller has left the transfer (a cancel that was not seen, keys typed after it)
+        lda xs_jk
+        cmp #6
+        bcc _r2
+        jmp _can
+_zp     lda #1
         sta xs_ps
 _r2     rts
 _s1     cpx #1
@@ -301,6 +326,8 @@ _cr     lda xs_pb,y
         lda crcl
         cmp xs_pb+6
         bne _r2
+        lda #0
+        sta xs_jk
         lda xs_pb
         clc
         adc #1
@@ -670,7 +697,9 @@ _h      lda xs_pos,x
         sta xs_st
         jmp st_out
 ; 5: the data, a piece each pass
-h_str   lda xs_ht
+h_str   lda #FRAMES
+        sta xs_fc
+        lda xs_ht
         beq _s
         cmp #ZRPOS+1
         bne _n1
@@ -811,7 +840,15 @@ _t      pha
         lda #6
         sta xs_st
 _fx     jsr ob_flush
-        jmp st_out
+        lda xs_st
+        cmp #5
+        bne _fo                 ; (the end of the file: the state moved on)
+        dec xs_fc
+        beq _fo
+        lda #0
+        sta xs_ob
+        jmp _s
+_fo     jmp st_out
 ; the window of the file (4,096 bytes of the REU): win_ok C=0 when it holds xs_pos
 win_ok  lda xs_wv
         beq _n
@@ -981,7 +1018,7 @@ _o      lda #'O'
         jmp zs_ok
 _w      jmp st_out
 
-m_go    .null 13, 10, "ZMODEM: start your terminal's download now.", 13, 10
+m_go    .null 13, 10, "Start your ZMODEM download now. ^X aborts.", 13, 10
 m_ok    .null 13, 10, "Transfer complete.", 13, 10
 m_bad   .null 13, 10, "Transfer failed.", 13, 10
 m_open  .null "Cannot open the file.", 13, 10

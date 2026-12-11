@@ -11,6 +11,7 @@ N, RN, NEW  0  entry CN
 M, MOVE  3  entry BASE M
 E, EDIT  3  entry CE
 D, DL, DOWNLOAD  0  entry DL
+U, UP, UPLOAD  1  entry DU
 K, KILL, DEL, DELETE  3  entry BASE D
 UD, UNDELETE  3  entry BASE U
 RB, REBUILD  3  entry BASE Z

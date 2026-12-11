@@ -18,9 +18,8 @@ ms4_entry
         bcc _rb
         cmp #32
         bcs ms_dl               ; DL n (32): ZSEND.OVL sends the file of item n
-        jsr ms_del              ; D n (30), UD n (31)
-        clc
-        rts
+        lda #OVL_MSGS           ; D n (30), UD n (31): MSGS.OVL (ranges and lists)
+        jmp ovl_call
 _rb     jsr st_load
         jmp ms_rebuild
 
@@ -201,6 +200,16 @@ _ln     cpy uci_resp_len
         bne _ln
 _l1     cmp #13
         beq _pd
+        pha
+        lda uci_resp+1,y
+        cmp #'i'                ; File: and Size: (the lines of a file post; From: Subj: Date: Reply-To: have another second letter)
+        bne _n2
+        pla
+        cmp #'S'
+        bne _sk                 ; File:
+        ldx #4                  ; Size: the digits go behind the file name in the subject (the list shows them)
+        bne _g
+_n2     pla
         ldx #3
 _f      cmp t_let,x
         beq _g
@@ -213,6 +222,11 @@ _g      tya
         tay
         cpx #3
         beq _dg
+        lda #0
+        cpx #4
+        bne _z1
+        lda #1
+_z1     sta sz_f
         lda t_dst,x
         sta pd
         lda t_max,x
@@ -222,7 +236,13 @@ _cp     cpy uci_resp_len
         lda uci_resp,y
         cmp #13
         beq _sk
-        ldx pm
+        ldx sz_f
+        beq _zz
+        cmp #'0'                ; the size: digits only ("3000 bytes")
+        bcc _sk
+        cmp #'9'+1
+        bcs _sk
+_zz     ldx pm
         beq _ny
         dec pm
         ldx pd
@@ -272,9 +292,10 @@ _sk     cpy uci_resp_len
         jmp _ln
 _pd     rts
 t_let   .text "FDSR"
-t_dst   .byte 18, 30, 41, 0
-t_max   .byte 11, 11, 21, 0
-t_off   .byte 6, 15, 6, 10
+t_dst   .byte 18, 30, 41, 0, 54
+t_max   .byte 11, 11, 21, 0, 8
+t_off   .byte 6, 15, 6, 10, 6
+sz_f    .byte 0
 rr      .word 0
 ic      .word 0
 tr      .word 0
@@ -286,79 +307,19 @@ m_rb    .null "Index rebuilt, messages: "
 
 ; ---- D n (ovl_op 30) deletes message n, UD n (31) brings it back: the deleted flag of its index record, and the root's count of replies follows.
 ; The thread links stay as they are: the readers skip a deleted record and go on to the next one.
-ms_del  lda ovl_op
-        sta dm
-        jsr st_load
-        jsr inf_get
-        bcs _lv
-        jsr argmsg
-        bcs _no
-        lda an
-        sta mn
-        lda an+1
-        sta mn+1
-        ora an
-        beq _no
-        jsr rec_get
-        bcs _no
-        lda REC
-        and #1
-        beq _no                 ; (not there)
-        lda REC
-        and #2
-        ldx dm
-        cpx #31
-        bne _d
-        eor #2                  ; (a restore needs a deleted one: 2 became 0)
-_d      ora #0
-        bne _no                 ; (a delete needs one that is not deleted)
-        lda REC
-        eor #2
-        sta REC
-        jsr rec_put
-        lda REC+1
-        sta mn
-        ora REC+2
-        beq _ok                 ; (a root has no root to count)
-        lda REC+2
-        sta mn+1
-        jsr rec_get
-        bcs _ok
-        lda dm
-        cmp #31
-        bne _dc
-        inc REC+16
-        bne _pu
-        inc REC+17
-        bne _pu
-_dc     lda REC+16
-        ora REC+17
-        beq _ok
-        lda REC+16
-        bne _d1
-        dec REC+17
-_d1     dec REC+16
-_pu     jsr rec_put
-_ok     lda #<m_deld
-        ldy #>m_deld
-        ldx dm
-        cpx #31
-        bne _sy
-        lda #<m_rest
-        ldy #>m_rest
-        bne _sy
-_no     lda #<m_nomsg
-        ldy #>m_nomsg
-        bne _sy
-_lv     lda #<m_nobase
-        ldy #>m_nobase
-_sy     jmp ob_msg
-dm      .byte 0
 ; ---- DL n: the file of item n (M<hex>.BIN next to its M<hex>.TXT) goes to the caller. ZSEND.OVL gets the folder (PF_SCRATCH+64), the file (+128) and the name the
 ; caller sees (+160, the File: line of the text)
 ms_dl   jsr st_load
         jsr inf_get
         bcs _lv
+        lda cmd_opp             ; entry DU (U, UPLOAD): the operand's second letter
+        sta ZP_STR
+        lda cmd_opp+1
+        sta ZP_STR+1
+        ldy #1
+        lda (ZP_STR),y
+        cmp #'U'
+        beq ms_up
         jsr argmsg
         bcs _no
         lda an
@@ -443,9 +404,43 @@ _no     lda #<m_nofile
 _lv     lda #<m_nobase
         ldy #>m_nobase
 _sy2    jmp ob_msg
+; ---- U: the next message number of the base is where the file goes (M<hex>.BIN); ZRECV.OVL takes it from the caller, then the description is asked
+ms_up   lda nx
+        sta mn
+        lda nx+1
+        sta mn+1
+        ora nx
+        beq _no3                ; (65,535 messages: the base is full)
+        lda mn
+        sec
+        sbc #1
+        lda mn+1
+        sbc #0
+        lsr a
+        jsr bshard              ; PTH = the folder
+        jsr ensure
+        bcs _no3
+        jsr mname
+        ldx #0
+_ub     lda NMB+6,x
+        cmp #'.'
+        beq _ux
+        inx
+        bne _ub
+_ux     lda #'B'
+        sta NMB+7,x
+        lda #'I'
+        sta NMB+8,x
+        lda #'N'
+        sta NMB+9,x
+        lda #2
+        sta ovl_op
+        lda #OVL_ZRECV
+        jmp ovl_call
+_no3    lda #<m_nofile
+        ldy #>m_nofile
+        jmp ob_msg
 m_nofile .null "No such file."
-m_deld  .null "Message deleted."
-m_rest  .null "Message restored."
 m_nomsg .null "No such message."
 
 m_nobase .null "No such base."

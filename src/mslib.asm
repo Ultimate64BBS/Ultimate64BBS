@@ -712,10 +712,10 @@ _x      pla
         rts
 
 ; argnum: the number typed after the command (cmd_arg) -> an (0: none)
-argnum  lda #0
+argnum  ldy #0
+argnum_y lda #0
         sta an
         sta an+1
-        ldy #0
 _d      lda cmd_arg,y
         sec
         sbc #'0'

@@ -104,6 +104,9 @@ class Stalled(Exception):
 STALL = int(os.environ.get("STALL", 60_000_000))
 
 
+import collections
+HIST = collections.deque(maxlen=300)
+
 def run(prg, script, nodes_cap=4, steps=int(os.environ.get("STEPS", 150_000_000)), vfs=None, uci_args=None):
     vfs = machine(vfs)
     uci = Uci(**(uci_args or {}))
@@ -115,6 +118,7 @@ def run(prg, script, nodes_cap=4, steps=int(os.environ.get("STEPS", 150_000_000)
 
     def step(mc):
         tick[0] += 1
+        HIST.append(mc.mpu.pc)
         if tick[0] & 63:                    # look at the relay every 64 instructions: the conditions rescan the caller's whole output
             return
         state["mc"] = mc

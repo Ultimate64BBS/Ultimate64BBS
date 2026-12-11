@@ -17,7 +17,7 @@ def make(files, who=b"Sysop", date=None):
     msgs = []
     for name, data, des in files:
         text = b"File: " + name + b"\r\nSize: " + str(len(data)).encode() + b" bytes\r\n\r\n" + des.strip()
-        msgs.append((0, who, date, name[:21], text))
+        msgs.append((0, who, date, name[:12], text, str(len(data)).encode()))
     out = mkbase.build(msgs)
     for n, (name, data, des) in enumerate(files, 1):
         out[b"%02X/M" % ((n - 1) >> 9) + mkbase.hex5(n) + b".BIN"] = data

@@ -39,6 +39,7 @@ OVL_EP     = 10             ; EP, the caller's preferences (ovl_ep.asm); ED4.OVL
 OVL_VISEDP = 32             ; the visual editor for PETSCII callers (ovl_visedp.asm), bank OVL_BANK3
 OVL_VISED  = 33             ; the visual ANSI editor (ovl_vised.asm), bank OVL_BANK3 (ovl_inreu+33 tells if it was read)
 OVL_MSGS   = 38             ; the message bases: the list, R, N, T (ovl_msgs.asm), bank OVL_BANK3
+OVL_ZRECV  = 44             ; ZMODEM receive: a file from the caller (ovl_zrecv.asm; B_XRCV runs it every pass), bank OVL_BANK3
 OVL_ZSEND  = 43             ; ZMODEM send: a file to the caller (ovl_zsend.asm; B_XFER runs it every pass), bank OVL_BANK3
 OVL_HELP   = 42             ; the help prompt: a topic or its number after a help topic (ovl_help.asm), bank OVL_BANK3
 OVL_MSGS5  = 41             ; reading an item with the Respond or Pass prompt (ovl_msgs5.asm), bank OVL_BANK3
@@ -111,7 +112,7 @@ _bad    php
         plp
         rts
 
-pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_EP, OVL_CC, OVL_MAINT, OVL_MENU, OVL_BOARDS, OVL_BEDIT, OVL_VISED, OVL_VISEDP, OVL_AREAED, OVL_AREAED2, OVL_MSGS2, OVL_AREALST, OVL_MSGS, OVL_MSGS3, OVL_MSGS4, OVL_MSGS5, OVL_HELP, OVL_ZSEND
+pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_EP, OVL_CC, OVL_MAINT, OVL_MENU, OVL_BOARDS, OVL_BEDIT, OVL_VISED, OVL_VISEDP, OVL_AREAED, OVL_AREAED2, OVL_MSGS2, OVL_AREALST, OVL_MSGS, OVL_MSGS3, OVL_MSGS4, OVL_MSGS5, OVL_HELP, OVL_ZSEND, OVL_ZRECV
 pl_n = * - pl_tab
 
 ; sha_load: SHA.OVL from SYSTEM to SHA_BASE (it stays there). C=1: missing, or made for another build
@@ -539,6 +540,8 @@ ovl_names2  .text "VISEDP"
             .text "HELP"
             .fill 8-4, 0
             .text "ZSEND"
+            .fill 8-5, 0
+            .text "ZRECV"
             .fill 8-5, 0
 s_unavail   .text "Not available right now.", 0     ; (must fit a 32 byte string slot)
         .enc "pet"              ; console text: the mixed case character set

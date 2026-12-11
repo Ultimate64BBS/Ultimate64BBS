@@ -315,6 +315,7 @@ def help_scenario(prg, fs):
     vfs[b"LOCAL/HELP/PW.TXT"] = b"Sysop pw help\n"
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ")
+    helps = lambda r: strip(r).count(b"Help: ")
     def send(text):
         return lambda r, mc: r.send(0, 1, text)
     script = [
@@ -322,12 +323,19 @@ def help_scenario(prg, fs):
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
     ] + login(1, b"bob") + [
         (lambda r: prompts(r) >= 1, send(b"help mail\r")),
+        (lambda r: helps(r) >= 1, send(b"\r")),
         (lambda r: prompts(r) >= 2, send(b"HELP pw\r")),
+        (lambda r: helps(r) >= 2, send(b"\r")),
         (lambda r: prompts(r) >= 3, send(b"help nosuch\r")),
+        (lambda r: helps(r) >= 3, send(b"\r")),
         (lambda r: prompts(r) >= 4, send(b"help ../x\r")),
+        (lambda r: helps(r) >= 4, send(b"\r")),
         (lambda r: prompts(r) >= 5, send(b"help\r")),
+        (lambda r: helps(r) >= 5, send(b"\r")),
         (lambda r: prompts(r) >= 6, send(b"h\r")),
-        (lambda r: prompts(r) >= 7, send(b"help mail"+bytes([13]))),
+        (lambda r: helps(r) >= 6, send(b"\r")),
+        (lambda r: prompts(r) >= 7, send(b"help mail\r")),
+        (lambda r: helps(r) >= 7, send(b"\r")),
         (lambda r: prompts(r) >= 8, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
@@ -338,7 +346,7 @@ def help_scenario(prg, fs):
     ok &= check("the sysop's own file wins", b"Sysop pw help" in d and b"Stock pw help" not in d, d[-600:])
     raw = relay.data_for(1)
     ok &= check("the shipped topics are coloured: the title on the purple bar, keys in white, no stray marker", b"\x1b[45mHELP: how it works" in raw and b"\x1b[22;37mSPACE" in raw and b"\\+" not in raw and b"\\c" not in raw, str(raw[-300:]))
-    ok &= check("an unknown topic and a bad name are told", d.count(b"No help on that topic") == 2, d[-600:])
+    ok &= check("an unknown topic and a bad name are told", d.count(b"No such topic") == 2, d[-600:])
     ok &= check("the prompt comes back after each, no question", prompts(relay) >= 5 and b"Want to see more" not in d, d[-400:])
     return ok
 
@@ -2350,7 +2358,7 @@ def main():
         (lambda r: pl(r).count(b"global commands? (Y/n)") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
         (lambda r: pl(r).count(b"Global Commands") == 1 and pl(r).count(b"Main: ") >= 3, lambda r, mc: r.send(0, 1, b"\r\n")),
         (lambda r: pl(r).count(b"Main: ") >= 4, lambda r, mc: r.send(0, 1, b"helx\x7fp\r")),
-        (lambda r: pl(r).count(b"Main: ") >= 5, lambda r, mc: None),  # plain HELP shows the MENU topic, no question (c0a7f89)
+        (lambda r: pl(r).count(b"Help: ") >= 1, lambda r, mc: r.send(0, 1, b"\r")),  # plain HELP shows the MENU topic, then the Help: prompt; Enter leaves it
         (lambda r: pl(r).count(b"Main: ") >= 5, lambda r, mc: r.send(0, 1, b"who\r")),
         (lambda r: pl(r).count(b"Main: ") >= 6, lambda r, mc: r.send(0, 1, b"o\r")),
         (lambda r: b"Are you sure" in r.data_for(1), lambda r, mc: (CAP.append(console_text(mc)), r.send(0, 1, b"x"))),

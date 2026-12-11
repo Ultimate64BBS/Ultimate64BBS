@@ -9,7 +9,40 @@
         jmp hl_entry
 
 hl_entry
-        jsr om_base
+        lda #0                  ; where the topic just shown is in the table (cmd_arg still holds its name): ci = its row, 0 if it is not there
+        sta ci
+        sta rw
+_row    ldy #0
+        lda rw
+        asl a
+        asl a
+        asl a
+        tax
+_k      lda cmd_arg,y
+        cmp #' '
+        bne _u1
+        lda #0
+_u1     cmp #'a'
+        bcc _u2
+        and #$DF
+_u2     cmp hl_tab,x
+        bne _nx
+        cmp #0
+        beq _hit
+        inx
+        iny
+        cpy #8
+        bcc _k
+_hit    lda rw
+        clc
+        adc #1
+        sta ci
+        bne _cd
+_nx     inc rw
+        lda rw
+        cmp #hl_n
+        bcc _row
+_cd     jsr om_base
         sta ob
         ldx cur
         lda llen,x
@@ -39,6 +72,24 @@ _f      cmp #0
         beq _out                ; nothing typed: leave
         cmp #'?'
         beq _lst
+        cmp #'>'                ; > the next topic, < the one before (round the table)
+        beq _nxt
+        cmp #'<'
+        bne _nl
+        ldx ci
+        beq _wr
+        dex
+        bne _st
+_wr     ldx #hl_n
+        bne _st
+_nxt    ldx ci
+        inx
+        cpx #hl_n+1
+        bcc _st
+        ldx #1
+_st     stx tn
+        bne _n1
+_nl
         cmp #'0'
         bcc _txt
         cmp #'9'+1
@@ -105,6 +156,8 @@ _go     lda #SCR_HELP           ; the topic's screen (hp_try), then "Help: " aga
 _out    jmp to_prompt
 
 ob      .byte 0
+ci      .byte 0
+rw      .byte 0
 ln      .byte 0
 tn      .byte 0,0
 hl_list .text "LIST", 0

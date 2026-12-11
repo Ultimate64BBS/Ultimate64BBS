@@ -1,4 +1,4 @@
 \+
-\f1\ch\zuHELP topics: type a number or a name{.99}\z0
+\f1\ch\zuHELP topics: a number, a name, < or >{.99}\z0
 
 \ck 1\ct \ckMENU\ct     help, abort and pause       \ck 2\ct \ckMAIN\ct     the main menu               \ck 3\ct \ckMAIL\ct     \ckMS\ct and \ckMR\ct, mail             \ck 4\ct \ckEDITOR\ct   the message editors         \ck 5\ct \ckMCI\ct      colours and codes in text   \ck 6\ct \ckCHAT\ct     page the sysop (\ckC\ct)          \ck 7\ct \ckCC\ct       join a conference (\ckCC\ct, \ckJ\ct)   \ck 8\ct \ckOLM\ct      one-line messages           \ck 9\ct \ckWHO\ct      who is online               \ck10\ct \ckHIDE\ct     hide yourself from \ckWHO\ct      \ck11\ct \ckMUFFLE\ct   switch messages off (\ckMUF\ct)   \ck12\ct \ckPW\ct       change your password        \ck13\ct \ckSQ\ct       security question           \ck14\ct \ckEU\ct       edit your profile           \ck15\ct \ckEP\ct       edit your preferences       \ck16\ct \ckFEEDBACK\ct leave a note for the sysop  \ck17\ct \ckPFILES\ct   games and programs (\ckP\ct)      \ck18\ct \ckOFF\ct      log off (\ckO\ct, \ckQ\ct)

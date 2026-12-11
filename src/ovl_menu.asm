@@ -1259,8 +1259,7 @@ _fp     lda #<hp_p1
         ldy #>hp_p2
         jsr hp_find
         bcs _bad
-_got    lda #B_HLP              ; (the help prompt follows, not "Want to see more?": HELP.OVL takes the next topic)
-        sta want
+_got
                                 ; MENU_BUF: ^Q * 0 path }
         lda #$11
         sta MENU_BUF
@@ -1282,15 +1281,15 @@ _pe     lda #'}'
         lda #0
         sta MENU_BUF+4,y
         jmp _fin
-_bad    lda #B_HLP
-        sta want
-        ldy #0
+_bad    ldy #0
 _bm     lda hp_no,y
         sta MENU_BUF,y
         beq _fin
         iny
         bne _bm
-_fin    ldx cur                 ; (the line of the help prompt starts empty)
+_fin    lda #B_HLP              ; (the help prompt follows, not "Want to see more?": HELP.OVL takes the next topic)
+        sta want
+        ldx cur                 ; (the line of the help prompt starts empty)
         lda #0
         sta llen,x
         lda #<MENU_BUF
@@ -1399,7 +1398,7 @@ hp_sl   .byte 0
 hp_p1   .null "PROF/HELP/"
 hp_p2   .null "SYSTEM/HELP/"
 hp_ext  .null ".TXT"
-hp_no   .text $19, "n1No help on that topic.", 0
+hp_no   .text $19, "n1No such topic.", 0
 hp_pr   .text $19, "n1", $19, "ct", "Help", $19, "cs", ": ", $19, "ci", 0     ; (the look of the main prompt)
 
 ; the boot console's report. Counts are in the core: c_scn (module screens of the system), c_pfs (PFiles of the system folder),

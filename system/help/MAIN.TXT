@@ -3,12 +3,9 @@
 
 \ctFrom the main menu you can reach:
 
- \ckP\ct   the \ckP\ct-Files: games, programs
- \ckUL\ct  the user list
- \ckJ\ct   conferences
- \ckB\ct \ckG\ct \ckL\ct \ckN\ct \ckU\ct \ckV\ct  message bases, \ckG\ct-files,
-     lists, news, uploads, voting
-     (under construction)
+ \ckP\ct       the P-Files: games, programs    \ckUL\ct      the user list                   \ckJ\ct       conferences                     \ckB\ct       message bases                   \ckG\ct       G-files                         \ckL\ct \ckN\ct \ckU\ct \ckV\ct lists, news, uploads, voting   
+
+\ckL\ct, \ckN\ct, \ckU\ct and \ckV\ct are under construction.
 
 The commands that work everywhere (\ckMS\ct, \ckMR\ct, \ckWHO\ct, \ckPW\ct, \ckO\ct ...) are shown by \ck?\ct at any prompt.
 

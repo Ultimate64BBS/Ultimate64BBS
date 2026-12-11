@@ -1,0 +1,24 @@
+TITLE  9  title UD Boards
+?, H, HELP  0  entry MENU
+Q, BACK, /  0  back
+L, LIST  0  entry BASE L
+S  0  entry BASE E
+<  0  entry BASE P
+>  0  entry BASE X
+#  0  select
+R, READ  0  entry CR
+N, RN, NEW  0  entry CN
+M, MOVE  3  entry BASE M
+E, EDIT  3  entry CE
+D, DL, DOWNLOAD  0  entry DL
+K, KILL, DEL, DELETE  3  entry BASE D
+UD, UNDELETE  3  entry BASE U
+RB, REBUILD  3  entry BASE Z
+P, POST  1  entry CP
+RES, RESPOND  1  entry CPR
+A  3  entry AREAED B
+AL  3  entry AREAED L
+AT  3  entry AREAED T
+AK  3  entry AREAED K
+ML  3  entry AREAED M
+X  3  entry AREAED X

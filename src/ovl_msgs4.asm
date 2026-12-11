@@ -16,6 +16,8 @@ ms4_entry
         lda ovl_op
         cmp #30
         bcc _rb
+        cmp #32
+        bcs ms_dl               ; DL n (32): ZSEND.OVL sends the file of item n
         jsr ms_del              ; D n (30), UD n (31)
         clc
         rts
@@ -352,6 +354,96 @@ _lv     lda #<m_nobase
         ldy #>m_nobase
 _sy     jmp ob_msg
 dm      .byte 0
+; ---- DL n: the file of item n (M<hex>.BIN next to its M<hex>.TXT) goes to the caller. ZSEND.OVL gets the folder (PF_SCRATCH+64), the file (+128) and the name the
+; caller sees (+160, the File: line of the text)
+ms_dl   jsr st_load
+        jsr inf_get
+        bcs _lv
+        jsr argmsg
+        bcs _no
+        lda an
+        sta mn
+        lda an+1
+        sta mn+1
+        ora an
+        beq _no
+        jsr rec_get
+        bcs _no
+        lda REC
+        and #3
+        cmp #1
+        bne _no                 ; (not there, or deleted)
+        lda mn
+        sec
+        sbc #1
+        lda mn+1
+        sbc #0
+        lsr a
+        jsr bshard              ; PTH = the folder
+        jsr msg_open            ; the text: its File: line is the name
+        bcs _no
+        lda #0
+        ldx #1
+        jsr dos_read
+        jsr dos_close
+        lda #0
+        sta uci_resp+255        ; (the end of what was read)
+        ldx #0
+_fl     lda uci_resp,x
+        cmp #'F'
+        bne _fn
+        lda uci_resp+1,x
+        cmp #'i'
+        bne _fn
+        lda uci_resp+4,x
+        cmp #':'
+        beq _fd
+_fn     inx
+        cpx #200
+        bcc _fl
+_no2    jmp _no
+_fd     ldy #0
+        txa
+        clc
+        adc #6
+        tax
+_cp     lda uci_resp,x
+        cmp #13
+        beq _ce
+        cmp #' '
+        bcc _ce
+        cpy #31
+        bcs _ce
+        sta STASH,y
+        inx
+        iny
+        bne _cp
+_ce     lda #0
+        sta STASH,y
+        jsr mname               ; M<hex>.TXT: the file is the .BIN
+        ldx #0
+_bn     lda NMB+6,x
+        cmp #'.'
+        beq _bx
+        inx
+        bne _bn
+_bx     lda #'B'
+        sta NMB+7,x
+        lda #'I'
+        sta NMB+8,x
+        lda #'N'
+        sta NMB+9,x
+        lda #2
+        sta ovl_op
+        lda #OVL_ZSEND
+        jmp ovl_call
+_no     lda #<m_nofile
+        ldy #>m_nofile
+        bne _sy2
+_lv     lda #<m_nobase
+        ldy #>m_nobase
+_sy2    jmp ob_msg
+m_nofile .null "No such file."
 m_deld  .null "Message deleted."
 m_rest  .null "Message restored."
 m_nomsg .null "No such message."

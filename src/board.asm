@@ -3047,6 +3047,8 @@ _nt     ldx cur
 _nocc   lda bstate,x
         cmp #B_SWAIT
         beq swait_key
+        cmp #B_XFER             ; a file is on its way: ZSEND.OVL every pass
+        beq xf_run
         cmp #B_SURE
         beq sure_key
         cmp #B_OLMR
@@ -3768,6 +3770,8 @@ _nsq    cmp #'T'
         jmp mu_cmd              ; QUIET (MUF): muffle online messages and mail notices
 _nq     cmp #'H'
         beq hi_cmd              ; HIDE: WHO shows this caller as waiting
+        cmp #'D'
+        beq dl_start            ; DL n: download item n of a file base (MSGS4.OVL op 32 finds the file, then ZSEND.OVL sends it)
         cmp #'O'
         bne _unk
         lda cmd_alen
@@ -4775,6 +4779,13 @@ cc_op:
         ldx #OVL_CC
         jmp ov_run
 cc_len  .fill 6, 0              ; per node: the bytes waiting in its conference inbox (REU bank 12, $C000 + node * 256)
+xf_run: lda #1
+        ldx #OVL_ZSEND
+        jmp ov_run
+dl_start:
+        lda #32
+        ldx #OVL_MSGS4
+        jmp ov_run
 tk_start:
         lda #1
         bne tk_op

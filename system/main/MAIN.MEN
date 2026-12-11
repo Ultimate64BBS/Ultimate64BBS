@@ -7,7 +7,7 @@ J            1  entry CONF
 LIST, L      0  screen UNDERCON
 N, NEWS      0  screen UNDERCON
 P, PFILES  0  area PFILES
-U, UPLOADS   0  screen UNDERCON
+U, UDBOARDS  0  area UDBOARDS
 UL           0  entry UL
 V, VOTE      0  screen UNDERCON
 EA           3  entry EA
@@ -15,3 +15,4 @@ EA           3  entry EA
 ITEM  0  item PFILES P-Files
 ITEM  0  item GFILES G-Files
 ITEM  0  item BOARDS Boards
+ITEM  0  item UDBOARDS UD Boards

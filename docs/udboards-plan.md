@@ -134,6 +134,18 @@ option of skipping that"). The same here: ZMODEM sends the name, the description
    `entry BASE` lines. **The 2 KB command table is nearly full and each area costs entries**: stage 0 checks how much room is left (symptom of
    overflow: "Unknown command" for the last area).
 
+## ZMODEM: start from the owner's Image BBS module (found 2026-12-11)
+
+`D:\GitHub\ImageMods\Zmodem` (MIT, the owner's own): a native 6502 ZMODEM for Image BBS, **send and receive, single files and batches**, in
+2,153 lines of ca65 (`src/zmodem.s`) that fit in 2.8 KB at `$C000`. It has an **Ultimate Net build (`NET`)** for exactly our setup (a C64 Ultimate, the network
+driver, the relay handling telnet): downloads are staged **in the REU** and streamed with `ZCRCG` and `ZRPOS` going back into the REU; uploads ask for an 8 KB
+window. It is tested against real `sz` and `rz` (lrzsz) through a py65 harness (`test/harness.py`, `tests.py`) at about 2,300-2,550 cps. Known limits that carry over:
+CRC-16 only (no ZBIN32), resume of a download is refused (the CRC-32 probe gets a never-matching answer), the exact file size must be known before `ZFILE`
+(SyncTERM needs it; the Image module reads the file twice, the NET build reads it once into the REU). What changes in the port: 64tass syntax instead of
+ca65, `node_getc` / `node_write` (per node) instead of the SwiftLink and file 131, UCI DOS (`dos_*`) instead of Kernal files, a per-node state page in the REU
+instead of the BASIC input buffer, and a per-pass entry (`B_XFER`) instead of a blocking loop. The harness is reused for `tests/zmodemsim.py`, with real `sz` and
+`rz`. This replaces most of the "about 5-6 KB, written from scratch" estimate and a lot of the risk.
+
 ## ZMODEM (the only protocol for now)
 
 - **Both directions.** Download = the board sends (`ZRQINIT`, `ZFILE`, `ZDATA` subpackets, `ZEOF`, `ZFIN`, `OO`); upload = the board receives (`ZRINIT`,

@@ -31,7 +31,7 @@ dos_dn     .word 0
 dos_dp     .word 0
 dos_rc     .byte 0
 dos_tmp    .byte 0
-dos_pos    .word 0
+dos_pos    .word 0,0                ; 32 bit (the position dos_seek asks for)
 dos_sp     .word 0
 dos_auto   .byte 0          ; 1: dos_root was found, 0: the default
 dos_to     .byte 0
@@ -254,8 +254,9 @@ dos_seek:
         sta dos_hdr+2
         lda dos_pos+1
         sta dos_hdr+3
-        lda #0
+        lda dos_pos+2
         sta dos_hdr+4
+        lda dos_pos+3
         sta dos_hdr+5
         lda #6
         sta dos_hl

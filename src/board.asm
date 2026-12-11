@@ -640,7 +640,9 @@ _work   cmp #B_LUSER
         beq _key
 _scr    jsr run_screen          ; B_MAIN/PROMPT/BYE/UNK and the detection messages
         jmp _next
-_det    jsr detect
+_det    lda #2                  ; terminal detection: HELP.OVL op 2 (dt_entry)
+        ldx #OVL_HELP
+        jsr ov_run
         jmp _next
 _key    ldx cur
         lda n_muf,x             ; muffled: a message or a mail note waits until MUF is off
@@ -993,7 +995,7 @@ ctx_tab .word cf_name, 25
         .word ur_n, 1
         .word ur_hdr, 64
         .word $B400, $0200      ; the PFile tables and scratch
-        .word $B600, $0800      ; the compiled menus (CMD_END: bd_tab is above them)
+        .word $B600, $0300      ; the compiled menus of MAIN and GLOBAL (the areas' tables are in the REU: CMD_P is a slot)
         .word pal_tab, 40       ; the colour roles g-z: ANSI, then PETSCII (a board's palette)
         .word bund_ok, 3 * (MOD_COUNT + 1) ; the module bundles' lengths: each board has its own (its MODULE.TXT files differ)
         .word CMD_VARS, $0100
@@ -2029,107 +2031,6 @@ set_deadline:
         sta dl_hi,x
         rts
 
-; --- terminal detection: ANSI probe -> Backspace -> 40/80 columns ---
-detect:
-        ldx cur
-        lda bstate,x
-        cmp #B_DBS
-        beq _bs
-        cmp #B_DCOLS
-        beq _cols
-_ans    ldx cur                 ; B_DANSI: look for ESC [ digits ; digits R
-        jsr node_getc
-        bcs _tmo
-        ldx cur
-        cmp #$1B
-        bne _a1
-        lda #1
-        sta dstate,x
-        bne _ans
-_a1     ldy dstate,x
-        beq _ans
-        cpy #1
-        bne _a2
-        cmp #'['
-        bne _reset
-        lda #2
-        sta dstate,x
-        bne _ans
-_a2     cmp #'R'
-        beq _ansi
-        cmp #';'
-        beq _ans
-        cmp #'0'
-        bcc _reset
-        cmp #'9'+1
-        bcc _ans
-_reset  lda #0
-        sta dstate,x
-        beq _ans
-_ansi   lda #TERM_ANSI          ; ANSI answered: 80 columns, straight to the menu
-        sta nterm,x
-        lda #79
-        sta ncols,x
-        lda #SCR_ANSI
-        ldx #B_DMSGA
-        jmp start_screen
-_tmo    ldx cur                 ; no answer in time?
-        sec
-        lda JIFFY
-        sbc dl_lo,x
-        lda JIFFY-1
-        sbc dl_hi,x
-        bmi _wait
-        lda #<m_bs              ; not ANSI: ask for a Backspace
-        ldy #>m_bs
-        jsr node_puts
-        ldx cur
-        lda #B_DBS
-        sta bstate,x
-_wait   rts
-
-_bs     ldx cur                 ; B_DBS: $14 = Commodore, $08/$7F = ASCII
-        jsr node_getc
-        bcs _wait
-        ldx cur
-        cmp #$14
-        beq _pet
-        cmp #$08
-        beq _asc
-        cmp #$7F
-        bne _wait
-_asc    lda #TERM_ASCII
-        sta nterm,x
-        lda #79                 ; until the caller says otherwise
-        sta ncols,x
-        lda #SCR_ASCII
-        ldx #B_DMSGB
-        jmp start_screen
-_pet    lda #TERM_PET
-        sta nterm,x
-        lda #39
-        sta ncols,x
-        lda #SCR_CGFX
-        ldx #B_DMSGB
-        jmp start_screen
-
-_cols   ldx cur                 ; B_DCOLS: 4 or 8
-        jsr node_getc
-        bcs _wait
-        ldx cur
-        ldy #39
-        cmp #'4'
-        beq _w
-        ldy #79
-        cmp #'8'
-        bne _wait
-_w      tya
-        sta ncols,x
-        lda #<s_crlf
-        ldy #>s_crlf
-        jsr node_puts
-        jmp begin_banner
-
 ; --- start screen A (SCR_*) for node cur and set its next state to X ---
 start_screen:
         stx want
@@ -2639,12 +2540,57 @@ _x      rts
 cmd_mset:
         ldx cur
         lda n_area,x
+        jsr ar_get
+        lda ZP_CT
+        sta cmd_menu
+        lda ZP_CT+1
+        sta cmd_menu+1
+        rts
+; ar_get: A = an area number -> ZP_CT = its command table, C=1 when it has none. The main menu's table (area 0) is in RAM for good; the tables of the
+; areas are in the REU (bank TAB_BANK, 8 pages for each area, 64 for each board; ar_tab holds a table's length) and are fetched into CMD_P: one slot, so
+; what points into it is good only for the pass that fetched it.
+ar_get: pha
         asl a
         tax
         lda ar_tab,x
-        sta cmd_menu
+        sta ZP_CT
         lda ar_tab+1,x
-        sta cmd_menu+1
+        sta ZP_CT+1
+        ora ZP_CT
+        beq _no                 ; (none)
+        pla
+        beq _ok                 ; (area 0: ar_tab is the address)
+        pha
+        lda ZP_CT
+        sta reu_len
+        lda ZP_CT+1
+        sta reu_len+1
+        lda #<CMD_P
+        sta reu_c64
+        sta ZP_CT
+        lda #>CMD_P
+        sta reu_c64+1
+        sta ZP_CT+1
+        lda #0
+        sta reu_off
+        pla
+        asl a
+        asl a
+        asl a
+        sta reu_off+1
+        lda bk_off
+        asl a
+        asl a
+        ora reu_off+1
+        sta reu_off+1
+        lda #TAB_BANK
+        sta reu_bank
+        lda #RC_FETCH
+        jsr reu_do
+_ok     clc
+        rts
+_no     pla
+        sec
         rts
 tb_find:
         jsr tb_fetch
@@ -4144,18 +4090,7 @@ n_fold      .fill 6, 0              ; 1: the node is in a folder of its area (th
 ; ar_ct: ZP_CT = the command table of the area of this node (C=1: none)
 ar_ct:  ldx cur
         lda n_area,x
-        asl a
-        tax
-        lda ar_tab,x
-        sta ZP_CT
-        lda ar_tab+1,x
-        sta ZP_CT+1
-        ora ZP_CT
-        bne _ok
-        sec
-        rts
-_ok     clc
-        rts
+        jmp ar_get
 
 ; the text goes to ($F7)
 area_start:
@@ -5690,6 +5625,10 @@ CMD_VARS = $9F00            ; the parser's variables (about 240 bytes). NOT $9E0
 CMD_MENU_TAB = $B600        ; the compiled menu table, then the global one behind it; both must end below $BE00 (bd_tab is at $BEF4-$BFFF)
 CMD_GLOB_TAB = $BC00
 CMD_END = $BE
+CMD_P = $B900           ; the slot the table of an area is fetched into (ar_get): 1,280 bytes, CMD_PCAP
+CMD_PCAP = $0500
+CMD_SEND = CMD_S + CMD_PCAP   ; the end of the compile area (a page boundary)
+CMD_S = $8800           ; where INIT compiles an area's table before it goes to the REU (the tail of the transient buffer TR_BASE)
         .include "cmd.asm"
         .include "ovl.asm"
         .include "pfile.asm"

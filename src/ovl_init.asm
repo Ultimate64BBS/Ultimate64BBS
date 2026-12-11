@@ -17,7 +17,10 @@ init_entry:
         lda ovl_op              ; 2: read the USERS file (start-up)
         cmp #2
         bne _n2
-        jmp ur_load
+        lda #3                  ; (ur_load is HELP.OVL op 3: INIT.OVL had no room left)
+        sta ovl_op
+        lda #OVL_HELP
+        jmp ovl_call
 _n2     cmp #4                  ; 4: the PFiles only (F5 with callers online)
         bne _n4
         jmp pf_load
@@ -65,11 +68,9 @@ cmd_load:
         txa
         asl a
         tay
-        lda ar_tab+1,y          ; X has a table of its own (an empty area has none: all of it is read again)
+        lda ar_tab,y            ; X has a table of its own (an empty area has none: all of it is read again)
+        ora ar_tab+1,y
         beq _std
-        sta ar_end+1
-        lda ar_tab,y
-        sta ar_end
         stx ar_cnt              ; X and the areas behind it are compiled again, from the one that opened X on (the ones it opened before X are known)
         lda ar_par,x
         sta ar_i
@@ -88,7 +89,7 @@ _std    lda #0
         sta cmd_dst+1
         lda ar_end
         sta cmd_dst
-        lda #CMD_END
+        lda #>CMD_P             ; (MAIN and GLOBAL end below the slot the areas' tables are fetched into)
         sta cmd_limit
         lda #<CMD_MENU_TAB
         sta cl_ts
@@ -150,14 +151,12 @@ _ai     lda #0
         cmp ar_cnt
         bcc _aj
         rts
-_aj     asl a
-        tax
-        lda ar_tab,x
+_aj     jsr ar_get              ; (the table of area ar_i: area 0 is in RAM, the others are fetched into CMD_P)
+        bcs _anext
+        lda ZP_CT
         sta ai_p
-        lda ar_tab+1,x
+        lda ZP_CT+1
         sta ai_p+1
-        ora ai_p
-        beq _anext
 _ar     lda ai_p
         sta ZP_CT
         lda ai_p+1
@@ -381,15 +380,17 @@ _mine   pha
         pla
 _have   sta ai_tx               ; the text
         sty ai_tx+1
-        lda ar_end
+        lda #<CMD_S             ; every area is compiled at CMD_S, then goes to the REU (ai_keep)
+        sta ar_end
         sta cmd_dst
         sta ai_t
         sta cl_ts
-        lda ar_end+1
+        lda #>CMD_S
+        sta ar_end+1
         sta cmd_dst+1
         sta ai_t+1
         sta cl_ts+1
-        lda #CMD_END
+        lda #>CMD_SEND
         sta cmd_limit
         lda ai_tx
         ldy ai_tx+1
@@ -429,18 +430,17 @@ _hl     sta ai_tx
         ldy ai_tx+1
         jsr ai_app
         bcs _no
-_put    ldx ar_cnt
+_put    lda ar_cnt
+        asl a
+        tax
+        lda #0
+        sta ar_tab,x
+        sta ar_tab+1,x
+        ldx ar_cnt
         lda ai_src
         sta ar_src,x
         lda ar_i
         sta ar_par,x
-        lda ar_cnt
-        asl a
-        tax
-        lda ai_t
-        sta ar_tab,x
-        lda ai_t+1
-        sta ar_tab+1,x
         lda ar_cnt
         sta ai_x
         asl a
@@ -456,9 +456,49 @@ _n      lda ai_nm,y
         inx
         iny
         bne _n
-_nd     jsr ai_fold             ; the entries of its folders are compiled behind its own
-        inc ar_cnt
+_nd     lda ai_t                ; (ai_fold moves ai_t: the table starts at CMD_S whenever there is one)
+        ora ai_t+1
+        pha
+        jsr ai_fold             ; the entries of its folders are compiled behind its own
+        pla
+        beq _nk
+        jsr ai_keep
+_nk     inc ar_cnt
 _no     rts
+
+; ai_keep: the table of area ar_cnt (CMD_S to ar_end) goes to the REU and ar_tab says how long it is (0: the area has none)
+ai_keep lda ar_cnt
+        asl a
+        tax
+        lda ar_end
+        sec
+        sbc #<CMD_S
+        sta reu_len
+        sta ar_tab,x
+        lda ar_end+1
+        sbc #>CMD_S
+        sta reu_len+1
+        sta ar_tab+1,x
+        lda #<CMD_S
+        sta reu_c64
+        lda #>CMD_S
+        sta reu_c64+1
+        lda #0
+        sta reu_off
+        lda ar_cnt
+        asl a
+        asl a
+        asl a
+        sta reu_off+1
+        lda bk_off
+        asl a
+        asl a
+        ora reu_off+1
+        sta reu_off+1
+        lda #TAB_BANK
+        sta reu_bank
+        lda #RC_STASH
+        jmp reu_do
 
 ; ai_app: the text at A/Y is compiled behind the table (over its end mark). C=1: the tables are full
 ai_app  pha
@@ -843,14 +883,12 @@ _ai     lda pf_api_img,x        ; the service table
 _aj     lda pf_j
         cmp ar_cnt
         bcs _done
-        asl a
-        tax
-        lda ar_tab,x
+        jsr ar_get              ; (the table of the area: fetched into CMD_P, which pf_cand fetches again, the same bytes)
+        bcs _anext
+        lda ZP_CT
         sta pf_tp
-        lda ar_tab+1,x
+        lda ZP_CT+1
         sta pf_tp+1
-        ora pf_tp
-        beq _anext
 _rec    lda pf_tp
         sta ZP_CT
         lda pf_tp+1
@@ -1154,12 +1192,7 @@ _sd     sty sc_nlen
 pf_cand lda #0
         sta ai_nm
         lda pf_j
-        asl a
-        tax
-        lda ar_tab,x
-        sta ZP_CT
-        lda ar_tab+1,x
-        sta ZP_CT+1
+        jsr ar_get
         ldx pf_ci
         beq _ok
 _r      ldy #0
@@ -1220,72 +1253,3 @@ pf_j        .byte 0
         .cdef " ~", $20
         .include "cmd_const.asm"
         .include "cmd_compile.asm"
-
-; ur_load: read SYSDATA/USERS (start-up). The table is empty when there is no good file.
-ur_load:
-        lda #0
-        sta ur_n
-        jsr ur_enter
-        lda #DA_READ
-        ldx #<n_usr
-        ldy #>n_usr
-        jsr dos_open
-        bcs _none
-        lda #8
-        ldx #0
-        jsr dos_read            ; (the length tells if it worked)
-        lda uci_resp_len
-        cmp #8
-        bne _bad
-        ldx #7
-_h      lda uci_resp,x
-        sta ur_hdr,x
-        dex
-        bpl _h
-        ldx #3
-_m      lda ur_hdr,x
-        cmp _fm,x
-        bne _bad
-        dex
-        bpl _m
-        lda ur_hdr+4
-        cmp #UR_VERSION
-        bne _bad
-        lda ur_hdr+5
-        cmp #UR_SIZE
-        bne _bad
-        lda ur_hdr+6
-        sta ur_t                ; the number of users in the file
-        lda #1
-        sta ur_i
-_u      lda ur_t
-        cmp ur_i
-        bcc _all
-        lda #UR_SIZE
-        ldx #0
-        jsr dos_read            ; (the length tells if it worked)
-        lda uci_resp_len
-        cmp #UR_SIZE
-        bne _bad
-        ldx #UR_SIZE - 1
-_r      lda uci_resp,x
-        sta ur_rec,x
-        dex
-        bpl _r
-        lda ur_i
-        jsr ur_put
-        inc ur_i
-        bne _u
-_all    lda ur_t
-        sta ur_n
-        jsr dos_close
-        jsr ur_hput
-        clc
-        rts
-_bad    lda #0
-        sta ur_n
-_none   jsr dos_close
-        jsr ur_hput             ; an empty table in the REU
-        sec
-        rts
-_fm     .text "U64U"

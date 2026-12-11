@@ -44,6 +44,7 @@ OVL_MSGS5  = 41             ; reading an item with the Respond or Pass prompt (o
 OVL_MSGS4  = 40             ; RB, a base's index made again from its files (ovl_msgs4.asm), bank OVL_BANK3
 OVL_MSGS3  = 39             ; E n (the sysop edits a message, ovl_msgs3.asm), bank OVL_BANK3
 OVL_AREALST = 37           ; the entries of an area from the text of its list (ovl_arealst.asm), bank OVL_BANK3
+TAB_BANK   = 102            ; the compiled command table of each area (page = board position * 64 + area * 8; ar_tab holds the length), see ar_get
 LST_BANK   = 100            ; the lists of the areas (NAME.LST text, 2 KB each: page = board position * 64 + area * 8), INIT stores them; no board shift in reu_do
 OVL_MSGS2  = 36             ; posting to a message base (ovl_msgs2.asm), bank OVL_BANK3 (the slot GFILE.OVL had: it is part of AREALST.OVL now)
 OVL_AREAED2 = 35            ; the area editor's second part: AO and X (ovl_areaed2.asm), bank OVL_BANK3

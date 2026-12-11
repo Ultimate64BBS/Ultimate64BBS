@@ -47,7 +47,8 @@ Sizes are measured from addresses, so they include data tables and the padding b
 | `$B000-$B3FF` | per-node text buffers (omsg, inbox, lbuf, rg_name, rg_pw; cleared at start) | |
 | `$B400-$B4FF` | PFile tables (pfile.asm) | |
 | `$B500-$B5FF` | PFile scratch (pfile.asm) | |
-| `$B600-$BDFF` | command tables (menu, then global; CMD_END = $BE) | |
+| `$B600-$B8FF` | command tables of MAIN and GLOBAL | |
+| `$B900-$BDFF` | CMD_P: the slot an area's table is fetched into (`ar_get`); the tables are in REU bank 102 | |
 | `$BEF4-$BFFF` | `bd_tab`, the F3 boards table (268 bytes) | moved out of the core image on 2026-12-07 (+273 core headroom) |
 | `$C000-$C3FF` | uci variables (last label $C036; the bytes after it are not all free: the last label may be a buffer, and src/bss.inc uses some pockets) | |
 | `$C400-$C6FF` | mux variables (last label $C42D; the bytes after it are not all free: the last label may be a buffer, and src/bss.inc uses some pockets) | |

@@ -1,5 +1,7 @@
 ; ovl_help.asm - HELP.OVL: the help prompt. After a help topic the caller is in the state B_HLP ("Help: "): a topic name or its number shows that
 ; topic (MENU.OVL's hp_try builds the screen, the prompt comes with it), Enter or Q goes back to the main prompt, ? shows the table of topics.
+; ovl_op 2: terminal detection (ANSI probe, Backspace, 40/80 columns: was core `detect`, moved here 2026-12-11 to free 225 core bytes).
+; ovl_op 3: read SYSDATA/USERS at start-up (ur_load, moved here from INIT.OVL 2026-12-11; INIT op 2 hands over).
 ; ovl_op 1: a line was typed (omsg of the node, llen characters; the core's hp_in).
 
         .enc "none"
@@ -9,7 +11,14 @@
         jmp hl_entry
 
 hl_entry
-        ldx cur                 ; where the topic just shown is in the table: hp_try left a hash of its name in this node's n_ask (the row's hash is
+        lda ovl_op
+        cmp #2
+        bne _h0
+        jmp dt_entry
+_h0     cmp #3
+        bne _h1
+        jmp ur_load
+_h1     ldx cur                 ; where the topic just shown is in the table: hp_try left a hash of its name in this node's n_ask (the row's hash is
         lda n_ask,x             ; the same: h = h * 3 + letter); ci = its row, 0 if it is not in the table. Nothing here is shared with another caller.
         sta hv
         lda #0
@@ -160,6 +169,177 @@ _go     lda #SCR_HELP           ; the topic's screen (hp_try), then "Help: " aga
         ldx #B_HLP
         jmp start_screen
 _out    jmp to_prompt
+
+; --- terminal detection: ANSI probe -> Backspace -> 40/80 columns ---
+dt_entry:
+        ldx cur
+        lda bstate,x
+        cmp #B_DBS
+        beq _bs
+        cmp #B_DCOLS
+        beq _cols
+_ans    ldx cur                 ; B_DANSI: look for ESC [ digits ; digits R
+        jsr node_getc
+        bcs _tmo
+        ldx cur
+        cmp #$1B
+        bne _a1
+        lda #1
+        sta dstate,x
+        bne _ans
+_a1     ldy dstate,x
+        beq _ans
+        cpy #1
+        bne _a2
+        cmp #'['
+        bne _reset
+        lda #2
+        sta dstate,x
+        bne _ans
+_a2     cmp #'R'
+        beq _ansi
+        cmp #';'
+        beq _ans
+        cmp #'0'
+        bcc _reset
+        cmp #'9'+1
+        bcc _ans
+_reset  lda #0
+        sta dstate,x
+        beq _ans
+_ansi   lda #TERM_ANSI          ; ANSI answered: 80 columns, straight to the menu
+        sta nterm,x
+        lda #79
+        sta ncols,x
+        lda #SCR_ANSI
+        ldx #B_DMSGA
+        jmp start_screen
+_tmo    ldx cur                 ; no answer in time?
+        sec
+        lda JIFFY
+        sbc dl_lo,x
+        lda JIFFY-1
+        sbc dl_hi,x
+        bmi _wait
+        lda #<m_bs              ; not ANSI: ask for a Backspace
+        ldy #>m_bs
+        jsr node_puts
+        ldx cur
+        lda #B_DBS
+        sta bstate,x
+_wait   rts
+
+_bs     ldx cur                 ; B_DBS: $14 = Commodore, $08/$7F = ASCII
+        jsr node_getc
+        bcs _wait
+        ldx cur
+        cmp #$14
+        beq _pet
+        cmp #$08
+        beq _asc
+        cmp #$7F
+        bne _wait
+_asc    lda #TERM_ASCII
+        sta nterm,x
+        lda #79                 ; until the caller says otherwise
+        sta ncols,x
+        lda #SCR_ASCII
+        ldx #B_DMSGB
+        jmp start_screen
+_pet    lda #TERM_PET
+        sta nterm,x
+        lda #39
+        sta ncols,x
+        lda #SCR_CGFX
+        ldx #B_DMSGB
+        jmp start_screen
+
+_cols   ldx cur                 ; B_DCOLS: 4 or 8
+        jsr node_getc
+        bcs _wait
+        ldx cur
+        ldy #39
+        cmp #'4'
+        beq _w
+        ldy #79
+        cmp #'8'
+        bne _wait
+_w      tya
+        sta ncols,x
+        lda #<s_crlf
+        ldy #>s_crlf
+        jsr node_puts
+        jmp begin_banner
+
+
+; ur_load: read SYSDATA/USERS (start-up). The table is empty when there is no good file.
+ur_load:
+        lda #0
+        sta ur_n
+        jsr ur_enter
+        lda #DA_READ
+        ldx #<n_usr
+        ldy #>n_usr
+        jsr dos_open
+        bcs _none
+        lda #8
+        ldx #0
+        jsr dos_read            ; (the length tells if it worked)
+        lda uci_resp_len
+        cmp #8
+        bne _bad
+        ldx #7
+_h      lda uci_resp,x
+        sta ur_hdr,x
+        dex
+        bpl _h
+        ldx #3
+_m      lda ur_hdr,x
+        cmp _fm,x
+        bne _bad
+        dex
+        bpl _m
+        lda ur_hdr+4
+        cmp #UR_VERSION
+        bne _bad
+        lda ur_hdr+5
+        cmp #UR_SIZE
+        bne _bad
+        lda ur_hdr+6
+        sta ur_t                ; the number of users in the file
+        lda #1
+        sta ur_i
+_u      lda ur_t
+        cmp ur_i
+        bcc _all
+        lda #UR_SIZE
+        ldx #0
+        jsr dos_read            ; (the length tells if it worked)
+        lda uci_resp_len
+        cmp #UR_SIZE
+        bne _bad
+        ldx #UR_SIZE - 1
+_r      lda uci_resp,x
+        sta ur_rec,x
+        dex
+        bpl _r
+        lda ur_i
+        jsr ur_put
+        inc ur_i
+        bne _u
+_all    lda ur_t
+        sta ur_n
+        jsr dos_close
+        jsr ur_hput
+        clc
+        rts
+_bad    lda #0
+        sta ur_n
+_none   jsr dos_close
+        jsr ur_hput             ; an empty table in the REU
+        sec
+        rts
+_fm     .text "U64U"
 
 ob      .byte 0
 ci      .byte 0

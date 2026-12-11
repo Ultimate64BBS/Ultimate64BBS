@@ -9,13 +9,18 @@
 
         .enc "none"
 OVL_BASE = $E000
+UR_MENU = 62            ; user record byte: EP item 3, bit 0 set = the classic labels (letters), clear = numbers
         * = OVL_BASE
         .text "OV"
         .word BUILD
         jmp gr_entry
 
 gr_entry:
-        jsr gr_main
+        lda ovl_op
+        cmp #2
+        bne _g1
+        jmp gr_unk              ; op 2: an unknown command at the main menu: a number?
+_g1     jsr gr_main
         lda #OVL_MAIL           ; the new mail notice, then the prompt
         sta ov_chain
         lda #13
@@ -41,51 +46,30 @@ _w      stx gr_lw
         lda #0
         sta gr_cell
         sta gr_pass
+        sta gr_mode
+        sta gr_k
+        jsr gr_style            ; numbered or classic labels for the main block (EP item 3)
         lda #$19                ; a new line above the table
         jsr gr_put
         lda #'n'
         jsr gr_put
         lda #'1'
         jsr gr_put
-_ps     ldx gr_pass
-        lda gr_scr,x
-        sta which
-        jsr tb_fetch            ; the bundle of that screen's module (MAIN's, then GLOBAL's)
+_ps     jsr gr_head             ; its heading, a section ZGHMAIN / ZGHGLOB of the MAIN module
+        jsr gr_load             ; this pass's bundle and table
         bcs _pn
-        lda ms_lo
-        sta gr_bl
-        lda ms_hi
-        sta gr_bh
-        lda ms_len_lo
-        sta gr_bnl
-        lda ms_len_hi
-        sta gr_bnh
-        ldx gr_pass
-        beq _t0
-        lda cmd_glob
-        ldy cmd_glob+1
-        jmp _ts
-_t0     lda cmd_menu
-        ldy cmd_menu+1
-_ts     sta gr_t0
-        sta gr_t
-        sty gr_t0+1
-        sty gr_t+1
-        tya
-        beq _pn                 ; no table
+        ldx gr_pass             ; (only the main block is numbered)
+        beq _nm
+        ldx #0
+        beq _sn
+_nm     ldx gr_style_n
+_sn     stx gr_num
         jsr gr_walk
+        jsr gr_eol              ; (a line that was not filled ends: the next block starts on a new line)
 _pn     inc gr_pass
         lda gr_pass
         cmp #2
         bcc _ps
-        lda gr_cell             ; a line that was not filled ends
-        beq _nf
-        lda #$19
-        jsr gr_put
-        lda #'n'
-        jsr gr_put
-        lda #'1'
-        jsr gr_put
 _nf     lda gr_o
         cmp #<MENU_BUF+3
         bne _sh
@@ -121,6 +105,217 @@ _sh     lda #$19                ; the text ends with the MCI command q1: every m
         jsr begin_screen
         jmp run_sync
 _no     rts
+
+; gr_load: the bundle of pass gr_pass's module and its command table. C=1: none
+gr_load:
+        ldx gr_pass
+        lda gr_scr,x
+        sta which
+        jsr tb_fetch            ; the bundle of that screen's module (MAIN's, then GLOBAL's)
+        bcs _n
+        lda ms_lo
+        sta gr_bl
+        lda ms_hi
+        sta gr_bh
+        lda ms_len_lo
+        sta gr_bnl
+        lda ms_len_hi
+        sta gr_bnh
+        ldx gr_pass
+        beq _t0
+        lda cmd_glob
+        ldy cmd_glob+1
+        jmp _ts
+_t0     lda cmd_menu
+        ldy cmd_menu+1
+_ts     sta gr_t0
+        sta gr_t
+        sty gr_t0+1
+        sty gr_t+1
+        tya
+        beq _n                  ; no table
+        clc
+        rts
+_n      sec
+        rts
+
+; gr_style: gr_style_n = 1 when the caller wants numbers (EP item 3, user record byte UR_MENU, bit 0 set = classic); no account: numbers
+gr_style:
+        lda #1
+        sta gr_style_n
+        ldx cur
+        lda n_uidx,x
+        beq _r
+        jsr ur_get
+        lda ur_rec+UR_MENU
+        and #1
+        eor #1
+        sta gr_style_n
+_r      rts
+
+; gr_eol: a line that was not filled ends
+gr_eol:
+        lda gr_cell
+        beq _r
+        lda #$19
+        jsr gr_put
+        lda #'n'
+        jsr gr_put
+        lda #'1'
+        jsr gr_put
+        lda #0
+        sta gr_cell
+_r      rts
+
+; gr_head: the heading of this block: the section ZGHMAIN (pass 0) or ZGHGLOB, if the module has one, goes out as it is
+gr_head:
+        lda #SCR_MAINMENU       ; (MAIN's bundle: GLOBAL's file is full; gr_load reads the next one over it)
+        sta which
+        jsr tb_fetch
+        bcs _r
+        lda #'Z'
+        sta sc_name
+        lda #'G'
+        sta sc_name+1
+        lda #'H'
+        sta sc_name+2
+        ldx gr_pass
+        ldy #0
+_c      lda gr_hn,x
+        sta sc_name+3,y
+        inx
+        inx
+        iny
+        cpy #4
+        bcc _c
+        lda #7
+        sta sc_nlen
+        jsr sect_find           ; (the bundle is at ms_lo.. as tb_fetch left it)
+        bcs _r
+        lda ms_lo
+        sta ZP_HOST
+        lda ms_hi
+        sta ZP_HOST+1
+        lda ms_len_lo
+        sta gr_sn
+        ldy #0
+_o      cpy gr_sn
+        bcs _r
+        lda (ZP_HOST),y
+        sty gr_hy
+        jsr gr_put
+        ldy gr_hy
+        iny
+        bne _o
+_r      rts
+gr_hn   .text "MGALIONB"        ; the letters of MAIN and GLOB, every other one: pass 0 reads 0,2,4,6 and pass 1 1,3,5,7
+
+; gr_unk: op 2. An unknown command at the main menu (the unknown screen was about to be shown): when it is a number and the caller
+; has the numbered labels, it is the n-th command of the main block of the grid: its key goes into cmd_line and the command
+; line is run again (the way the core's do_command does it; this overlay's return address is dropped first). Anything else: the
+; unknown command screen.
+gr_unk:
+        lda #0
+        sta gr_hit
+        sta gr_n
+        ldx cur
+        lda n_area,x
+        bne _miss               ; (in an area the numbers are its own)
+        ldy #0
+_dg     lda cmd_line,y
+        beq _dn
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _miss
+        sta gr_x
+        cpy #2
+        bcs _miss               ; (three digits are no menu number)
+        lda gr_n
+        asl a
+        asl a
+        clc
+        adc gr_n
+        asl a
+        clc
+        adc gr_x
+        sta gr_n
+        iny
+        bne _dg
+_dn     lda gr_n
+        beq _miss
+        jsr gr_style
+        lda gr_style_n
+        beq _miss
+        jsr cmd_mset
+        lda #0
+        sta gr_pass
+        sta gr_k
+        lda #1
+        sta gr_mode             ; find, do not write
+        jsr gr_load
+        bcs _miss
+        jsr gr_walk
+        lda gr_hit
+        beq _miss
+        pla                     ; (the return address into ov_run: the command's own end returns to whoever called do_command)
+        pla
+        lda #0
+        sta ovl_op
+        ldy gr_hit
+        jmp dc_run
+_miss   lda #SCR_UNK
+        ldx #B_UNK
+        jsr start_screen
+        clc
+        rts
+
+; gr_find: (find mode) the section of a command of the main block is at ZP_HOST, its key ends at gr_kl: the n-th one has its key copied
+gr_find:
+        lda gr_hit
+        bne _r
+        inc gr_k
+        lda gr_k
+        cmp gr_n
+        bne _r
+        ldy #0
+_c      cpy gr_kl
+        beq _d
+        lda (ZP_HOST),y
+        sta cmd_line,y
+        iny
+        bne _c
+_d      lda #0
+        sta cmd_line,y
+        sty gr_hit
+_r      rts
+
+; gr_mknum: gr_k (1-99) as text for gr_text: ZP_HOST = gr_nbuf, gr_cl = its length
+gr_mknum:
+        lda #<gr_nbuf
+        sta ZP_HOST
+        lda #>gr_nbuf
+        sta ZP_HOST+1
+        lda gr_k
+        ldx #'0'
+_t      cmp #10
+        bcc _o
+        sbc #10
+        inx
+        bne _t
+_o      clc
+        adc #'0'
+        sta gr_nbuf+1
+        cpx #'0'
+        beq _1
+        stx gr_nbuf
+        lda #2
+        bne _s
+_1      lda gr_nbuf+1
+        sta gr_nbuf
+        lda #1
+_s      sta gr_cl
+        rts
 
 ; gr_walk: the records of the table at gr_t, for the pass's bundle
 gr_walk:
@@ -207,7 +402,10 @@ _b1     cpy gr_sn
         bne _b1
 _bad    rts
 _f1     sty gr_kl               ; the key: 0 .. gr_kl-1
-        iny
+        lda gr_mode
+        beq _dr
+        jmp gr_find
+_dr     iny
         sty gr_ls               ; the label starts here
 _b2     cpy gr_sn
         bcs _f2
@@ -267,9 +465,12 @@ _ni     lda #$19
         lda gr_kc
         jsr gr_put
         lda gr_kl               ; the key (at the start of the section: ZP_HOST), 3 wide
-
         sta gr_cl
-        lda #3
+        lda gr_num              ; the numbered block: the number of the cell
+        beq _kk
+        inc gr_k
+        jsr gr_mknum
+_kk     lda #3
         sta gr_cw
         jsr gr_text
         lda #$19
@@ -435,3 +636,11 @@ gr_x    .byte 0
 gr_iy   .byte 0
 gr_ay   .byte 0
 gr_c1   .byte 0
+gr_mode .byte 0
+gr_k    .byte 0
+gr_num  .byte 0
+gr_n    .byte 0
+gr_hit  .byte 0
+gr_hy   .byte 0
+gr_style_n .byte 0
+gr_nbuf .byte 0,0,0

@@ -30,6 +30,7 @@ ep_entry
 ; keys (mode 3) as the mail overlay does: op 9 is a key at the table, op 10 a key while the local time is set.
 UR_TZ    = 60
 UR_ED    = 61
+UR_MENU  = 62                   ; item 3: bit 0 set = the classic main menu (letters), clear = numbered
 ep_tzw   = ED_ST + $D0          ; the hours being set
 ep_main cmp #9
         beq ep_key
@@ -84,6 +85,18 @@ _t      lda #<ep_mh             ; (the screen is cleared by the section)
 _l      lda #<ep_mline
         ldy #>ep_mline
 _w      jsr ed_msg
+        lda #<ep_m4
+        ldy #>ep_m4
+        jsr ed_msg
+        lda ur_rec+UR_MENU
+        and #1
+        beq _nu
+        lda #<ep_mcls
+        ldy #>ep_mcls
+        bne _w2
+_nu     lda #<ep_mnum
+        ldy #>ep_mnum
+_w2     jsr ed_msg
         lda #<ep_m3
         ldy #>ep_m3
 ep_ask  jsr ed_msg              ; a key is asked for (mode 3, op 9)
@@ -117,6 +130,8 @@ ep_key  jsr ed_state_in
         beq _tz
         cmp #'2'
         beq _ed
+        cmp #'3'
+        beq _mn
         cmp #13
         beq ep_quit
         cmp #$1B
@@ -144,6 +159,13 @@ _ed     jsr ep_load
         lda ur_rec+UR_ED
         eor #1
         sta ur_rec+UR_ED
+        jsr ep_save
+        jmp ep_show
+_mn     jsr ep_load
+        bcs ep_quit
+        lda ur_rec+UR_MENU
+        eor #1
+        sta ur_rec+UR_MENU
         jsr ep_save
         jmp ep_show
 ep_keep jsr ed_flush
@@ -462,6 +484,9 @@ ep_m1   #named "EPL1"
 ep_m2   #named "EPL2"
 ep_mline #named "EPLINE"
 ep_mvis #named "EPVIS"
+ep_m4   #named "EPL3"
+ep_mnum #named "EPNUM"
+ep_mcls #named "EPCLS"
 ep_m3   #named "EPASK"
 ep_mt   #named "EPTIME"
 ep_mpl  #named "EPPAR"

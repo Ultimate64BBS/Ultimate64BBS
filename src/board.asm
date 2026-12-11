@@ -3703,9 +3703,9 @@ _no     cmp #3
         lda #SCR_DENIED
         ldx #B_UNK
         jmp start_screen
-_unk    lda #SCR_UNK
-        ldx #B_UNK
-        jmp start_screen
+_unk    lda #2                  ; unknown: GRID.OVL op 2 (a number of the numbered main menu runs that command, else the unknown screen)
+        ldx #OVL_GRID
+        jmp ov_run
 _hang   lda cmd_bang            ; O! logs off now, O asks first
         bne _bye
         ldx cur
@@ -4119,10 +4119,10 @@ area_go ldx cur
         inc ar_art
         jsr set_area_name
         jmp area_show
-area_unk:
-        lda #SCR_UNK
-        ldx #B_UNK
-        jmp start_screen
+area_unk:                       ; a number at the main menu (CA_SELECT there) may be a command of the numbered grid: GRID.OVL op 2
+        lda #2                  ; (it shows the unknown screen when it is not)
+        ldx #OVL_GRID
+        jmp ov_run
 
 area_back:
         ldx cur
@@ -5678,4 +5678,5 @@ init_end:
         * = KF_ADDR
         .include "kfcode.asm"
 
+dc_run = do_command._end                ; (GRID.OVL op 2 comes back here with the key of a menu number in cmd_line, Y = its length)
 ul_go = do_command._ul                  ; a page of the user list again (ul_key)

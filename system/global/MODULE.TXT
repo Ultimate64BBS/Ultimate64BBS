@@ -1,201 +1,141 @@
 [CHATAWAY]
 n1ctThe Sysop is not available for chat right now.n1Leave a message instead (Enter to skip).n1cs: ci
-
 [CHATWHY]
 n1ctEnter a reason for wanting to chat.n1cs: ci
-
 [DENIED]
 n1crSorry, you have not been cleared to usen1that command.n1q1
-
 [EADEL]
 n1ctDelete v108}cs? ck(y/N) 
-
 [EALVL]
 n1ctNew level (0-3)cs: ckv108}
-
 [AEQ]
 v119}ctv108}cs: ckv109}
-
 [EAMSG]
 n1cov119}cnv108}n1q1
-
 [EANAME]
 n1ctNew handlecs: ckv108}
-
 [EAOWN]
 f1chzuEdit Account v110}.99}z0n1ck 1) ctHandle.13}cs:ck v108}n1ck 2) ctName.13}cs:ck v114}n1ck 3) ctFrom.13}cs:ck v112}n1ck 4) ctEmail.13}cs:ck v115}n1cg 5) Level.13}cg: v109}n1ck 6) ctPassword.13}cs:ck ********n1ck 7) ctBanner.13}cs:ck v113}v116}n1n1ck D) ctDelete this accountn1n1cov119}crv111}ctEnter the # of the item to change, or press ENTER to continue.n1cs: ci
-
 [EAOWN8]
 f1chzuEdit Account v110}.99}z0n1ck 1) ctHandle.13}cs:ck v108}.41}ck 2) ctName.54}cs:ck v114}n1ck 3) ctFrom.13}cs:ck v112}.41}ck 4) ctEmail.54}cs:ck v115}n1cg 5) Level.13}cg: v109}.41}ck 6) ctPassword.54}cs:ck ********n1ck 7) ctBanner.13}cs:ck v113}v116}n1n1ck D) ctDelete this accountn1n1cov119}crv111}ctEnter the # of the item to change, or press ENTER to continue.n1cs: ci
-
 [EAUSER]
 f1chzuEdit Account v110}.99}z0n1ck 1) ctHandle.13}cs:ck v108}n1ck 2) ctName.13}cs:ck v114}n1ck 3) ctFrom.13}cs:ck v112}n1ck 4) ctEmail.13}cs:ck v115}n1ck 5) ctLevel.13}cs:ck v109}n1ck 6) ctPassword.13}cs:ck ********n1ck 7) ctBanner.13}cs:ck v113}v116}n1n1ck D) ctDelete this accountn1n1cov119}crv111}ctEnter the # of the item to change, or press ENTER to continue.n1cs: ci
-
 [EAUSER8]
 f1chzuEdit Account v110}.99}z0n1ck 1) ctHandle.13}cs:ck v108}.41}ck 2) ctName.54}cs:ck v114}n1ck 3) ctFrom.13}cs:ck v112}.41}ck 4) ctEmail.54}cs:ck v115}n1ck 5) ctLevel.13}cs:ck v109}.41}ck 6) ctPassword.54}cs:ck ********n1ck 7) ctBanner.13}cs:ck v113}v116}n1n1ck D) ctDelete this accountn1n1cov119}crv111}ctEnter the # of the item to change, or press ENTER to continue.n1cs: ci
-
 [EAWHO]
 n1ctEdit Accountcs: ctEnter a user handle or number.n1cs: ci
-
 [EDCLEAR]
 Text cleared.n1
-
 [EDCMD]
 ctCommandcs: ci
-
 [EDDEL]
 Deleted.n1
-
 [EDFULL]
 The text is full.n1
-
 [EDHEAD]
 n1ctEditing.. U64BBS Line Editorn1Type text; .H for help, .S to save.n1ENTER ends a paragraph.cin1
-
 [EDNO]
 Non1
-
 [EDNONE]
 No text.n1
-
 [EDNUMOFF]
 Line numbers off.n1
-
 [EDNUMON]
 Line numbers on.n1
-
 [EDSAVED]
 Saved.n1
-
 [EDSFAIL]
 Could not save.n1
-
 [EDSURE]
 ctAre you surecs? ck(y/N) 
-
 [EDUNK]
 Unknown: .H helps.n1
-
 [EDWRAPOFF]
 Word wrap off.n1
-
 [EDWRAPON]
 Word wrap on.n1
-
 [EDYES]
 Yesn1
-
 [ENBAD]
 That handle is not allowed.
-
 [ENDELD]
 That account is deleted.
-
 [ENDELOK]
 Account deleted.
-
 [ENLVL03]
 The level must be 0 to 3.
-
 [ENLVL1]
 Its level cannot be changed.
-
 [ENLVLOK]
 Level changed.
-
 [ENNAMEOK]
 Handle changed.
-
 [ENNOACC]
 No such account.
-
 [ENONLINE]
 That account is online.
-
 [ENPWDIFF]
 The two do not match.
-
 [ENPWDONE]
 Password changed.
-
 [ENPWSHORT]
 At least 4 characters.
-
 [ENSHORT3]
 At least 3 characters.
-
 [ENSYS]
 Lower its level first.
-
 [ENTAKEN]
 That handle is taken.
-
 [EPASK]
 n1ctEnter the # of the item to change, or press ENTER to continue.n1cs: ci
-
 [EPHEAD]
 f1chzuEdit Preferences.99}z0n1
-
 [EPHRS]
 ck hours)
-
 [EPL1]
 ck 1) ctLocal time.13}cs:ci 
-
+[EPL3]
+ck 3) ctMain menu.13}cs:ci 
+[EPNUM]
+Numberedn1
+[EPCLS]
+Lettersn1
 [EPL2]
 n1ck 2) ctEditor.13}cs:ci 
-
 [EPLINE]
 Line editorn1
-
 [EPNOCLK]
 no clock
-
 [EPNONE]
 Preferences need an account.n1
-
 [EPPAR]
 ck  (
-
 [EPTIME]
 n1n1cpPress RETURN if the time is correct.  Otherwise, press "=" to add an hour, or "-" to subtract an hour until it is correct.n1n1ci
-
 [EPVIS]
 Visual editorn1
-
 [EUASK]
 n1cnv108}ct (Enter keeps it, - clears it)cs: ci
-
 [EUASK1]
 n1ctFromcs: ckv112}
-
 [EUASK2]
 n1ctBannercs: ckv113}v116}
-
 [EUASK3]
 n1ctReal namecs: ckv114}
-
 [EUASK4]
 n1ctEmailcs: ckv115}
-
 [EUTAB]
 f1chzuUser Info.99}z0n1cg 1) Handle.13}cg:cg v108}n1ck 2) ctName.13}cs:ck v114}n1ck 3) ctFrom.13}cs:ck v112}n1ck 4) ctEmail.13}cs:ck v115}n1ck 5) ctQuestion.13}cs:ck v117}n1ck 6) ctAnswer.13}cs:ck v118}n1ck 7) ctBanner.13}cs:ck v113}v116}n1n1crv111}ctEnter the # of the item to change, or press ENTER to continue.n1cs: ci
-
 [EUTAB8]
 f1chzuUser Info.99}z0n1cg 1) Handle.13}cg:cg v108}.41}ck 2) ctName.54}cs:ck v114}n1ck 3) ctFrom.13}cs:ck v112}.41}ck 4) ctEmail.54}cs:ck v115}n1ck 5) ctQuestion.13}cs:ck v117}.41}ck 6) ctAnswer.54}cs:ck v118}n1ck 7) ctBanner.13}cs:ck v113}v116}n1n1crv111}ctEnter the # of the item to change, or press ENTER to continue.n1cs: ci
-
 [HELP]
 f1chzuGlobal Commands.99}z0n2
-
 [HELPC]
 n1chzuTalking to other callers.99}z0n2
-
 [HELPCQ]
 q1
-
 [HELPQ]
 n1cqShow the ways to talk to other callerscs? ck(Y/n) 
-
 [MAILBYE]
 Quitn1
 

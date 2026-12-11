@@ -77,6 +77,12 @@
 [UNKNOWN]
 n1crUnknown command. Press ? for help.n1q1
 
+[ZGHMAIN]
+  c7Mainn1
+
+[ZGHGLOB]
+n1  c7Globaln1
+
 [ZGB]
 B|Boards|
 

@@ -432,7 +432,8 @@ def ep_scenario(prg, fs):
         (seen(b"Fri  1-Jan-2027  4:14a  (+6 hours)"), at(C, b"-" * 8)),
         (seen(b"Tue 29-Feb-2028  11:14p  (-2 hours)"), at(C, b"\r")),
         (seen(b"to continue.", 2), at(C, b"2")),
-        (seen(b"Visual editor"), at(C, b"\r")),
+        (seen(b"Visual editor"), at(C, b"3")),
+        (seen(b"Letters"), at(C, b"\r")),
         (lambda r: prompts(r) >= 2, send_xed := (lambda r, mc: r.send(0, 1, b"xed\r"))),
         (seen(b"Ultimate64BBS Visual Editor"), stop),
     ]
@@ -448,6 +449,7 @@ def ep_scenario(prg, fs):
     recs = [f[8 + i * 64: 8 + (i + 1) * 64] for i in range((len(f) - 8) // 64)] if len(f) > 8 else []
     mine = [r for r in recs if r[2:5].lower() == b"bob"]
     ok &= check("the user record has the timezone (-2) and the editor (1) in bytes 60 and 61", len(mine) == 1 and mine[0][60] == 254 and mine[0][61] == 1, str([r[58:64].hex() for r in recs]))
+    ok &= check("item 3 is the main menu: numbered first, 3 switches to letters (byte 62 = 1)", re.search(rb"3\) Main menu\s*: Numbered", d) is not None and re.search(rb"3\) Main menu\s*: Letters", d) is not None and len(mine) == 1 and mine[0][62] == 1, d[-500:])
     ok &= check("with the visual editor chosen, XED starts the visual one", d.count(b"Ultimate64BBS Visual Editor") >= 1 and d.count(b"Line Editor") == 0, d[-300:])
     return ok
 

@@ -253,10 +253,11 @@ class Send:
         self.st = "wait_eof"
         self.out(r, out)
 
-def grid_scenario(prg, fs, level=3):
+def grid_scenario(prg, fs, level=3, classic=0):
     print("scenario GRID: the command grid of the main menu, caller level %d" % level)
     vfs = dict(fs)
     ur = bytearray(user_rec(b"Boss", b"secret", 1, level))
+    ur[62] = classic
     vfs[b"LOCAL/USERS"] = users_file(bytes(ur))
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     n = lambda r, s: strip(r).count(s)
@@ -264,7 +265,10 @@ def grid_scenario(prg, fs, level=3):
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
     ] + login(1, b"Boss") + [
-        (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: None),
+        (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"2\r")),
+        (lambda r: n(r, b"UD Boards: ") >= 1 or n(r, b"Unknown command") >= 1, lambda r, mc: r.send(0, 1, b"q\r" if n(r, b"UD Boards: ") else b"99\r")),
+        (lambda r: n(r, b"Main: ") >= 2 and (n(r, b"UD Boards: ") >= 1 or classic), lambda r, mc: r.send(0, 1, b"99\r") if not classic else None),
+        (lambda r: n(r, b"Unknown command") >= (2 if classic else 1) and n(r, b"Main: ") >= (2 if classic else 3), lambda r, mc: None),
         (lambda r: True, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
@@ -278,6 +282,14 @@ def grid_scenario(prg, fs, level=3):
     ok &= check("Join only from level 1", (b"Join" in d[i:]) == (level >= 1), "")
     ok &= check("Mail Read only from level 1", (b"Mail Read" in d[i:]) == (level >= 1), "")
     ok &= check("News is grey (c8: bright black)", b"\x1b[1;30mNews" in raw or b"\x1b[1;30m" in raw, "")
+    ok &= check("the Main and Global headings", b"Main" in d[i:] and b"Global" in d[i:], "")
+    ok &= check("numbers %s" % ("off" if classic else "on"), (b"  1  Boards" in d[i:]) == (not classic), "")
+    ok &= check("Global is never numbered", b"  C  Chat Sysop" in d[i:] or b"  C  Chat" in d[i:], "")
+    if classic:
+        ok &= check("a number is unknown for a classic caller", n(relay, b"UD Boards: ") == 0 and n(relay, b"Unknown command") >= 1, "")
+    else:
+        ok &= check("2 enters the second command (UD Boards)", n(relay, b"UD Boards: ") >= 1, "")
+        ok &= check("99 is unknown", n(relay, b"Unknown command") >= 1, "")
     return ok
 
 def list_scenario(prg, fs, cols=80):
@@ -444,7 +456,7 @@ if __name__ == "__main__":
     if which == "list":
         sys.exit(0 if list_scenario(prg, fs, int(os.environ.get("COLS", "80"))) else 1)
     if which == "grid":
-        sys.exit(0 if grid_scenario(prg, fs, int(os.environ.get("LEVEL", "3"))) else 1)
+        sys.exit(0 if grid_scenario(prg, fs, int(os.environ.get("LEVEL", "3")), int(os.environ.get("CLASSIC", "0"))) else 1)
     if which == "adopt":
         sys.exit(0 if adopt_scenario(prg, fs) else 1)
     if which == "up":

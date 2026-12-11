@@ -138,8 +138,8 @@ REU_FORMAT = 1
 reu_c64    .word 0
 reu_off    .word 0
 reu_bank   .byte 0
+reu_len    .word 0         ; (reu_c64 .. reu_len are 7 bytes in a row: a table can load them, sw_gs in board.asm)
 bk_off     .byte 0         ; the REU bank offset of the board being served: 16 * its number (docs/profiles-plan.md, multi-board)
-reu_len    .word 0
 reu_tmp    .byte 0
 reu_i      .byte 0
 reu_j      .byte 0

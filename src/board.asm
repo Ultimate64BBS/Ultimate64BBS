@@ -2362,7 +2362,27 @@ sw_suspend:
         sta sw_want,x
         lda #B_SWAIT
         sta bstate,x
-        rts
+                                ; the MCI string variables v100-v126 are one block for all nodes: this node's are put aside (REU bank 120, 864 bytes
+                                ; at node * 1 KB; sw_st follows) and come back before its screen goes on (swait_key); X is kept
+; sw_st / sw_fe: stash / fetch the MCI string variables (bi_gstr, $A500-$A85F) of node cur; a table loads reu_c64 .. reu_len (7 bytes)
+sw_st   lda #RC_STASH
+        .byte $2C
+sw_fe   lda #RC_FETCH
+        pha
+        ldy #6
+_l      lda sw_t,y
+        sta reu_c64,y
+        dey
+        bpl _l
+        lda cur
+        asl a
+        asl a
+        sta reu_off+1
+        pla
+        jmp reu_do
+sw_t    .word bi_gstr, 0
+        .byte 120
+        .word $0360
 
 ; sw_runpf: the screen of node cur has a {#0 NAME}: put it aside (it goes on where it was) and start the PFile whose name
 ; is in lit. When the PFile leaves (pf_run) or if there is none, swait_key goes on with the screen.
@@ -2417,6 +2437,7 @@ _go     lda sw_go,x             ; 2: after a PFile
         bcc _rf
         lda #2
 _rf     sta resume_f
+        jsr sw_fe               ; (this node's string variables back)
         lda #0
         sta sw_go,x
         lda sw_want,x
@@ -2614,6 +2635,17 @@ try_bundle:
         sta fromb               ; (begin_screen takes it)
         clc
 _x      rts
+; cmd_mset: cmd_menu = the command table of the area of the node being served (0 = the main menu)
+cmd_mset:
+        ldx cur
+        lda n_area,x
+        asl a
+        tax
+        lda ar_tab,x
+        sta cmd_menu
+        lda ar_tab+1,x
+        sta cmd_menu+1
+        rts
 tb_find:
         jsr tb_fetch
         bcs _x2
@@ -2624,7 +2656,8 @@ tb_find:
         beq _mb
         cmp #SCR_HELPC
         bne _nm
-_mb     jmp menu_build          ; the command lists are made for the caller's level
+_mb     jsr cmd_mset            ; (the table of this caller's area: cmd_menu is global, another caller's command changes it while this one waits at the question)
+        jmp menu_build          ; the command lists are made for the caller's level
 _nm     lda which
         jsr base_name
         jmp sect_find
@@ -3678,14 +3711,7 @@ _st     sta cmd_line,y
         bcc _cp
 _end    lda #0
         sta cmd_line,y
-        ldx cur
-        lda n_area,x            ; the commands of the area he is in (0 = the main menu)
-        asl a
-        tax
-        lda ar_tab,x
-        sta cmd_menu
-        lda ar_tab+1,x
-        sta cmd_menu+1
+        jsr cmd_mset
         ldx cur
         lda n_level,x           ; commands that need more than the caller's level do not exist for him
         sta cmd_access

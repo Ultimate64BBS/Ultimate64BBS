@@ -1112,6 +1112,45 @@ def star_scenario(prg, fs):
         ok &= check("%s: %s" % (label, "shown, then the rest of the screen" if want_pic else "nothing shown, the screen goes on"), good, t[:200])
     return ok
 
+def gvars_scenario(prg, fs):
+    """a screen that waits for a key (G) keeps this caller's string variables v100-v126: they are one block for all nodes, so the node's copy is put
+    aside in the REU when the screen waits and comes back when it goes on (another caller's screen may change the block meanwhile)"""
+    print("scenario v100-v126 per node: the variables come back after a key wait")
+    labels = sim.read_labels(prg)
+    BG = labels["bi_gstr"] + 26 * 32                                    # v126
+    vfs = dict(fs)
+    k = P("MODULE.TXT", "MAIN")
+    vfs[k] = vfs[k].replace(b"[UNKNOWN]\r\n", b"[UNKNOWN]\r\nBEFORE\r\n\x19g0\x11v126}END\r\n[OLDUNK]\r\n", 1).replace(b"[UNKNOWN]\n", b"[UNKNOWN]\nBEFORE\n\x19g0\x11v126}END\n[OLDUNK]\n", 1)
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    G = {}
+    def mark(r, mc):
+        G["mc"] = mc
+        mc.mem[BG:BG + 8] = b"MARKER26"
+        r.send(0, 1, b"zzz\r")
+    def waiting(r):                                                       # suspended (B_SWAIT) for a while: the variables have been put aside
+        if "mc" not in G or G["mc"].mem[labels["bstate"] + 1] != 43:
+            return False
+        G["n"] = G.get("n", 0) + 1
+        return G["n"] > 200
+    def other_caller(r, mc):
+        mc.mem[BG:BG + 8] = b"ZZZZZZZZ"                                  # what another caller's screen would leave there
+        r.send(0, 1, b"x")
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1) + [
+        (lambda r: strip(r).count(b"Main: ") >= 1, mark),
+        (waiting, other_caller),
+        (lambda r: b"END" in strip(r), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    i = d.find(b"BEFORE")
+    ok = check("finished", done and finished, d[-200:])
+    ok &= check("after the key the screen prints this node's v126, not what the other caller left", b"MARKER26END" in d[i:], d[i:i + 80])
+    return ok
+
+
 def bsmark_scenario(prg, fs):
     """a screen file that starts with \\+ reads \\ and { } as commands (doubled: themselves), also an .ANS override; others do not"""
     print("scenario \\+ marker")
@@ -2612,6 +2651,7 @@ def main():
     ok &= welcome_art_scenario(prg, fs)
     ok &= star_scenario(prg, fs)
     ok &= bsmark_scenario(prg, fs)
+    ok &= gvars_scenario(prg, fs)
     ok &= sketch_scenario(prg, fs)
     ok &= isolation_scenario(prg, fs)
     ok &= scroll_scenario(prg, fs)

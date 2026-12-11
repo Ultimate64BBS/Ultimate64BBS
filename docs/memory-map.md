@@ -111,6 +111,7 @@ Other per-board core variables: `bctx` (the board whose caches are in the core),
 | 11 | the override screens | yes |
 | 12-14 | PFile state, stores, parts (slots 16-31) | yes |
 | 15 | the overlays | no (shared) |
+| 120 | the MCI string variables v100-v126 of a node that waits for a key (864 bytes at node x 1 KB; `sw_st`/`sw_fe`) | no (the node numbers are the machine's) |
 | 64 | the overlays of the slots 32-47 (VISEDP.OVL slot 32, VISED.OVL slot 33); 65 and up are free for more | no (shared) |
 
 Board 0 is the map as it always was; board 1 uses banks 17, 18, 25, 26 (the paging tune), 27-30; board 2 uses 33, 34, 41, 43-46; board 3 uses 49, 50, 57, 59-62. So 2 MB (banks 0-31) serves two boards and 4 MB four. **The check against the REU size is not built:** a board whose banks do not exist would read and write nothing useful.

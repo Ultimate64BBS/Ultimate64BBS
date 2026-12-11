@@ -21,7 +21,7 @@ The program and the shipped files live in the system folder; the machine file is
     USERLIST.BIN                    the accounts
     USERS/<NNN>/                 one folder per account: PROFILE.TXT, SECQ.SEQ, MAIL/
     PFILES/<NAME>/<NAME>.BIN     a P-File's saved records
-    SOUNDS/PAGE/PAGE.SEQ         the paging tune
+    SOUNDS/PAGE/PAGE.SEQ         the paging tune (each board has its own; a board without one plays a short bell)
     LOG/YYYYMMDD.TXT             the daily log
     MAINT.CFG                    nightly maintenance settings (optional, made by you)
 ```

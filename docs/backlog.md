@@ -60,7 +60,7 @@ Built: several boards at once (machine file `BOARD=` lines, per-board `BBS.CFG`,
 Left, roughly in this order:
 1. **REU size check**: refuse (or warn about) a board whose banks do not exist (2 MB = 2 boards, 4 MB = 4).
 2. **F5 and the nightly maintenance for every board** (today they act on the board in the core).
-3. **Isolation checks**: paging the sysop (F6), F2 View, the mail-waiting notice; the paging tune (bank 10) is shared.
+3. **Isolation checks**: paging the sysop (F6), F2 View, the mail-waiting notice; the paging tune is per board since 2026-12-11 (bank 10 + the board's offset).
 4. **Per-board overlay overrides** (design in `profiles-plan.md`: content overlays only, boot and F5, fall back to the shared one) and the boot console's `Changed Overlays` and MENU counts.
 5. **The board colour in the F1 frame of each node.**
 6. Maybe some day: an opt-in link between boards (`LINK=`); not planned.

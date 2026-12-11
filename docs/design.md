@@ -241,7 +241,7 @@ banks the ROMs out; `kf_exit` brings them back. Interrupts and RESTORE go to our
 through the RAM vectors at `$FFFA/$FFFE`. KERNAL-compatible zero page and key queue addresses are kept
 so shared code (uci, mci) works unchanged. RUN/STOP + RESTORE sets a quit flag that `con_getin` reports as `$FD`.
 
-REU: bank 0 system, bank 1 users (256 x 64 bytes), bank 2 screens, bank 3 and up node contexts; bank 10 the paging tune
+REU: bank 0 system, bank 1 users (256 x 64 bytes), bank 2 screens, bank 3 and up node contexts; bank 10 the paging tune (per board: bank 10 + the board's offset)
 (SOUND.OVL), bank 11 the override screens (`RB_OVR`), bank 12 the PFile state blocks, bank 13 the PFile stores, bank 14 the PFile
 parts, bank 15 the overlays.
 

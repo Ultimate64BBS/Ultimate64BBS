@@ -85,3 +85,10 @@ this is worth little by itself.
 - What is the real cost of a far call on the board (DMA 4 KB, `ovl_ensure` checks)? Measure before moving anything hot.
 - Is `ovl_ensure`'s header check (build number) needed on a restore? (No: the image was ours a moment ago.)
 - Does anything keep a pointer into the window across a chain (`ov_chain`)? Each of those paths needs checking before it can use A.
+
+## What was found building `ovl_far` (2026-12-10)
+
+- `ovl_far` (a far call that returns, with a REU stack, 65 core bytes) was built and then removed: nothing used it yet and the core bytes were worth more. The core change that stayed is `ovl_hdrok`, one header check shared by `ovl_ensure` and `sha_load` (core headroom 16 to 66).
+- **Moving `mslib` into a library overlay needs its variables moved first.** `mslib` is included by five overlays, and each has its own copy of the variables it uses (`cs`, `cm`, `pl`, `tgt`, ...). Image variables are not written back to the REU, so a library overlay would not keep them between calls, and its callers would not see the library's writes. They have to live in shared memory (the state page `ED_ST = $EE00` or the core) before any routine can move.
+- The state page and the window are both lost on a swap: a stashed copy must cover `$E000-$EDFF` only, never `$EE00`.
+

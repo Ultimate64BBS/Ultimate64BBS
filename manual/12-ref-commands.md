@@ -8,7 +8,7 @@ to rename them, change the level, or switch one off.
 
 | Command | Level | What it does |
 | --- | --- | --- |
-| `?`, `H`, `HELP` | 0 | help screen |
+| `?`, `H`, `HELP` | 0 | help screen. `HELP <topic>` explains one topic and `HELP LIST` shows the numbered topics. After a topic the `Help:` prompt takes another topic by name or number, `<` and `>` for the previous and next topic, `?` for the table, and Enter or `Q` to return to the main prompt |
 | `C`, `CHAT` | 1 | page the sysop |
 | `CC`, `CONF` | 1 | currently an alias of `J` (join a conference); this may change in a later release, for example to chat directly from user to user |
 | `EU` | 0 | edit your profile (edited in place; the handle is read-only; real name, location and email are required) |

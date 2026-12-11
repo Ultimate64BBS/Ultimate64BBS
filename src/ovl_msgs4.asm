@@ -313,7 +313,14 @@ m_rb    .null "Index rebuilt, messages: "
 ; The thread links stay as they are: the readers skip a deleted record and go on to the next one.
 ; ---- DL n: the file of item n (M<hex>.BIN next to its M<hex>.TXT) goes to the caller. ZSEND.OVL gets the folder (PF_SCRATCH+64), the file (+128) and the name the
 ; caller sees (+160, the File: line of the text)
-ms_dl   jsr st_load
+ms_dl   ldx cur                 ; a directory (the area, a folder) has bases and folders in it: no files to send or to receive
+        lda n_fold,x
+        cmp #2
+        bcs _in
+        lda #<m_dir
+        ldy #>m_dir
+        bne ms_say
+_in     jsr st_load
         jsr inf_get
         bcs _lv
         lda cmd_opp             ; entry DU (U, UPLOAD): the operand's second letter
@@ -433,6 +440,7 @@ _fd     lda s_fdir,y
         bne _fd
 _fe     rts
 s_fdir  .null "/FILES"
+m_dir   .null 13, 10, "Not in a base.", 13, 10
 m_nofile .null 13, 10, "No such file.", 13, 10
 m_nomsg .null "No such message."
 

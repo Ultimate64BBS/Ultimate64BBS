@@ -271,7 +271,10 @@ def adopt_scenario(prg, fs):
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
     ] + login(1, b"Boss") + [
         (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"ud\r")),
-        (lambda r: n(r, b"New files") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"New files") >= 1, lambda r, mc: r.send(0, 1, b"a\r")),
+        (lambda r: n(r, b"Name:") >= 1, lambda r, mc: r.send(0, 1, b"files\r")),
+        (lambda r: n(r, b"Bad name.") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
+        (lambda r: n(r, b"Cancel.") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
         (lambda r: n(r, b"New files: ") >= 1, lambda r, mc: r.send(0, 1, b"a\r")),
         (lambda r: n(r, b"Files without a post:") >= 1 and n(r, b"2 Other.dat") >= 1, lambda r, mc: r.send(0, 1, b"a hand.bin\r")),
         (lambda r: n(r, b"Line Editor") >= 1, lambda r, mc: r.send(0, 1, b".a\r")),
@@ -327,7 +330,8 @@ def upload_scenario(prg, fs, corrupt=False):
     ] + ([
         (lambda r: n(r, b"Vintage Adult") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
         (lambda r: n(r, b"Vintage Adult: ") >= 1, lambda r, mc: r.send(0, 1, b"d1\r")),
-        (lambda r: n(r, b"No such") >= 1, lambda r, mc: r.send(0, 1, b"l\r")),
+        (lambda r: n(r, b"Not in a base.") >= 1, lambda r, mc: r.send(0, 1, b"u\r")),
+        (lambda r: n(r, b"Not in a base.") >= 2, lambda r, mc: r.send(0, 1, b"l\r")),
         (lambda r: n(r, b"Test") >= 2, lambda r, mc: None),
         (lambda r: True, stop),
     ] if os.environ.get("FOLDER") else []) + [

@@ -263,14 +263,43 @@ _p      dec fs_d
         sta n_fold,x
         rts
 
-; as_two: al_two = 1 on 80 columns (two entries to a line)
+; as_two: al_two = the cells to a line: 4 on 80 columns, 2 on 40 (each 20 wide)
 as_two  ldx cur
         lda ncols,x
         cmp #60
-        lda #0
-        rol a
-        sta al_two
+        lda #2
+        bcc _s
+        lda #4
+_s      sta al_two
         rts
+; cellcol: A = the first column of the cell al_side (20 to a cell)
+cellcol lda al_side
+        asl a
+        asl a
+        sta al_t
+        asl a
+        asl a
+        clc
+        adc al_t
+        rts
+; tab_to: A = a column: the MCI tab ^Q.n} to it
+tab_to  pha
+        lda #$11
+        jsr ob_put
+        lda #'.'
+        jsr ob_put
+        pla
+        pha
+        cmp #10
+        bcs _two
+        ora #'0'
+        jsr ob_put
+        jmp _cl
+_two    jsr ob_dec
+_cl     pla
+        lda #'}'
+        jmp ob_put
+al_t    .byte 0
 ; as_ttl: as_ti = the title of the entry in LW at as_tt (16 characters at most, zero ended)
 as_ttl  ldx #0
         ldy as_tt
@@ -938,12 +967,7 @@ _go     lda #0
         sta al_n
         sta off
         sta off+1
-        ldx cur
-        lda ncols,x             ; 80 columns: two entries to a line
-        cmp #60
-        lda #0
-        rol a
-        sta al_two
+        jsr as_two
 as_rows
 _rec    jsr nx_item
         bcs _done
@@ -979,16 +1003,19 @@ _sh     lda al_h
         ldy #>AL_H
         jsr ob_str
 _row    inc al_n
-        lda #<AL_1
+        lda al_side             ; the cell of this entry: 20 columns wide (4 cells to a line on 80 columns, 2 on 40)
+        beq _c0
+        jsr cellcol
+        jsr tab_to
+_c0     lda #<AL_1
         ldy #>AL_1
         jsr ob_str
         lda al_n
         jsr ob_dec
-        lda al_side
-        beq _l2
-        lda #<s_t45             ; right column: its own tab, then AL_2 without its tab
-        ldy #>s_t45
-        jsr ob_str
+        jsr cellcol
+        clc
+        adc #3
+        jsr tab_to              ; the title starts 3 columns into the cell (AL_2 without its own tab)
         ldy #0
         lda AL_2
         cmp #$11
@@ -1009,10 +1036,7 @@ _l3     ldy #0
         adc #0
         tay
         pla
-        jmp _l4
-_l2     lda #<AL_2
-        ldy #>AL_2
-_l4     jsr ob_str
+        jsr ob_str
         ldx #0                  ; an entry of the kind area or folder is marked
         lda as_kd
         cmp #CA_ITEM | CA_AREA
@@ -1021,25 +1045,30 @@ _l4     jsr ob_str
         bne _mk2
 _mk     inx
 _mk2    stx al_dir
-        lda as_tt               ; the title (LW is at a page start)
-        ldy #>LW
-        jsr ob_str
-        lda al_dir
+        ldy as_tt               ; the title (LW is at a page start): 16 characters at most
+        ldx #0
+_pt     lda LW,y
+        beq _te
+        cpx #16
+        bcs _te
+        jsr ob_put
+        iny
+        inx
+        bne _pt
+_te     lda al_dir
         beq _nodir
+        cpx #11                 ; (dir) only when it fits the cell: the title is 10 characters at most
+        bcs _nodir
         lda #<AL_D
         ldy #>AL_D
         jsr ob_str
-_nodir  lda al_two
-        beq _eol
+_nodir  inc al_side
         lda al_side
-        eor #1
+        cmp al_two
+        bcc _rec
+        lda #0
         sta al_side
-        beq _eol                ; (the right column ends the line)
-        lda #<s_t40
-        ldy #>s_t40
-        jsr ob_str
-        jmp _rec
-_eol    lda #<AL_3
+        lda #<AL_3
         ldy #>AL_3
         jsr ob_str
         jmp _rec
@@ -1054,8 +1083,6 @@ _dx     lda al_h                ; no entry shown at all: the note (the section A
         ldy #>AL_N
         jmp ob_str
 _dy     rts
-s_t40       .byte $11, '.', '4', '0', '}', 0
-s_t45       .byte $11, '.', '4', '5', '}', 0
 al_two      .byte 0
 al_side     .byte 0
 off         .word 0

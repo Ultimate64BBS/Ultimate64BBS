@@ -280,6 +280,32 @@ def grid_scenario(prg, fs, level=3):
     ok &= check("News is grey (c8: bright black)", b"\x1b[1;30mNews" in raw or b"\x1b[1;30m" in raw, "")
     return ok
 
+def list_scenario(prg, fs, cols=80):
+    print("scenario LIST: a numbered list in %d columns" % cols)
+    vfs = dict(fs)
+    ur = bytearray(user_rec(b"Boss", b"secret", 1, 3))
+    vfs[b"LOCAL/USERS"] = users_file(bytes(ur))
+    names = ["Art", "Bbsadds", "Circuit", "Factory", "Fido", "Finearts", "Fireworks", "Fireworks2", "Fishfood", "Fishy", "Leavesfall", "Netmail", "Newsflash", "Nitebefore", "Oldman1", "Pacman", "A Very Long Title 1", "Vampire"]
+    vfs[b"LOCAL/GFILES/GFILES.LST"] = "".join("ITEM 0 folder F%02d %s\r\n" % (i, t) for i, t in enumerate(names)).encode()
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    n = lambda r, s: strip(r).count(s)
+    reply = b"\x1b[24;%dR" % cols
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, reply)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: (mc.mem.__setitem__(0x33e1 + 1, cols - 1), r.send(0, 1, b"g\r"))),
+        (lambda r: n(r, b"G-Files: ") >= 1, lambda r, mc: None),
+        (lambda r: True, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    i = d.rfind(b"G-Files: ")
+    j = d.rfind(b"Main: ")
+    print(d[j:].decode("latin1").replace("\r", ""))
+    return done and finished
+
+
 def adopt_scenario(prg, fs):
     print("scenario ADOPT: A in a file base adopts a file that was put in its FILES folder")
     data = bytes((i * 7) & 255 for i in range(1234))
@@ -415,6 +441,8 @@ if __name__ == "__main__":
     fs = boardsim.systext() if hasattr(boardsim, "systext") else {}
     prg = boardsim.build(2)
     which = os.environ.get("WHICH", "down")
+    if which == "list":
+        sys.exit(0 if list_scenario(prg, fs, int(os.environ.get("COLS", "80"))) else 1)
     if which == "grid":
         sys.exit(0 if grid_scenario(prg, fs, int(os.environ.get("LEVEL", "3"))) else 1)
     if which == "adopt":

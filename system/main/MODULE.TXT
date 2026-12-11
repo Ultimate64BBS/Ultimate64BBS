@@ -11,7 +11,7 @@
 cs (dir)
 
 [ALH]
-n1chzu#    Title.99}z0n1
+n1chzu # Title.99}z0n1
 
 [ALN]
 n1coThere are no entries.cin1

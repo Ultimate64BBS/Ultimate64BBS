@@ -9,31 +9,37 @@
         jmp hl_entry
 
 hl_entry
-        lda #0                  ; where the topic just shown is in the table (cmd_arg still holds its name): ci = its row, 0 if it is not there
+        ldx cur                 ; where the topic just shown is in the table: hp_try left a hash of its name in this node's n_ask (the row's hash is
+        lda n_ask,x             ; the same: h = h * 3 + letter); ci = its row, 0 if it is not in the table. Nothing here is shared with another caller.
+        sta hv
+        lda #0
         sta ci
         sta rw
-_row    ldy #0
-        lda rw
+_row    lda rw
         asl a
         asl a
         asl a
         tax
-_k      lda cmd_arg,y
-        cmp #' '
-        bne _u1
         lda #0
-_u1     cmp #'a'
-        bcc _u2
-        and #$DF
-_u2     cmp hl_tab,x
-        bne _nx
-        cmp #0
-        beq _hit
+        sta hh
+        ldy #0
+_hc     lda hl_tab,x
+        beq _hd
+        sta hch
+        lda hh
+        sta ht
+        asl a
+        adc ht
+        adc hch
+        sta hh
         inx
         iny
         cpy #8
-        bcc _k
-_hit    lda rw
+        bcc _hc
+_hd     lda hh
+        cmp hv
+        bne _nx
+        lda rw
         clc
         adc #1
         sta ci
@@ -158,6 +164,10 @@ _out    jmp to_prompt
 ob      .byte 0
 ci      .byte 0
 rw      .byte 0
+hv      .byte 0
+hh      .byte 0
+hch     .byte 0
+ht      .byte 0
 ln      .byte 0
 tn      .byte 0,0
 hl_list .text "LIST", 0

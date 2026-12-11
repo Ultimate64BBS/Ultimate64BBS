@@ -1259,7 +1259,17 @@ _fp     lda #<hp_p1
         ldy #>hp_p2
         jsr hp_find
         bcs _bad
-_got
+_got    ldy #0                  ; the topic of this node: a hash of its name in n_ask (HELP.OVL finds the row for < and >: h = h * 3 + letter)
+        tya
+_hh     sta hp_t
+        asl a
+        adc hp_t
+        adc hp_nm,y
+        iny
+        cpy hp_len
+        bcc _hh
+        ldx cur
+        sta n_ask,x
                                 ; MENU_BUF: ^Q * 0 path }
         lda #$11
         sta MENU_BUF
@@ -1321,8 +1331,7 @@ _na     lda cmd_name            ; no argument: ? shows the command lists (all in
         lda hp_w                ; (the main commands keep their question: "the global commands?")
         cmp #SCR_HELP
         bne _no
-        lda #1
-        sta hp_c
+        inc hp_c                ; (it was cleared at the top)
         bne _no
 _nq     ldx #4
 _cm     lda hp_mn-1,x
@@ -1394,6 +1403,7 @@ hp_mn   .text "MENU"
 hp_len  .byte 0
 hp_c    .byte 0         ; 1: ? : the global commands and the ways to talk to other callers go on one screen
 hp_w    .byte 0
+hp_t    .byte 0
 hp_sl   .byte 0
 hp_p1   .null "PROF/HELP/"
 hp_p2   .null "SYSTEM/HELP/"

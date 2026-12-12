@@ -35,6 +35,7 @@ dos_path = $C473            ; the buffers dos.asm uses (the board has them in bs
 dos_root = $C4AF
 dos_hdr  = $F962
 dos_prof = $FBC0            ; (dos_setprof fills it: the profile folder)
+cf_click .byte 0,0              ; (dos.asm ticks only when this is "1")
         .include "dos.asm"
 
 t0      .word 0

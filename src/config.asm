@@ -29,10 +29,10 @@ cf_prof     .fill 41        ; the profile folder: a full path, or a name below t
 cf_rel      .fill 2         ; the Telnet relay: Y or N (host setting, the machine file)
 cf_mtel     .fill 6         ; the menu's Telnet port (host setting)
 cf_mssh     .fill 6         ; the menu's SSH port (host setting)
+cf_click    .fill 2         ; CLICK=: 1 (the default) lets the machine tick like a disk drive when it reads or writes files, 0 is quiet (a host setting: only in the machine file, not in ctx_tab)
 cf_via      .fill 2         ; the board's callers come via the host's menu (M) or its own ports (O)
 cf_tp       .fill 6         ; the board's own Telnet port
 cf_sp       .fill 6         ; the board's own SSH port
-cf_click    .fill 2         ; CLICK=: 1 (the default) lets the board tick like a disk drive when it reads or writes files, 0 is quiet
 cf_col      .fill 4         ; the board's color, 0-15 (the status frame)
 cf_hn       .fill 25        ; the host's name (HOSTNAME=): which C64U this is, when there are several
 cf_pass     .byte 0         ; 0: the machine file is being read, 1: the profile's file
@@ -384,7 +384,13 @@ _got    lda cf_f                ; was NAME there? (a file with only BBSDIR= is n
         bne _gn
         inc cf_named
 _gn     ldx cf_f
-        cpx #1
+        cpx #14                 ; CLICK: the machine file only
+        bne _nk
+        lda cf_pass
+        beq _gs
+        ldx cf_x
+        jmp _sk
+_nk     cpx #1
         beq _hp
         cpx #2
         bne _gs
@@ -423,8 +429,6 @@ _done   rts
         .send
 ; ---- apply: relay host and port ----
 cfg_apply
-        lda cf_click            ; (CLICK=: dos.asm's tick)
-        sta dos_clkon
         lda #0                  ; (there is no LOCAL Y/N/P any more: the profile folder is the sysop's own files)
         sta cf_nolocal
         lda #<cf_host

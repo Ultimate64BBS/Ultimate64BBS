@@ -50,6 +50,8 @@ _key    jsr mn_key
         beq _relay
         cmp #'h'
         beq _hname
+        cmp #'c'
+        beq _clk
         sec
         sbc #'1'
         cmp bd_n
@@ -67,6 +69,14 @@ _hname  lda #<cf_hn             ; the host's name
         bcc _hn
         inc bd_dirty
 _hn     jmp _show
+_clk    ldx #'1'                ; the disk clicks on and off (a host setting)
+        lda cf_click
+        cmp #'1'
+        bne _cs
+        ldx #'0'
+_cs     stx cf_click
+        inc bd_dirty
+        jmp _show
 _relay  jsr host_screen
         lda #2                  ; the bar comes back to the IP-Relay row
         sta mn_cur
@@ -137,18 +147,18 @@ _ok     lda #0
 _x      rts
 
 ; sm_build: the rows of the cursor bar: the host's three, a row for each board, then the new board row
-sm_build ldx #5
+sm_build ldx #7
 _sc     lda sm_pre,x
         sta sm_t,x
         dex
         bpl _sc
-        ldx #6
+        ldx #8
         ldy #0
 _sb     cpy bd_n
         bcs _sa
         tya
         clc
-        adc #9
+        adc #10
         sta sm_t,x
         inx
         tya
@@ -160,7 +170,7 @@ _sb     cpy bd_n
         bne _sb
 _sa     lda bd_n                ; the Add a board button: three blank rows below the list
         clc
-        adc #13
+        adc #14
         sta sm_t,x
         inx
         lda #'n'
@@ -174,7 +184,7 @@ _sa     lda bd_n                ; the Add a board button: three blank rows below
         bcs _sr
         lda bd_n
         clc
-        adc #15
+        adc #16
         sta sm_t,x
         inx
         lda #'q'
@@ -184,7 +194,7 @@ _sr     txa
         lsr a
         sta sm_n
         rts
-sm_pre  .byte 3, 'h'|$80, 4, 'f'|$80, 5, 'r'
+sm_pre  .byte 3, 'h'|$80, 4, 'f'|$80, 5, 'r', 6, 'c'
 sm_t    .fill 24
 sm_n    .byte 0
 
@@ -216,6 +226,17 @@ bd_draw
         lda #<s_disabled
         ldy #>s_disabled
 _ie     jsr cf_ps
+        lda #<s_clk
+        ldy #>s_clk
+        jsr cf_ps
+        lda #<s_off
+        ldy #>s_off
+        ldx cf_click
+        cpx #'1'
+        bne _ck
+        lda #<s_on
+        ldy #>s_on
+_ck     jsr cf_ps
         lda #<s_boards
         ldy #>s_boards
         jsr cf_ps
@@ -510,6 +531,9 @@ _mf     ldx #3                  ; SYSDIR
         ldx #9                  ; HOSTNAME
         jsr kv_field
         bcs _rt
+        ldx #14                 ; CLICK
+        jsr kv_field
+        bcs _rt
         lda #0
         sta bd_i
 _w      lda bd_i
@@ -747,6 +771,7 @@ s_enabled .text "Enabled   >", 0
 s_disabled .text "Disabled  >", 0
 s_add    .text 13, 13, 13, 13, "             ", $9B, $12, " ADD A BOARD ", $92, 13, 0
 s_run    .text 13, "                  ", $9B, $12, " RUN ", $92, 13, 0
+s_clk    .text 13, $9F, "  Disk clicks   : ", $05, 0
 s_boards .text 13, 13, $9E, "BOARDS", 13, $9F, "  # BBS name                 State", 13, 0
 s_on     .text $1E, "on", 0
 s_off    .text $1C, "off", 0

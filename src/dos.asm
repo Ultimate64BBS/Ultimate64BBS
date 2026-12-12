@@ -85,9 +85,9 @@ _end    jsr dos_click
         rts
 
 ; dos_click: now and then a short tick from the SID (voice 3, a low noise, a short decay), like a disk drive's head: every fourth DOS call, when
-; dos_clkon is '1' (cfg_apply copies the first character of CLICK= into it; the default is on). The paging tune uses voice 1.
+; cf_click is '1' (CLICK= of the board's BBS.CFG; the default is on). The paging tune uses voice 1.
 dos_click
-        lda dos_clkon
+        lda cf_click
         cmp #'1'
         bne _r
         inc dos_clk
@@ -108,7 +108,6 @@ dos_click
         sta $D412
 _r      rts
 dos_clk   .byte 0
-dos_clkon .byte 0
 
 ; dos_str: ZP_STR's zero ended string onto dos_hdr at X; dos_hl = the end, no data
 dos_str:

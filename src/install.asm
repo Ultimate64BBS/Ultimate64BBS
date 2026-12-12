@@ -32,6 +32,7 @@ _n      .word 0
         jmp start
 RDTIM = $FFDE               ; KERNAL jiffy clock
         .include "uci.asm"
+cf_click .byte 0,0              ; (dos.asm ticks only when this is "1")
         .include "dos.asm"
         .include "lz4.asm"
 scr_root rts

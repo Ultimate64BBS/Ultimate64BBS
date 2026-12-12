@@ -20,15 +20,13 @@ _n      lda it_nm,y
         bne _n
 _nd     sty sc_nlen
         sty gf_n
-        ldx sc_dlen2            ; the folder: the area's (or the folder's), then FILES (sc_dir is for NAME.ASC after it too)
-        ldy #0
-_f      lda s_ff,y
-        sta sc_dir,x
-        beq _fd
-        inx
-        iny
-        bne _f
-_fd     stx sc_dlen2
+        lda #<sc_dir            ; the folder: the area's (or the folder's), then its content folder (sc_dir is for NAME.ASC after it too)
+        sta ZP_STR
+        lda #>sc_dir
+        sta ZP_STR+1
+        ldy sc_dlen2
+        jsr ar_cont
+        sty sc_dlen2
         ldy #0                  ; PROF/<sc_dir>
 _p0     lda s_pm,y
         sta PF_SCRATCH,y
@@ -132,7 +130,6 @@ _eof    jsr dos_close
         sta mc_state,x
 _out    clc
         rts
-s_ff    .null "/FILES"
 s_pm    .text "PROF/"
 c_all   .byte 0, $FF, 1, 2, $FF, 2, $FF
 x_ext   .null ".ANS"

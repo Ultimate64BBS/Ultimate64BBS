@@ -214,14 +214,12 @@ _d      lda sc_dir,y
         beq _dd
         iny
         bne _d
-_dd     ldx #0                  ; the files of the entries are in the FILES folder of the area (or of the folder)
-_fx     lda s_ff,x
-        sta PF_SCRATCH+5,y
-        beq _fe
-        inx
-        iny
-        bne _fx
-_fe     jsr ae_pre5
+_dd     lda #<(PF_SCRATCH+5)    ; the files of the entries are in the content folder of the area (or of the folder)
+        sta ZP_STR
+        lda #>(PF_SCRATCH+5)
+        sta ZP_STR+1
+        jsr ar_cont
+        jsr ae_pre5
         ldx #0
         jsr pa_files            ; the names at TR_BASE, zero ended, a last zero
         bcc ae_scan
@@ -577,13 +575,12 @@ _p2     pla
         beq _p4
         cmp #2
         bne _p3
-        ldx #0
-_pf     lda s_ff,x
-        sta PB,y
-        beq _p4
-        inx
-        iny
-        bne _pf
+        lda #<PB
+        sta ZP_STR
+        lda #>PB
+        sta ZP_STR+1
+        jsr ar_cont
+        jmp _p4
 _p3     lda #'/'
         sta PB,y
         iny
@@ -616,7 +613,6 @@ df_rm   lda #<PB
         jsr dos_str
         jmp dos_send
 n_lomod_ .text "PROF/"
-s_ff    .null "/FILES"
 ; ---- the folders that can be added with A: the PFile folders (LOCAL/PFILES) that this list does not have yet, listed before the question
 ; (AREAED op 4 asks it afterwards)
 ae_lsdir
@@ -636,13 +632,12 @@ _q2     cpy sc_dlen2
         bne _q2
 _q4     lda sc_dlen2
         beq _qe
-        ldx #0
-_q3     lda s_ff,x
-        sta PF_SCRATCH+5,y
-        beq _qd
-        inx
-        iny
-        bne _q3
+        lda #<(PF_SCRATCH+5)
+        sta ZP_STR
+        lda #>(PF_SCRATCH+5)
+        sta ZP_STR+1
+        jsr ar_cont
+        jmp _qd
 _qe     lda #0
         sta PF_SCRATCH+5,y
 _qd     jsr ae_pre5

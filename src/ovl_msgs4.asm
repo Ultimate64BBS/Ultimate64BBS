@@ -430,16 +430,12 @@ _no3    lda #<m_nofile
         bne ms_say
 ; fdir: PTH = the base's FILES folder (the uploaded files, under their own names)
 fdir    jsr bdir
-        ldx pl
-        ldy #0
-_fd     lda s_fdir,y
-        sta PTH,x
-        beq _fe
-        inx
-        iny
-        bne _fd
-_fe     rts
-s_fdir  .null "/FILES"
+        lda #<PTH
+        sta ZP_STR
+        lda #>PTH
+        sta ZP_STR+1
+        ldy pl
+        jmp ar_cont
 m_dir   .null 13, 10, "Not in a base.", 13, 10
 m_nofile .null 13, 10, "No such file.", 13, 10
 m_nomsg .null "No such message."

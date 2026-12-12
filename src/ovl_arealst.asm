@@ -36,14 +36,13 @@ as_mk   ldx cur
         lda n_fold,x
         cmp #2
         bne _g
-        ldx sc_dlen2
-        ldy #0
-_f      lda s_ff,y
-        sta sc_dir,x
-        beq _g
-        inx
-        iny
-        bne _f
+        lda #<sc_dir
+        sta ZP_STR
+        lda #>sc_dir
+        sta ZP_STR+1
+        ldy sc_dlen2
+        jsr ar_cont
+        sty sc_dlen2
 _g      lda #<n_lomod
         ldy #>n_lomod
         jsr pm_cd

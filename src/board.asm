@@ -4082,6 +4082,18 @@ _c      lda (ZP_STR),y
         bne _c
 _r      rts
 
+; ar_cont: append the name of a place's content folder to the zero ended path at (ZP_STR) + Y: Y = its end, the path stays zero ended. Today it is "/FILES"; this
+; one routine and its text are all the overlays know of it (docs/meta-layout-plan.md: the content moves to the place's own folder, the structure to _BBS).
+ar_cont ldx #0
+_ac     lda s_cont,x
+        sta (ZP_STR),y
+        beq _ar
+        inx
+        iny
+        bne _ac
+_ar     rts
+s_cont  .null "/FILES"
+
 ; ar_fn: node cur is in a folder: ZP_STR = the folder's name (rg_name + cur * 17: free after the registration), else it is left as it is.
 ; A folder is a list inside the area (its files are in DATA/<FOLDER>, the programs of its PFiles in the folder of the area).
 ar_fn   ldx cur

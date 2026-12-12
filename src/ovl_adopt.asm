@@ -43,16 +43,8 @@ _ni     lda #<m_inbase
 _go     jsr st_load
         jsr inf_get
         bcs _nb
-        jsr bdir                ; PTH = PROF/<area>/<base>, pl = its length
-        ldx pl
-        ldy #0
-_fd     lda s_fdir,y
-        sta PTH,x
-        beq _fe
-        inx
-        iny
-        bne _fd
-_fe     ldx #63                 ; pa_files wants the folder at PF_SCRATCH
+        jsr fdir                ; PTH = the base's content folder (PROF/<area>/<base>/FILES)
+        ldx #63                 ; pa_files wants the folder at PF_SCRATCH
 _cp     lda PTH,x
         sta PF_SCRATCH,x
         dex
@@ -329,7 +321,14 @@ ad_r    .byte 0
 np_lo   .fill MAXF, 0
 np_hi   .fill MAXF, 0
 fl      .fill MAXF, 0
-s_fdir  .null "/FILES"
+; fdir: PTH = the base's content folder (the uploaded files, under their own names)
+fdir    jsr bdir
+        lda #<PTH
+        sta ZP_STR
+        lda #>PTH
+        sta ZP_STR+1
+        ldy pl
+        jmp ar_cont
 say     jsr p_str               ; AY = a text, then the prompt (this runs outside the list)
         jsr o_flush
         jmp to_prompt

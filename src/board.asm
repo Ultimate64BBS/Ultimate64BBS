@@ -1596,6 +1596,8 @@ _c      lda node_state,x
         bcc _c
         lda #0
         sta busy_flag
+        lda bd_ai               ; the start (go) serves the first active board as the core's: its caches must be in the core when
+        jsr ctx_go              ; the screens are not read again (skip_load), not the console's or the last served board's
         jsr all_down
         jsr mux_close
         jsr dir_sum

@@ -920,6 +920,7 @@ _q      rts
 s_tt    .null "TITLE  9  title "
 m_gonef .null "Deleted."
 
+AE2     = 1
         .include "ovl_areaed.inc"
 
 ; ---- K with a set: * (all), X-Y (a range), X,Y (a list), mixed (1-3,7); the files of file entries are left alone

@@ -610,7 +610,13 @@ ae_pidx ldx SV
         clc
         adc SV+1
         tax
-        rts
+        bne _r                  ; (the first question of A: the name of what it adds; a folder (AL) and a base (A in Boards) say which)
+        lda SV+16
+        cmp #2
+        bcc _r
+        adc #7                  ; (the carry is set: fm + 8 = 10 or 11, q12 and q13)
+        tax
+_r      rts
 pbase   .byte 0, 2, 4, 4, 6, 0, 0, 8, 9
 nst     .byte 2, 2, 2, 1, 2, 0, 0, 1, 1
 dflt    .byte '1', '1', '-', 0, 0, 0, 0, 0, 0
@@ -1011,8 +1017,8 @@ s_files .null "FILES"
 m_badname .null "Bad name."
 s_crlf  .byte 13, 10, 0
 
-p_lo    .byte <q0, <q2, <q3, <q4, <q5, <q7, <q8, <q9, <q1, <q11
-p_hi    .byte >q0, >q2, >q3, >q4, >q5, >q7, >q8, >q9, >q1, >q11
+p_lo    .byte <q0, <q2, <q3, <q4, <q5, <q7, <q8, <q9, <q1, <q11, <q12, <q13
+p_hi    .byte >q0, >q2, >q3, >q4, >q5, >q7, >q8, >q9, >q1, >q11, >q12, >q13
 q0      .null "Name"
 q1      .null "Level 0-3 (Enter keeps "
 q2      .null "Title"
@@ -1024,6 +1030,8 @@ q8      .null "Move item"
 q9      .null "To number"
 m_cancel .null "Cancel."
 q11     .null "Delete files too? (y/N)"
+q12     .null "Name of folder"
+q13     .null "Name of base"
 ae_fk   .byte 0
 m_done .null "Done."
 ae_ok   .byte 0
@@ -1033,4 +1041,5 @@ ob      .byte 0
 ln      .byte 0
 pi      .byte 0
 
+AE2     = 0
         .include "ovl_areaed.inc"

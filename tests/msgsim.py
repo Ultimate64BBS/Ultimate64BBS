@@ -126,10 +126,19 @@ def edge(prg, fs):
     return ok
 
 
+def prompts(prg, fs):
+    vfs = boardvfs(fs)
+    answers, ok, uci = run_dialog(prg, vfs, ["bd", "a", "", "al", ""], 3, "prompts")
+    A = [x[1] for x in answers]
+    ok &= check("finished", ok)
+    ok &= check("A in Boards asks for the name of a base, AL for the name of a folder", b"Name of base:" in A[1] and b"Name of folder:" in A[3], (A[1] + A[3])[-120:])
+    return ok
+
+
 if __name__ == "__main__":
     fs = boardsim.systext()
     prg = boardsim.build(2)
-    which = sys.argv[1:] or ["basic", "post", "move", "levels", "edge"]
+    which = sys.argv[1:] or ["basic", "post", "move", "levels", "edge", "prompts"]
     bad = 0
     for w in which:
         if globals()[w](prg, fs) is False:

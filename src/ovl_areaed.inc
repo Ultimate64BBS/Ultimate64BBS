@@ -553,7 +553,6 @@ _o      pla
 k_pfile .null "pfile"
 k_file  .null "file"
 k_folder .null "folder"
-k_area  .null "area"
 m_nolist .null "No list."
 m_unk   .null "Unknown."
 m_ua    .null "Usage: A name [0-3] [title]"
@@ -568,28 +567,40 @@ m_added .null "Added."
 m_gone  .null "Removed."
 m_changed .null "Changed."
 m_moved .null "Moved."
+        .if AE2                 ; (AREAED2 only: AE2 = 1 there, 0 in AREAED)
 m_sorted .null "Sorted."
+        .endif
 ap      .byte 0
 cnt     .byte 0
 lv      .byte 0
 pk      .byte 0
+        .if AE2 == 0            ; (AREAED only)
 pk2     .byte 0
+        .endif
 nv      .byte 0
 nd      .byte 0
 nt      .byte 0
+        .if AE2 == 0            ; (AREAED only)
 ol      .byte 0
+        .endif
 ae_nf   .byte 0
+        .if AE2
 ae_nf2  .byte 0
+        .endif
 ae_nz   .byte 0
 ae_ll   .byte 0
+        .if AE2 == 0
 ae_hl   .byte 0
 ae_hd   .byte 0
+        .endif
 ip      .word 0
+        .if AE2
 oi      .byte 0
 best    .byte 0
 ci      .byte 0
 kx      .byte 0
 kn      .byte 0
 t_exts  .text "ANSP80P40ASCLST"
+        .endif
 ex      .byte 0
 ey      .byte 0

@@ -73,7 +73,7 @@ _wk        lda cmd_opp
         jsr p_stout
         lda #<m_subjp
         ldy #>m_subjp
-        jsr p_str
+        jsr msg_named
         jmp p_flush
 _rp     lda cm                  ; a response to the message read last
         ora cm+1
@@ -122,7 +122,7 @@ _lv     lda #<m_notin
         ldy #>m_notin
         jsr msg_named
         jmp to_prompt
-_say    jsr p_str
+_say    jsr msg_named
         jsr p_flush
         jmp to_prompt
 
@@ -132,7 +132,7 @@ ms_subj jsr p_stin
         bne _t
         lda #<m_canc
         ldy #>m_canc
-        jsr p_str
+        jsr msg_named
         jsr p_flush
         jmp to_prompt
 _t      ldx #0
@@ -304,19 +304,18 @@ _ps     lda e_cur
         bne _rs
         lda #<m_posted
         ldy #>m_posted
-        jsr p_str
+        jsr msg_named
         lda it
         ldy it+1
         jsr o_dec
-        lda #'.'
-        jsr o_ch
+        lda #<m_poste
+        ldy #>m_poste
+        jsr msg_named
         jmp _pe
 _rs     lda #<m_respd
         ldy #>m_respd
-        jsr p_str
-_pe     lda #13
-        jsr o_ch
-        jsr p_flush
+        jsr msg_named
+_pe     jsr p_flush
         jmp to_prompt
 _f5     jsr dos_close
         lda #'5'
@@ -328,10 +327,10 @@ _f3     lda #'3'
 _f2     lda #'2'
         bne _fc
 _f1     lda #'1'
-_fc     sta m_pfail+30
+_fc     sta m_pfail+5           ; (the digit of the section name BDPF1 .. BDPF5)
 _fail   lda #<m_pfail
         ldy #>m_pfail
-        jsr p_str
+        jsr msg_named
         jsr p_flush
         jmp to_prompt
 
@@ -540,11 +539,6 @@ s_date  .null "Date: "
 s_subj  .null "Subj: "
 s_rto   .null "Reply-To: "
 m_re    .null "Re: "
-m_subjp .null "Subject: "
-m_canc  .null "Cancelled."
-m_posted .null "Posted as item "
-m_respd .null "Response posted."
-m_pfail .null "Post not saved. (0)"
 
 MS3     = 0
 MS_PTR  = 1                     ; the parts of mslib.asm this overlay uses (the pointer, lnk_rep, argnum and argmsg)
@@ -557,6 +551,12 @@ msg_flush = o_flush
         .include "msg.inc"
         .include "msgmac.inc"
 m_notin #named "BDNOTIN"
-m_nowr  .null "Your level may not write here."
-m_first .null "Read a message first (R n)."
+m_nowr  #named "BDNOWR"
+m_first #named "BDFIRST"
+m_subjp #named "BDSUBJ"
+m_canc  #named "BDCANC"
+m_posted #named "BDPOSTED"
+m_poste #named "BDPOSTE"
+m_respd #named "BDRESPD"
+m_pfail #named "BDPF0"
 

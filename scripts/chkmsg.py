@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""chkmsg.py - every message an overlay names (#named "NAME") must be a section of the shipped module file it is said from.
+The module is the one of the overlay's MSG_DEF (SCR_DENIED: global, SCR_PROMPT: main, SCR_MBD: boards, SCR_MUD: udboards, SCR_MGF: gfiles,
+SCR_MPF: pfiles, SCR_MAE: areaed); names starting UD are said from udboards (the file version of a base's message).  Exit 1 on a missing name."""
+import re, glob, os, sys
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MOD = {'SCR_DENIED': 'global', 'SCR_PROMPT': 'main', 'SCR_MBD': 'boards', 'SCR_MUD': 'udboards', 'SCR_MGF': 'gfiles',
+       'SCR_MPF': 'pfiles', 'SCR_MAE': 'areaed'}
+def sections(mod):
+    p = os.path.join(root, 'system', mod, 'MODULE.TXT')
+    if not os.path.exists(p): return set()
+    return set(re.findall(r'^\[([^\]\r\n]+)\]', open(p, encoding='latin-1').read(), re.M))
+cache, bad = {}, 0
+for f in sorted(glob.glob(os.path.join(root, 'src', '*.asm'))):
+    t = open(f, encoding='latin-1').read()
+    names = re.findall(r'#named\s+"([^"]+)"', t)
+    if not names: continue
+    m = re.search(r'^MSG_DEF\s*=\s*(\w+)', t, re.M)
+    if not m:
+        print(f"{os.path.basename(f)}: #named without MSG_DEF"); bad += 1; continue
+    mod = MOD.get(m.group(1))
+    if not mod:
+        print(f"{os.path.basename(f)}: MSG_DEF {m.group(1)} has no module"); bad += 1; continue
+    for n in names:
+        mm = 'udboards' if n.startswith('UD') and mod == 'boards' else mod
+        if mm not in cache: cache[mm] = sections(mm)
+        if n not in cache[mm]:
+            print(f"{os.path.basename(f)}: {n} is not a section of system/{mm}/MODULE.TXT"); bad += 1
+# BDPFn: the digit is patched in the overlay
+print("chkmsg:", "FAIL" if bad else "ok", f"({bad} problems)")
+sys.exit(1 if bad else 0)

@@ -53,3 +53,5 @@ if [ "$PROG" = board ]; then      # the overlays, made against this core build
     done
     "$TASS" -b -Wall -o build/u64bbs_kernal.bin src/boot.asm >/dev/null && echo "built build/u64bbs_kernal.bin (the boot Kernal ROM, src/boot.asm)"
 fi
+
+python3 scripts/chkmsg.py || exit 1   # every named message must be a section of its module file

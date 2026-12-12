@@ -44,7 +44,7 @@ _go     jsr inf_get
         bcc _ok
         lda #<m_nobase
         ldy #>m_nobase
-        jsr msg_named
+        jsr msg_ob
         clc
         rts
 _ok     lda m_rq
@@ -313,34 +313,43 @@ msg_flush = o_flush
         .include "mslib.asm"
         .include "msg.inc"
 
-; the four texts come twice, 32 bytes each: the second set (+128) is shown in a file base (the folder of the base is PROF/UDBOARDS/...)
-m_none  .null "There are no messages."
-        .fill 32-(*-m_none), 0
-m_nomsg .null "No such message."
-        .fill 32-(*-m_nomsg), 0
-m_deld  .null "Message deleted."
-        .fill 32-(*-m_deld), 0
-m_rest  .null "Message restored."
-        .fill 32-(*-m_rest), 0
-m_nonef .null "There are no files."
-        .fill 32-(*-m_nonef), 0
-m_nomsgf .null "No such file."
-        .fill 32-(*-m_nomsgf), 0
-m_deldf .null "File deleted."
-        .fill 32-(*-m_deldf), 0
-m_restf .null "File restored."
-        .fill 32-(*-m_restf), 0
+; the four texts come twice, 16 bytes each: the second set (+64) is shown in a file base (the folder of the base is PROF/UDBOARDS/...): sections of the BOARDS and the UDBOARDS module
+m_none  #named "BDNONE"
+        .fill 16-(*-m_none), 0
+m_nomsg #named "RDNM"
+        .fill 16-(*-m_nomsg), 0
+m_deld  #named "BDDELD"
+        .fill 16-(*-m_deld), 0
+m_rest  #named "BDREST"
+        .fill 16-(*-m_rest), 0
+m_nonef #named "UDNONE"
+        .fill 16-(*-m_nonef), 0
+m_nomsgf #named "UDNOMSG"
+        .fill 16-(*-m_nomsgf), 0
+m_deldf #named "UDDELD"
+        .fill 16-(*-m_deldf), 0
+m_restf #named "UDREST"
+        .fill 16-(*-m_restf), 0
         .include "msgmac.inc"
 m_nobase #named "BDNOBASE"
 ; ob_mf: A/Y = one of the four texts: the file version in a file base
-ob_mf   ldx PTH+6             ; (PROF/UDBOARDS/...)
+ob_mf   pha                     ; (the file version in a file base: its sections are in the UDBOARDS module)
+        lda #SCR_MBD
+        sta msg_which
+        pla
+        ldx PTH+6             ; (PROF/UDBOARDS/...)
         cpx #'D'
         bne _n
         clc
-        adc #128
-        bcc _n
+        adc #64
+        bcc _f
         iny
-_n      jmp ob_msg
+_f      ldx #SCR_MUD
+        stx msg_which
+_n      jsr msg_ob
+        lda #SCR_MBD
+        sta msg_which
+        rts
 m_rep   .null " (+"
 
 m_rq    .byte 0

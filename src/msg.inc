@@ -59,4 +59,14 @@ _nm     jsr msg_flush
 _s      jsr msg_say
         clc
         rts
+; msg_ob: msg_named for the overlays that run in the area list's protocol (the text goes to ($F7), the core shows ms_lo .. $F7 afterwards): the message
+; is said at once (it needs the screen buffer, so what the list had built there is gone) and nothing is left to show, then the prompt follows
+        .if MSG_DEF >= SCR_MBD
+msg_ob  jsr msg_named
+        lda ms_lo
+        sta $F7
+        lda ms_hi
+        sta $F8
+        rts
+        .endif
 msg_which   .byte MSG_DEF

@@ -3,6 +3,7 @@
 ; of the message (e_sub, two bytes), the caller is in the editor (B_ED). .S there reaches MAIL.OVL's deliver, which hands over to MSGS2.OVL (op 9),
 ; which chains here with ovl_op 33: the header lines of the file are read again, the text of the editor follows them, and the file is written new.
 
+        .include "msgmac.inc"
         .enc "none"
         * = OVL_BASE
         .text "OV"
@@ -39,7 +40,7 @@ ms3_begin
         bcc _good
         lda #<m_nomsg           ; (the caller is in the editor state: no editor to come, so the prompt is made here)
         ldy #>m_nomsg
-        jsr p_str
+        jsr msg_named
         jsr p_flush
         jmp to_prompt
 _good   lda #OVL_VISED          ; a caller who has the visual editor gets it (VISED.OVL op 4 decides; the line editor stays when it does not)
@@ -48,7 +49,7 @@ _good   lda #OVL_VISED          ; a caller who has the visual editor gets it (VI
         sta ov_chain+1
         lda #<m_ed
         ldy #>m_ed
-        jsr p_str
+        jsr msg_named
         jsr p_flush
         clc
         rts
@@ -277,7 +278,7 @@ _fail   lda #<m_efail
 _say    pha
         jsr rs7
         pla
-        jsr p_str
+        jsr msg_named
         jsr p_flush
         jmp to_prompt
 
@@ -496,7 +497,7 @@ _z2     sta REC,x
         jsr rs7
         lda #<m_copied
         ldy #>m_copied
-        jsr ob_msg
+        jsr msg_ob
         lda #30
         sta ovl_op
         lda #OVL_MSGS4
@@ -514,7 +515,7 @@ _nf     lda #<m_nomsg
 _ms      pha
         jsr rs7
         pla
-        jsr ob_msg
+        jsr msg_ob
         clc
         rts
 
@@ -539,9 +540,9 @@ _x      ldy ry
 s_rt    .text "Reply-To:"
 lpp     .word 0
 ry      .byte 0
-m_usage .null "Usage: M n BASE"
-m_copied .null "Copied to the other base."
-m_mfail .null "The message could not be moved."
+m_usage #named "BDUSAGE"
+m_copied #named "BDCOPIED"
+m_mfail #named "BDMFAIL"
 
 ; sv7 / rs7: the text pointer ($F7) is the core's: it comes back as it was
 sv7     lda $F7
@@ -562,14 +563,17 @@ tl      .word 0
 wl      .word 0
 wp      .word 0
 wc      .byte 0
-m_ed    .null "Editing the text. .L lists it, .S saves, .A aborts."
-m_edited .null "Message edited."
-m_efail .null "The message could not be saved."
-m_nomsg .null "No such message."
+m_ed    #named "BDED"
+m_edited #named "BDEDITED"
+m_efail #named "BDEFAIL"
+m_nomsg #named "RDNM"
 
 MS3     = 1                     ; (this overlay does not save the state of a caller: mslib.asm leaves st_put out)
 MS_PTR  = 0                     ; the parts of mslib.asm this overlay uses (the pointer, lnk_rep, argnum and argmsg)
 MS_LNK  = 0
 MS_ARG  = 1
 MS5     = 0
+MSG_DEF = SCR_MBD            ; the messages of this overlay are sections of the BOARDS module (system/boards/MODULE.TXT)
+msg_flush = o_flush
         .include "mslib.asm"
+        .include "msg.inc"

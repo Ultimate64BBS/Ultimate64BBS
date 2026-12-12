@@ -51,3 +51,75 @@
 
 [RDEN]
 n1coEnd of the thread.cin1
+
+[BDNONE]
+n1coThere are no messages.cin1
+
+[BDDELD]
+n1coMessage deleted.cin1
+
+[BDREST]
+n1coMessage restored.cin1
+
+[BDCOPIED]
+n1coCopied to the other base.cin1
+
+[BDMFAIL]
+n1crThe message could not be moved.cin1
+
+[BDUSAGE]
+n1crUsage: M n BASEcin1
+
+[BDRB]
+n1coIndex rebuilt, messages: 
+
+[BDRBE]
+cin1
+
+[BDNOWR]
+Your level may not write here.
+
+[BDFIRST]
+Read a message first (R n).
+
+[BDSUBJ]
+Subject: 
+
+[BDCANC]
+Cancelled.
+
+[BDPOSTED]
+Posted as item 
+
+[BDPOSTE]
+.n1
+
+[BDRESPD]
+Response posted.n1
+
+[BDPF0]
+Post not saved. (0)
+
+[BDPF1]
+Post not saved. (1)
+
+[BDPF2]
+Post not saved. (2)
+
+[BDPF3]
+Post not saved. (3)
+
+[BDPF4]
+Post not saved. (4)
+
+[BDPF5]
+Post not saved. (5)
+
+[BDED]
+Editing the text. .L lists it, .S saves, .A aborts.
+
+[BDEDITED]
+Message edited.
+
+[BDEFAIL]
+The message could not be saved.

@@ -1,0 +1,11 @@
+[UDNONE]
+n1coThere are no files.cin1
+
+[UDNOMSG]
+n1crNo such file.cin1
+
+[UDDELD]
+n1coFile deleted.cin1
+
+[UDREST]
+n1coFile restored.cin1

@@ -168,18 +168,21 @@ _d1     dec nn
         lda rr+1
         sta rn+1
         jsr inf_put
-        lda #<AL_3
-        ldy #>AL_3
-        jsr ob_str
         lda #<m_rb
         ldy #>m_rb
-        jsr ob_str
+        jsr msg_named
         lda nn
         ldy nn+1
-        jsr ob_dec
-        lda #<AL_3
-        ldy #>AL_3
-        jmp ob_str
+        jsr o_dec
+        lda #<m_rbe
+        ldy #>m_rbe
+        jsr msg_named
+        jsr o_flush
+        lda ms_lo
+        sta $F7
+        lda ms_hi
+        sta $F8
+        rts
 ; cp_rec: REC = STASH
 cp_rec  ldx #63
 _c      lda STASH,x
@@ -304,7 +307,8 @@ tr      .word 0
 od      .byte 0
 pd      .byte 0
 pm      .byte 0
-m_rb    .null "Index rebuilt, messages: "
+m_rb    #named "BDRB"
+m_rbe   #named "BDRBE"
 
 
 
@@ -418,12 +422,12 @@ _no     lda #<m_nomsg
         bne _sy
 _lv     lda #<m_nobs
         ldy #>m_nobs
-        jsr msg_named
+        jsr msg_ob
         clc
         rts
 _ni     lda #<m_notin
         ldy #>m_notin
-        jsr msg_named
+        jsr msg_ob
         clc
         rts
 _sy     jsr ob_mf
@@ -480,32 +484,41 @@ d_ap    .byte 0
 d_lo    .word 0
 d_hi    .word 0
 
-; the four texts come twice, 32 bytes each: the second set (+128) is shown in a file base (the folder of the base is PROF/UDBOARDS/...)
-m_none  .null "There are no messages."
-        .fill 32-(*-m_none), 0
-m_nomsg .null "No such message."
-        .fill 32-(*-m_nomsg), 0
-m_deld  .null "Message deleted."
-        .fill 32-(*-m_deld), 0
-m_rest  .null "Message restored."
-        .fill 32-(*-m_rest), 0
-m_nonef .null "There are no files."
-        .fill 32-(*-m_nonef), 0
-m_nomsgf .null "No such file."
-        .fill 32-(*-m_nomsgf), 0
-m_deldf .null "File deleted."
-        .fill 32-(*-m_deldf), 0
-m_restf .null "File restored."
-        .fill 32-(*-m_restf), 0
+; the four texts come twice, 16 bytes each: the second set (+64) is shown in a file base (the folder of the base is PROF/UDBOARDS/...): sections of the BOARDS and the UDBOARDS module
+m_none  #named "BDNONE"
+        .fill 16-(*-m_none), 0
+m_nomsg #named "RDNM"
+        .fill 16-(*-m_nomsg), 0
+m_deld  #named "BDDELD"
+        .fill 16-(*-m_deld), 0
+m_rest  #named "BDREST"
+        .fill 16-(*-m_rest), 0
+m_nonef #named "UDNONE"
+        .fill 16-(*-m_nonef), 0
+m_nomsgf #named "UDNOMSG"
+        .fill 16-(*-m_nomsgf), 0
+m_deldf #named "UDDELD"
+        .fill 16-(*-m_deldf), 0
+m_restf #named "UDREST"
+        .fill 16-(*-m_restf), 0
 m_nobs #named "BDNOBASE"
 m_notin #named "BDNOTIN"
 ; ob_mf: A/Y = one of the four texts: the file version in a file base
-ob_mf   ldx PTH+6             ; (PROF/UDBOARDS/...)
+ob_mf   pha                     ; (the file version in a file base: its sections are in the UDBOARDS module)
+        lda #SCR_MBD
+        sta msg_which
+        pla
+        ldx PTH+6             ; (PROF/UDBOARDS/...)
         cpx #'D'
         bne _n
         clc
-        adc #128
-        bcc _n
+        adc #64
+        bcc _f
         iny
-_n      jmp ob_msg
+_f      ldx #SCR_MUD
+        stx msg_which
+_n      jsr msg_ob
+        lda #SCR_MBD
+        sta msg_which
+        rts
 

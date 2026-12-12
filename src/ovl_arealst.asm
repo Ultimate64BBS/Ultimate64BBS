@@ -1059,14 +1059,14 @@ _mv     lda #34
         sta ovl_op
         lda #OVL_MSGS3
         jmp ovl_call
-_n3     ldx #30                 ; D n / UD n (sysop): MSGS2.OVL deletes and restores a message
+_n3     ldx #30                 ; D n / UD n (sysop): MSGS4.OVL deletes and restores a message
         cmp #'D'
         beq _sc
         inx
         cmp #'U'
         bne as_msgs
 _sc     stx ovl_op
-        lda #OVL_MSGS2
+        lda #OVL_MSGS4
         jmp ovl_call
 as_msgs lda #28                 ; in a message base: MSGS.OVL (the headers, or the command in ms_req)
         sta ovl_op

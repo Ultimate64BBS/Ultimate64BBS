@@ -1,4 +1,5 @@
-; ovl_msgs4.asm - MSGS4.OVL: RB, the index, ITEMS and BASE.INF of a base made again from its message files (BOARDS.MEN: entry BASE Z, sysop; MSGS.OVL hands over).
+; ovl_msgs4.asm - MSGS4.OVL: the sysop's work on a base. ovl_op 30 / 31: D n, UD n (BOARDS.MEN: entry BASE D / BASE U; AREALST.OVL hands over): a message is deleted or restored.
+; RB: the index, ITEMS and BASE.INF of a base made again from its message files (BOARDS.MEN: entry BASE Z, sysop; MSGS.OVL hands over).
 ; The layout of a base is described in ovl_msgs.asm.
 
         .enc "none"
@@ -16,10 +17,7 @@ ms4_entry
         lda ovl_op
         cmp #30
         bcc _rb
-        cmp #32
-        bcs ms_dl               ; DL n (32): ZSEND.OVL sends the file of item n
-        lda #OVL_MSGS           ; D n (30), UD n (31): MSGS.OVL (ranges and lists)
-        jmp ovl_call
+        jmp ms_del              ; D n (30), UD n (31)
 _rb     jsr st_load
         jmp ms_rebuild
 
@@ -309,142 +307,6 @@ pm      .byte 0
 m_rb    .null "Index rebuilt, messages: "
 
 
-; ---- D n (ovl_op 30) deletes message n, UD n (31) brings it back: the deleted flag of its index record, and the root's count of replies follows.
-; The thread links stay as they are: the readers skip a deleted record and go on to the next one.
-; ---- DL n: the file of item n (M<hex>.BIN next to its M<hex>.TXT) goes to the caller. ZSEND.OVL gets the folder (PF_SCRATCH+64), the file (+128) and the name the
-; caller sees (+160, the File: line of the text)
-ms_dl   ldx cur                 ; a directory (the area, a folder) has bases and folders in it: no files to send or to receive
-        lda n_fold,x
-        cmp #2
-        bcs _in
-        lda #<m_dir
-        ldy #>m_dir
-        bne ms_say
-_in     jsr st_load
-        jsr inf_get
-        bcs _lv
-        lda cmd_opp             ; entry DU (U, UPLOAD): the operand's second letter
-        sta ZP_STR
-        lda cmd_opp+1
-        sta ZP_STR+1
-        ldy #1
-        lda (ZP_STR),y
-        cmp #'U'
-        beq ms_up
-        jsr argmsg
-        bcs _no
-        lda an
-        sta mn
-        lda an+1
-        sta mn+1
-        ora an
-        beq _no
-        jsr rec_get
-        bcs _no
-        lda REC
-        and #3
-        cmp #1
-        bne _no                 ; (not there, or deleted)
-        lda mn
-        sec
-        sbc #1
-        lda mn+1
-        sbc #0
-        lsr a
-        jsr bshard              ; PTH = the folder
-        jsr msg_open            ; the text: its File: line is the name
-        bcs _no
-        lda #0
-        ldx #1
-        jsr dos_read
-        jsr dos_close
-        lda #0
-        sta uci_resp+255        ; (the end of what was read)
-        ldx #0
-_fl     lda uci_resp,x
-        cmp #'F'
-        bne _fn
-        lda uci_resp+1,x
-        cmp #'i'
-        bne _fn
-        lda uci_resp+4,x
-        cmp #':'
-        beq _fd
-_fn     inx
-        cpx #200
-        bcc _fl
-_no2    jmp _no
-_fd     ldy #0
-        txa
-        clc
-        adc #6
-        tax
-_cp     lda uci_resp,x
-        cmp #13
-        beq _ce
-        cmp #' '
-        bcc _ce
-        cpy #31
-        bcs _ce
-        sta STASH,y
-        inx
-        iny
-        bne _cp
-_ce     lda #0
-        sta STASH,y
-        jsr fdir                ; the file is in the base's folder, under the name of the File: line
-        lda #2
-        sta ovl_op
-        lda #OVL_ZSEND
-        jmp ovl_call
-_no     lda #<m_nofile
-        ldy #>m_nofile
-        bne ms_say
-_lv     lda #<m_nobase
-        ldy #>m_nobase
-ms_say  ldx cur                 ; (DL and U run outside the list: the message goes to the caller, then the prompt)
-        jsr node_puts
-        jmp to_prompt
-; ---- U: the next message number of the base is where the file goes (M<hex>.BIN); ZRECV.OVL takes it from the caller, then the description is asked
-ms_up   jsr st_ptr              ; the write level of the base (rg_pw + 7, bit 7 set) against the caller's
-        lda rg_pw+7,x
-        bpl _wk
-        and #$7F
-        ldx cur
-        cmp n_level,x
-        beq _wk
-        bcc _wk
-        lda #<m_nowr
-        ldy #>m_nowr
-        bne ms_say
-_wk     lda nx
-        sta mn
-        lda nx+1
-        sta mn+1
-        ora nx
-        beq _no3                ; (65,535 messages: the base is full)
-        lda mn
-        sec
-        sbc #1
-        lda mn+1
-        sbc #0
-        lsr a
-        jsr fdir                ; PTH = the base's folder
-        jsr ensure
-        bcs _no3
-        lda #2
-        sta ovl_op
-        lda #OVL_ZRECV
-        jmp ovl_call
-_no3    lda #<m_nofile
-        ldy #>m_nofile
-        bne ms_say
-; fdir: PTH = the folder of the base (the uploaded files, under their own names)
-fdir    jmp bdir                ; (the files are in the folder of the base itself)
-m_dir   .null 13, 10, "Not in a base.", 13, 10
-m_nofile .null 13, 10, "No such file.", 13, 10
-m_nowr  .null 13, 10, "Your level may not upload here.", 13, 10
-m_nomsg .null "No such message."
 
 m_nobase .null 13, 10, "No such base.", 13, 10
 
@@ -454,3 +316,183 @@ MS_LNK  = 1
 MS_ARG  = 1
 MS5     = 0
         .include "mslib.asm"
+
+; ---- D / UD (ovl_op 30 / 31): `D n` one item (n/k a response), `D 2-5` a range, `D 1,4,7-9` a list, `D *` every item; the deleted flag of its index record,
+; and the root's count of replies follows. The thread links stay as they are: the readers skip a deleted record and go on to the next one.
+ms_del  lda ovl_op
+        sta dm
+        jsr st_load
+        jsr inf_get
+        bcs _lv
+        lda #0
+        sta d_c
+        sta d_ap
+_nx     ldy d_ap
+        lda cmd_arg,y
+        cmp #'*'
+        bne _num
+        iny
+        lda #1
+        sta d_lo
+        lda #0
+        sta d_lo+1
+        lda #$FF
+        sta d_hi
+        sta d_hi+1
+        bne _go1
+_num    jsr argnum_y
+        lda an
+        ora an+1
+        beq _no
+        lda cmd_arg,y
+        cmp #'/'
+        beq _old
+        lda an
+        sta d_lo
+        sta d_hi
+        lda an+1
+        sta d_lo+1
+        sta d_hi+1
+        lda cmd_arg,y
+        cmp #'-'
+        bne _go1
+        iny
+        jsr argnum_y
+        lda an
+        sta d_hi
+        lda an+1
+        sta d_hi+1
+_go1    sty d_ap
+_lp     lda d_hi
+        cmp d_lo
+        lda d_hi+1
+        sbc d_lo+1
+        bcc _en
+        lda d_lo
+        sta it
+        lda d_lo+1
+        sta it+1
+        jsr itm_get
+        bcs _en                 ; (no more items)
+        jsr del_one
+        bcs _sk
+        inc d_c
+_sk     inc d_lo
+        bne _lp
+        inc d_lo+1
+        jmp _lp
+_en     ldy d_ap
+        lda cmd_arg,y
+        cmp #','
+        bne _fin
+        inc d_ap
+        jmp _nx
+_old    jsr argmsg              ; n/k: a response
+        bcs _no
+        lda an
+        sta mn
+        lda an+1
+        sta mn+1
+        jsr del_one
+        bcs _no
+        inc d_c
+_fin    lda d_c
+        beq _no
+        lda #<m_deld
+        ldy #>m_deld
+        ldx dm
+        cpx #31
+        bne _sy
+        lda #<m_rest
+        ldy #>m_rest
+        bne _sy
+_no     lda #<m_nomsg
+        ldy #>m_nomsg
+        bne _sy
+_lv     lda #<m_nobs
+        ldy #>m_nobs
+        jsr ob_msg
+        clc
+        rts
+_sy     jsr ob_mf
+        clc
+        rts
+; del_one: message mn is deleted (restored for UD). C=1: not there, or already in that state
+del_one jsr rec_get
+        bcs _x
+        lda REC
+        and #1
+        beq _x                  ; (not there)
+        lda REC
+        and #2
+        ldx dm
+        cpx #31
+        bne _d
+        eor #2                  ; (a restore needs a deleted one: 2 became 0)
+_d      ora #0
+        bne _x                  ; (a delete needs one that is not deleted)
+        lda REC
+        eor #2
+        sta REC
+        jsr rec_put
+        lda REC+1
+        sta mn
+        ora REC+2
+        beq _ok                 ; (a root has no root to count)
+        lda REC+2
+        sta mn+1
+        jsr rec_get
+        bcs _ok
+        lda dm
+        cmp #31
+        bne _dc
+        inc REC+16
+        bne _pu
+        inc REC+17
+        bne _pu
+_dc     lda REC+16
+        ora REC+17
+        beq _ok
+        lda REC+16
+        bne _d1
+        dec REC+17
+_d1     dec REC+16
+_pu     jsr rec_put
+_ok     clc
+        rts
+_x      sec
+        rts
+dm      .byte 0
+d_c     .byte 0
+d_ap    .byte 0
+d_lo    .word 0
+d_hi    .word 0
+
+; the four texts come twice, 32 bytes each: the second set (+128) is shown in a file base (the folder of the base is PROF/UDBOARDS/...)
+m_none  .null "There are no messages."
+        .fill 32-(*-m_none), 0
+m_nomsg .null "No such message."
+        .fill 32-(*-m_nomsg), 0
+m_deld  .null "Message deleted."
+        .fill 32-(*-m_deld), 0
+m_rest  .null "Message restored."
+        .fill 32-(*-m_rest), 0
+m_nonef .null "There are no files."
+        .fill 32-(*-m_nonef), 0
+m_nomsgf .null "No such file."
+        .fill 32-(*-m_nomsgf), 0
+m_deldf .null "File deleted."
+        .fill 32-(*-m_deldf), 0
+m_restf .null "File restored."
+        .fill 32-(*-m_restf), 0
+m_nobs .null "No such base."
+; ob_mf: A/Y = one of the four texts: the file version in a file base
+ob_mf   ldx PTH+6             ; (PROF/UDBOARDS/...)
+        cpx #'D'
+        bne _n
+        clc
+        adc #128
+        bcc _n
+        iny
+_n      jmp ob_msg
+

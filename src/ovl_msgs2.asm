@@ -20,11 +20,7 @@ ms2_entry
 _n3     cmp #9
         bne _n9
         jmp ms_dlv
-_n9     cmp #30
-        bcc _po
-        lda #OVL_MSGS4          ; D, UD: MSGS4.OVL
-        jmp ovl_call
-_po     jmp ms_post
+_n9     jmp ms_post
 
 ; ======== posting (P, RES): MAIL.OVL's W starts it (entry WB / WBR), the line editor collects the text, MAIL.OVL's deliver hands over again ========
 ; ovl_op 29: P / RES: the state page of the editor gets the post (e_pur = 2, e_ovl = this overlay, e_cur = 1 for a reply), then the subject is asked

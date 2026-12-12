@@ -71,7 +71,7 @@ of the board, an overlay included, can therefore hash a password at any time wit
 | 39 | `MSGS3.OVL` | `OVL_MSGS3` | `E n` and `M n BASE` in a base (`ovl_msgs3.asm`); after a successful `E n` it chains to VISED op 4 for callers whose default editor is the visual one |
 | 40 | `MSGS4.OVL` | `OVL_MSGS4` | `RB`, `D`, `UD` in a base (`ovl_msgs4.asm`) |
 | 41 | `MSGS5.OVL` | `OVL_MSGS5` | the reading prompt with the Respond or Pass key (`ovl_msgs5.asm`) |
-| 42 | `HELP.OVL` | `OVL_HELP` | the help prompt (`ovl_help.asm`, about 460 bytes): a topic by name or number, `?` the table, `<` `>` the neighbours, Enter back; the typed line of state `B_HLP`, see `decisions.md` (2026-12-11). Slots 51-63 are free (43-48 are listed below, `overlay-map.md`) |
+| 42 | `HELP.OVL` | `OVL_HELP` | the help prompt (`ovl_help.asm`, about 460 bytes): a topic by name or number, `?` the table, `<` `>` the neighbours, Enter back; the typed line of state `B_HLP`, see `decisions.md` (2026-12-11). Slots 52-63 are free (43-48 are listed below, `overlay-map.md`) |
 | 43-48 | `ZSEND` 43, `ZRECV` 44, `ADOPT` 45, `GRID` 46, `AREAED3` 47, `AREADEL` 48 | | ZMODEM send and receive, the A of a file base, the main menu grid, the questions of an add or AT, removing entries (`overlay-map.md`) |
 
 No board slot is free (0-15 are used). Slots 16-31 hold the parts of PFiles (REU bank 14, `pfile.asm`; `pf_pn` starts at `PF_MAX-1`, so a board has room for 16 PFile parts).

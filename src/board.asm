@@ -4809,7 +4809,7 @@ xr_run: lda #1
         jmp ov_run
 dl_start:
         lda #32
-        ldx #OVL_MSGS4
+        ldx #OVL_XFER
         jmp ov_run
 tk_start:
         lda #1

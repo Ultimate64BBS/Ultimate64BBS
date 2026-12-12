@@ -9,9 +9,9 @@ Terms: a *routine* is a labelled piece of code (`jsr` / `rts`); an *op* is the n
 overlay which of its routines to run (every overlay has one entry that dispatches on it); a *chain* is an overlay
 asking the core (`ov_chain`: overlay, op) to load another one next. An overlay never calls another, it chains.
 
-## Slots: 51-63 are free
+## Slots: 52-63 are free
 
-35 overlays. Slots 0-15 (bank 15) and 32-47 (bank 64) are taken, so are 48 (AREADEL), 49 (BOARDRT) and 50 (SYSUI); 16-31 are the PFile parts (bank 14); **51-63 (bank 65)
+36 overlays. Slots 0-15 (bank 15) and 32-47 (bank 64) are taken, so are 48 (AREADEL), 49 (BOARDRT), 50 (SYSUI) and 51 (XFER); 16-31 are the PFile parts (bank 14); **52-63 (bank 65)
 are free** (2026-12-11: `OVL_SLOTS` is 64; `ovl_inreu`, `ovl_llo` and `ovl_lhi` are 64 bytes each at `$BE00-$BEBF`,
 `src/bss.inc`, outside the program, which gave the core 95 bytes back). A new overlay: the next free `OVL_` number in
 `src/ovl.asm`, a line in `ovl_names2` (8 bytes, 7 letters at most), the overlay lists in `build.sh` and
@@ -29,9 +29,9 @@ Command tables are `system/<area>/<AREA>.MEN`; `entry X` runs the routine named 
 | `P`, `RES` (`CP`, `CPR`) | MSGS2 op 29 | checks the write level (`rg_pw+7`); MAIL's `W` and MSGS5's `R` start it |
 | `E n` (`CE`) | MSGS3 ops 32/33 | then ED / VISED, then MAIL `deliver`, then MSGS2 op 9, then MSGS3 33 writes the file |
 | `M n BASE` (`BASE M`) | MSGS3 | the number or name is checked by AREALST `as_mnum` first |
-| `D`, `UD` (`BASE D`, `BASE U`) | MSGS4 (ops 30/31, `ms_del`); MSGS2 sends ops 30+ here | |
+| `D`, `UD` (`BASE D`, `BASE U`) | AREALST hands over straight to MSGS4 (ops 30/31, `ms_del`) | one hop now; it was AREALST -> MSGS2 -> MSGS4 -> MSGS |
 | `RB` (`BASE Z`) | MSGS4 | MSGS op 28 hands over when the letter is Z |
-| `DL`, `U` (`DL`, `DU`) | MSGS4 (`ms_dl`, `ms_up`) -> ZSEND / ZRECV | `U` checks the write level; the description after an upload goes through the editor and MSGS2 |
+| `DL`, `U` (`DL`, `DU`) | XFER (`ms_dl`, `ms_up`, op 32; `dl_start` in board.asm) -> ZSEND / ZRECV | `U` checks the write level; the description after an upload goes through the editor and MSGS2 |
 | `A` in a file base | AREAED hands to ADOPT (op 1) | in a base `A` is not an area-editor command |
 | `A`, `AL`, `AT`, `AD` | AREAED + AREAED3 ops 4-6 | questions in AREAED, the title and "Are you sure?" step in AREAED3 |
 | `KL`, `K` | AREAED stub (`ae_kill`) -> AREADEL op 1 (all of it: one entry, a set, the files, the whole tree) | AREADEL op 2 is the key of "Delete files too?" |
@@ -74,6 +74,17 @@ One topic per overlay; each includes `ovl_areaed.inc` (the shared helpers), so t
 | AREAED3 (47) | the questions after the name: title kept in the REU, levels, "Are you sure? (y/N)" | 4, 5, 6 |
 | AREADEL (48) | removing: `K`, `KL`, a set (`K 2-5`, `K *`), the files, the whole tree of a folder or base | 1 K, 2 the key of "Delete files too?" |
 | AREAED2 (35) | arranging and adopting: `ML`, `X`, `AO`, the lists of what can be added, the message after a change | 0 X / AO, 3 folders, 5 files, 6 title, 8 message, 10 ML |
+
+## Message bases (since 2026-12-12)
+
+| Overlay | Topic | Ops |
+| --- | --- | --- |
+| MSGS (38) | read side: the thread list, `T`; AREALST hands over | 28 |
+| MSGS5 (41) | reading with the Respond or Pass key: `R n`, `N` (CC chains here) | 40, 41 |
+| MSGS2 (36) | posting: `P`, `RES`, the subject, the editor saved | 29, 3, 9 |
+| MSGS3 (39) | sysop edit and move: `E n`, `M n BASE` | 32, 33, 34 |
+| MSGS4 (40) | sysop work on a base: `D`, `UD` (30, 31), `RB` (the rebuild) | 30, 31, other = RB |
+| XFER (51) | file bases: `DL n`, `U` (then ZSEND / ZRECV) | 32 |
 
 ## MAINT, split (2026-12-12)
 

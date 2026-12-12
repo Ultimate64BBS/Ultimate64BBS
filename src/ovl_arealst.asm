@@ -464,7 +464,7 @@ _gb     lda as_bn
         sta ms_req
         jmp as_msgs
 ; as_mnum: M n <number>: the number is a board of the list the base is in (as_select counts the same way); its name takes the number's place in cmd_arg (MSGS3.OVL
-; wants a name). C=0: done, or the word is a name (left as it is); C=1: no such board (nothing is moved)
+; wants a name). C=0: done; a word that is not a number must name a board of the list too (as_nmat); C=1: no such board (nothing is moved)
 as_mnum ldy #0
 _m1     lda cmd_arg,y           ; the message: n or n/k
         beq _ok
@@ -485,9 +485,9 @@ _m4     lda cmd_arg,y
         cmp #' '
         beq _m6
         cmp #'0'
-        bcc _ok                 ; (not a number: a name)
+        bcc _nm                 ; (not a number: a name, which must be in the list)
         cmp #':'
-        bcs _ok
+        bcs _nm
         and #$0F
         sta as_d
         lda al_y
@@ -507,7 +507,9 @@ _m6     cpy as_mp               ; (nothing there: M n alone is the usage line)
         beq _ok
         lda al_y
         beq _no
-        jsr as_par
+        lda #0
+        sta as_d                ; (0: a number)
+_wk     jsr as_par
         lda #0
         sta as_h
         sta off
@@ -520,10 +522,15 @@ _ml     jsr nx_item
         beq _mn
         bcs _ml
 _mn     inc as_h
-        lda as_h
+        lda as_d
+        beq _mq
+        jsr as_nmat             ; (a name: the entry it names)
+        bcs _ml
+        bcc _mh
+_mq     lda as_h
         cmp al_y
         bne _ml
-        lda as_kd
+_mh     lda as_kd
         cmp #CA_ITEM | CA_BASE
         bne _nf                 ; (only a base can be the target)
         ldx as_mp
@@ -544,6 +551,32 @@ _ok     clc
         rts
 _nf     jsr as_rst
 _no     sec
+        rts
+_nm     lda #$FF
+        sta as_d                ; (the word is a name)
+        bne _wk
+; as_nmat: C=0 when the entry in LW is named by the word at cmd_arg+as_mp (in either case)
+as_nmat ldx as_mp
+        ldy as_nm
+_a      lda cmd_arg,x
+        beq _e
+        cmp #' '
+        beq _e
+        cmp #'a'
+        bcc _b
+        and #$DF
+_b      cmp LW,y
+        bne _ne
+        inx
+        iny
+        bne _a
+_e      lda LW,y
+        beq _eq
+        cmp #' '
+        bne _ne
+_eq     clc
+        rts
+_ne     sec
         rts
 ; as_cand: the entry in LW is the candidate (its name to it_nm, its title to as_ti)
 as_cand lda as_h

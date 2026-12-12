@@ -78,9 +78,8 @@ def txt(answers, line):
 
 
 def move(prg, fs):
-    # (M n <a name that no list has> is not refused yet: a listed base may have no folder until its first post, so the name cannot be checked by the folder)
     vfs = boardvfs(fs)
-    answers, ok, uci = run_dialog(prg, vfs, ["bd", "1", "m 2 9", "s", "m 2 1", "m 2", "m 2 2", "s", ">", "s", "<", "m 1/1 oth", "s", ">", "s"], 3, "move")
+    answers, ok, uci = run_dialog(prg, vfs, ["bd", "1", "m 2 9", "s", "m 2 1", "m 2", "m 2 2", "s", ">", "s", "<", "m 1/1 oth", "s", ">", "s", "m 1 nosuch", "s"], 3, "move")
     A = [x[1] for x in answers]
     ok &= check("finished", ok)
     ok &= check("M n <a number past the list>: No such board., nothing moved", b"No such board." in A[2] and b"Second thread" in A[3])
@@ -92,6 +91,7 @@ def move(prg, fs):
     ok &= check("no folder was made for a number", not stray, str(stray)[:200])
     ok &= check("M n <name> still works (a response goes as a new thread)", b"Copied to the other base." in A[11] and b"Welcome (+1)" in A[12])
     ok &= check("the second thread there keeps its own From, Date and Subject (not the last thread's)", b"Re: Welcome" in A[14] and b"09:30" in A[14])
+    ok &= check("M n <a name that no list has>: No such board., no folder made", b"No such board." in A[15] and not [k for k in uci.files if "NOSUCH" in k.upper()], A[15][-80:])
     return ok
 
 

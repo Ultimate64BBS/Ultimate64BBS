@@ -63,7 +63,7 @@ of the board, an overlay included, can therefore hash a password at any time wit
 
 | 32 | `VISEDP.OVL` | `OVL_VISEDP` | the visual editor for PETSCII callers, pet40 and pet80 (`ovl_visedp.asm`, about 3,100 bytes), in REU bank 64 (2026-12-09: was slot 30) |
 | 33 | `VISED.OVL` | `OVL_VISED` | the visual ANSI editor (`ovl_vised.asm`, about 3,200 bytes): see the section below |
-| 34 | `AREAED.OVL` | `OVL_AREAED` | the area editor, first part: `A`, `AL`, `AT`, `K`, `ML` with their prompts (state `B_AEI`; the state of a node's questions is in `rg_pw`) (`ovl_areaed.asm`) |
+| 34 | `AREAED.OVL` | `OVL_AREAED` | the area editor, first part: `A`, `AL`, `AD`, `AT` with their prompts (state `B_AEI`; the state of a node's questions is in `rg_pw`) (`ovl_areaed.asm`) |
 | 35 | `AREAED2.OVL` | `OVL_AREAED2` | the area editor, second part: `AO` (adopt orphans: files of the area's folder become entries) and `X` (alphabetize); AREAED chains to it with `ov_chain` (`ovl_areaed2.asm`). Both include `ovl_areaed.inc` |
 | 36 | `GFILE.OVL` | `OVL_GFILE` | shows a file entry of an area (`ovl_gfile.asm`, about 350 bytes): the file of the area's `FILES` folder (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) is streamed from the disk to the caller in 250 byte pieces, any size |
 | 37 | `AREALST.OVL` | `OVL_AREALST` | the list of an area (op 24) and the choice of an entry by number (op 25) (`ovl_arealst.asm`, about 670 bytes): it reads the area's list text from the REU (bank 100, `LST_BANK`; INIT.OVL's `ai_stash` put it there) in 256 byte windows, so a list has no limit of its own except 60 entries and 2,047 bytes. Op 26 (first thing `area_show` does): for a caller in a folder the folder list is read from the disk into REU bank 101, then MENU.OVL op 22. A `folder` entry sets `n_fold` and the folder's name and title (op 25) |
@@ -71,7 +71,8 @@ of the board, an overlay included, can therefore hash a password at any time wit
 | 39 | `MSGS3.OVL` | `OVL_MSGS3` | `E n` and `M n BASE` in a base (`ovl_msgs3.asm`); after a successful `E n` it chains to VISED op 4 for callers whose default editor is the visual one |
 | 40 | `MSGS4.OVL` | `OVL_MSGS4` | `RB`, `D`, `UD` in a base (`ovl_msgs4.asm`) |
 | 41 | `MSGS5.OVL` | `OVL_MSGS5` | the reading prompt with the Respond or Pass key (`ovl_msgs5.asm`) |
-| 42 | `HELP.OVL` | `OVL_HELP` | the help prompt (`ovl_help.asm`, about 460 bytes): a topic by name or number, `?` the table, `<` `>` the neighbours, Enter back; the typed line of state `B_HLP`, see `decisions.md` (2026-12-11). No slot is free: 43 ZSEND, 44 ZRECV, 45 ADOPT, 46 GRID, 47 AREAED3 (see `overlay-map.md`) |
+| 42 | `HELP.OVL` | `OVL_HELP` | the help prompt (`ovl_help.asm`, about 460 bytes): a topic by name or number, `?` the table, `<` `>` the neighbours, Enter back; the typed line of state `B_HLP`, see `decisions.md` (2026-12-11). Slots 49-63 are free (43-48 are listed below, `overlay-map.md`) |
+| 43-48 | `ZSEND` 43, `ZRECV` 44, `ADOPT` 45, `GRID` 46, `AREAED3` 47, `AREADEL` 48 | | ZMODEM send and receive, the A of a file base, the main menu grid, the questions of an add or AT, removing entries (`overlay-map.md`) |
 
 No board slot is free (0-15 are used). Slots 16-31 hold the parts of PFiles (REU bank 14, `pfile.asm`; `pf_pn` starts at `PF_MAX-1`, so a board has room for 16 PFile parts).
 

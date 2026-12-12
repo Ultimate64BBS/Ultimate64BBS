@@ -1,4 +1,4 @@
-; ovl_areaed2.asm - the area editor, second part: AO (adopt orphans) and X (alphabetize). AREAED.OVL chains here. The code both share is
+; ovl_areaed2.asm - the area editor, second part: AO (adopt orphans), X (alphabetize), ML (move) and the lists of what can be added. AREAED.OVL chains here. The code both share is
 ; ovl_areaed.inc.
 
         .enc "none"
@@ -21,23 +21,17 @@ ae_entry2
         beq _k6                 ; (so does op 8)
         sta ea_res
 _k6     lda ovl_op
-        cmp #2
-        bne _op3
-        jmp ae_delf
-_op3   cmp #3
+        cmp #3
         bne _op6
         jmp ae_lsdir
 _op6   cmp #6
         bne _op5
         jmp ae_title
 _op5   cmp #5
-        bne _op7
+        bne _op8
         lda #2                  ; F: the files of the area's folder that no entry has
         sta fmode
         jmp ae_files
-_op7   cmp #7
-        bne _op8
-        jmp ae_kset
 _op8    cmp #8
         bne _op10
         lda ea_res
@@ -587,118 +581,6 @@ bi      .byte 0
 bj      .byte 0
 EXT     .fill 3, 0
 
-; the answer to "Delete the files too?": Y deletes NAME.ANS, .P80, .P40 and .ASC of the area's folder
-ae_delf lda LIN
-        and #$DF
-        cmp #'Y'
-        beq _ey
-        lda #'N'
-_ey     pha                     ; the answer is shown after the question: Y, or N for any other key
-        ldx cur
-        jsr node_putc
-        pla
-        cmp #'Y'
-        bne _no
-        lda SV+16               ; a folder or a base: AREAED3.OVL op 3 takes its whole folder tree; a file: its four NAME.ext (in FILES)
-        beq _f0
-        lda #OVL_AREAED3
-        ldx #3
-        sta ov_chain
-        stx ov_chain+1
-        clc
-        rts
-_f0     lda #2
-        jsr df_cd
-        lda #0
-        sta ex
-_e      jsr df_nm
-        lda #'.'
-        sta PB,y
-        iny
-        lda ex
-        clc
-        adc #3
-        sta ey
-        ldx ex
-_x3     lda t_exts,x
-        sta PB,y
-        iny
-        inx
-        cpx ey
-        bcc _x3
-        lda #0
-        sta PB,y
-        jsr df_rm
-        lda ey
-        sta ex
-        lda ex
-        cmp #12                 ; (the four endings of a file)
-        bcc _e
-        lda #<m_gonef
-        ldy #>m_gonef
-        jmp ae_msg
-_no     lda #<m_gone
-        ldy #>m_gone
-        jmp ae_msg
-; df_cd: the DOS folder is the area's (A = 0), the folder NAME in it (A = 1) or the area's FILES (A = 2)
-df_cd   pha
-        ldx cur
-        lda n_area,x
-        jsr ar_dir
-        ldy #0
-_p0     lda n_lomod_,y
-        sta PB,y
-        iny
-        cpy #5
-        bcc _p0
-        ldx #0
-_p1     lda sc_dir,x
-        sta PB,y
-        beq _p2
-        inx
-        iny
-        bne _p1
-_p2     pla
-        beq _p4
-        cmp #2
-        bne _p3
-        lda #<PB
-        sta ZP_STR
-        lda #>PB
-        sta ZP_STR+1
-        jsr ar_cont
-        jmp _p4
-_p3     lda #'/'
-        sta PB,y
-        iny
-        jsr df_nm2
-_p4     lda #0
-        sta PB,y
-        lda #<PB
-        ldy #>PB
-        jmp dos_dir
-; df_nm: PB = the name of the entry; Y = its length
-df_nm   ldy #0
-df_nm2  ldx #0
-_n1     lda SV+2,x
-        beq _n2
-        sta PB,y
-        iny
-        inx
-        bne _n1
-_n2     rts
-; df_rm: DOS delete of the file PB
-df_rm   lda #<PB
-        sta ZP_STR
-        lda #>PB
-        sta ZP_STR+1
-        lda #1
-        sta dos_hdr
-        lda #9
-        sta dos_hdr+1
-        ldx #2
-        jsr dos_str
-        jmp dos_send
 n_lomod_ .text "PROF/"
 ; ---- the folders that can be added with A: the PFile folders (LOCAL/PFILES) that this list does not have yet, listed before the question
 ; (AREAED op 4 asks it afterwards)
@@ -1005,141 +887,7 @@ _dn     jsr ae_swout
         jmp ae_msg
 _q      rts
 s_tt    .null "TITLE  9  title "
-m_gonef .null "Deleted."
 
 AE2     = 1
         .include "ovl_areaed.inc"
 
-; ---- K with a set: * (all), X-Y (a range), X,Y (a list), mixed (1-3,7); the files of file entries are left alone
-KF       = $8800                ; a flag for each entry (BT is not in use here)
-ae_kset jsr ae_load
-        lda cnt
-        bne _lo
-        lda #<m_none
-        ldy #>m_none
-        jmp ae_msg
-_lo     ldx #63
-        lda #0
-_cf     sta KF,x
-        dex
-        bpl _cf
-        ldy #0
-_it     lda TB,y
-        cmp #'*'
-        bne _nn
-        iny
-        ldx #0
-_all    lda #1
-        sta KF,x
-        inx
-        cpx cnt
-        bcc _all
-        bcs _sp
-_nn     jsr ks_num              ; the first number (C=1: none)
-        bcs _bd
-        sta ks_a
-        sta ks_b
-        lda TB,y
-        cmp #'-'
-        bne _rg
-        iny
-        jsr ks_num
-        bcs _bd
-        sta ks_b
-_rg     lda ks_a
-        beq _bd
-        cmp ks_b
-        beq _ro
-        bcs _bd
-_ro     lda ks_b
-        cmp cnt
-        beq _ok2
-        bcs _bd
-_ok2    ldx ks_a
-        dex
-_mk     lda #1
-        sta KF,x
-        inx
-        cpx ks_b
-        bcc _mk
-_sp     lda TB,y
-        beq _go
-        cmp #','
-        bne _bd
-        iny
-        bne _it
-_bd     lda #<m_nonum
-        ldy #>m_nonum
-        jmp ae_msg
-_go     lda #0
-        sta ks_n
-        ldx cnt
-_dl     dex
-        bmi _sv
-        lda KF,x
-        beq _dl
-        stx pk
-        jsr ae_del
-        ldx pk
-        inc ks_n
-        jmp _dl
-_sv     lda ks_n
-        beq _bd
-        jsr ae_save
-        bcs _fl
-        ldy #0
-_m1     lda s_rem,y
-        sta OUT,y
-        iny
-        cpy #s_rem_e-s_rem
-        bcc _m1
-        lda ks_n
-        jsr ae_dec
-        ldx #0
-_m2     lda s_ent,x
-        sta OUT,y
-        beq _m3
-        inx
-        iny
-        bne _m2
-_m3     lda #<OUT
-        ldy #>OUT
-        jmp ae_msg
-_fl     jmp ae_fail
-s_ent   .null " entries (their files stay)."
-s_rem   .text "Removed "
-s_rem_e
-ks_a    .byte 0
-ks_b    .byte 0
-ks_n    .byte 0
-; ks_num: the number at TB,Y (1-99) -> A, Y after it; C=1: there is none
-ks_num  lda #0
-        sta nv
-        sty nt
-_d      lda TB,y
-        sec
-        sbc #'0'
-        cmp #10
-        bcs _e
-        sta nd
-        lda nv
-        cmp #10
-        bcs _x
-        asl a
-        sta ks_t
-        asl a
-        asl a
-        clc
-        adc ks_t
-        adc nd
-        sta nv
-        iny
-        bne _d
-_e      cpy nt
-        beq _x
-        lda nv
-        clc
-        rts
-_x      sec
-        rts
-ks_t    .byte 0

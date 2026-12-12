@@ -120,6 +120,21 @@ def writelv(prg, fs):
     return ok and ok2
 
 
+def remove(prg, fs):
+    """KL (AREADEL.OVL): a set goes at once, a single base asks Delete files too? and takes its folder"""
+    vfs = boardvfs(fs)
+    vfs[b"LOCAL/BOARDS/BOARDS.LST"] = b"ITEM 0 base AA One\r\nITEM 0 base BB Two\r\nITEM 0 base CC Three\r\nITEM 0 base DD Four\r\n"
+    vfs[b"LOCAL/BOARDS/AA/_BBS/ITEMS"] = b"0\r\n"
+    answers, ok, uci = run_dialog(prg, vfs, ["bd", "kl 2-3", "l", ("kl 1", "Delete files too"), ("y", "Deleted"), "l", "kl 9", "q"], 3, "remove")
+    A = [x[1] for x in answers]
+    ok &= check("finished", ok)
+    ok &= check("KL 2-3 removes two entries at once", b"Removed 2 entries" in A[1] and b"Two" not in A[2] and b"Three" not in A[2] and b"One" in A[2] and b"Four" in A[2], A[1][-80:] + A[2][-160:])
+    ok &= check("KL 1 asks Delete files too? and Y says Deleted.", b"Deleted." in A[4], A[4][-100:])
+    ok &= check("One is gone from the list and its folder too", b"One" not in A[5] and not any(str(k).upper().startswith("/FLASH/U64BBS/LOCAL/BOARDS/AA") for k in uci.files), A[5][-100:])
+    ok &= check("KL 9: No item.", b"No item." in A[6], A[6][-80:])
+    return ok
+
+
 def edge(prg, fs):
     vfs = boardvfs(fs)
     answers, ok, uci = run_dialog(prg, vfs, ["bd", "1", "d 99", "ud 1", "d 1/1", "s", "ud 1/1", "d x", "d", "e 99", ("e 1/1", "Editing the text"), (b".a\r", "y/N"), b"y",
@@ -160,7 +175,7 @@ def prompts(prg, fs):
 if __name__ == "__main__":
     fs = boardsim.systext()
     prg = boardsim.build(2)
-    which = sys.argv[1:] or ["basic", "post", "move", "levels", "edge", "prompts", "writelv"]
+    which = sys.argv[1:] or ["basic", "post", "move", "levels", "edge", "prompts", "writelv", "remove"]
     bad = 0
     for w in which:
         if globals()[w](prg, fs) is False:

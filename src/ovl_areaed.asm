@@ -1,5 +1,5 @@
-; ovl_areaed.asm - the area editor, first part: A, AL, AT, K, ML and the prompts (the old PFADM way). The other commands (AO, X) are
-; AREAED2.OVL: this overlay chains to it. The code both share is ovl_areaed.inc (every overlay has its own copy).
+; ovl_areaed.asm - the area editor, first part: A, AL, AD, AT and the prompts (the old PFADM way). The other commands are in their own overlays
+; this one chains to: K and KL AREADEL.OVL, ML X AO and the lists of what can be added AREAED2.OVL, the confirmation AREAED3.OVL. The code both share is ovl_areaed.inc (every overlay has its own copy).
 ;
 ; A command line of an area's .MEN names it: "A, ADD  3  entry AREAED A": the first letter of the operand sends the command to the core
 ; (ae_start), the second word says which one: A add a PFile, L (AL) add an area, T (AT) change an entry, K remove, M (ML) move, X alphabetize,
@@ -37,7 +37,7 @@ _in     cmp #9
         jsr ae_ld               ; 9: the key of "Delete the files too?" (the core put it in cmd_arg): AREAED2.OVL op 2 (ae_delf); of "Create it?": ae_cr
         lda cmd_arg
         sta LIN
-        lda #OVL_AREAED3        ; AREAED3.OVL op 6: the key of "Create it?", or else AREAED2.OVL op 2
+        lda #OVL_AREAED3        ; AREAED3.OVL op 6: the key of "Are you sure?", or else AREADEL.OVL op 2 ("Delete files too?")
         ldx #6
         jmp ae_ch
 _in1    cmp #7
@@ -307,90 +307,10 @@ ae_mv   lda #OVL_AREAED2        ; ML is in AREAED2 (its op 10)
         ldx #10
         jmp ae_ch
 
-; ---- K n: a file entry asks whether its files (NAME.ANS .P80 .P40 .ASC) go too
-ae_kill lda ap                  ; K * or K 2-5 or K 1,4,7: several entries (a number alone goes on below)
-        pha
-        jsr ae_tok
-        ldy #0
-_wc     lda TB,y
-        beq _one
-        cmp #'*'
-        beq _set
-        cmp #','
-        beq _set
-        cmp #'-'
-        beq _set
-        iny
-        bne _wc
-_set    pla                     ; (the saved argument position): AREAED2.OVL removes the set (its op 7)
-        lda #OVL_AREAED2
-        ldx #7
+; ---- K: AREADEL.OVL (its op 1)
+ae_kill lda #OVL_AREADEL
+        ldx #1
         jmp ae_ch
-_one    pla
-        sta ap
-        jsr ae_pick
-        stx pk
-        jsr ae_pl
-        lda D
-        sta S
-        lda D+1
-        sta S+1
-        ldy #0
-        jsr sk_w                ; ITEM
-        jsr sk_w                ; the level
-        lda (S),y
-        and #$DF
-        sta ae_fk               ; the kind: F is a file or a folder
-        iny
-        lda (S),y
-        and #$DF
-        sta ey               ; (O: a folder)
-        dey
-        jsr sk_w                ; the kind word
-        ldx #0
-_nm     lda (S),y
-        cmp #$21
-        bcc _nd
-        cpx #12
-        bcs _nd
-        sta NM,x
-        inx
-        iny
-        bne _nm
-_nd     lda #0
-        sta NM,x
-        ldx pk
-        jsr ae_del
-        jsr ae_save
-        bcs ae_fail
-        lda #0
-        sta SV+16               ; (1: a folder: the kind word is "folder", not "file"; a base is asked like a folder)
-        lda ae_fk
-        cmp #'B'
-        beq _bs
-        cmp #'F'
-        bne _gone
-        lda ey
-        cmp #'O'
-        bne _fl
-_bs     inc SV+16
-_fl     ldx #0                  ; the answer is asked: SV = the command 8 and the name
-        stx SV+1
-_sn     lda NM,x
-        sta SV+2,x
-        beq _sd
-        inx
-        bne _sn
-_sd     lda #8
-        sta SV
-        ldx cur                 ; (the key that answers goes to the core's sure_key: n_ask 4)
-        lda #4
-        sta n_ask,x
-        jmp ae_prompt
-_gone   lda #<m_gone
-        ldy #>m_gone
-        jmp ae_msg
-
 
 ; ---- AT n [level] [title]
 ae_at   jsr ae_pick

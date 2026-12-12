@@ -9,9 +9,9 @@ Terms: a *routine* is a labelled piece of code (`jsr` / `rts`); an *op* is the n
 overlay which of its routines to run (every overlay has one entry that dispatches on it); a *chain* is an overlay
 asking the core (`ov_chain`: overlay, op) to load another one next. An overlay never calls another, it chains.
 
-## Slots: 48-63 are free
+## Slots: 49-63 are free
 
-32 overlays. Slots 0-15 (bank 15) and 32-47 (bank 64) are taken; 16-31 are the PFile parts (bank 14); **48-63 (bank 65)
+33 overlays. Slots 0-15 (bank 15) and 32-47 (bank 64) are taken, so is 48 (AREADEL); 16-31 are the PFile parts (bank 14); **49-63 (bank 65)
 are free** (2026-12-11: `OVL_SLOTS` is 64; `ovl_inreu`, `ovl_llo` and `ovl_lhi` are 64 bytes each at `$BE00-$BEBF`,
 `src/bss.inc`, outside the program, which gave the core 95 bytes back). A new overlay: the next free `OVL_` number in
 `src/ovl.asm`, a line in `ovl_names2` (8 bytes, 7 letters at most), the overlay lists in `build.sh` and
@@ -34,7 +34,7 @@ Command tables are `system/<area>/<AREA>.MEN`; `entry X` runs the routine named 
 | `DL`, `U` (`DL`, `DU`) | MSGS4 (`ms_dl`, `ms_up`) -> ZSEND / ZRECV | `U` checks the write level; the description after an upload goes through the editor and MSGS2 |
 | `A` in a file base | AREAED hands to ADOPT (op 1) | in a base `A` is not an area-editor command |
 | `A`, `AL`, `AT`, `AD` | AREAED + AREAED3 ops 4-6 | questions in AREAED, the title and "Are you sure?" step in AREAED3 |
-| `KL`, `K` | AREAED (`ae_kill`) -> AREAED2 (`ae_delf`, ops 2/7) -> AREAED3 op 3 (the tree) | |
+| `KL`, `K` | AREAED stub (`ae_kill`) -> AREADEL op 1 (all of it: one entry, a set, the files, the whole tree) | AREADEL op 2 is the key of "Delete files too?" |
 | `ML` | AREAED stub -> AREAED2 op 10 | moved 2026-12-11 for space |
 | `AO`, `X` | AREAED2 | |
 | `UL` | USERS op 0 | |
@@ -55,8 +55,6 @@ Command tables are `system/<area>/<AREA>.MEN`; `entry X` runs the routine named 
 | --- | --- | --- |
 | `ML` (move an entry) | AREAED2 op 10 (stub in AREAED) | AREAED was full |
 | the confirmation of an add and of `AT` (stash the title, the levels, the key) | AREAED3 ops 4, 5, 6 | AREAED was full; the title waits in REU bank 101, page `bk_off*4+48+node`, byte 200 |
-| `ae_delf` (delete a file entry's four files) | AREAED2 | shares `ovl_areaed.inc` |
-| the whole-tree delete | AREAED3 op 3 | no code from the include |
 | `preload` (every MODULE.TXT into the REU) | MENU op 27, hands back to INIT op 7 | INIT is at its limit |
 | terminal detection (ANSI probe, 40/80 columns) | HELP op 2 | freed 225 core bytes |
 | user table read at start (`ur_load`) | HELP op 3 | INIT op 2 hands over |
@@ -67,12 +65,18 @@ Command tables are `system/<area>/<AREA>.MEN`; `entry X` runs the routine named 
 | `.Q` quote and editor help | ED3 (ED2 chains to it) | the editor was split twice |
 | the write-level check | MSGS2 (`P`, `RES`), MSGS4 (`U`) | the level itself is `rg_pw+7` of the node, set by AREALST `as_nb` |
 
+## The area editor (since 2026-12-12)
+
+One topic per overlay; each includes `ovl_areaed.inc` (the shared helpers), so the shared code is paid for once in each.
+
+| Overlay | Topic | Ops |
+| --- | --- | --- |
+| AREAED (34) | add and change: `A`, `AL`, `AD`, `AT` and the prompt engine (`ae_prompt`, `ae_inp`, the arguments) | 0 the command, 4 prompt, 5 run after the confirmation, 7 AT dry read, 9 a key |
+| AREAED3 (47) | the questions after the name: title kept in the REU, levels, "Are you sure? (y/N)" | 4, 5, 6 |
+| AREADEL (48) | removing: `K`, `KL`, a set (`K 2-5`, `K *`), the files, the whole tree of a folder or base | 1 K, 2 the key of "Delete files too?" |
+| AREAED2 (35) | arranging and adopting: `ML`, `X`, `AO`, the lists of what can be added, the message after a change | 0 X / AO, 3 folders, 5 files, 6 title, 8 message, 10 ML |
+
 ## Headers and docs known to be stale
 
-- `ovl_areaed2.asm` header says it holds only `AO` and `X`; it also holds `ML` and `ae_delf`.
-- `ovl_areaed3.asm` header covers only the tree delete; it also holds the add / `AT` confirmation (ops 4-6).
-- `ovl.asm` says `OVL_AREAED3` is "AL of the message areas: base or folder?"; it is the tree delete and the confirmation.
-- `ovl_areaed.asm` header lists `K`, `ML`; `ML` is no longer here.
-- `ovl_msgs4.asm` header says RB only; it also has `D`, `UD`, `DL`, `U`.
-- `docs/overlay.md` said slots 43-47 are free (fixed with this page); its table has no rows for 43-47.
-- `docs/overlay.md` row 36 is `GFILE.OVL`; that slot is MSGS2 now.
+- `ovl.asm` pl_tab and the `ovl_names2` table are in the core: each overlay costs 9 core bytes (8 for the name, 1 for the preload list).
+- `docs/overlay.md` has no rows for slots 43-48 yet.

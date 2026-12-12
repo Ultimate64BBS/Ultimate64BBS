@@ -3,7 +3,7 @@
 
     python3 scripts/mkbase.py OUTDIR NAME < messages.txt
 
-writes OUTDIR/NAME/BASE.INF, OUTDIR/NAME/ITEMS (item n -> the number of its root message, two bytes each), OUTDIR/NAME/<shard>/IDX and OUTDIR/NAME/<shard>/M<5 hex>.TXT, ready to be copied to
+writes OUTDIR/NAME/_BBS/BASE.INF, OUTDIR/NAME/_BBS/ITEMS (item n -> the number of its root message, two bytes each), OUTDIR/NAME/_BBS/<shard>/IDX and OUTDIR/NAME/<shard>/M<5 hex>.TXT, ready to be copied to
 <board folder>/DATA/ on the Ultimate. messages.txt: one message to a block, blocks separated by a line of three dashes:
 
     parent: 0            (0 = a new thread, else the number of the message it answers; numbers are 1, 2, 3 ... in order)
@@ -53,8 +53,8 @@ def build(msgs):
             rr[13:15] = n.to_bytes(2, "little")
             cnt = int.from_bytes(rr[16:18], "little") + 1
             rr[16:18] = cnt.to_bytes(2, "little")
-    out = {b"BASE.INF": hex5(len(msgs) + 1) + b" " + hex5(last_root) + b"\r\n"}
-    out[b"ITEMS"] = b"".join(m.to_bytes(2, "little") for m in items)
+    out = {b"_BBS/BASE.INF": hex5(len(msgs) + 1) + b" " + hex5(last_root) + b"\r\n"}
+    out[b"_BBS/ITEMS"] = b"".join(m.to_bytes(2, "little") for m in items)
     shards = {}
     for n, r in recs.items():
         s = (n - 1) >> 9
@@ -64,7 +64,7 @@ def build(msgs):
             idx.extend(bytes(off + 64 - len(idx)))
         idx[off:off + 64] = r
     for s, idx in shards.items():
-        out[b"%02X/IDX" % s] = bytes(idx)
+        out[b"_BBS/%02X/IDX" % s] = bytes(idx)
     for n, (parent, frm, date, subj, text, *extra) in enumerate(msgs, 1):
         body = b"From: " + frm + b"\r\nDate: Sat 2026/" + date[:11] + b":00\r\nSubj: " + subj + b"\r\n"
         if parent:

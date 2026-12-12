@@ -1083,7 +1083,7 @@ pf_ee   .byte 0
 pf_sl   .byte 0
 pf_ext  .text ".ANS", ".P80", ".P40"
 
-; pa_files: PF_SCRATCH = a folder below the board's folder (capitals, digits, / _ -, at most 40), X = 1: folders only
+; pa_files: PF_SCRATCH = a folder below the board's folder (capitals, digits, / _ -, at most 40), X = 1: folders only, X = 2: files only (no folders: the _BBS and the shards of a base)
 pa_files stx pf_fonly
         ldy #0
 _v      lda PF_SCRATCH,y
@@ -1167,11 +1167,14 @@ _z      stx pf_rx
         lda (ZP_STR),y
         cmp #'.'
         beq _en
-        lda pf_fonly
+        ldx pf_fonly
         beq _tk
         lda pf_at
         and #$10
-        beq _en                 ; folders only
+        cpx #2
+        bne _fo
+        eor #$10                ; files only: the other way round
+_fo     beq _en                 ; folders only
 _tk     lda pf_fcnt             ; the listing wraps round to its first entry instead of ending: that entry is not added again
         beq _nd
         lda #<TR_BASE

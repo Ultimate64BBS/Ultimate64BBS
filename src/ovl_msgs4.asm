@@ -392,7 +392,7 @@ _cp     lda uci_resp,x
         bne _cp
 _ce     lda #0
         sta STASH,y
-        jsr fdir                ; the file is in the base's FILES folder, under the name of the File: line
+        jsr fdir                ; the file is in the base's folder, under the name of the File: line
         lda #2
         sta ovl_op
         lda #OVL_ZSEND
@@ -418,7 +418,7 @@ ms_up   lda nx
         lda mn+1
         sbc #0
         lsr a
-        jsr fdir                ; PTH = the base's FILES folder
+        jsr fdir                ; PTH = the base's folder
         jsr ensure
         bcs _no3
         lda #2
@@ -428,20 +428,17 @@ ms_up   lda nx
 _no3    lda #<m_nofile
         ldy #>m_nofile
         bne ms_say
-; fdir: PTH = the base's FILES folder (the uploaded files, under their own names)
-fdir    jsr bdir
-        lda #<PTH
-        sta ZP_STR
-        lda #>PTH
-        sta ZP_STR+1
-        ldy pl
-        jmp ar_cont
+; fdir: PTH = the folder of the base (the uploaded files, under their own names)
+fdir    jmp bdir                ; (the files are in the folder of the base itself)
 m_dir   .null 13, 10, "Not in a base.", 13, 10
 m_nofile .null 13, 10, "No such file.", 13, 10
 m_nomsg .null "No such message."
 
 m_nobase .null 13, 10, "No such base.", 13, 10
 
-MS3     = 0
+MS3     = 0
+MS_PTR  = 0                     ; the parts of mslib.asm this overlay uses (the pointer, lnk_rep, argnum and argmsg)
+MS_LNK  = 1
+MS_ARG  = 1
 MS5     = 0
         .include "mslib.asm"

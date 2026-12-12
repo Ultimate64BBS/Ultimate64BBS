@@ -136,6 +136,6 @@ Use these words, in the help, the prompts, the manual and the code comments:
 - **folder**: a list inside an area that groups other folders and bases. It holds no posts. Folders nest (5 deep).
 - **base**: the container of posts. A *message base* (in Boards) holds messages; a *file base* (in UD Boards) holds files, each with a description post.
   "Sub-board" and "subboard" are old words for a base: do not use them in screens (`add a base`, `remove a base`).
-- **post**: one item of a base: a message, or a file's description (the file itself is stored in the base's `FILES` folder). `R n` reads a post, `P` posts.
+- **post**: one item of a base: a message, or a file's description (the file itself is stored in the base's own folder; the base's `BASE.INF`, `ITEMS` and index are in its `_BBS` folder, the posts in the numbered folders next to it). `R n` reads a post, `P` posts.
 - **entry**: one line of an area's or folder's list (an `ITEM` line): a folder, a base, a PFile or a file. The number in the list is the entry's number.
 - **title**: the entry's display name (one title everywhere: list, grid, prompt).

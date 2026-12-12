@@ -25,6 +25,8 @@ U64BBS/
     PFILES/ GFILES/ BOARDS/   the three areas: <AREA>.LST (the entries, written by the area commands), <AREA>.MEN, art (see "Areas, folders, bases" below)
       <FOLDER>/ <BASE>/         every folder (AL) and message base of the area is a folder of its own inside it: PFILES/GAMES, GFILES/ANSIANIM, BOARDS/GENERAL
       FILES/                    the files of the area's file entries and the programs of its PFiles (PFILES/FILES/<NAME>/<NAME>.PF)
+      <BASE>/_BBS/              the meta of a base (2026-12-11): BASE.INF, ITEMS and <shard>/IDX, the index; nothing a sysop would drop there
+      <BASE>/<shard>/M*.TXT     the posts (the content), and in a file base the uploaded files directly in <BASE>/ under their own names
     <NAME>/<NAME>.PF          a PFile named in MAIN.MEN (the main menu is the one area with no folder of its own): its program and saved records (NAME.BIN)
     USERLIST.BIN                 the accounts
     USERS/<NNN>/              one folder for each account: PROFILE.TXT, SECQ.SEQ, MAIL/, the *.PTR files

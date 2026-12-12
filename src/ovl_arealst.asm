@@ -26,24 +26,12 @@ _n21    cmp #25
 ; as_folder (op 26, the first thing area_show does): a caller who is in a folder gets its list read from the disk (AREAS/<FOLDER>/<FOLDER>.LST) into
 ; his own pages of the REU (bank LST_BANK + 1, page bk_off * 4 + node * 8: ops 24 and 25 read them), so what the area editor wrote is there at once.
 ; It is done before the art is read (TR_BASE). Then the strings of the list (MENU.OVL op 22), which area_show used to call itself.
-; as_mk: the folder the caller enters (the area's, the folder's or the base's) is made when it is not there yet; only a base gets a FILES folder
-; in it (owner, 2026-12-11: a directory is not a base): the place for the files of its posts
+; as_mk: the folder the caller enters (the area's, the folder's or the base's) is made when it is not there yet (nothing in it: a base's _BBS is made by its first post)
 as_mk   ldx cur
         lda n_area,x
         beq _r                  ; (the main menu has none)
         jsr ar_dir              ; sc_dir = <area>[/<folder or base>]
-        ldx cur
-        lda n_fold,x
-        cmp #2
-        bne _g
-        lda #<sc_dir
-        sta ZP_STR
-        lda #>sc_dir
-        sta ZP_STR+1
-        ldy sc_dlen2
-        jsr ar_cont
-        sty sc_dlen2
-_g      lda #<n_lomod
+        lda #<n_lomod
         ldy #>n_lomod
         jsr pm_cd
 _r      rts

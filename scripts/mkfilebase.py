@@ -5,7 +5,7 @@
 
 Every file of FILESDIR becomes one post (the files in name order, post 1, 2, ...). The post is the description the caller reads (`R n`): the lines
 `File: <name>` and `Size: <bytes>`, a blank line, then the text of FILESDIR/<name>.DES when there is one. The file itself is stored under its own name in
-UDBOARDS/NAME/FILES/. The index, ITEMS and BASE.INF are made by mkbase.build, so RB in the base rebuilds them from the
+UDBOARDS/NAME/ (next to _BBS, the meta). The index, ITEMS and BASE.INF are made by mkbase.build, so RB in the base rebuilds them from the
 post headers. Run it on the PC, copy OUTDIR/NAME to <board folder>/UDBOARDS/ (FTP) and add `ITEM 0 base NAME title` to UDBOARDS.LST (or `A NAME` in the area)."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,7 +20,7 @@ def make(files, who=b"Sysop", date=None):
         msgs.append((0, who, date, name[:12], text, str(len(data)).encode()))
     out = mkbase.build(msgs)
     for n, (name, data, des) in enumerate(files, 1):
-        out[b"FILES/" + name] = data
+        out[name] = data
     return out
 
 if __name__ == "__main__":

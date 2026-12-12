@@ -191,12 +191,12 @@ instead of the BASIC input buffer, and a per-pass entry (`B_XFER`) instead of a 
    header. A count needs the spare byte or a shorter subject.
 
 ## Files under their own names, ADOPT (2026-12-11)
-- An upload is stored as `UDBOARDS/<base>/FILES/<name>` (the name as the caller's program sent it, 31 characters at most, control characters dropped; the disk refuses
+- An upload is stored as `UDBOARDS/<base>/<name>` (in the folder of the base itself, next to `_BBS` and the post folders; was `FILES/<name>` until 2026-12-11) (the name as the caller's program sent it, 31 characters at most, control characters dropped; the disk refuses
   the rest). The post (`M<hex>.TXT`) keeps the `File:` and `Size:` lines; `DL n` opens the file by the `File:` name. A name that is there already is refused
   ("Name exists."), nothing is overwritten. The list shows the first 12 characters of the name and the size.
 - A description is not required: an empty save posts the file. Leaving the editor without saving (`.A`, or `A` in the visual editor) deletes the file
   (ZRECV.OVL op 3), unless it was adopted (`e_ad`, ED_ST+$9A).
-- `A` inside a base (ADOPT.OVL, slot 45; AREAED hands over): no argument lists the files of FILES that no live post names (the first 12 characters are compared),
+- `A` inside a base (ADOPT.OVL, slot 45; AREAED hands over): no argument lists the files of the base's folder (not its `_BBS` and post folders) that no live post names (the first 12 characters are compared),
   numbered; `A n` or `A name` reads the size from the disk and opens the description editor; saving posts it. Put the file there by FTP first.
 - `KL n` kills a sub-board at the area level (K kills a file inside a base).
 - DL and U run outside the list: their messages go to the caller with node_puts and then the prompt (ob_msg wrote to an unset pointer and left the caller waiting).

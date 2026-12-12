@@ -43,13 +43,13 @@ _ni     lda #<m_inbase
 _go     jsr st_load
         jsr inf_get
         bcs _nb
-        jsr fdir                ; PTH = the base's content folder (PROF/<area>/<base>/FILES)
+        jsr fdir                ; PTH = the base's content folder (PROF/<area>/<base>)
         ldx #63                 ; pa_files wants the folder at PF_SCRATCH
 _cp     lda PTH,x
         sta PF_SCRATCH,x
         dex
         bpl _cp
-        ldx #0
+        ldx #2                  ; (files only: a base also has _BBS and the folders of its posts)
         jsr pa_files            ; the names at TR_BASE, zero ended, a last zero
         bcs _none
         lda #<TR_BASE           ; a table of where the names are
@@ -322,13 +322,7 @@ np_lo   .fill MAXF, 0
 np_hi   .fill MAXF, 0
 fl      .fill MAXF, 0
 ; fdir: PTH = the base's content folder (the uploaded files, under their own names)
-fdir    jsr bdir
-        lda #<PTH
-        sta ZP_STR
-        lda #>PTH
-        sta ZP_STR+1
-        ldy pl
-        jmp ar_cont
+fdir    jmp bdir                ; (the files are in the folder of the base itself)
 say     jsr p_str               ; AY = a text, then the prompt (this runs outside the list)
         jsr o_flush
         jmp to_prompt
@@ -339,5 +333,8 @@ m_nobase .null 13, "No such base.", 13
 m_nofile .null 13, "No such file.", 13
 
 MS3     = 0
+MS_PTR  = 0                     ; the parts of mslib.asm this overlay uses (the pointer, lnk_rep, argnum and argmsg)
+MS_LNK  = 0
+MS_ARG  = 1
 MS5     = 0
         .include "mslib.asm"

@@ -1364,11 +1364,11 @@ def base_post_scenario(prg, fs):
     ok &= check("the post is a file: header, subject, text", m6.startswith(b"From: Boss\rDate: ") and b"\rSubj: New topic\r\rhello world\r" in m6, str(m6))
     m7 = g("00/M00007.TXT")
     ok &= check("the response names the message it answers", b"Subj: Re: New topic\rReply-To: 6\r\rthe answer\r" in m7, str(m7))
-    idx = g("00/IDX")
+    idx = g("_BBS/00/IDX")
     ok &= check("the index has seven records, the new root is linked to the old one, the response to its thread", len(idx) == 7 * 64 and idx[5 * 64 + 10:5 * 64 + 12] == b"\x05\x00" and idx[5 * 64 + 7:5 * 64 + 9] == b"\x07\x00", idx[320:448].hex())
     ok &= check("D deleted the response (flag 2 on, the root's count back to 0), UD and D again left it deleted", idx[6 * 64] & 2 == 2 and idx[5 * 64 + 16:5 * 64 + 18] == b"\x00\x00", idx[320:448].hex())
-    ok &= check("the new root is item 4 (record and ITEMS)", idx[5 * 64 + 3] == 4 and g("ITEMS")[6:8] == b"\x06\x00", idx[320:328].hex() + " " + g("ITEMS").hex())
-    ok &= check("BASE.INF: the next number 8 and the newest root 6", g("BASE.INF").startswith(b"00008 00006"), str(g("BASE.INF")))
+    ok &= check("the new root is item 4 (record and ITEMS)", idx[5 * 64 + 3] == 4 and g("_BBS/ITEMS")[6:8] == b"\x06\x00", idx[320:328].hex() + " " + g("_BBS/ITEMS").hex())
+    ok &= check("BASE.INF: the next number 8 and the newest root 6", g("_BBS/BASE.INF").startswith(b"00008 00006"), str(g("_BBS/BASE.INF")))
     ok &= check("S scans the new post, ROOT goes to the list of the area", b"(+1)" in d and n(relay, b"Local boards") >= 2, d[-400:])
     return ok
 
@@ -1393,9 +1393,9 @@ def base_rebuild_scenario(prg, fs):
             (0, b"Bob", b"12/09 14:00", b"Third post", b"Third body")]
     built = mkbase.build(msgs)
     for rel, data in built.items():
-        if rel == b"BASE.INF":
+        if rel == b"_BBS/BASE.INF":
             continue
-        vfs[b"LOCAL/BOARDS/GEN/" + rel] = bytes(len(data)) if rel.endswith(b"IDX") or rel == b"ITEMS" else data
+        vfs[b"LOCAL/BOARDS/GEN/" + rel] = bytes(len(data)) if rel.endswith(b"IDX") or rel == b"_BBS/ITEMS" else data
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, t: strip(r).count(t)
     send = lambda t: (lambda r, mc: r.send(0, 1, t))
@@ -1416,9 +1416,9 @@ def base_rebuild_scenario(prg, fs):
     ok = check("finished", done and finished, d[-700:])
     files = getattr(uci, "files", {})
     g = lambda k: bytes(files.get("/FLASH/U64BBS/LOCAL/BOARDS/GEN/" + k, b""))
-    ok &= check("the index is what it was", g("00/IDX") == built[b"00/IDX"], g("00/IDX").hex() + "\n" + built[b"00/IDX"].hex())
-    ok &= check("ITEMS is back: items 1, 2, 3 are the messages 1, 2, 5", g("ITEMS") == bytes([1, 0, 2, 0, 5, 0]), g("ITEMS").hex())
-    ok &= check("BASE.INF is back: next number 6, newest root 5", g("BASE.INF")[:11] == b"00006 00005", str(g("BASE.INF")))
+    ok &= check("the index is what it was", g("_BBS/00/IDX") == built[b"_BBS/00/IDX"], g("_BBS/00/IDX").hex() + "\n" + built[b"_BBS/00/IDX"].hex())
+    ok &= check("ITEMS is back: items 1, 2, 3 are the messages 1, 2, 5", g("_BBS/ITEMS") == bytes([1, 0, 2, 0, 5, 0]), g("_BBS/ITEMS").hex())
+    ok &= check("BASE.INF is back: next number 6, newest root 5", g("_BBS/BASE.INF")[:11] == b"00006 00005", str(g("_BBS/BASE.INF")))
     ok &= check("S and R read through the new index", b"Third post" in d and b"Reply three" in d, d[-500:])
     return ok
 
@@ -1510,10 +1510,10 @@ def base_move_scenario(prg, fs):
     f = g("BOARDS/OTH/00/M00001.TXT")
     ok &= check("the message is in the other base with its header and text", f.startswith(b"From: Amy") and b"Reply two" in f, str(f))
     ok &= check("its Reply-To line is gone", b"Reply-To" not in f, str(f))
-    ok &= check("the record there is a root of its own", g("BOARDS/OTH/00/IDX")[:3] == bytes([5, 1, 0]), g("BOARDS/OTH/00/IDX")[:8].hex())
-    ok &= check("the moved message is item 1 there (record and ITEMS)", g("BOARDS/OTH/00/IDX")[3] == 1 and g("BOARDS/OTH/00/IDX")[6] == 0 and g("BOARDS/OTH/ITEMS") == bytes([1, 0]), g("BOARDS/OTH/00/IDX")[:8].hex() + " " + g("BOARDS/OTH/ITEMS").hex())
-    ok &= check("BASE.INF of the other base: next 2, newest root 1", g("BOARDS/OTH/BASE.INF")[:11] == b"00002 00001", str(g("BOARDS/OTH/BASE.INF")))
-    ok &= check("deleted in the first base (flag 2)", g("BOARDS/GEN/00/IDX")[64] & 2 == 2, g("BOARDS/GEN/00/IDX")[64:72].hex())
+    ok &= check("the record there is a root of its own", g("BOARDS/OTH/_BBS/00/IDX")[:3] == bytes([5, 1, 0]), g("BOARDS/OTH/_BBS/00/IDX")[:8].hex())
+    ok &= check("the moved message is item 1 there (record and ITEMS)", g("BOARDS/OTH/_BBS/00/IDX")[3] == 1 and g("BOARDS/OTH/_BBS/00/IDX")[6] == 0 and g("BOARDS/OTH/_BBS/ITEMS") == bytes([1, 0]), g("BOARDS/OTH/_BBS/00/IDX")[:8].hex() + " " + g("BOARDS/OTH/_BBS/ITEMS").hex())
+    ok &= check("BASE.INF of the other base: next 2, newest root 1", g("BOARDS/OTH/_BBS/BASE.INF")[:11] == b"00002 00001", str(g("BOARDS/OTH/_BBS/BASE.INF")))
+    ok &= check("deleted in the first base (flag 2)", g("BOARDS/GEN/_BBS/00/IDX")[64] & 2 == 2, g("BOARDS/GEN/_BBS/00/IDX")[64:72].hex())
     return ok
 
 

@@ -85,8 +85,15 @@ the layout change a one-place edit.
    layout *unchanged* (all tests pass). This is the refactor that makes the rest safe.
    **Done 2026-12-11 (`ar_cont` in `src/board.asm`, appends the content folder `/FILES`; gfile_part, AREALST `as_mk`, AREAED2, ADOPT and MSGS4 use it).**
    Still building the `/FILES` path themselves, to move onto it in step 5: `pf_pre` in `src/pfile.asm` (the PFile loader and its REU folder cache) and the
-   INIT code that compiles the areas (`ovl_init.asm`, around the PFile folder lookup). Core headroom after `ar_cont` is 23 bytes.
-2. **File bases** (`UDBOARDS`): files in the root of the base, index and `BASE.INF` in `_BBS`; upload, download, adopt, `K`; `mkfilebase.py`;
+   INIT code that compiles the areas (`ovl_init.asm`, around the PFile folder lookup). Core headroom after `ar_cont` is 23 bytes (17 after step 2: `pa_files` files-only mode).
+   **Step 2 built 2026-12-11 (owner: `_BBS` holds meta, not content; posts stay next to it; clean cut).** A base's `BASE.INF`, `ITEMS` and `<shard>/IDX` are in
+   `<base>/_BBS/` (`bbdir`, `bshardi` and `cpz` in `mslib.asm`; `rec_put` makes the shard folder with `ensure`), its posts stay in `<base>/<shard>/M*.TXT`, and the
+   files of a file base are directly in `<base>/` (`fdir` is `bdir`; `FILES` is gone for bases, `as_mk` makes only the base's folder). ADOPT lists files only
+   (`pa_files` with X = 2 skips folders). `mslib.asm` parts an overlay does not use are left out by `MS_PTR`, `MS_LNK`, `MS_ARG` (and `MS3`: the `tgt` path), which freed
+   300 to 400 bytes in MSGS3, MSGS5, MSGS2 and ADOPT (MSGS3 3,200, MSGS5 3,449, MSGS2 3,367 of 3,584). `scripts/migrate_layout.py` moves an old board
+   (`all_bases`, idempotent); `mkbase.py`, `mkfilebase.py`, boardsim, filesim and zmodemsim use the new paths. Not done: a file uploaded as `_BBS` or `00` collides with the
+   meta or post folder (the open fails, the upload is refused); G-Files and P-Files (step 5) and the lists, menus and art (step 4) are unchanged.
+2. **File bases** (`UDBOARDS`) **(done 2026-12-11, with the message bases: both use `mslib.asm`)**: files in the root of the base, index and `BASE.INF` in `_BBS`; upload, download, adopt, `K`; `mkfilebase.py`;
    `filesim` and `zmodemsim` paths. The biggest gain and the smallest blast radius.
 3. **Message bases** (`BOARDS`): index and `BASE.INF` in `_BBS`; posts stay in `00/ 01/ ...` (open question 3); `mkbase.py`; `RB` rebuild.
 4. **Areas and folders**: lists, `.MEN` and art in `_BBS`; `INIT`, `AREALST`, the area editor, `ar_art`.
@@ -120,7 +127,6 @@ prefers one clean cut and migrates the Golden Temple by script.
 1. ~~The name~~: **`_BBS`** (decided 2026-12-11). A leading underscore cannot clash with an entry name (the area editor allows A-Z and 0-9 only) and is
    allowed in the paths `pa_files` lists (a leading dot is not); it also sorts first. Uploaded files named `_BBS` are refused or renamed.
 2. One clean cut (migrate the Golden Temple by script, no dual read) or dual read for a while?
-3. Message bases: keep the posts in `00/ 01/ ...` next to `_BBS`, or put the posts (`Mnnnnn.TXT`) in the root of the base too, with only the
-   indexes in `_BBS`? (The first keeps the folder small for FTP; the second matches "content in the root".)
+3. ~~Message bases~~: **posts stay in `00/ 01/ ...` next to `_BBS`** (owner, 2026-12-11: `_BBS` is for meta, not content; the index is meta, the posts are content).
 4. Art of a *base*: shown when entered? (today a base has none: it is the place of the posts.) If yes it lives in the base's `_BBS`.
 5. Which step first? The plan suggests step 1 (the shared path routine), then file bases.

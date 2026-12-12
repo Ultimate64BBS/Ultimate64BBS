@@ -567,6 +567,9 @@ m_edited .null "Message edited."
 m_efail .null "The message could not be saved."
 m_nomsg .null "No such message."
 
-MS3     = 1                     ; (this overlay does not save the state of a caller: mslib.asm leaves st_put out)
+MS3     = 1                     ; (this overlay does not save the state of a caller: mslib.asm leaves st_put out)
+MS_PTR  = 0                     ; the parts of mslib.asm this overlay uses (the pointer, lnk_rep, argnum and argmsg)
+MS_LNK  = 0
+MS_ARG  = 1
 MS5     = 0
         .include "mslib.asm"

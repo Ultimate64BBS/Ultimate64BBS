@@ -9,6 +9,9 @@ board's folder (2026-12-10, docs/layout.md):
     <board>/USERS.SEQ           ->  <board>/USERLIST.BIN
     <board>/GAMES (a folder or base named in PFILES.LST, GFILES.LST, BOARDS.LST or in the list of a folder) -> <board>/PFILES/GAMES
     <board>/<AREA>/<X>/FILES/*  ->  <board>/<AREA>/<X>/*    (the files of a list's entries are next to its LST now)
+    a base of BOARDS or UDBOARDS (2026-12-11, docs/meta-layout-plan.md, step 2): its meta goes into _BBS, the content stays out of it
+        <base>/BASE.INF, <base>/ITEMS, <base>/<shard>/IDX  ->  <base>/_BBS/BASE.INF, _BBS/ITEMS, _BBS/<shard>/IDX
+        <base>/FILES/*                                      ->  <base>/*       (the files of a file base; the posts <shard>/M*.TXT stay)
 
 A folder that is in both places is merged (the files of both are kept); a file that is in both places stays where it
 is and the other one is left behind and reported. MODULES, AREAS, BASES and DATA are removed when empty.
@@ -171,6 +174,47 @@ def into_areas(fs, root, dry, log):
                         merge(fs, d + "/" + n, d + "/FILES/" + n, dry, log)
 
 
+def meta(fs, d, dry, log):
+    """one base folder d: BASE.INF, ITEMS and the IDX of every shard into d/_BBS; the files of d/FILES into d"""
+    l = fs.ls(d) or {}
+    names = {n.upper(): n for n in l}
+    if "BASE.INF" not in names and "ITEMS" not in names and "FILES" not in names:
+        return
+    todo = [(n, names[n]) for n in ("BASE.INF", "ITEMS") if n in names]
+    shards = [n for n, isdir in l.items() if isdir and len(n) == 2 and all(c in "0123456789ABCDEFabcdef" for c in n)]
+    for n in sorted(shards):
+        if find(fs, d + "/" + n, "IDX"):
+            todo.append((n + "/IDX", n + "/" + find(fs, d + "/" + n, "IDX")))
+    if todo and not dry:
+        if not find(fs, d, "_BBS"):
+            fs.mkdir(d + "/_BBS")
+        for up, real in todo:
+            if "/" in up and not find(fs, d + "/_BBS", up.split("/")[0]):
+                fs.mkdir(d + "/_BBS/" + up.split("/")[0])
+    for up, real in todo:
+        merge(fs, d + "/" + real, d + "/_BBS/" + up, dry, log)
+    if "FILES" in names:
+        f = d + "/" + names["FILES"]
+        for n in sorted(fs.ls(f) or {}):
+            merge(fs, f + "/" + n, d + "/" + n, dry, log)
+        log("rmdir %s" % f)
+        if not dry:
+            try:
+                fs.rmdir(f)
+            except Exception as e:
+                log("KEPT  %s (%s)" % (f, e))
+
+
+def all_bases(fs, root, dry, log):
+    for area in ("BOARDS", "UDBOARDS"):
+        real = find(fs, root, area)
+        if not real:
+            continue
+        for n, isdir in sorted((fs.ls(root + "/" + real) or {}).items()):
+            if isdir:
+                meta(fs, root + "/" + real + "/" + n, dry, log)
+
+
 def migrate(fs, root, dry=False, log=print):
     root = root.rstrip("/")
     mods = find(fs, root, "MODULES")
@@ -193,6 +237,7 @@ def migrate(fs, root, dry=False, log=print):
         if not dry:
             fs.rename(root + "/" + old, root + "/USERLIST.BIN")
     into_areas(fs, root, dry, log)
+    all_bases(fs, root, dry, log)
 
 
 def main():

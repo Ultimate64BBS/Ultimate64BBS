@@ -37,17 +37,29 @@ st_put  jsr st_ptr
         .endif
 
 ; ---- paths and names
-; bdir: PTH = PROF/<the area>/<the name of the base>, pl = its length
+; bdir: PTH = PROF/<the area>/<the name of the base>, pl = its length: the folder of the base, where its files are (a file base) and its posts (<shard>/M*.TXT)
+; bbdir: the same and /_BBS: the meta of the base is there (BASE.INF, ITEMS and the index <shard>/IDX), none of its content (docs/meta-layout-plan.md)
+bbdir   jsr bdir
+        ldx pl
+        ldy #s_bbs-s_bases
+        jsr cpz
+        stx pl
+        rts
+; cpz: the zero ended text at s_bases + Y is copied to PTH from X on; X = its end (the zero is there)
+cpz     lda s_bases,y
+        sta PTH,x
+        beq _r
+        inx
+        iny
+        bne cpz
+_r      rts
 bdir    ldx cur
         lda n_area,x
         jsr ar_dir              ; sc_dir = <the area>/<the base the caller is in>
         ldx #0
-_a      lda s_bases,x
-        beq _n
-        sta PTH,x
-        inx
-        bne _a
-_n      ldy #0
+        ldy #0
+        jsr cpz
+        ldy #0
 _b      lda sc_dir,y
         beq _e
         sta PTH,x
@@ -55,6 +67,7 @@ _b      lda sc_dir,y
         iny
         cmp #'/'
         bne _b
+        .if MS3
         lda tgt                 ; M: the other base (TN) is in the same area
         beq _b
         ldy #0
@@ -64,14 +77,20 @@ _t      lda TN,y
         inx
         iny
         bne _t
+        .else
+        beq _b                  ; (a slash: the rest of the name goes on)
+        .endif
 _e      lda #0
         sta PTH,x
 _y      stx pl
         rts
 ; bshard: A = a shard number: PTH = the folder of that shard
-bshard  pha
+bshardi pha                     ; (the index of the shard: in _BBS)
+        jsr bbdir
+        jmp bs_c
+bshard  pha                     ; (the posts of the shard: in the folder of the base)
         jsr bdir
-        ldx pl
+bs_c    ldx pl
         lda #'/'
         sta PTH,x
         inx
@@ -133,7 +152,7 @@ _e      lda s_txt,x
 _r      rts
 
 ; inf_get: nx = the number the next message gets, rt = the newest root (BASE.INF); an empty base without the file: 1 and 0
-inf_get jsr bdir
+inf_get jsr bbdir
         lda #<PTH
         ldy #>PTH
         jsr pf_cd
@@ -209,7 +228,7 @@ rec_open
         sbc #0
         sta t1
         lsr a
-        jsr bshard
+        jsr bshardi
         lda #<PTH
         ldy #>PTH
         jsr pf_cd
@@ -274,6 +293,7 @@ _f      sec
 rec_put lda #DA_RW
         jsr rec_open
         bcc _w
+        jsr ensure              ; (the shard of the index in _BBS is made with the folders on the way)
         lda #DA_CREATE
         jsr rec_open
         bcs _r
@@ -291,7 +311,8 @@ wr_buf  sta dos_dp
         sta dos_dn+1
         jmp dos_write
 
-; ---- the pointer: the last message this caller read in this base
+; ---- the pointer: the last message this caller read in this base (an overlay that does not use it sets MS_PTR = 0: MSGS, MSGS3, MSGS4, ADOPT)
+        .if MS_PTR
 ; ptr_dir: PTH = PROF/USERS/<account, 3 digits>, NMB = <base>.PTR; the folder is made when it is not there. C=1: no folder
 ptr_dir ldx #0
 _a      lda s_users,x
@@ -419,7 +440,9 @@ ptr_put jsr ptr_dir
         jsr dos_write
         jmp dos_close
 _r      rts
+        .endif
 s_bases .null "PROF/"
+s_bbs   .null "/_BBS"
 s_users .null "PROF/USERS/"
 s_txt   .null ".TXT"
 s_ptr   .null ".PTR"
@@ -568,6 +591,7 @@ dc      .byte 0
 dt      .byte 0
 dz      .byte 0
 
+        .if MS_LNK              ; (MSGS2 and MSGS4 only)
 ; lnk_rep: the response nn is the new end of its thread (root lr): the one before it points to it, the root counts it and has it as the last
 lnk_rep lda lr
         sta mn
@@ -624,8 +648,9 @@ _o      lda ll
         jmp rec_put
 _x      rts
 
+        .endif
 ; inf_put: BASE.INF = the number after nn and rn, the newest root
-inf_put jsr bdir
+inf_put jsr bbdir
         lda #<PTH
         ldy #>PTH
         jsr pf_cd
@@ -711,6 +736,7 @@ msg_opn pha
 _x      pla
         rts
 
+        .if MS_ARG              ; (not MSGS2 and ADOPT)
 ; argnum: the number typed after the command (cmd_arg) -> an (0: none)
 argnum  ldy #0
 argnum_y lda #0
@@ -748,6 +774,7 @@ _d      lda cmd_arg,y
 _i      iny
         bne _d
 _e      rts
+        .endif
 an      .word 0
 
 ; ---- the items: a root has the item number (REC+3 low, REC+6 high), ITEMS in the folder of the base maps item n to the number of its root (two bytes at 2 * (n - 1)).
@@ -767,7 +794,7 @@ itm_open
         sbc #0
         bmi _p
         sta t1
-        jsr bdir
+        jsr bbdir
         lda #<PTH
         ldy #>PTH
         jsr pf_cd
@@ -850,6 +877,7 @@ next_item
         adc #0
         sta it+1
 _r      rts
+        .if MS_ARG
 ; argmsg: "n" or "n/k" after the command -> an = the message (n alone: the root of item n), Y = after it. C=0 and an=0: nothing typed; C=1: there is no such message
 argmsg  jsr argnum
         lda an
@@ -911,6 +939,7 @@ _x      lda #0
         ldy ay
         sec
         rts
+        .endif
 ; o_dec: A/Y = a number, written to the caller (o_ch)
 o_dec   pha
         lda $F7

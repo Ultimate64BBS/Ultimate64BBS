@@ -319,14 +319,14 @@ def list_scenario(prg, fs, cols=80):
 
 
 def adopt_scenario(prg, fs):
-    print("scenario ADOPT: A in a file base adopts a file that was put in its FILES folder")
+    print("scenario ADOPT: A in a file base adopts a file that was put in its folder")
     data = bytes((i * 7) & 255 for i in range(1234))
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"UD 1 area UDBOARDS\r\nUL 1 entry UL\r\n"
     vfs[b"LOCAL/UDBOARDS/UDBOARDS.MEN"] = open(os.path.join(ROOT, "system", "udboards", "UDBOARDS.MEN"), "rb").read()
     vfs[b"LOCAL/UDBOARDS/UDBOARDS.LST"] = b"ITEM 0 base NEWFILES New files\r\n"
-    vfs[b"LOCAL/UDBOARDS/NEWFILES/FILES/Hand.bin"] = data
-    vfs[b"LOCAL/UDBOARDS/NEWFILES/FILES/Other.dat"] = b"x" * 10
+    vfs[b"LOCAL/UDBOARDS/NEWFILES/Hand.bin"] = data
+    vfs[b"LOCAL/UDBOARDS/NEWFILES/Other.dat"] = b"x" * 10
     ur = bytearray(user_rec(b"Boss", b"secret", 1, 3))
     vfs[b"LOCAL/USERS"] = users_file(bytes(ur))
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
@@ -357,7 +357,7 @@ def adopt_scenario(prg, fs):
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
     ok = check("finished", done and finished, d[-600:])
-    got = [bytes(v) for k, v in uci.files.items() if k.upper().endswith("/FILES/HAND.BIN")]
+    got = [bytes(v) for k, v in uci.files.items() if k.upper().endswith("/NEWFILES/HAND.BIN")]
     ok &= check("the adopted file is still there, untouched", bool(got) and got[0] == data, "%s" % ([len(g) for g in got],))
     txt = [bytes(v) for k, v in uci.files.items() if k.upper().endswith("/M00001.TXT")]
     ok &= check("the post has File:, Size: and the description", bool(txt) and b"File: Hand.bin" in txt[0] and b"Size: 1234 bytes" in txt[0] and b"adopted file" in txt[0], str(txt[:1])[:300])
@@ -446,10 +446,10 @@ def upload_scenario(prg, fs, corrupt=False):
         print("  FIRSTDIFF", d_, "window", wn[(d_ or 0):(d_ or 0) + 12].hex(" ") if d_ is not None else "", "payload", payload[(d_ or 0):(d_ or 0) + 12].hex(" ") if d_ is not None else "")
     print("  WIN", bytes(uci.reu.mem.get(104 * 65536 + 32 * 256 + i, 0) for i in range(48)).hex(" "))
     got = None
-    got = [v for k, v in uci.files.items() if k.upper().endswith("/FILES/UP.BIN")]
+    got = [v for k, v in uci.files.items() if k.upper().endswith("/NEWFILES/UP.BIN")]
     if os.environ.get("ABORT"):
         return check("the aborted upload's file is gone", not got, "%s" % ([len(bytes(g)) for g in got],)) and ok
-    ok &= check("the file is in the base's FILES folder under its own name, byte for byte", bool(got) and bytes(got[0]) == payload, "%s" % ([len(bytes(g)) for g in got],))
+    ok &= check("the file is in the base's folder under its own name, byte for byte", bool(got) and bytes(got[0]) == payload, "%s" % ([len(bytes(g)) for g in got],))
     txt = [bytes(v) for k, v in uci.files.items() if k.upper().endswith("/M00001.TXT")]
     ok &= check("the post has the File: and Size: lines and the description", txt and b"File: UP.BIN" in txt[0] and (b"Size: %d bytes" % n_) in txt[0] and (os.environ.get("EMPTY") or b"a test upload" in txt[0]), str(txt[:1])[:300])
     return ok

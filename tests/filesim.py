@@ -55,7 +55,7 @@ def edge(prg, fs):
 
 
 def killtree(prg, fs):
-    """KL on a base answered Y takes its whole folder tree (posts, index, FILES), so the name can be added again; N keeps the data"""
+    """KL on a base answered Y takes its whole folder tree (posts, index, files), so the name can be added again; N keeps the data"""
     vfs = filevfs(fs, 3)
     vfs[b"LOCAL/UDBOARDS/TESTFILE/EXTRA/DEEP/x.txt"] = b"deep"          # a folder inside a folder
     answers, ok, relay, uci = dialog(prg, vfs, ["ud", "kl 1", b"y", "a testfile 1 Again", "l", "q", "q"], 3)
@@ -79,7 +79,7 @@ def adoptbase(prg, fs):
     r = check("finished", ok)
     r &= check("the adopt said Added.", any(b"Added." in a for _, a in answers), "")
     r &= check("the base opens with its three files", any(b"FILE03.BIN" in a for _, a in answers), "")
-    r &= check("the data was never touched", "/FLASH/U64BBS/LOCAL/UDBOARDS/TESTFILE/FILES/FILE02.BIN" in files, "")
+    r &= check("the data was never touched", "/FLASH/U64BBS/LOCAL/UDBOARDS/TESTFILE/FILE02.BIN" in files, "")
     return r
 
 

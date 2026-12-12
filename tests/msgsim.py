@@ -108,6 +108,18 @@ def levels(prg, fs):
     return ok
 
 
+def writelv(prg, fs):
+    vfs = boardvfs(fs)
+    vfs[b"LOCAL/BOARDS/BOARDS.LST"] = b"ITEM 1/2 base GEN General\r\nITEM 0 base OTH Other\r\n"
+    answers, ok, uci = run_dialog(prg, vfs, ["bd", "1", "r 1", "p", "q", "q"], 1, "writelv level 1")
+    A = [x[1] for x in answers]
+    ok &= check("level 1 reads a base of write level 2 but may not post", b"Welcome" in A[2] and b"may not write" in A[3], A[3][-120:])
+    answers, ok2, uci = run_dialog(prg, vfs, ["bd", "1", "p", "", "q", "q"], 2, "writelv level 2")
+    A = [x[1] for x in answers]
+    ok &= check("level 2 may post (Subject asked, empty cancels)", b"Cancelled." in A[3] and b"may not" not in A[2], A[2][-100:])
+    return ok and ok2
+
+
 def edge(prg, fs):
     vfs = boardvfs(fs)
     answers, ok, uci = run_dialog(prg, vfs, ["bd", "1", "d 99", "ud 1", "d 1/1", "s", "ud 1/1", "d x", "d", "e 99", ("e 1/1", "Editing the text"), (b".a\r", "y/N"), b"y",
@@ -128,17 +140,23 @@ def edge(prg, fs):
 
 def prompts(prg, fs):
     vfs = boardvfs(fs)
-    answers, ok, uci = run_dialog(prg, vfs, ["bd", "a", "", "al", ""], 3, "prompts")
+    answers, ok, uci = run_dialog(prg, vfs, ["bd", "a", "", "al", "", ("al", "Name of folder"), ("NEWF", "Title:"), ("Some", "Level 0-3"), ("2/3", "Create it"), ("n", "Cancel"), "l",
+                                             ("a", "Name of base"), ("NEWB", "Title:"), ("ome", "Level 0-3"), ("9", "Level 0-3 or 1/2"), ("1/2", "Create it"), ("y", "Added"), "l", ("at 3", "Title:"), ("T", "Level 0-3"), ("0/3", "Changed"), "l"], 3, "prompts")
     A = [x[1] for x in answers]
     ok &= check("finished", ok)
     ok &= check("A in Boards asks for the name of a base, AL for the name of a folder", b"Name of base:" in A[1] and b"Name of folder:" in A[3], (A[1] + A[3])[-120:])
+    ok &= check("nothing is made before Create it? is answered Y", b"Cancel." in A[9] and b"NEWF" not in A[10], A[10][-100:])
+    ok &= check("a bad level is asked again; 1/2 is read level 1, write level 2", b"Level 0-3 or 1/2." in A[14] and b"NEWB Added." in A[16], (A[14] + A[16])[-160:])
+    ok &= check("AT with its questions ends with Changed.", b"Changed." in A[20], A[20][-100:])
+    lst = [v for k, v in uci.files.items() if str(k).upper().endswith("BOARDS/BOARDS.LST")]
+    ok &= check("the list has ITEM 1/2 for the base, then AT made it 0/3", lst and b"ITEM  0/3  base NEWB" in lst[0], lst[0][-120:] if lst else b"")
     return ok
 
 
 if __name__ == "__main__":
     fs = boardsim.systext()
     prg = boardsim.build(2)
-    which = sys.argv[1:] or ["basic", "post", "move", "levels", "edge", "prompts"]
+    which = sys.argv[1:] or ["basic", "post", "move", "levels", "edge", "prompts", "writelv"]
     bad = 0
     for w in which:
         if globals()[w](prg, fs) is False:

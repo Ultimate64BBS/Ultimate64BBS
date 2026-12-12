@@ -87,6 +87,7 @@ _d      lda #0
         stx ap
         rts
 
+        .if AE2 == 0             ; (AREAED only: AREAED2 does not parse an entry)
 ; ae_rest: the rest of the arguments (the spaces in front of it skipped) into DS (40 characters at most) -> A = its length
 ae_rest ldx ap
 _s      lda cmd_arg,x
@@ -146,6 +147,7 @@ _e      cpy #0
 _bad    sec
         rts
 
+        .endif
 ; ae_num: the word in TB is a number 1-255 -> A (0: it is not)
 ae_num  ldy #0
         sty nv
@@ -178,10 +180,23 @@ _e      cpy #0
 _bad    lda #0
         rts
 
+        .if AE2 == 0
 ; ae_lv: the word in TB is one digit 0-3: C=0 and lv = it
-ae_lv   lda TB+1
+ae_lv   lda #$FF                ; (wlv = $FF: no write level typed, it is the same as the level)
+        sta wlv
+        lda TB+1
+        beq _one
+        cmp #'/'                ; "1/2": the level to read, the level to write (post, respond, upload)
         bne _no
-        lda TB
+        lda TB+3
+        bne _no
+        lda TB+2
+        sec
+        sbc #'0'
+        cmp #4
+        bcs _no
+        sta wlv
+_one    lda TB
         sec
         sbc #'0'
         cmp #4
@@ -192,6 +207,7 @@ ae_lv   lda TB+1
 _no     sec
         rts
 
+        .endif
 ; sk_w: S,Y: the word and the spaces after it are skipped; sk_sp: the spaces only
 sk_w    lda (S),y
         beq sk_r
@@ -452,6 +468,21 @@ _a      lda s_item,x
         adc #'0'
         sta LNB,x
         inx
+        .if AE2 == 0
+        lda wlv                 ; a write level of its own: "1/2"
+        bmi _nw
+        cmp lv
+        beq _nw
+        clc
+        adc #'0'
+        pha
+        lda #'/'
+        sta LNB,x
+        inx
+        pla
+        sta LNB,x
+        inx
+_nw     .endif
         lda #' '
         sta LNB,x
         inx
@@ -500,9 +531,11 @@ ae_save jsr ae_pname
         jmp pa_mwr
 
 ; ae_append: the line in LNB goes to the end of the list text, which is written. C=1 failed
+        .if AE2 == 0
 ae_append
         jsr ae_app
         jmp ae_save
+        .endif
 ae_app  jsr ae_end
         lda ae_nz
         beq _put
@@ -549,24 +582,71 @@ _o      pla
         iny
         rts
 
+; ae_pick: the first argument is an entry number: the list is read -> X = the entry (0 based), pk = its number.
+; A wrong one ends the command (the return into the routine of the letter is dropped).
+ae_pick jsr ae_tok
+        jsr ae_num
+        beq _bad
+        sta pk
+        jsr ae_load
+        lda cnt
+        beq _none
+        lda pk
+        cmp cnt
+        beq _ok
+        bcs _bad
+_ok     ldx pk
+        dex
+        rts
+_none   lda #<m_none
+        ldy #>m_none
+        bne _x
+_bad    lda #<m_nonum
+        ldy #>m_nonum
+_x      tax
+        pla
+        pla
+        txa
+        jmp ae_msg
+
 ; ---- the data
+        .if AE2 == 0
 k_pfile .null "pfile"
+        .endif
 k_file  .null "file"
+        .if AE2 == 0
 k_folder .null "folder"
+        .endif
 m_nolist .null "No list."
+        .if AE2 == 0
 m_unk   .null "Unknown."
+        .endif
+        .if AE2 == 0
 m_ua    .null "Usage: A name [0-3] [title]"
+        .endif
+        .if AE2
 m_uml   .null "Usage: ML from to"
+        .endif
+        .if AE2 == 0
 m_nomod .null "Not a PFile."
+        .endif
+        .if AE2 == 0
 m_used  .null "Name in use."
+        .endif
+        .if AE2 == 0
 m_full  .null "List full."
+        .endif
 m_none  .null "Empty."
 m_nonum .null "No item."
 m_fail  .null "Write failed."
 m_added .null "Added."
 m_gone  .null "Removed."
+        .if AE2
 m_changed .null "Changed."
+        .endif
+        .if AE2
 m_moved .null "Moved."
+        .endif
         .if AE2                 ; (AREAED2 only: AE2 = 1 there, 0 in AREAED)
 m_sorted .null "Sorted."
         .endif
@@ -574,7 +654,7 @@ ap      .byte 0
 cnt     .byte 0
 lv      .byte 0
 pk      .byte 0
-        .if AE2 == 0            ; (AREAED only)
+        .if AE2
 pk2     .byte 0
         .endif
 nv      .byte 0
@@ -582,6 +662,8 @@ nd      .byte 0
 nt      .byte 0
         .if AE2 == 0            ; (AREAED only)
 ol      .byte 0
+ow      .byte 0
+wlv     .byte $FF
         .endif
 ae_nf   .byte 0
         .if AE2

@@ -44,6 +44,8 @@ ITEM  1  pfile MINES Minesweeper       <level> <kind> <NAME> <description>
   may have 12 letters; the file is streamed to the caller, so there is no size limit). Only `pfile` and `area` entries are compiled into
   the command table; `file` entries are read from the list when needed.
   The number is the lowest level that sees the entry. The line must be named `ITEM`. The old word `item` is not an action any more.
+  A base can have two: `ITEM 1/2 base NAME title` = read level 1 (sees, enters, reads, downloads), write level 2 (post, respond, upload); one number is both. Sysop commands stay at 3.
+  The write level is in `rg_pw+7` of the node (bit 7 set) when the base is entered (AREALST `as_nb`); MSGS2 (P, RES) and MSGS4 (U) check it. `A`, `AL`, `AD` ask Name, Title, Level (`0-3` or `1/2`), then **Create it? (y/N)**: nothing is made before the Y (the title waits in the REU, AREAED3 ops 4-6).
 - The main menu enters an area with `P, PFILES  1  area PFILES`.
 - Files need **CRLF** line endings.
 - Names are up to 8 letters and digits (a `file` entry may have 12). A board holds **8 areas** (the main menu counts as one) and **16 PFile parts**.

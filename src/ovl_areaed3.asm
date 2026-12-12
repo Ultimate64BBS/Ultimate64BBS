@@ -12,9 +12,160 @@ PB      = $9880                 ; (the scratch path of AREAED.OVL: the operand t
 SV      = $98D0                 ; the state of the questions of this node (17 bytes, saved in rg_pw), as in ovl_areaed.inc
 LIN     = $98E4                 ; the key typed (AREAED.OVL op 9 put it there)
 
-a3_entry jsr a3_del
+a3_entry lda ovl_op
+        cmp #4
+        bcs a3_new
+        jsr a3_del
         clc
         rts
+
+; ---- the confirmation of an add (A, AL, AD, AB in a list of AREAED.OVL): nothing is made before the key Y.
+; op 4: the title was the last answer: it waits in the REU (the page of this node's folders, byte 200 on), the level is asked (SV+15 = the command + 1)
+; op 5: the level was answered (LIN: 0-3 or 1/2, nothing keeps the one shown): it goes after the name in SV, then the question "Create it?" (one key)
+; op 6: the key: Y makes the arguments NAME level title and has AREAED.OVL run the command (op 5), anything else is not confirmed (op 6)
+a3_new  cmp #5
+        beq a3_5
+        cmp #6
+        beq a3_6
+        lda #0
+        sta LIN+40
+        lda #RC_STASH
+        jsr a3_tp
+        ldx SV
+        inx
+        stx SV+15
+        lda #1
+        sta SV+14
+        lda #7
+        sta SV
+        lda #0
+        sta SV+1
+a3_pr   lda #OVL_AREAED         ; (AREAED.OVL op 4: the question)
+        ldx #4
+a3_ch   sta ov_chain
+        stx ov_chain+1
+        clc
+        rts
+a3_5    lda LIN
+        bne _w
+        lda SV+14
+        clc
+        adc #'0'
+        sta LIN
+        lda #0
+        sta LIN+1
+        lda LIN
+_w      cmp #'0'
+        bcc _bad
+        cmp #'4'
+        bcs _bad
+        ldx LIN+1
+        beq _ok
+        cpx #'/'
+        bne _bad
+        lda LIN+2
+        cmp #'0'
+        bcc _bad
+        cmp #'4'
+        bcs _bad
+        lda LIN+3
+        bne _bad
+_ok     ldy #2
+_pf     lda SV,y
+        beq _pg
+        iny
+        bne _pf
+_pg     lda #' '
+        sta SV,y
+        iny
+        ldx #0
+_ph     lda LIN,x
+        sta SV,y
+        beq _pi
+        iny
+        inx
+        bne _ph
+_pi     lda #9
+        sta SV
+        lda #0
+        sta SV+1
+        ldx cur
+        lda #4
+        sta n_ask,x
+        jmp a3_pr
+_bad    lda #<m_badlv
+        ldy #>m_badlv
+        ldx cur
+        jsr node_puts
+        ldx cur
+        lda #<m_crlf
+        ldy #>m_crlf
+        jsr node_puts
+        jmp a3_pr
+a3_6    lda LIN
+        and #$DF
+        cmp #'Y'
+        beq _ey
+        lda #'N'
+_ey     pha
+        ldx cur
+        jsr node_putc
+        pla
+        cmp #'Y'
+        beq _go
+        lda #OVL_AREAED
+        ldx #6
+        bne a3_ch
+_go     lda #RC_FETCH
+        jsr a3_tp
+        ldy #0
+_c1     lda SV+2,y
+        beq _c2
+        sta cmd_arg,y
+        iny
+        bne _c1
+_c2     lda #' '
+        sta cmd_arg,y
+        iny
+        ldx #0
+_c3     lda LIN,x
+        beq _c4
+        cpy #CMD_ARGMAX
+        bcs _c4
+        sta cmd_arg,y
+        iny
+        inx
+        bne _c3
+_c4     lda #0
+        sta cmd_arg,y
+        lda #OVL_AREAED
+        ldx #5
+        bne a3_ch
+; a3_tp: A = RC_STASH / RC_FETCH: the title (LIN, 41 bytes) <-> the page of the REU where this node's folders are kept (byte 200 on)
+a3_tp   pha
+        lda #<LIN
+        sta reu_c64
+        lda #>LIN
+        sta reu_c64+1
+        lda #200
+        sta reu_off
+        lda #41
+        sta reu_len
+        lda #0
+        sta reu_len+1
+        lda bk_off
+        asl a
+        asl a
+        clc
+        adc #48
+        adc cur
+        sta reu_off+1
+        lda #LST_BANK + 1
+        sta reu_bank
+        pla
+        jmp reu_do
+m_badlv .null "Level 0-3 or 1/2."
+m_crlf  .byte 13, 10, 0
 
 ; ---- op 3: the tree of the entry: PROF/<area folder>/<NAME>, kept in PF_SCRATCH (the place pa_files looks at)
 a3_del  ldx cur

@@ -320,6 +320,9 @@ _ft     lda cur
         sta rg_pw+1,x
         sta rg_pw+2,x
         sta rg_pw+3,x
+        lda as_wl               ; the write level of the base (post, respond, upload) is kept at +7, with bit 7 set: the area editor's questions use this page too
+        ora #$80
+        sta rg_pw+7,x
         ldy #0
 _tl     lda as_ti,y
         beq _te
@@ -445,7 +448,9 @@ _go     lda as_kind
         bne _gb
         jmp as_nb               ; the folder: its name and title are the caller's now (as_folder goes on and reads its list)
 _fr     rts
-_gb     lda as_bn
+_gb     lda as_cw
+        sta as_wl
+        lda as_bn
         jsr as_pfx
         jsr as_nb
         lda #0
@@ -567,7 +572,9 @@ _eq     clc
 _ne     sec
         rts
 ; as_cand: the entry in LW is the candidate (its name to it_nm, its title to as_ti)
-as_cand lda as_h
+as_cand lda as_wl
+        sta as_cw
+        lda as_h
         sta as_bn
         ldx #0
         ldy as_nm
@@ -784,7 +791,20 @@ _lv     lda LW,y
         sta as_lv
         iny
         bne _lv
-_lk     jsr as_sp
+_lk     lda as_lv               ; "1/2": the second number is the write level (a base); alone it is the same as the first
+        sta as_wl
+        lda LW,y
+        cmp #'/'
+        bne _lj
+        lda LW+1,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _lj
+        sta as_wl
+        iny
+        iny
+_lj     jsr as_sp
         lda LW,y
         and #$DF
         ldx #CA_ITEM | CA_PFILE
@@ -1199,6 +1219,8 @@ as_u        .byte 0
 as_d        .byte 0
 as_y0       .byte 0
 as_lv       .byte 0
+as_wl       .byte 0
+as_cw       .byte 0
 as_kd       .byte 0
 as_nm       .byte 0
 as_ne       .byte 0

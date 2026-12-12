@@ -406,7 +406,18 @@ ms_say  ldx cur                 ; (DL and U run outside the list: the message go
         jsr node_puts
         jmp to_prompt
 ; ---- U: the next message number of the base is where the file goes (M<hex>.BIN); ZRECV.OVL takes it from the caller, then the description is asked
-ms_up   lda nx
+ms_up   jsr st_ptr              ; the write level of the base (rg_pw + 7, bit 7 set) against the caller's
+        lda rg_pw+7,x
+        bpl _wk
+        and #$7F
+        ldx cur
+        cmp n_level,x
+        beq _wk
+        bcc _wk
+        lda #<m_nowr
+        ldy #>m_nowr
+        bne ms_say
+_wk     lda nx
         sta mn
         lda nx+1
         sta mn+1
@@ -432,6 +443,7 @@ _no3    lda #<m_nofile
 fdir    jmp bdir                ; (the files are in the folder of the base itself)
 m_dir   .null 13, 10, "Not in a base.", 13, 10
 m_nofile .null 13, 10, "No such file.", 13, 10
+m_nowr  .null 13, 10, "Your level may not upload here.", 13, 10
 m_nomsg .null "No such message."
 
 m_nobase .null 13, 10, "No such base.", 13, 10

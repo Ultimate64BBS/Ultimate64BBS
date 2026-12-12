@@ -17,6 +17,8 @@ ae_entry2
         ldx ovl_op
         cpx #6
         beq _k6                 ; (op 6 keeps ea_res: the level question of AL may be waiting)
+        cpx #8
+        beq _k6                 ; (so does op 8)
         sta ea_res
 _k6     lda ovl_op
         cmp #2
@@ -34,8 +36,24 @@ _op5   cmp #5
         sta fmode
         jmp ae_files
 _op7   cmp #7
-        bne _op0
+        bne _op8
         jmp ae_kset
+_op8    cmp #8
+        bne _op10
+        lda ea_res
+        cmp #2
+        beq _r8                 ; (a question is waiting: no message over it)
+        lda #<m_changed         ; the end of AT: the level that A asked for after adding says Added. (AREAED sets SV+15)
+        ldy #>m_changed
+        ldx SV+15
+        beq _m8
+        lda #<m_added
+        ldy #>m_added
+_m8     jmp ae_msg
+_r8     rts
+_op10   cmp #10
+        bne _op0
+        jmp ae_move
 _op0        lda #0
         sta NM                  ; (no entry name in front of the messages of X and the listings)
         ldx cur
@@ -49,6 +67,75 @@ _a      jsr ae_sub
         bne _o
         jmp ae_sort
 _o      jmp ae_files
+
+
+; ---- ML from to
+ae_move jsr ae_pick
+        stx pk
+        jsr ae_tok
+        jsr ae_num
+        bne _g
+        lda #<m_uml
+        ldy #>m_uml
+        jmp ae_msg
+_g      sta pk2
+        ldx pk                  ; the line of the entry into LNB (with its line break)
+        jsr ae_pl
+        lda D
+        sta S
+        lda D+1
+        sta S+1
+        ldy #0
+_c      lda (S),y
+        beq _ce
+        sta LNB,y
+        iny
+        cmp #10
+        bne _c
+        jmp _cd
+_ce     lda #13
+        sta LNB,y
+        iny
+        lda #10
+        sta LNB,y
+        iny
+_cd     sty ae_ll
+        ldx pk
+        jsr ae_del
+        jsr ae_index
+        lda pk2                 ; it becomes the entry number pk2
+        cmp cnt
+        beq _in
+        bcc _in
+        jsr ae_end              ; (behind the last one: at the end)
+        lda ae_nz
+        beq _put
+        jmp _brk
+_in     tax
+        dex
+        jsr ae_pl
+_put    jsr ae_ins
+        jsr ae_save
+        bcs ae_fail
+        lda #<m_moved
+        ldy #>m_moved
+        jmp ae_msg
+_brk    ldy #0                  ; the last line had no line break: it gets one
+        lda #13
+        sta (D),y
+        iny
+        lda #10
+        sta (D),y
+        iny
+        lda #0
+        sta (D),y
+        lda D
+        clc
+        adc #2
+        sta D
+        bcc _put
+        inc D+1
+        jmp _put
 
 ; ---- X
 ae_sort jsr ae_load

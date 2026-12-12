@@ -200,7 +200,12 @@ _dl     jsr cmd_peek
         sta cmd_acc
         jsr cmd_inc
         jmp _dl
-_de     jsr cmd_ws
+_de     jsr cmd_peek
+        cmp #'/'                ; "1/2": the second level (a base's write level) is not compiled
+        bne _dw
+        jsr cmd_inc
+        jsr cmd_inc
+_dw     jsr cmd_ws
         ldx #7                  ; the action word, zero padded
         lda #0
 _z      sta cmd_aw,x

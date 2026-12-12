@@ -44,7 +44,18 @@ _z      sta ED_ST,x
         lda n_fold,x
         cmp #2
         bcc _lv                 ; (not in a base)
-        lda cmd_opp
+        jsr st_ptr              ; the write level of the base (rg_pw + 7, bit 7 set) against the caller's
+        lda rg_pw+7,x
+        bpl _wk
+        and #$7F
+        ldx cur
+        cmp n_level,x
+        beq _wk
+        bcc _wk
+        lda #<m_nowr
+        ldy #>m_nowr
+        bne _say
+_wk        lda cmd_opp
         sta ZP_STR
         lda cmd_opp+1
         sta ZP_STR+1
@@ -544,5 +555,6 @@ MS_ARG  = 0
 MS5     = 0
         .include "mslib.asm"
 m_nobase .null "No such base."
+m_nowr  .null "Your level may not write here."
 m_first .null "Read a message first (R n)."
 

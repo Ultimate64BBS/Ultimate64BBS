@@ -34,14 +34,33 @@ ae_entry:
         jmp ae_prompt           ; (back from AREAED2 after it listed the folders)
 _in     cmp #9
         bne _in1
-        jsr ae_ld               ; 9: the key of "Delete the files too?" (the core put it in cmd_arg): AREAED2.OVL op 2 (ae_delf)
+        jsr ae_ld               ; 9: the key of "Delete the files too?" (the core put it in cmd_arg): AREAED2.OVL op 2 (ae_delf); of "Create it?": ae_cr
         lda cmd_arg
         sta LIN
-        lda #OVL_AREAED2
+        lda SV
+        cmp #9
+        bne _d9
+        lda #OVL_AREAED3        ; the key of "Create it?": AREAED3.OVL op 6
+        ldx #6
+        jmp ae_ch
+_d9     lda #OVL_AREAED2
         ldx #2
         jmp ae_ch
-_in1    jmp ae_inp
-_cmd    ldx cur
+_in1    cmp #5
+        bne _in2
+        jsr ae_ld               ; 5: AREAED3.OVL made the arguments of the add that was confirmed: the command runs
+        ldx SV+15
+        dex
+        jmp ae_run
+_in2    cmp #6
+        bne _in3
+        lda #<m_cancel          ; 6: not confirmed
+        ldy #>m_cancel
+        jmp ae_msg
+_in3    jmp ae_inp
+_cmd    lda #0
+        sta SV+15               ; (the level that follows an AT says Changed.)
+        ldx cur
         lda n_area,x
         bne _a
         lda #<m_nolist          ; (the main menu has no list of entries)
@@ -135,7 +154,7 @@ ae_run  txa
         pha
         rts                     ; (the routine of the letter, through the stack)
 t_sub   .text "ALTKMXOFDB"
-t_jmp   .word ae_add-1, ae_add-1, ae_at-1, ae_kill-1, ae_move-1
+t_jmp   .word ae_add-1, ae_add-1, ae_at-1, ae_kill-1, ae_mv-1
 
 ; ---- A folder [level] [title]
 ; ae_pr: name [level] [title] -> NM, lv, DS. C=1: the name is bad
@@ -153,7 +172,7 @@ _n      lda #1
         sta lv
         lda ap
         pha
-        jsr ae_tok              ; a level 0-3 as the second word
+        jsr ae_tok              ; a level 0-3 (or 1/2: read, write) as the second word
         jsr ae_lv
         bcs _nl
         pla
@@ -284,32 +303,9 @@ _no     clc
 _y      sec
         rts
 
-; ae_pick: the first argument is an entry number: the list is read -> X = the entry (0 based), pk = its number.
-; A wrong one ends the command (the return into the routine of the letter is dropped).
-ae_pick jsr ae_tok
-        jsr ae_num
-        beq _bad
-        sta pk
-        jsr ae_load
-        lda cnt
-        beq _none
-        lda pk
-        cmp cnt
-        beq _ok
-        bcs _bad
-_ok     ldx pk
-        dex
-        rts
-_none   lda #<m_none
-        ldy #>m_none
-        bne _x
-_bad    lda #<m_nonum
-        ldy #>m_nonum
-_x      tax
-        pla
-        pla
-        txa
-        jmp ae_msg
+ae_mv   lda #OVL_AREAED2        ; ML is in AREAED2 (its op 10)
+        ldx #10
+        jmp ae_ch
 
 ; ---- K n: a file entry asks whether its files (NAME.ANS .P80 .P40 .ASC) go too
 ae_kill lda ap                  ; K * or K 2-5 or K 1,4,7: several entries (a number alone goes on below)
@@ -438,6 +434,19 @@ _r      jsr ae_rest
         bcc _lo
         lda #1
 _lo     sta ol
+        ldx #$FF                ; (its write level, when it has one: "1/2")
+        iny
+        lda (S),y
+        cmp #'/'
+        bne _o1
+        iny
+        lda (S),y
+        sec
+        sbc #'0'
+        tax
+        dey
+_o1     dey
+        stx ow
         jsr sk_w                ; the level
         ldx #0
 _k      lda (S),y
@@ -484,10 +493,12 @@ _tt     lda (S),y
         bne _tt
 _td     lda #0
         sta TT,x
-        lda ae_hl               ; the new level, or the old one
+        lda ae_hl               ; the new level, or the old one (and its write level)
         bne _nl2
         lda ol
         sta lv
+        lda ow
+        sta wlv
 _nl2    lda ae_hd               ; the new title, or the old one
         bne _nt
         ldy #0
@@ -513,77 +524,9 @@ _nt     lda #<KWB
         adc #1
         sta enum
         inc ae_ok
-        lda #<m_changed
-        ldy #>m_changed
-        jmp ae_msg
-
-; ---- ML from to
-ae_move jsr ae_pick
-        stx pk
-        jsr ae_tok
-        jsr ae_num
-        bne _g
-        lda #<m_uml
-        ldy #>m_uml
-        jmp ae_msg
-_g      sta pk2
-        ldx pk                  ; the line of the entry into LNB (with its line break)
-        jsr ae_pl
-        lda D
-        sta S
-        lda D+1
-        sta S+1
-        ldy #0
-_c      lda (S),y
-        beq _ce
-        sta LNB,y
-        iny
-        cmp #10
-        bne _c
-        jmp _cd
-_ce     lda #13
-        sta LNB,y
-        iny
-        lda #10
-        sta LNB,y
-        iny
-_cd     sty ae_ll
-        ldx pk
-        jsr ae_del
-        jsr ae_index
-        lda pk2                 ; it becomes the entry number pk2
-        cmp cnt
-        beq _in
-        bcc _in
-        jsr ae_end              ; (behind the last one: at the end)
-        lda ae_nz
-        beq _put
-        jmp _brk
-_in     tax
-        dex
-        jsr ae_pl
-_put    jsr ae_ins
-        jsr ae_save
-        bcs ae_fail
-        lda #<m_moved
-        ldy #>m_moved
-        jmp ae_msg
-_brk    ldy #0                  ; the last line had no line break: it gets one
-        lda #13
-        sta (D),y
-        iny
-        lda #10
-        sta (D),y
-        iny
-        lda #0
-        sta (D),y
-        lda D
-        clc
-        adc #2
-        sta D
-        bcc _put
-        inc D+1
-        jmp _put
+        lda #OVL_AREAED2        ; Changed., or Added. when this is the level asked after an add (AREAED2 op 8)
+        ldx #8
+        jmp ae_ch
 
 ; ---- the prompts (the old PFADM way): SV = this node's state (rg_pw of the node): 0 the command (index), 1 the step,
 ; 2.. the answers so far as the start of the arguments ("NAME 1"). The last answer is typed to the end: the arguments are then complete.
@@ -617,9 +560,9 @@ ae_pidx ldx SV
         adc #7                  ; (the carry is set: fm + 8 = 10 or 11, q12 and q13)
         tax
 _r      rts
-pbase   .byte 0, 2, 4, 4, 6, 0, 0, 8, 9
-nst     .byte 2, 2, 2, 1, 2, 0, 0, 1, 1
-dflt    .byte '1', '1', '-', 0, 0, 0, 0, 0, 0
+pbase   .byte 0, 2, 4, 4, 6, 0, 0, 8, 9, 12
+nst     .byte 2, 2, 2, 1, 2, 0, 0, 1, 1, 1
+dflt    .byte 0, 0, '-', 0, 0, 0, 0, 0, 0, 0
 
 ae_prompt
         jsr ae_sv
@@ -681,8 +624,8 @@ _vd     ldx cur
         ldx SV+1
         bne _mk
         ldx SV
-        cpx #8
-        beq _mk
+        cpx #7
+        bcs _mk                 ; (7, 8, 9: not only capitals and digits: the level takes 1/2)
         lda #$88
 _mk     ldx cur
         sta n_mask,x
@@ -803,8 +746,13 @@ _d      lda #0
         bne _got
         lda SV                  ; nothing typed: the first question cancels, a level asked last leaves it as it is
         cmp #7
+        bne _nz7
+        lda SV+15               ; (an add waiting for its confirmation: the level it has is kept)
         beq _done
-        lda SV+1
+        lda #OVL_AREAED3
+        ldx #5
+        jmp ae_ch
+_nz7    lda SV+1
         beq _cancel
 _got    ldx SV
         lda nst,x
@@ -861,7 +809,20 @@ _w0     lda #0
         sta SV,y
         inc SV+1
         jmp ae_prompt
-_fin    ldy #0                  ; the arguments: the answers so far, a space, the last line
+_fin    ldx SV
+        cpx #2
+        bcs _f2
+        lda #OVL_AREAED3        ; A, AL: AREAED3.OVL op 4 keeps the title typed in the REU; the level is asked, then "Create it?" (nothing is made before it)
+        ldx #4
+        jmp ae_ch
+_f2     cpx #7
+        bne _f3
+        lda SV+15
+        beq _f3
+        lda #OVL_AREAED3        ; the level of the add that waits (op 5)
+        ldx #5
+        jmp ae_ch
+_f3     ldy #0                  ; the arguments: the answers so far, a space, the last line
         ldx #0
 _a1     lda SV+2,x
         beq _a2
@@ -910,6 +871,9 @@ _en     lda OUT,x
         sta SV+2,x
         lda lv                  ; (the level of the entry now: the question tells it)
         sta SV+14
+        lda SV                  ; (0 for A and AL, 2 for AT: after an add the level answer ends with Added.)
+        eor #2
+        sta SV+15
         lda #7
         sta SV
         lda #0
@@ -963,10 +927,7 @@ _bq     lda #<m_badname
 _nm     ldx SV
         bne _n2
         jsr ae_used             ; (in use: before the title is asked)
-        bcc _nu
-        lda #<m_used
-        ldy #>m_used
-        rts
+        bcs _us
 _nu     lda fm
         bne _ok                 ; (F: a file, not a PFile folder)
 _n2     lda #<NM
@@ -979,16 +940,12 @@ _n2     lda #<NM
         ldy #>m_nomod
         sec
         rts
-_al     bcs _nf
-        lda #<m_used
-        ldy #>m_used
-        sec
-        rts
+_al     bcc _us
 _nf     lda #<NM
         ldy #>NM
         jsr ar_find
         bcs _ok
-        lda #<m_used
+_us     lda #<m_used
         ldy #>m_used
         sec
         rts
@@ -1017,10 +974,10 @@ s_files .null "FILES"
 m_badname .null "Bad name."
 s_crlf  .byte 13, 10, 0
 
-p_lo    .byte <q0, <q2, <q3, <q4, <q5, <q7, <q8, <q9, <q1, <q11, <q12, <q13
-p_hi    .byte >q0, >q2, >q3, >q4, >q5, >q7, >q8, >q9, >q1, >q11, >q12, >q13
+p_lo    .byte <q0, <q2, <q3, <q4, <q5, <q7, <q8, <q9, <q1, <q11, <q12, <q13, <q14
+p_hi    .byte >q0, >q2, >q3, >q4, >q5, >q7, >q8, >q9, >q1, >q11, >q12, >q13, >q14
 q0      .null "Name"
-q1      .null "Level 0-3 (Enter keeps "
+q1      .null "Level 0-3, R/W 1/2 (keeps "
 q2      .null "Title"
 q3      .null "New area name"
 q4 = q2
@@ -1032,6 +989,7 @@ m_cancel .null "Cancel."
 q11     .null "Delete files too? (y/N)"
 q12     .null "Name of folder"
 q13     .null "Name of base"
+q14     .null "Create it? (y/N)"
 ae_fk   .byte 0
 m_done .null "Done."
 ae_ok   .byte 0

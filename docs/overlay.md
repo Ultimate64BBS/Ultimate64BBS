@@ -27,7 +27,7 @@ of the board, an overlay included, can therefore hash a password at any time wit
 
 ## Rules for an overlay
 
-- Under 3,584 bytes (INIT.OVL is 3,577 now, BEDIT 3,583, REG 3,579: every byte counts; data such as the short paging bell was moved into the core, `s_bell`): the code must end below the state page at `$EE00`. `scripts/ovl.py` only fails above 4,096 bytes, so check the file size yourself. An earlier INIT.OVL hung the boot at 3,556 and 3,562 bytes, but on 2026-12-04 INIT padded to 3,583 bytes booted and reloaded (F5) on the real board, so the size was not the cause (it is unexplained). Put the entry in the header's `jmp`.
+- Under 3,584 bytes (INIT.OVL is 3,577 now, BEDIT 3,583, REG 3,579: every byte counts; data such as the short paging bell was moved into the core, `s_bell`): the code must end below the state page at `$EE00`. `scripts/ovl.py` fails the build above 3,584 bytes (since 2026-12-12). An earlier INIT.OVL hung the boot at 3,556 and 3,562 bytes, but on 2026-12-04 INIT padded to 3,583 bytes booted and reloaded (F5) on the real board, so the size was not the cause (it is unexplained). Put the entry in the header's `jmp`.
 - Run to completion like any module: no waiting for another node.
 - It may use the same zero page and buffers as the core code that calls it, but must not load another
   overlay (there is one window).

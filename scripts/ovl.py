@@ -56,7 +56,9 @@ def main():
         print("\n".join(errs) or r.stderr, file=sys.stderr)
         sys.exit(1)
     size = os.path.getsize(out)
-    limit = 0xFFA if name == "sha" else 0x1000      # sha sits at $F000, below the vectors at $FFFA
+    # sha sits at $F000, below the vectors at $FFFA. Every other overlay must end below the state page at $EE00
+    # (3,584 bytes: ED_ST, XS, MB there, EOB at $EF00; docs/overlay.md)
+    limit = 0xFFA if name == "sha" else 0xE00
     if size > limit:
         print(f"overlay {name} is {size} bytes: it may hold {limit}", file=sys.stderr)
         sys.exit(1)

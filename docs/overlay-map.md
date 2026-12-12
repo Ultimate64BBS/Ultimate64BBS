@@ -96,7 +96,11 @@ One topic per overlay; each includes `ovl_areaed.inc` (the shared helpers), so t
 | BOARDRT (49) | the boards of one C64U | 4 list at start, 5 select, 6 relay hello, 8 boot console line |
 | SYSUI (50) | console and prompt services | 3 paging sound, 7 F1 peek, 12 area prompt |
 
-## Headers and docs known to be stale
+## Not split on purpose
+
+- **REG (3,569 bytes):** registration, PW, the profile and the security question call each other (`sq_*`, `ky_set`, the pending-signup page, about 30 symbols); a split needs the shared helpers duplicated in both overlays. Left as it is (owner, 2026-12-12).
+- **INIT, MENU, MAIL, ED, USERS:** one topic each.
+
+## Costs
 
 - `ovl.asm` pl_tab and the `ovl_names2` table are in the core: each overlay costs 9 core bytes (8 for the name, 1 for the preload list).
-- `docs/overlay.md` has no rows for slots 43-48 yet.

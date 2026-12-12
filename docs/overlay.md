@@ -43,7 +43,7 @@ of the board, an overlay included, can therefore hash a password at any time wit
 
 | Slot | File | Entry | Contents |
 | --- | --- | --- | --- |
-| 0 | `SETUP.OVL` | `OVL_SETUP` | the console setup menu: C=0 saved, C=1 left without saving (`ovl_setup.asm`: setup menu, save, idle check). Ops: 1 the status frame, 2 the built-in status screen, 3 show a file, 4-6 the F2 View, 7 the REU check at start, 9 the clock and the uptime written in place (the status screen is not redrawn). Size 3,386 |
+| 0 | `SETUP.OVL` | `OVL_SETUP` | the settings files written (op 8, the first start after an update converts the old file) and the REU check at start-up (op 7); `ovl_setup.asm`, 978 bytes. The console status screen and the F2 View are STATUS.OVL (slot 52) |
 | 1 | `SHA.OVL` | `OVL_SHA` | SHA-256 of `sh_in`, `sh_n` bytes into `sh_out` (`ovl_sha.asm` includes `sha256.asm`; the variables stay in the core, `sha256vars.asm`). The board does not start without it |
 | 2 | `USERS.OVL` | `OVL_USERS` | the sysop tools, chosen by `ovl_op`: 0 `ul_list` (one page of the user list for the `ULIST` screen: `UL`, `UL 2`; twenty users per page into v107-v126, the page and page count in v90 and v91; also op 14 `ul_keyop`, a key typed after a page, with the result in `ea_res`), 2 `ea_show` (EA n: names the account in v108/v109, or leaves a message in v108 and `ea_res`=1), 3 `ea_apply2` (sets the level typed at "New level", saves the account). Ops 8..12 (`OP_EA*`) are the EA glue the core used to hold: the field typed, the level, the handle, Delete answered Y, the new password; each ends in a screen. Missing: the command says so and nothing else happens |
 | 3 | `INIT.OVL` | `OVL_INIT` | start-up work, run at start and on F5 before callers arrive: every module's `MODULE.TXT` into the REU, the menus, the lists, the area tables, the PFile parts (`ovl_init.asm`). The board stops when it is missing. Ops (`ovl_op`): 1 the lists only (menus + PFiles, F5), 2 the users file (silent), 3 screens + menus (counted for the boot console, silent), 4 the PFiles only (F5 live), 6 a board's PFiles at start, then the paging sound, 9 prints the system line of the boot console, 10 prints a board's lines (Changed / Added). The counts live in core variables (`c_scn`, `c_pfl`, `c_pfs`, `ovr_scr`, `ovr_men`, `ld_n`, `bd_cc`). Op 7 is the lists after MENU.OVL op 27 (`preload` lives there now); `ai_fold` compiles the entries of the area's folders. Size 3,580 of 3,584 |
@@ -55,7 +55,7 @@ of the board, an overlay included, can therefore hash a password at any time wit
 | 9 | `ED3.OVL` | `OVL_ED3` | the editor's help screens (op 1, 4) and `.Q`, quote the last message read (op 7); chained from ED2.OVL |
 | 10 | `EP.OVL` | `OVL_EP` | EP, the caller's preferences: local time (the clock moved by whole hours) and editor (ED.OVL chains here when the operand is XEP) |
 | 11 | `CC.OVL` | `OVL_CC` | the conference (`CC`/`CONF`): callers chat line by line (`ovl_cc.asm`) |
-| 12 | `MAINT.OVL` | `OVL_MAINT` | the nightly maintenance (`ovl_maint.asm`, see `maintenance.md`) and the multi-board services. Ops: 1 the nightly tick (once a minute from `clock_tick`), 2 the sysop command `MAINT`, 3 the paging sound, 4 the boards list at start (the machine file's `BOARD=` lines into `bd_tab`, the active ones into `bd_ai`), 5 board `bd_sel`'s settings into the core (folder and `BBS.CFG`), 6 the relay hello for every active board, 7 F1 peek during a local call, 8 the boot console's `Board N Folder` line |
+| 12 | `MAINT.OVL` | `OVL_MAINT` | the nightly maintenance (op 1 the tick, op 2 the `MAINT` command, see `maintenance.md`) and the palette (op 11); `ovl_maint.asm`, 1,369 bytes. The boards services are BOARDRT.OVL (49), the paging sound, F1 peek and the area prompt SYSUI.OVL (50) |
 | 13 | `MENU.OVL` | `OVL_MENU` | the command lists of the main menu and the global help (`ovl_menu.asm`, called by `menu_build`): the section of every command the caller's level reaches, as text or as a data row `cmd|name|description` made with the `[ROW]` section |
 | 14 | `BEDIT.OVL` | `OVL_BEDIT` | the board editor and add-board screen (rows: Folder first, checked and created on request; BBS name, Color 0-15, Default, IP-Relay, Active last; then Remove or Add, and BACK) and the board's own IP-Relay screen (`ovl_bedit.asm`; size 3,583 of 3,584). The paging sound is `MAINT.OVL` op 3 |
 
@@ -65,14 +65,23 @@ of the board, an overlay included, can therefore hash a password at any time wit
 | 33 | `VISED.OVL` | `OVL_VISED` | the visual ANSI editor (`ovl_vised.asm`, about 3,200 bytes): see the section below |
 | 34 | `AREAED.OVL` | `OVL_AREAED` | the area editor, first part: `A`, `AL`, `AD`, `AT` with their prompts (state `B_AEI`; the state of a node's questions is in `rg_pw`) (`ovl_areaed.asm`) |
 | 35 | `AREAED2.OVL` | `OVL_AREAED2` | the area editor, second part: `AO` (adopt orphans: files of the area's folder become entries) and `X` (alphabetize); AREAED chains to it with `ov_chain` (`ovl_areaed2.asm`). Both include `ovl_areaed.inc` |
-| 36 | `GFILE.OVL` | `OVL_GFILE` | shows a file entry of an area (`ovl_gfile.asm`, about 350 bytes): the file of the area's `FILES` folder (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) is streamed from the disk to the caller in 250 byte pieces, any size |
+| 36 | `MSGS2.OVL` | `OVL_MSGS2` | posting to a message base: `P`, `RES`, the subject, the editor saved (ops 29, 3, 9; `ovl_msgs2.asm`) |
 | 37 | `AREALST.OVL` | `OVL_AREALST` | the list of an area (op 24) and the choice of an entry by number (op 25) (`ovl_arealst.asm`, about 670 bytes): it reads the area's list text from the REU (bank 100, `LST_BANK`; INIT.OVL's `ai_stash` put it there) in 256 byte windows, so a list has no limit of its own except 60 entries and 2,047 bytes. Op 26 (first thing `area_show` does): for a caller in a folder the folder list is read from the disk into REU bank 101, then MENU.OVL op 22. A `folder` entry sets `n_fold` and the folder's name and title (op 25) |
 | 38 | `MSGS.OVL` | `OVL_MSGS` | the message bases, read side (`ovl_msgs.asm`, about 2,200 bytes): AREALST op 24 hands over (ovl_op 28) when the caller is in a base (`n_fold` = 2). `ms_req` = 0: the threads, newest first, ten to a page; `ms_req` = 1: `entry BASE R`, `N` or `T` (the letter after the entry name in `cmd_opp`). Reads the index record of a message by a seek (`IDX`, 64 bytes a record, 512 to a shard), streams the message file to the caller, keeps a pointer file per caller and base. Format and the scale design: `docs/message-bases-plan.md` |
 | 39 | `MSGS3.OVL` | `OVL_MSGS3` | `E n` and `M n BASE` in a base (`ovl_msgs3.asm`); after a successful `E n` it chains to VISED op 4 for callers whose default editor is the visual one |
-| 40 | `MSGS4.OVL` | `OVL_MSGS4` | `RB`, `D`, `UD` in a base (`ovl_msgs4.asm`) |
+| 40 | `MSGS4.OVL` | `OVL_MSGS4` | the sysop's work on a base: `D n`, `UD n` (ops 30, 31) and `RB` (`ovl_msgs4.asm`) |
 | 41 | `MSGS5.OVL` | `OVL_MSGS5` | the reading prompt with the Respond or Pass key (`ovl_msgs5.asm`) |
 | 42 | `HELP.OVL` | `OVL_HELP` | the help prompt (`ovl_help.asm`, about 460 bytes): a topic by name or number, `?` the table, `<` `>` the neighbours, Enter back; the typed line of state `B_HLP`, see `decisions.md` (2026-12-11). Slots 53-63 are free (43-48 are listed below, `overlay-map.md`) |
-| 43-48 | `ZSEND` 43, `ZRECV` 44, `ADOPT` 45, `GRID` 46, `AREAED3` 47, `AREADEL` 48 | | ZMODEM send and receive, the A of a file base, the main menu grid, the questions of an add or AT, removing entries (`overlay-map.md`) |
+| 43 | `ZSEND.OVL` | `OVL_ZSEND` | ZMODEM send |
+| 44 | `ZRECV.OVL` | `OVL_ZRECV` | ZMODEM receive |
+| 45 | `ADOPT.OVL` | `OVL_ADOPT` | `A` in a file base: a file of its folder becomes an entry |
+| 46 | `GRID.OVL` | `OVL_GRID` | the command grid of the main menu |
+| 47 | `AREAED3.OVL` | `OVL_AREAED3` | the questions after the name of an add or `AT`: title, levels, Are you sure? |
+| 48 | `AREADEL.OVL` | `OVL_AREADEL` | removing entries: `K`, `KL`, the files, the folder tree |
+| 49 | `BOARDRT.OVL` | `OVL_BOARDRT` | the boards at start, board select, the relay hello, the boot console line |
+| 50 | `SYSUI.OVL` | `OVL_SYSUI` | the paging sound, the F1 peek, the area prompt |
+| 51 | `XFER.OVL` | `OVL_XFER` | `DL` and `U` in a file base |
+| 52 | `STATUS.OVL` | `OVL_STATUS` | the console status screen, the file screens, the F2 View |
 
 No board slot is free (0-15 are used). Slots 16-31 hold the parts of PFiles (REU bank 14, `pfile.asm`; `pf_pn` starts at `PF_MAX-1`, so a board has room for 16 PFile parts).
 

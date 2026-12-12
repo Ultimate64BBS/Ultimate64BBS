@@ -1,6 +1,6 @@
 # Plan: structure in `_BBS` (the name: owner, 2026-12-11), content in the place's own folder
 
-Status: **plan, not built** (owner's idea, 2026-12-11; to be reviewed before any code). Nothing here is decided until the owner says so: the open
+Status: **steps 1-4 built** (step 4, areas and folders: 2026-12-12; steps 5 and 6 are open) (owner's idea, 2026-12-11; to be reviewed before any code). Nothing here is decided until the owner says so: the open
 questions are at the end.
 
 ## Why
@@ -97,6 +97,11 @@ the layout change a one-place edit.
    `filesim` and `zmodemsim` paths. The biggest gain and the smallest blast radius.
 3. **Message bases** (`BOARDS`): index and `BASE.INF` in `_BBS`; posts stay in `00/ 01/ ...` (open question 3); `mkbase.py`; `RB` rebuild.
 4. **Areas and folders**: lists, `.MEN` and art in `_BBS`; `INIT`, `AREALST`, the area editor, `ar_art`.
+   **Built 2026-12-12 (fixed names, clean cut):** `<place>/_BBS/INDEX.LST`, `INDEX.MEN`, `ENTRY.ANS .P80 .P40 .ASC` for an area and for a folder. One core routine, `ar_meta`
+   (appends `/_BBS` to `sc_dir`), is used by `pa_mrd` and `pa_mwr` (the area editor, AREALST and the PFile api 18/19 go through them), by INIT's `cl_read` (the commands and
+   the lists at start) and by `area_show` (the art, name `ENTRY`); the names are constants (`ae_pname`, `ai_ext`, `ai_mkl`, `s_lst`, `s_entry`), so renaming a place renames
+   nothing. `scripts/migrate_layout.py` moves `NAME.LST/.MEN/art` into `_BBS` (`place`, `lists`; run on GOLDEN and stock, and on the GoldenTempleBBS repo). The shipped
+   `system/<AREA>/_BBS/INDEX.MEN`. Core headroom 25 after it.
 5. **P-Files and G-Files**: programs and file-entry files in the area folder; the PFile loader; `pf_pre` and its REU folder cache.
 6. **Migration and release**: `migrate_layout.py` step 2 (FTP or local, idempotent, keeps a backup name); the shipped `system/` tree; docs.
 

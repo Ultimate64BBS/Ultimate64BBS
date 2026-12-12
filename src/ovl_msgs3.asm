@@ -499,7 +499,7 @@ _z2     sta REC,x
         jsr ob_msg
         lda #30
         sta ovl_op
-        lda #OVL_MSGS2
+        lda #OVL_MSGS4
         jmp ovl_call
 _mf     lda #0
         sta tgt

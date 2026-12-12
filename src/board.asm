@@ -4082,6 +4082,20 @@ _c      lda (ZP_STR),y
         bne _c
 _r      rts
 
+; ar_meta: sc_dir = <place>/_BBS: the structure of an area or a folder (its list INDEX.LST, its commands INDEX.MEN, its art ENTRY.*), see docs/meta-layout-plan.md
+ar_meta ldx sc_dlen2
+        ldy #0
+_m      lda s_meta,y
+        sta sc_dir,x
+        beq _d
+        inx
+        iny
+        bne _m
+_d      stx sc_dlen2
+        rts
+s_meta  .null "/_BBS"
+s_entry .null "ENTRY"
+
 ; ar_cont: append the name of a place's content folder to the zero ended path at (ZP_STR) + Y: Y = its end, the path stays zero ended. Today it is "/FILES"; this
 ; one routine and its text are all the overlays know of it (docs/meta-layout-plan.md: the content moves to the place's own folder, the structure to _BBS).
 ar_cont ldx #0
@@ -4234,11 +4248,14 @@ as_go   lda #1
         ldx cur
         lda n_area,x
         jsr ar_dir              ; the files of an area are in its module's folder
-        ldx cur
-        lda n_area,x
-        jsr ar_nptr
-        jsr ar_fn               ; (the folder's own art: AREAS/<FOLDER>/<FOLDER>.ASC)
-        lda af_f                ; (a file entry is always shown)
+        lda af_f                ; (a file entry is always shown: its own name, from the folder, AREALST.OVL op 21)
+        bne _fe
+        jsr ar_meta             ; the art of an area or a folder: <place>/_BBS/ENTRY.ANS / .P80 / .P40 / .ASC
+_fe     lda #<s_entry
+        sta ZP_STR
+        lda #>s_entry
+        sta ZP_STR+1
+        lda af_f
         bne _ar
         lda ar_art              ; the art only when the area or folder is entered (not for L, S, a redisplay or the way back)
         beq _na

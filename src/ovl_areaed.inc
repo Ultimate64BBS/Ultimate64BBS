@@ -237,34 +237,17 @@ _z      tya
         inc S+1
 _r      rts
 
-; ae_pname: PF_SCRATCH = the list of the caller's area (NAME.LST); ae_cname: PF_SCRATCH = NM.LST
+; ae_pname, ae_cname: PF_SCRATCH = the name of the list of a place: INDEX.LST, the same for every area and folder; it is in the place's _BBS folder
+; (pa_mrd and pa_mwr go there: docs/meta-layout-plan.md)
 ae_pname
-        ldx cur
-        lda n_area,x
-        jsr ar_nptr
-        jsr ar_fn               ; (in a folder: the list of the folder)
-        ldy #0
-_c      lda (ZP_STR),y
-        beq ae_ext
-        sta PF_SCRATCH,y
-        iny
-        bne _c
-ae_cname
-        ldy #0
-_n      lda NM,y
-        beq ae_ext
-        sta PF_SCRATCH,y
-        iny
-        bne _n
-ae_ext  ldx #0
+ae_cname ldx #0
 _x      lda s_lst,x
-        sta PF_SCRATCH,y
+        sta PF_SCRATCH,x
         beq _d
         inx
-        iny
         bne _x
 _d      rts
-s_lst   .null ".LST"
+s_lst   .null "INDEX.LST"
 
 ; ae_swin: the node goes into a folder called NM for a moment (the services of the lists use the folder AREA/NM): n_fold and the name of
 ; the folder it is in are kept and NM takes their place (PF_SCRATCH is not touched); ae_swout puts them back

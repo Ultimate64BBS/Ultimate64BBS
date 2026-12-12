@@ -16,8 +16,8 @@ import mkfilebase
 def filevfs(fs, nfiles=3, base=b"TESTFILE", title=b"Test files", extra=()):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"UD 1 area UDBOARDS\r\nUL 1 entry UL\r\n"
-    vfs[b"LOCAL/UDBOARDS/UDBOARDS.MEN"] = open(os.path.join(ROOT, "system", "udboards", "UDBOARDS.MEN"), "rb").read()
-    vfs[b"LOCAL/UDBOARDS/UDBOARDS.LST"] = b"ITEM 0 base " + base + b" " + title + b"\r\n" + b"".join(extra)
+    vfs[b"LOCAL/UDBOARDS/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "udboards", "_BBS", "INDEX.MEN"), "rb").read()
+    vfs[b"LOCAL/UDBOARDS/_BBS/INDEX.LST"] = b"ITEM 0 base " + base + b" " + title + b"\r\n" + b"".join(extra)
     files = [(b"FILE%02d.BIN" % i, bytes((i * 31 + j) & 255 for j in range(100 + i)), b"Description of file %d" % i) for i in range(1, nfiles + 1)]
     for rel, data in mkfilebase.make(files, b"Sysop", b"12/11 10:00").items():
         vfs[b"LOCAL/UDBOARDS/" + base + b"/" + rel] = data

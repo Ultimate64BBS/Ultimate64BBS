@@ -117,8 +117,8 @@ def zmodem_scenario(prg, fs):
     payload = (bytes((i * 7 + i // 251) & 255 for i in range(3000)) + bytes(range(256)) + b"\x18\x11\x13\x91\x93\x8d\r\n")[:n] if n <= 3300 else bytes(n)
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"UD 1 area UDBOARDS\r\nUL 1 entry UL\r\n"
-    vfs[b"LOCAL/UDBOARDS/UDBOARDS.MEN"] = open(os.path.join(ROOT, "system", "udboards", "UDBOARDS.MEN"), "rb").read()
-    vfs[b"LOCAL/UDBOARDS/UDBOARDS.LST"] = b"ITEM 0 base TESTFILE Test files\r\n"
+    vfs[b"LOCAL/UDBOARDS/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "udboards", "_BBS", "INDEX.MEN"), "rb").read()
+    vfs[b"LOCAL/UDBOARDS/_BBS/INDEX.LST"] = b"ITEM 0 base TESTFILE Test files\r\n"
     for rel, data in mkfilebase.make([(b"RANDOM.BIN", payload, b"A test file")], b"Sysop", b"12/11 10:00").items():
         vfs[b"LOCAL/UDBOARDS/TESTFILE/" + rel] = data
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
@@ -298,7 +298,7 @@ def list_scenario(prg, fs, cols=80):
     ur = bytearray(user_rec(b"Boss", b"secret", 1, 3))
     vfs[b"LOCAL/USERS"] = users_file(bytes(ur))
     names = ["Art", "Bbsadds", "Circuit", "Factory", "Fido", "Finearts", "Fireworks", "Fireworks2", "Fishfood", "Fishy", "Leavesfall", "Netmail", "Newsflash", "Nitebefore", "Oldman1", "Pacman", "A Very Long Title 1", "Vampire"]
-    vfs[b"LOCAL/GFILES/GFILES.LST"] = "".join("ITEM 0 folder F%02d %s\r\n" % (i, t) for i, t in enumerate(names)).encode()
+    vfs[b"LOCAL/GFILES/_BBS/INDEX.LST"] = "".join("ITEM 0 folder F%02d %s\r\n" % (i, t) for i, t in enumerate(names)).encode()
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     n = lambda r, s: strip(r).count(s)
     reply = b"\x1b[24;%dR" % cols
@@ -323,8 +323,8 @@ def adopt_scenario(prg, fs):
     data = bytes((i * 7) & 255 for i in range(1234))
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"UD 1 area UDBOARDS\r\nUL 1 entry UL\r\n"
-    vfs[b"LOCAL/UDBOARDS/UDBOARDS.MEN"] = open(os.path.join(ROOT, "system", "udboards", "UDBOARDS.MEN"), "rb").read()
-    vfs[b"LOCAL/UDBOARDS/UDBOARDS.LST"] = b"ITEM 0 base NEWFILES New files\r\n"
+    vfs[b"LOCAL/UDBOARDS/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "udboards", "_BBS", "INDEX.MEN"), "rb").read()
+    vfs[b"LOCAL/UDBOARDS/_BBS/INDEX.LST"] = b"ITEM 0 base NEWFILES New files\r\n"
     vfs[b"LOCAL/UDBOARDS/NEWFILES/Hand.bin"] = data
     vfs[b"LOCAL/UDBOARDS/NEWFILES/Other.dat"] = b"x" * 10
     ur = bytearray(user_rec(b"Boss", b"secret", 1, 3))
@@ -375,9 +375,9 @@ def upload_scenario(prg, fs, corrupt=False):
         payload = open(os.environ["FILE"], "rb").read()[:n_]
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"UD 1 area UDBOARDS\r\nUL 1 entry UL\r\n"
-    vfs[b"LOCAL/UDBOARDS/UDBOARDS.MEN"] = open(os.path.join(ROOT, "system", "udboards", "UDBOARDS.MEN"), "rb").read()
-    vfs[b"LOCAL/UDBOARDS/UDBOARDS.LST"] = b"ITEM 0 folder VINTAGE Vintage Adult\r\n" if os.environ.get("FOLDER") else b"ITEM 0 base NEWFILES New files\r\n"
-    vfs[b"LOCAL/UDBOARDS/VINTAGE/VINTAGE.LST"] = b"ITEM 0 base TEST Test\r\n"
+    vfs[b"LOCAL/UDBOARDS/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "udboards", "_BBS", "INDEX.MEN"), "rb").read()
+    vfs[b"LOCAL/UDBOARDS/_BBS/INDEX.LST"] = b"ITEM 0 folder VINTAGE Vintage Adult\r\n" if os.environ.get("FOLDER") else b"ITEM 0 base NEWFILES New files\r\n"
+    vfs[b"LOCAL/UDBOARDS/VINTAGE/_BBS/INDEX.LST"] = b"ITEM 0 base TEST Test\r\n"
     ur = bytearray(user_rec(b"Boss", b"secret", 1, 3))
     if os.environ.get("VISUAL"):
         ur[61] = 1                                         # the visual editor (what the board's own callers use)

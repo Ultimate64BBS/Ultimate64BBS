@@ -13,6 +13,10 @@ board's folder (2026-12-10, docs/layout.md):
         <base>/BASE.INF, <base>/ITEMS, <base>/<shard>/IDX  ->  <base>/_BBS/BASE.INF, _BBS/ITEMS, _BBS/<shard>/IDX
         <base>/FILES/*                                      ->  <base>/*       (the files of a file base; the posts <shard>/M*.TXT stay)
 
+    the lists, commands and art of an area or a folder (2026-12-12, step 4 of the same plan): fixed names in the place's own _BBS
+        <place>/<NAME>.LST -> <place>/_BBS/INDEX.LST,   <NAME>.MEN -> _BBS/INDEX.MEN,   <NAME>.ANS .P80 .P40 .ASC -> _BBS/ENTRY.<ext>
+        (an area is PFILES GFILES BOARDS UDBOARDS; a folder is a folder of its list: the folder of an entry that has a NAME.LST)
+
 A folder that is in both places is merged (the files of both are kept); a file that is in both places stays where it
 is and the other one is left behind and reported. MODULES, AREAS, BASES and DATA are removed when empty.
 
@@ -215,6 +219,35 @@ def all_bases(fs, root, dry, log):
                 meta(fs, root + "/" + real + "/" + n, dry, log)
 
 
+ART = ("ANS", "P80", "P40", "ASC")
+
+
+def place(fs, d, dry, log):
+    """one area or folder d: its list, commands and art go to d/_BBS under their fixed names; then the folders of its list"""
+    name = d.rsplit("/", 1)[1]
+    l = fs.ls(d) or {}
+    names = {n.upper(): n for n in l}
+    todo = []
+    for ext, new in (("LST", "INDEX.LST"), ("MEN", "INDEX.MEN")) + tuple((e, "ENTRY." + e) for e in ART):
+        old = name.upper() + "." + ext
+        if old in names and not l[names[old]]:
+            todo.append((names[old], new))
+    if todo and not dry and not find(fs, d, "_BBS"):
+        fs.mkdir(d + "/_BBS")
+    for old, new in todo:
+        merge(fs, d + "/" + old, d + "/_BBS/" + new, dry, log)
+    for n, isdir in sorted(l.items()):
+        if isdir and n.upper() not in ("FILES", "_BBS") and find(fs, d + "/" + n, n + ".LST"):
+            place(fs, d + "/" + n, dry, log)
+
+
+def lists(fs, root, dry, log):
+    for area in ("PFILES", "GFILES", "BOARDS", "UDBOARDS"):
+        real = find(fs, root, area)
+        if real:
+            place(fs, root + "/" + real, dry, log)
+
+
 def migrate(fs, root, dry=False, log=print):
     root = root.rstrip("/")
     mods = find(fs, root, "MODULES")
@@ -238,6 +271,7 @@ def migrate(fs, root, dry=False, log=print):
             fs.rename(root + "/" + old, root + "/USERLIST.BIN")
     into_areas(fs, root, dry, log)
     all_bases(fs, root, dry, log)
+    lists(fs, root, dry, log)
 
 
 def main():

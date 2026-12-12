@@ -16,13 +16,13 @@ U64BBS/
     OVERLAYS/*.OVL   the board's own code (overlays), made for one build of the board
     PALETTE.TXT      the stock colours
     MAIN/ GLOBAL/ LOGON/ LOGOFF/ CONSOLE/ TERMTYPE/ NEWUSER/ EDITOR/ HELP/   the default screens and menus of each module
-    PFILES/ GFILES/ BOARDS/                                                    the three areas: their menu (NAME.MEN)
+    PFILES/ GFILES/ BOARDS/                                                    the three areas: their menu (_BBS/INDEX.MEN)
   BOARD/           yours. Never shipped, never overwritten. Back up this folder.
     BBS.CFG          the board's settings
     OVERLAYS/*.OVL   your own overlay, if you have one (see below)
     PALETTE.TXT      your colours (optional)
     MAIN/ LOGON/ ... your versions of screens and menus
-    PFILES/ GFILES/ BOARDS/   the three areas: <AREA>.LST (the entries, written by the area commands), <AREA>.MEN, art (see "Areas, folders, bases" below)
+    PFILES/ GFILES/ BOARDS/   the three areas: _BBS/INDEX.LST (the entries, written by the area commands), _BBS/INDEX.MEN, _BBS/ENTRY.* (the art) (see "Areas, folders, bases" below)
       <FOLDER>/ <BASE>/         every folder (AL) and message base of the area is a folder of its own inside it: PFILES/GAMES, GFILES/ANSIANIM, BOARDS/GENERAL
       FILES/                    the files of the area's file entries and the programs of its PFiles (PFILES/FILES/<NAME>/<NAME>.PF)
       <BASE>/_BBS/              the meta of a base (2026-12-11): BASE.INF, ITEMS and <shard>/IDX, the index; nothing a sysop would drop there
@@ -73,10 +73,10 @@ Everything an area owns is inside its folder, and every list has a `FILES` folde
 
 ```
 BOARD/PFILES/                  the P-Files area            BOARD/GFILES/ and BOARD/BOARDS/ the same way
-  PFILES.MEN  PFILES.LST       its commands and its entries
-  PFILES.ANS .P80 .P40 .ASC    optional art, shown when the caller enters it
+  _BBS/INDEX.MEN  INDEX.LST    its commands and its entries (2026-12-12: fixed names in the place's own _BBS folder; the area's name is in no file name)
+  _BBS/ENTRY.ANS .P80 .P40 .ASC  optional art, shown when the caller enters it
   FILES/MINES/MINES.PF         the PFiles named in PFILES.LST (the area's own), each in a folder: program, NAME.BIN (its saved records), its data
-  GAMES/                       a folder made with AL: GAMES.LST, art
+  GAMES/                       a folder made with AL: _BBS/INDEX.LST, _BBS/ENTRY.*
     FILES/WOF/WOF.PF           the PFiles named in GAMES.LST (and WOF1.PF ... the parts)
 ```
 

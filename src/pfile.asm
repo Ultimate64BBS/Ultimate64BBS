@@ -1041,6 +1041,7 @@ pa_mrd  jsr pm_chk
         lda n_area,x
         beq _nm
         jsr ar_dir              ; the module folder of the area the PFile was started from
+        jsr ar_meta             ; its list and commands are in _BBS
 _nm     ldy #0
 _n      lda PF_SCRATCH,y
         sta sc_name,y
@@ -1457,6 +1458,7 @@ _dm     lda n_menu,y
         bpl _dm
         bmi _bd
 _am     jsr ar_dir
+        jsr ar_meta             ; the list and the commands of a place are in its _BBS folder (made here when it is not there yet)
 _bd     lda #<n_lomod
         ldy #>n_lomod
         jsr pm_cd

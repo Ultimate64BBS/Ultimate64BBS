@@ -746,7 +746,7 @@ def pfile_scenario(prg, fs):
     return ok
 
 def folder_scenario(prg, fs):
-    """a folder inside an area: the P-Files area lists GAMES as a folder (ITEM 0 folder GAMES Games); its list is AREAS/GAMES/GAMES.LST; its PFile
+    """a folder inside an area: the P-Files area lists GAMES as a folder (ITEM 0 folder GAMES Games); its list is AREAS/GAMES/_BBS/INDEX.LST; its PFile
     (HELLO) is loaded at start-up and its program is in the folder of the AREA (AREAS/PFILES/HELLO); the caller enters the folder with its number,
     starts the PFile with its number, Q goes up one level at a time"""
     subprocess.check_call(["64tass", "-b", "-C", "-B", "-o", os.path.join(ROOT, "build", "HELLO.PF"),
@@ -757,9 +757,9 @@ def folder_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/"
-    vfs[a0 + b"PFILES/PFILES.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, S 0 entry BASE E\r\n# 0 select\r\n"
-    vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder GAMES Card Games\r\nITEM 0 folder TOOLS Utilities\r\n"
-    vfs[a0 + b"PFILES/GAMES/GAMES.LST"] = b"TITLE 9 title Games\r\nITEM 0 pfile HELLO Hello World\r\n"
+    vfs[a0 + b"PFILES/_BBS/INDEX.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, S 0 entry BASE E\r\n# 0 select\r\n"
+    vfs[a0 + b"PFILES/_BBS/INDEX.LST"] = b"ITEM 0 folder GAMES Card Games\r\nITEM 0 folder TOOLS Utilities\r\n"
+    vfs[a0 + b"PFILES/GAMES/_BBS/INDEX.LST"] = b"TITLE 9 title Games\r\nITEM 0 pfile HELLO Hello World\r\n"
     vfs[a0 + b"PFILES/GAMES/FILES/HELLO/HELLO.PF"] = pf
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, s: strip(r).count(s)
@@ -792,10 +792,10 @@ def fileentry_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/"
-    vfs[a0 + b"PFILES/PFILES.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, S 0 entry BASE E\r\n# 0 select\r\n"
-    vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder ART Art Folder\r\nITEM 0 file TOP Top File\r\n"
+    vfs[a0 + b"PFILES/_BBS/INDEX.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, S 0 entry BASE E\r\n# 0 select\r\n"
+    vfs[a0 + b"PFILES/_BBS/INDEX.LST"] = b"ITEM 0 folder ART Art Folder\r\nITEM 0 file TOP Top File\r\n"
     vfs[a0 + b"PFILES/FILES/TOP.ANS"] = b"TOP-ANSI-DATA\r\n"
-    vfs[a0 + b"PFILES/ART/ART.LST"] = b"TITLE 9 title Art\r\nITEM 0 file PIC1 Pic One\r\n"
+    vfs[a0 + b"PFILES/ART/_BBS/INDEX.LST"] = b"TITLE 9 title Art\r\nITEM 0 file PIC1 Pic One\r\n"
     vfs[a0 + b"PFILES/ART/FILES/PIC1.ANS"] = b"PIC1-ANSI-DATA\r\n"
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, s: strip(r).count(s)
@@ -819,7 +819,7 @@ def fileentry_scenario(prg, fs):
     return ok
 
 def folder_edit_scenario(prg, fs):
-    """the area editor inside a folder works on the folder's list (AREAS/GAMES/GAMES.LST): A adds an entry, K removes one, and the folder shows it at once"""
+    """the area editor inside a folder works on the folder's list (AREAS/GAMES/_BBS/INDEX.LST): A adds an entry, K removes one, and the folder shows it at once"""
     subprocess.check_call(["64tass", "-b", "-C", "-B", "-o", os.path.join(ROOT, "build", "HELLO.PF"),
                            os.path.join(ROOT, "examples", "hello.asm")], stdout=subprocess.DEVNULL)
     pf = open(os.path.join(ROOT, "build", "HELLO.PF"), "rb").read()
@@ -828,10 +828,10 @@ def folder_edit_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/"
-    vfs[a0 + b"PFILES/PFILES.MEN"] = (b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, LST 0 list\r\n# 0 select\r\n"
+    vfs[a0 + b"PFILES/_BBS/INDEX.MEN"] = (b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, LST 0 list\r\n# 0 select\r\n"
                                       b"A, ADD 3 entry AREAED A\r\nK, KILL 3 entry AREAED K\r\nAD 3 entry AREAED D\r\n")
-    vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
-    vfs[a0 + b"PFILES/GAMES/GAMES.LST"] = b"ITEM 0 pfile HELLO Hello World\r\n"
+    vfs[a0 + b"PFILES/_BBS/INDEX.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
+    vfs[a0 + b"PFILES/GAMES/_BBS/INDEX.LST"] = b"ITEM 0 pfile HELLO Hello World\r\n"
     vfs[a0 + b"PFILES/GAMES/FILES/HELLO/HELLO.PF"] = pf
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, s: strip(r).count(s)
@@ -851,12 +851,12 @@ def folder_edit_scenario(prg, fs):
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
-    lst = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/PFILES/GAMES/GAMES.LST")
+    lst = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/PFILES/GAMES/_BBS/INDEX.LST")
     ok = check("finished", done and finished, d[-500:])
     ok &= check("K removes the entry of the folder's list", b"Removed" in d, d[-500:])
     ok &= check("A adds one to the folder's list (not the area's)", b"Added" in d and b"Again" in d, d[-500:])
-    al = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/PFILES/PFILES.LST")
-    nl = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/PFILES/NEWF/NEWF.LST")
+    al = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/PFILES/_BBS/INDEX.LST")
+    nl = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/PFILES/NEWF/_BBS/INDEX.LST")
     ok &= check("AL adds a folder entry to the area's list", al is not None and b"folder NEWF Fresh" in al, repr((al, nl)))
     ok &= check("the folder's file has the new entry, the area's list is as it was", lst is not None and b"HELLO Again" in lst and b"HELLO World" not in lst, repr(lst))
     return ok
@@ -868,10 +868,10 @@ def folder_del_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/"
-    vfs[a0 + b"PFILES/PFILES.MEN"] = (b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, LST 0 list\r\n# 0 select\r\n"
+    vfs[a0 + b"PFILES/_BBS/INDEX.MEN"] = (b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, LST 0 list\r\n# 0 select\r\n"
                                       b"AL 3 entry AREAED L\r\nAD 3 entry AREAED D\r\nK 3 entry AREAED K\r\n")
-    vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
-    vfs[a0 + b"PFILES/GAMES/GAMES.LST"] = b"TITLE 9 title Games\r\n"
+    vfs[a0 + b"PFILES/_BBS/INDEX.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
+    vfs[a0 + b"PFILES/GAMES/_BBS/INDEX.LST"] = b"TITLE 9 title Games\r\n"
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, s: strip(r).count(s)
     script = [
@@ -898,7 +898,7 @@ def folder_del_scenario(prg, fs):
     ok = check("finished", done and finished, d[-500:])
     ok &= check("the second GAMES was refused", d.count(b"Name in use.") == 2 and d.count(b"Title: ") == 1, d[-400:])
     ok &= check("a name typed at the prompt: capitals, A-Z 0-9 only, 8 at most (ABCD1234)", b"Name: ABCD1234\r" in d.replace(b"\r\n", b"\r") or b"ABCD1234" in d, d[-900:])
-    ok &= check("the list of NEWA was made and is deleted again", "/FLASH/U64BBS/LOCAL/PFILES/NEWA/NEWA.LST" not in files, str(sorted(files)[:5]))
+    ok &= check("the list of NEWA was made and is deleted again", "/FLASH/U64BBS/LOCAL/PFILES/NEWA/_BBS/INDEX.LST" not in files, str(sorted(files)[:5]))
     return ok
 
 
@@ -909,10 +909,10 @@ def folder_nest_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/"
-    vfs[a0 + b"PFILES/PFILES.MEN"] = (b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, LST 0 list\r\n# 0 select\r\n"
+    vfs[a0 + b"PFILES/_BBS/INDEX.MEN"] = (b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, LST 0 list\r\n# 0 select\r\n"
                                       b"AL 3 entry AREAED L\r\nAD 3 entry AREAED D\r\n")
-    vfs[a0 + b"PFILES/PFILES.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
-    vfs[a0 + b"PFILES/GAMES/GAMES.LST"] = b"ITEM 0 folder SUB Sub Games\r\n"
+    vfs[a0 + b"PFILES/_BBS/INDEX.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
+    vfs[a0 + b"PFILES/GAMES/_BBS/INDEX.LST"] = b"ITEM 0 folder SUB Sub Games\r\n"
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, s: strip(r).count(s)
     script = [
@@ -941,7 +941,7 @@ def folder_nest_scenario(prg, fs):
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
     print(d[-2500:].decode("latin1"))
-    sl = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/PFILES/SUB/SUB.LST")
+    sl = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/PFILES/SUB/_BBS/INDEX.LST")
     ok = check("finished", done and finished, d[-500:])
     ok &= check("AL in a folder adds a folder entry with the level asked (2) to that folder's list", sl is not None and b"ITEM  2  folder DEEP Deep" in sl, repr(sl))
     ok &= check("the prompt shows the path through both folders", b"Card Games/Sub Games" in d, d[-400:])
@@ -1257,9 +1257,9 @@ def bases_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/"
-    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
-    vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
-    vfs[a0 + b"BOARDS/LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\n"
+    vfs[a0 + b"BOARDS/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "boards", "_BBS", "INDEX.MEN"), "rb").read()
+    vfs[a0 + b"BOARDS/_BBS/INDEX.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
+    vfs[a0 + b"BOARDS/LOCALB/_BBS/INDEX.LST"] = b"ITEM 0 base GEN General talk\r\n"
     msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
             (0, b"Amy", b"12/09 11:00", b"Second post", b"Second body"),
             (1, b"Amy", b"12/09 12:00", b"Re: First post", b"Reply three"),
@@ -1316,9 +1316,9 @@ def base_post_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/"
-    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
-    vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
-    vfs[a0 + b"BOARDS/LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\nITEM 0 base SEC Second base\r\n"
+    vfs[a0 + b"BOARDS/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "boards", "_BBS", "INDEX.MEN"), "rb").read()
+    vfs[a0 + b"BOARDS/_BBS/INDEX.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
+    vfs[a0 + b"BOARDS/LOCALB/_BBS/INDEX.LST"] = b"ITEM 0 base GEN General talk\r\nITEM 0 base SEC Second base\r\n"
     msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
             (0, b"Amy", b"12/09 11:00", b"Second post", b"Second body"),
             (1, b"Amy", b"12/09 12:00", b"Re: First post", b"Reply three"),
@@ -1386,9 +1386,9 @@ def base_rebuild_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/"
-    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
-    vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
-    vfs[a0 + b"BOARDS/LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\n"
+    vfs[a0 + b"BOARDS/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "boards", "_BBS", "INDEX.MEN"), "rb").read()
+    vfs[a0 + b"BOARDS/_BBS/INDEX.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
+    vfs[a0 + b"BOARDS/LOCALB/_BBS/INDEX.LST"] = b"ITEM 0 base GEN General talk\r\n"
     msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
             (0, b"Amy", b"12/09 11:00", b"Second post", b"Second body"),
             (1, b"Amy", b"12/09 12:00", b"Re: First post", b"Reply three"),
@@ -1435,9 +1435,9 @@ def base_edit_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/"
-    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
-    vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
-    vfs[a0 + b"BOARDS/LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\n"
+    vfs[a0 + b"BOARDS/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "boards", "_BBS", "INDEX.MEN"), "rb").read()
+    vfs[a0 + b"BOARDS/_BBS/INDEX.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
+    vfs[a0 + b"BOARDS/LOCALB/_BBS/INDEX.LST"] = b"ITEM 0 base GEN General talk\r\n"
     msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
             (0, b"Amy", b"12/09 11:00", b"Second post", b"Second body")]
     for rel, data in mkbase.build(msgs).items():
@@ -1483,9 +1483,9 @@ def base_move_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/"
-    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
-    vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
-    vfs[a0 + b"BOARDS/LOCALB/LOCALB.LST"] = b"ITEM 0 base GEN General talk\r\nITEM 0 base OTH Other talk\r\n"
+    vfs[a0 + b"BOARDS/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "boards", "_BBS", "INDEX.MEN"), "rb").read()
+    vfs[a0 + b"BOARDS/_BBS/INDEX.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
+    vfs[a0 + b"BOARDS/LOCALB/_BBS/INDEX.LST"] = b"ITEM 0 base GEN General talk\r\nITEM 0 base OTH Other talk\r\n"
     msgs = [(0, b"Boss", b"12/09 10:00", b"First post", b"Hello board one"),
             (1, b"Amy", b"12/09 11:00", b"Re: First post", b"Reply two")]
     for rel, data in mkbase.build(msgs).items():
@@ -1527,7 +1527,7 @@ def area_mkdir_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
     vfs[b"LOCAL/KEEP.TXT"] = b"x"
-    vfs[b"SYSTEM/BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
+    vfs[b"SYSTEM/BOARDS/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "boards", "_BBS", "INDEX.MEN"), "rb").read()
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, t: strip(r).count(t)
     send = lambda t: (lambda r, mc: r.send(0, 1, t))
@@ -1548,7 +1548,7 @@ def area_mkdir_scenario(prg, fs):
     ok = check("finished", done and finished, d[-500:])
     ok &= check("Added, not Failed", b"Added." in d and b"Failed." not in d, d[-300:])
     files = getattr(uci, "files", {})
-    ok &= check("BOARDS.LST is in LOCAL/BOARDS", any(k.endswith("/BOARDS/BOARDS.LST") for k in files), str(list(files)[-8:]))
+    ok &= check("BOARDS.LST is in LOCAL/BOARDS", any(k.endswith("/BOARDS/_BBS/INDEX.LST") for k in files), str(list(files)[-8:]))
     return ok
 
 
@@ -1558,8 +1558,8 @@ def folder_move_scenario(prg, fs):
     print("scenario folders: < and > move between the folders of a list")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = open(os.path.join(ROOT, "system", "main", "MAIN.MEN"), "rb").read()
-    vfs[b"SYSTEM/GFILES/GFILES.MEN"] = open(os.path.join(ROOT, "system", "gfiles", "GFILES.MEN"), "rb").read()
-    vfs[b"LOCAL/GFILES/GFILES.LST"] = b"ITEM  0  folder ONE One\r\nITEM  0  folder TWO Two\r\nITEM  0  folder THREE Three\r\n"
+    vfs[b"SYSTEM/GFILES/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "gfiles", "_BBS", "INDEX.MEN"), "rb").read()
+    vfs[b"LOCAL/GFILES/_BBS/INDEX.LST"] = b"ITEM  0  folder ONE One\r\nITEM  0  folder TWO Two\r\nITEM  0  folder THREE Three\r\n"
     for nme in (b"ONE", b"TWO", b"THREE"):
         vfs[b"LOCAL/" + nme + b"/" + nme + b".LST"] = b"TITLE  9  title " + nme + b"\r\n"
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
@@ -1593,9 +1593,9 @@ def base_add_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/"
-    vfs[a0 + b"BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
-    vfs[a0 + b"BOARDS/BOARDS.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
-    vfs[a0 + b"BOARDS/LOCALB/LOCALB.LST"] = b""
+    vfs[a0 + b"BOARDS/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "boards", "_BBS", "INDEX.MEN"), "rb").read()
+    vfs[a0 + b"BOARDS/_BBS/INDEX.LST"] = b"ITEM 0 folder LOCALB Local boards\r\n"
+    vfs[a0 + b"BOARDS/LOCALB/_BBS/INDEX.LST"] = b""
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, s: strip(r).count(s)
     script = [
@@ -1616,7 +1616,7 @@ def base_add_scenario(prg, fs):
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
     print(d[-1800:].decode("latin1"))
-    lst = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/BOARDS/LOCALB/LOCALB.LST")
+    lst = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/BOARDS/LOCALB/_BBS/INDEX.LST")
     ok = check("finished", done and finished, d[-500:])
     ok &= check("A in the folder added a base entry", b"Added" in d, d[-500:])
     ok &= check("the new base opens (empty)", b"no messages" in d, d[-500:])
@@ -2268,13 +2268,13 @@ def localmodule_scenario(prg, fs):
 
 
 def localmen_scenario(prg, fs):
-    """LOCAL/GLOBAL/GLOBAL.MEN: its lines add to the shipped GLOBAL.MEN, redefine a name (even at a higher level) and
+    """LOCAL/GLOBAL/_BBS/INDEX.MEN: its lines add to the shipped GLOBAL.MEN, redefine a name (even at a higher level) and
     switch one off; the commands it does not mention stay"""
     print("scenario LOCAL GLOBAL.MEN: add XY, redefine PW (level 3), switch WHO off, MR stays")
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
     vfs = dict(fs)
-    vfs[b"LOCAL/GLOBAL/GLOBAL.MEN"] = b"; mine\r\nXY   0  screen WHO\r\nPW   3  entry PW\r\nWHO  0  off\r\n"
+    vfs[b"LOCAL/GLOBAL/_BBS/INDEX.MEN"] = b"; mine\r\nXY   0  screen WHO\r\nPW   3  entry PW\r\nWHO  0  off\r\n"
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -2302,7 +2302,7 @@ def localglobal_scenario(prg, fs):
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
     vfs = dict(fs)
-    vfs[b"LOCAL/GLOBAL/GLOBAL.MEN"] = b"PW   3  entry PW\r\n"
+    vfs[b"LOCAL/GLOBAL/_BBS/INDEX.MEN"] = b"PW   3  entry PW\r\n"
     vfs[b"LOCAL/GLOBAL/MODULE.TXT"] = b"[DENIED]\r\n\x19n1Global says no.\x19n1\x19q1\r\n"
     vfs[b"LOCAL/MAIN/MODULE.TXT"] = b"[DENIED]\r\n\x19n1Main says no.\x19n1\x19q1\r\n"
     script = [

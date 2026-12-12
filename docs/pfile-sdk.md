@@ -109,7 +109,7 @@ Registers: A, X, Y as listed; all registers are free to be changed unless stated
 | 15 | `api_term` | | A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns | the caller's terminal |
 | 16 | `api_flush` | | | drop the keys that arrived and wait (a held arrow key: only the last move counts) |
 | 17 | `api_area` | | A = the caller's area, X/Y = its name | the area the caller is in (the area editor uses it) |
-| 18 | `api_menu_read` | PF_SCRATCH = `NAME.LST` or `NAME.MEN` | AY = its text (in the transient buffer); C=1 not there | read the list or menu of an area |
+| 18 | `api_menu_read` | PF_SCRATCH = `NAME.LST` or `NAME.MEN` (any name that ends so; it is looked for in the `_BBS` folder of the area or folder the PFile was started from) | AY = its text (in the transient buffer); C=1 not there | read the list or menu of an area |
 | 19 | `api_menu_write` | PF_SCRATCH = `NAME.LST` or `NAME.MEN`, AY = the text | C=1 failed, or a `.MEN` that is there already | write the list or menu of an area |
 | 20 | `api_module_ok` | AY = a name | C=0 when `DATA/<area>/NAME/NAME.PF` is there | does a PFile of this name exist |
 | 21 | `api_files` | PF_SCRATCH = a folder below the board's (capitals, digits, `/ _ -`, 40 characters at most, no dots), X = 1 folders only | AY = the names (zero ended each, an extra zero at the end, 16 characters at most), X = count (99 at most); C=1 not there or refused | list a folder. The text is in the transient buffer (copy what you keep; the next file read overwrites it) |

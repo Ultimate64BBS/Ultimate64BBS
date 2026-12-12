@@ -16,8 +16,8 @@ import mkbase
 def boardvfs(fs, extra_bases=True):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
-    vfs[b"LOCAL/BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
-    vfs[b"LOCAL/BOARDS/BOARDS.LST"] = b"ITEM 0 base GEN General\r\nITEM 0 base OTH Other\r\n"
+    vfs[b"LOCAL/BOARDS/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "boards", "_BBS", "INDEX.MEN"), "rb").read()
+    vfs[b"LOCAL/BOARDS/_BBS/INDEX.LST"] = b"ITEM 0 base GEN General\r\nITEM 0 base OTH Other\r\n"
     msgs = [
         (0, b"Boss", b"12/10 09:00", b"Welcome", b"Welcome to the board.\nBe nice."),
         (1, b"Alice", b"12/10 09:30", b"Re: Welcome", b"Thanks, glad to be here."),
@@ -110,7 +110,7 @@ def levels(prg, fs):
 
 def writelv(prg, fs):
     vfs = boardvfs(fs)
-    vfs[b"LOCAL/BOARDS/BOARDS.LST"] = b"ITEM 1/2 base GEN General\r\nITEM 0 base OTH Other\r\n"
+    vfs[b"LOCAL/BOARDS/_BBS/INDEX.LST"] = b"ITEM 1/2 base GEN General\r\nITEM 0 base OTH Other\r\n"
     answers, ok, uci = run_dialog(prg, vfs, ["bd", "1", "r 1", "p", "q", "q"], 1, "writelv level 1")
     A = [x[1] for x in answers]
     ok &= check("level 1 reads a base of write level 2 but may not post", b"Welcome" in A[2] and b"may not write" in A[3], A[3][-120:])
@@ -123,7 +123,7 @@ def writelv(prg, fs):
 def remove(prg, fs):
     """KL (AREADEL.OVL): a set goes at once, a single base asks Delete files too? and takes its folder"""
     vfs = boardvfs(fs)
-    vfs[b"LOCAL/BOARDS/BOARDS.LST"] = b"ITEM 0 base AA One\r\nITEM 0 base BB Two\r\nITEM 0 base CC Three\r\nITEM 0 base DD Four\r\n"
+    vfs[b"LOCAL/BOARDS/_BBS/INDEX.LST"] = b"ITEM 0 base AA One\r\nITEM 0 base BB Two\r\nITEM 0 base CC Three\r\nITEM 0 base DD Four\r\n"
     vfs[b"LOCAL/BOARDS/AA/_BBS/ITEMS"] = b"0\r\n"
     answers, ok, uci = run_dialog(prg, vfs, ["bd", "kl 2-3", "l", ("kl 1", "Delete files too"), ("y", "Deleted"), "l", "kl 9", "q"], 3, "remove")
     A = [x[1] for x in answers]
@@ -167,7 +167,7 @@ def prompts(prg, fs):
     ok &= check("a bad level is asked again; a base asks Read level then Write level (read 0 keeps write 1)", b"Level 0-3." in A[14] and b"keeps 1" in A[15] and b"NEWB Added." in A[17], (A[14] + A[15] + A[17])[-160:])
     ok &= check("AT asks everything first, then Are you sure?: N changes nothing", b"Cancel." in A[23] and b"NewbomeT" not in A[24], A[24][-100:])
     ok &= check("AT of a base asks Write level too; Y changes the title and the levels", b"Changed." in A[29] and b"NewbomeX" in A[30], A[30][-100:])
-    lst = [v for k, v in uci.files.items() if str(k).upper().endswith("BOARDS/BOARDS.LST")]
+    lst = [v for k, v in uci.files.items() if str(k).upper().endswith("BOARDS/_BBS/INDEX.LST")]
     ok &= check("the list has ITEM 1/3 for NEWB and 2/2 for OTH", lst and b"ITEM  1/3  base NEWB" in lst[0] and b"ITEM  2  base OTH" in lst[0], lst[0][-120:] if lst else b"")
     return ok
 

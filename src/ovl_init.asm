@@ -312,18 +312,11 @@ _dn     ldx ai_x
         bne _d
 _new    lda #1
         sta ai_inarea
-        ldy #0                  ; NAME.MEN
-_f      lda ai_nm,y
-        beq _fe
-        sta ai_fn,y
-        iny
-        bne _f
-_fe     ldx #0
+        ldx #0                  ; INDEX.MEN (in the area's _BBS: cl_read goes there)
 _g      lda ai_ext,x
-        sta ai_fn,y
+        sta ai_fn,x
         beq _fd
         inx
-        iny
         bne _g
 _fd     lda #<ai_fn
         ldy #>ai_fn
@@ -342,19 +335,11 @@ _fd     lda #<ai_fn
         adc ai_x
         tax
         sta ai_sb
-        ldy #0
-_i5     lda ar_name,x
-        beq _i6
-        sta ai_fn,y
-        inx
-        iny
-        bne _i5
-_i6     ldx #0
+        ldx #0                  ; (the same name: INDEX.MEN, in the folder of the source)
 _i7     lda ai_ext,x
-        sta ai_fn,y
+        sta ai_fn,x
         beq _i8
         inx
-        iny
         bne _i7
 _i8     lda #<ai_fn
         ldy #>ai_fn
@@ -612,19 +597,12 @@ _m      lda (ZP_CT),y
 _me     lda #0
         sta ai_nm,x
         rts
-; ai_mkl: ai_fn = the name in ai_nm and ".LST"
+; ai_mkl: ai_fn = INDEX.LST
 ai_mkl  ldx #0
-        ldy #0
-_l1     lda ai_nm,y
-        beq _l2
-        sta ai_fn,y
-        iny
-        bne _l1
 _l2     lda ai_extl,x
-        sta ai_fn,y
+        sta ai_fn,x
         beq _l3
         inx
-        iny
         bne _l2
 _l3     rts
 ai_fe   .word 0
@@ -801,6 +779,7 @@ _o4     lda ai_ff               ; a folder of the area: <the area>/<the folder>
         ldx #0
         beq _o1
 _o2     sty sc_dlen2
+        jsr ar_meta             ; the structure of the area (the commands, the list) is in <place>/_BBS
 _hd     pla
         sta ZP_STR+1
         pla
@@ -1241,8 +1220,8 @@ ai_t        .word 0
 ai_tx       .word 0
 ai_nm       .fill 10, 0
 ai_fn       .fill 14, 0
-ai_ext      .null ".MEN"
-ai_extl     .null ".LST"
+ai_ext      .null "INDEX.MEN"
+ai_extl     .null "INDEX.LST"
 ai_sx       .byte 0
 ai_ff       .byte 0         ; 1: cl_read adds /<ai_nm> to the area name it copied (a folder of the area)
 ai_sb       .byte $FF       ; the offset in ar_name of the folder cl_read uses (the source of the commands), or $FF: the area's own

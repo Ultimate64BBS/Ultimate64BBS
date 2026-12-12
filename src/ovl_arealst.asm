@@ -68,19 +68,11 @@ _np     pha
         beq _mn
         cmp #2                  ; (a base has no list file)
         bcs _mn
-        jsr ar_fn               ; ZP_STR = the folder's name
-        ldy #0
-_a      lda (ZP_STR),y
-        beq _b
-        sta PF_SCRATCH,y
-        iny
-        bne _a
-_b      ldx #0
+        ldx #0                  ; INDEX.LST in the folder's _BBS (pa_mrd goes there)
 _c      lda s_lst,x
-        sta PF_SCRATCH,y
+        sta PF_SCRATCH,x
         beq _d
         inx
-        iny
         bne _c
 _d      jsr pa_mrd              ; A/Y = the text (C=1: no file, an empty text)
         sta reu_c64
@@ -128,7 +120,7 @@ _mn     lda #22
         sta ovl_op
         lda #OVL_MENU
         jmp ovl_call
-s_lst   .null ".LST"
+s_lst   .null "INDEX.LST"
 
 ; The folders a caller has gone through (a folder in a folder): the stack is in his page of REU bank LST_BANK + 1 (page bk_off * 4 + 48 + node: the
 ; nodes' lists use pages 0-47): byte 0 the depth, then for each folder its name (17 bytes) and its title (17), 5 at most. The one he is in is in

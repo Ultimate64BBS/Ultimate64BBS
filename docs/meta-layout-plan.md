@@ -83,6 +83,9 @@ the layout change a one-place edit.
 
 1. **One path routine.** `ar_dir` gives the place; a new call gives `<place>/_BBS/<name>` or `<place>/<content name>`. Move the overlays onto it with the
    layout *unchanged* (all tests pass). This is the refactor that makes the rest safe.
+   **Done 2026-12-11 (`ar_cont` in `src/board.asm`, appends the content folder `/FILES`; gfile_part, AREALST `as_mk`, AREAED2, ADOPT and MSGS4 use it).**
+   Still building the `/FILES` path themselves, to move onto it in step 5: `pf_pre` in `src/pfile.asm` (the PFile loader and its REU folder cache) and the
+   INIT code that compiles the areas (`ovl_init.asm`, around the PFile folder lookup). Core headroom after `ar_cont` is 23 bytes.
 2. **File bases** (`UDBOARDS`): files in the root of the base, index and `BASE.INF` in `_BBS`; upload, download, adopt, `K`; `mkfilebase.py`;
    `filesim` and `zmodemsim` paths. The biggest gain and the smallest blast radius.
 3. **Message bases** (`BOARDS`): index and `BASE.INF` in `_BBS`; posts stay in `00/ 01/ ...` (open question 3); `mkbase.py`; `RB` rebuild.

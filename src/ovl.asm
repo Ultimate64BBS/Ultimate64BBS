@@ -24,7 +24,7 @@ OVL_BANK3  = 64             ; the bank of the slots 32-47 (and 65 for 48-63, and
 SHA_BASE   = $F000          ; SHA-256 stays in memory all the time, in the free RAM above the overlay window (ovl_sha.asm)
 SHA_ENTRY  = SHA_BASE + 4
 
-OVL_SETUP  = 0              ; the setup menu: C=0 saved, C=1 left without saving
+OVL_SETUP  = 0              ; the settings files written (op 8) and the REU check at start (op 7)
 OVL_USERS  = 2              ; the sysop tools: ul_list fills the user list page (cmd_arg = the page)
 OVL_TALK   = 5              ; paging the sysop and chat between callers (ovl_talk.asm)
 OVL_MAIL   = 7              ; mail and feedback (ovl_mail.asm)
@@ -39,6 +39,7 @@ OVL_EP     = 10             ; EP, the caller's preferences (ovl_ep.asm); ED4.OVL
 OVL_VISEDP = 32             ; the visual editor for PETSCII callers (ovl_visedp.asm), bank OVL_BANK3
 OVL_VISED  = 33             ; the visual ANSI editor (ovl_vised.asm), bank OVL_BANK3 (ovl_inreu+33 tells if it was read)
 OVL_MSGS   = 38             ; the message bases: the list, R, N, T (ovl_msgs.asm), bank OVL_BANK3
+OVL_STATUS = 52             ; the console status screen and the F2 View (ovl_status.asm), bank 65
 OVL_XFER   = 51             ; DL and U in a file base (ovl_xfer.asm), bank 65
 OVL_BOARDRT = 49            ; the boards at start, the relay hello (ovl_boardrt.asm), bank 65
 OVL_SYSUI  = 50             ; the paging sound, the F1 peek, the area prompt (ovl_sysui.asm), bank 65
@@ -119,7 +120,7 @@ _bad    php
         plp
         rts
 
-pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_EP, OVL_CC, OVL_MAINT, OVL_MENU, OVL_BOARDS, OVL_BEDIT, OVL_VISED, OVL_VISEDP, OVL_AREAED, OVL_AREAED2, OVL_MSGS2, OVL_AREALST, OVL_MSGS, OVL_MSGS3, OVL_MSGS4, OVL_MSGS5, OVL_HELP, OVL_ZSEND, OVL_ZRECV, OVL_ADOPT, OVL_GRID, OVL_AREAED3, OVL_AREADEL, OVL_BOARDRT, OVL_SYSUI, OVL_XFER
+pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_EP, OVL_CC, OVL_MAINT, OVL_MENU, OVL_BOARDS, OVL_BEDIT, OVL_VISED, OVL_VISEDP, OVL_AREAED, OVL_AREAED2, OVL_MSGS2, OVL_AREALST, OVL_MSGS, OVL_MSGS3, OVL_MSGS4, OVL_MSGS5, OVL_HELP, OVL_ZSEND, OVL_ZRECV, OVL_ADOPT, OVL_GRID, OVL_AREAED3, OVL_AREADEL, OVL_BOARDRT, OVL_SYSUI, OVL_XFER, OVL_STATUS
 pl_n = * - pl_tab
 
 ; sha_load: SHA.OVL from SYSTEM to SHA_BASE (it stays there). C=1: missing, or made for another build
@@ -563,6 +564,8 @@ ovl_names2  .text "VISEDP"
             .fill 8-5, 0
             .text "XFER"
             .fill 8-4, 0
+            .text "STATUS"
+            .fill 8-6, 0
 s_unavail   .text "Not available right now.", 0     ; (must fit a 32 byte string slot)
         .enc "pet"              ; console text: the mixed case character set
 s_ovl0      .text " not found (LOCAL, SYSTEM)", 0

@@ -81,7 +81,7 @@ _same   lda vk_a
         beq vk_ret
 _ov     lda #4
 view_ov sta ovl_op
-        lda #OVL_SETUP
+        lda #OVL_STATUS
         jsr ovl_call
         bcs vk_bad
         lda view_kickf

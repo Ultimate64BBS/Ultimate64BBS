@@ -2325,7 +2325,7 @@ sw_runfile:
         jsr sw_suspend
         lda #3
         sta ovl_op
-        lda #OVL_SETUP
+        lda #OVL_STATUS
         jsr ovl_call            ; (the overlay clears ovl_op)
         ldx cur
         jmp sw_nopf
@@ -4534,7 +4534,7 @@ status_tick:
         sta tick_s
         lda #9                  ; (SETUP.OVL op 9: the clock and the uptime in place; C=1: the screen is not the status screen any more)
         sta ovl_op
-        lda #OVL_SETUP
+        lda #OVL_STATUS
         jsr ovl_call
         lda #0
         sta ovl_op
@@ -4582,7 +4582,7 @@ status_now:
         bcc _op
         lda #2
 _op     sta ovl_op
-        lda #OVL_SETUP
+        lda #OVL_STATUS
         jsr ovl_call
         lda #0
         sta ovl_op

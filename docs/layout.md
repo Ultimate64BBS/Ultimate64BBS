@@ -52,7 +52,7 @@ menus, PFiles). New features (G-files, mail, the user list) become new modules n
 ## One rule
 
 A file is looked up in `BOARD/<module>/` first and then in `SYSTEM/<module>/`. The first one found
-is used. PFiles follow the same rule (`BOARD/<area>/FILES/NAME`, then `SYSTEM/<area>/FILES/NAME`, `<area>` being the area that lists it, see below). So:
+is used. PFiles follow the same rule (`BOARD/<area>/NAME`, then `SYSTEM/<area>/NAME`, `<area>` being the area that lists it, see below). So:
 
 - To change a shipped screen or menu, copy it from `SYSTEM/<module>` into the same module of `BOARD` and
   edit the copy.
@@ -75,21 +75,21 @@ Everything an area owns is inside its folder, and every list has a `FILES` folde
 BOARD/PFILES/                  the P-Files area            BOARD/GFILES/ and BOARD/BOARDS/ the same way
   _BBS/INDEX.MEN  INDEX.LST    its commands and its entries (2026-12-12: fixed names in the place's own _BBS folder; the area's name is in no file name)
   _BBS/ENTRY.ANS .P80 .P40 .ASC  optional art, shown when the caller enters it
-  FILES/MINES/MINES.PF         the PFiles named in PFILES.LST (the area's own), each in a folder: program, NAME.BIN (its saved records), its data
+  MINES/MINES.PF               the PFiles named in INDEX.LST (the area's own), each in a folder: program, NAME.BIN (its saved records), its data
   GAMES/                       a folder made with AL: _BBS/INDEX.LST, _BBS/ENTRY.*
-    FILES/WOF/WOF.PF           the PFiles named in GAMES.LST (and WOF1.PF ... the parts)
+    WOF/WOF.PF                 the PFiles named in GAMES/_BBS/INDEX.LST (and WOF1.PF ... the parts)
 ```
 
 - **Creating a folder or base makes its path at once**, with its `.LST` (`AL`, `A` in Boards); entering an area or folder makes the directory and its `FILES` folder when they are missing (a base has no `FILES`). So the place for `.ANS`, `.P80`, `.P40` and `.ASC` files exists as soon as the entry does.
-- **G-Files file entries** (`ITEM ... file NAME`) are read from `<area or folder>/FILES`, apart from the list's own art.
-- **A PFile is found in** `<area>/FILES/<NAME>/<NAME>.PF` or, when the list that names it is a folder of the area, `<area>/<folder>/FILES/<NAME>/<NAME>.PF` (the area's own `FILES` first, then the folders in list order). The folder is remembered for each PFile (16 bytes a slot at `$8000` of REU bank 13) and every path the PFile uses starts from it: its store, `api_show`, `api_files`, its parts. A PFile of the main menu (MAIN.MEN) is directly in the board's folder. The area editor's `A` lists the program folders that can be added from the right `FILES` folder.
+- **G-Files file entries** (`ITEM ... file NAME`) are read from the area or folder itself (the list and the art are in its `_BBS`).
+- **A PFile is found in** `<area>/<NAME>/<NAME>.PF` or, when the list that names it is a folder of the area, `<area>/<folder>/<NAME>/<NAME>.PF` (the area's own first, then the folders in list order). The folder is remembered for each PFile (16 bytes a slot at `$8000` of REU bank 13) and every path the PFile uses starts from it: its store, `api_show`, `api_files`, its parts. A PFile of the main menu (MAIN.MEN) is directly in the board's folder. The area editor's `A` lists the program folders that can be added from the right `FILES` folder.
 - The longest path is `PFILES/FOLDER88/FILES/NAME8888/SUBFOLDR` (35 characters, `SC_DIRMAX`).
 
 ## Upgrading and backing up
 
 - **Upgrade:** replace `U64BBS.PRG` and `SYSTEM/`. Nothing else changes; `BOARD/` is not in a release.
 - **Back up:** copy `BOARD/` (with several boards: every board's folder) and the machine file `/FLASH/CONFIG/U64BBS.CFG`. That is all the site's own data.
-- **Share a PFile:** zip its `NAME/` folder (`BOARD/<area>/FILES/NAME/`). Its saved records, `NAME.BIN`, are in the same folder; leave that file out when you share.
+- **Share a PFile:** zip its `NAME/` folder (`BOARD/<area>/NAME/`). Its saved records, `NAME.BIN`, are in the same folder; leave that file out when you share.
 
 ## Deleting an account
 

@@ -1,6 +1,6 @@
 # Plan: structure in `_BBS` (the name: owner, 2026-12-11), content in the place's own folder
 
-Status: **steps 1-4 built** (step 4, areas and folders: 2026-12-12; steps 5 and 6 are open) (owner's idea, 2026-12-11; to be reviewed before any code). Nothing here is decided until the owner says so: the open
+Status: **built (steps 1-6, 2026-12-12)** (owner's idea, 2026-12-11; to be reviewed before any code). Nothing here is decided until the owner says so: the open
 questions are at the end.
 
 ## Why
@@ -103,7 +103,8 @@ the layout change a one-place edit.
    nothing. `scripts/migrate_layout.py` moves `NAME.LST/.MEN/art` into `_BBS` (`place`, `lists`; run on GOLDEN and stock, and on the GoldenTempleBBS repo). The shipped
    `system/<AREA>/_BBS/INDEX.MEN`. Core headroom 25 after it.
 5. **P-Files and G-Files**: programs and file-entry files in the area folder; the PFile loader; `pf_pre` and its REU folder cache.
-6. **Migration and release**: `migrate_layout.py` step 2 (FTP or local, idempotent, keeps a backup name); the shipped `system/` tree; docs.
+5 built 2026-12-12: no `FILES` folder (`ar_cont` appends nothing; `pf_pre`, `pa_modok`, `pa_files` skip `_BBS`); `migrate_layout.py` moves `<place>/FILES/*` up.
+6. **Migration and release** (built 2026-12-12: GOLDEN, stock and the content repo migrated; the shipped `system/` tree has `_BBS/INDEX.MEN`): `migrate_layout.py` step 2 (FTP or local, idempotent, keeps a backup name); the shipped `system/` tree; docs.
 
 Each step is deployable on its own if the reader accepts both layouts while the migration runs (try `_BBS` first, then the old path), and drops
 the old path once the board's folders are migrated. The board is not in production (2026-12-03), so the dual-read can be skipped if the owner

@@ -126,7 +126,7 @@ Output is queued; a call never waits for the caller. A handler may print up to 4
 off and the board logs it. Reaching another caller's state is not possible, only `api_msg` and the store.
 
 The **store** is 64 records of 32 bytes (2 KB) per PFile, kept in the REU and written to
-`<area>/[<folder>/]FILES/<NAME>/<NAME>.BIN` (next to the program) by the board at every `api_store_put`: only the 32-byte record that was put is written (the whole 2 KB the first time). High score tables,
+`<area>/[<folder>/]<NAME>/<NAME>.BIN` (next to the program) by the board at every `api_store_put`: only the 32-byte record that was put is written (the whole 2 KB the first time). High score tables,
 a message wall or a shared board are built on it. A handler runs to the end before the next one starts, so
 `get` then `put` inside one event cannot be interleaved with another caller's.
 

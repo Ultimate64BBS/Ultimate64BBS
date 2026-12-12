@@ -100,7 +100,7 @@ Data: `BOARDS/<NAME>/ITEMS` (item n -> the number of its first message, two byte
 
 ## Adding a game
 
-1. Put the PFile in `BOARD/<AREA>/FILES/<NAME>/<NAME>.PF` (`AREA` is the area that will list it, or `BOARD/<AREA>/<FOLDER>/FILES/<NAME>/` for a folder's list; build the PFile with `sdk/pfbuild.py`).
+1. Put the PFile in `BOARD/<AREA>/<NAME>/<NAME>.PF` (`AREA` is the area that will list it, or `BOARD/<AREA>/<FOLDER>/<NAME>/` for a folder's list; build the PFile with `sdk/pfbuild.py`).
 2. Add the entry with `A` (it lists the PFile folders that can be added; "No folders to add." when there are none) or write `ITEM  0  pfile <NAME> <description>` to the list (`.LST`).
 3. Restart the board (or F5). Start-up compiles every area and loads every PFile it names.
 

@@ -271,13 +271,13 @@ _ae     cpy #0
         beq _miss
         lda #<m_noit
         ldy #>m_noit
-        jsr put_v108
+        jsr put_ae
         lda #0
         sta bi_gstr + 19 * 32
         jsr ea_show_msg
         clc
         rts
-m_noit  .null "No item."
+m_noit  .null "AENOITEM"
 _miss   lda #SCR_UNK
         ldx #B_UNK
         jsr start_screen

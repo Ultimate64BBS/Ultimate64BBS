@@ -23,7 +23,7 @@ T        = $FD
 
 
 ; ae_msg: AY = the answer (the core shows v108)
-ae_msg  jsr put_v108
+ae_msg  jsr put_ae
         ldy #$FF                ; v119: the name of the entry worked on (NM) and a space; EAMSG shows it before the text. (NM stays: a chained part uses it)
 _n      iny
         lda NM,y
@@ -600,38 +600,38 @@ k_file  .null "file"
         .if AE2 == 0
 k_folder .null "folder"
         .endif
-m_nolist .null "No list."
+m_nolist .null "AENOLIST"
         .if AE2 == 0
-m_unk   .null "Unknown."
+m_unk   .null "AEUNK"
         .endif
         .if AE2 == 0
-m_ua    .null "Usage: A name [lv] [title]"
+m_ua    .null "AEUSEA"
         .endif
         .if AE2
-m_uml   .null "Usage: ML from to"
+m_uml   .null "AEUSEML"
         .endif
         .if AE2 == 0
-m_nomod .null "No PFile."
+m_nomod .null "AENOMOD"
         .endif
         .if AE2 == 0
-m_used  .null "Name in use."
+m_used  .null "AEUSED"
         .endif
         .if AE2 == 0
-m_full  .null "Full."
+m_full  .null "AEFULL"
         .endif
-m_none  .null "Empty."
-m_nonum .null "No item."
-m_fail  .null "Failed."
-m_added .null "Added."
-m_gone  .null "Removed."
+m_none  .null "AEEMPTY"
+m_nonum .null "AENOITEM"
+m_fail  .null "AEFAIL"
+m_added .null "AEADDED"
+m_gone  .null "AEGONE"
         .if AE2
-m_changed .null "Changed."
+m_changed .null "AECHANGE"
         .endif
         .if AE2
-m_moved .null "Moved."
+m_moved .null "AEMOVED"
         .endif
         .if AE2                 ; (AREAED2 only: AE2 = 1 there, 0 in AREAED)
-m_sorted .null "Sorted."
+m_sorted .null "AESORTED"
         .endif
 ap      .byte 0
 cnt     .byte 0

@@ -354,7 +354,7 @@ a3_done lda #<m_gonef
         bne a3_say
 a3_bad  lda #<m_stay
         ldy #>m_stay
-a3_say  jsr put_v108
+a3_say  jsr put_ae
         lda #0
         sta bi_gstr + 19 * 32
         clc
@@ -376,10 +376,10 @@ a3p     .byte 0
 a3l     .byte 0
 a3fl    .byte 0
 a3fo    .byte 0
-m_gonef .null "Deleted."
+m_gonef .null "AEDELD"
 m_yes   .null "Yes", 13, 10
 m_no    .null "No", 13, 10
-m_stay  .null "Some files stay."
+m_stay  .null "AESTAY"
 
 ae_fk   .byte 0
 
@@ -463,28 +463,13 @@ _sv     lda ks_n
         beq _bd
         jsr ae_save
         bcs _fl
-        ldy #0
-_m1     lda s_rem,y
-        sta OUT,y
-        iny
-        cpy #s_rem_e-s_rem
-        bcc _m1
         lda ks_n
-        jsr ae_dec
-        ldx #0
-_m2     lda s_ent,x
-        sta OUT,y
-        beq _m3
-        inx
-        iny
-        bne _m2
-_m3     lda #<OUT
-        ldy #>OUT
+        sta ae_n
+        lda #<m_remn
+        ldy #>m_remn
         jmp ae_msg
 _fl     jmp ae_fail
-s_ent   .null " entries (their files stay)."
-s_rem   .text "Removed "
-s_rem_e
+m_remn  .null "AEREMVD"
 ks_a    .byte 0
 ks_b    .byte 0
 ks_n    .byte 0

@@ -3874,6 +3874,77 @@ _d      lda #1
         rts
 
 
+; put_ae: AY = the name (zero ended) of a section of the AREAED module (system/areaed/MODULE.TXT) -> its text (31 characters at most; % is the number
+; in ae_n) is in v108, ea_res = 1. A missing section puts its name there (the build check scripts/chkmsg.py keeps that from shipping).
+put_ae:
+        sta ZP_STR
+        sty ZP_STR+1
+        ldy #0
+_c      lda (ZP_STR),y
+        beq _e
+        sta sc_name,y
+        iny
+        bne _c
+_e      sty sc_nlen
+        lda which
+        pha
+        lda #SCR_MAE
+        sta which
+        jsr tb_fetch
+        bcs _f
+        jsr sect_find
+        bcs _f
+        lda ms_lo
+        sta ZP_STR
+        lda ms_hi
+        sta ZP_STR+1
+        ldx #0                  ; Y = the text, X = v108
+        ldy #0
+_l      cpy ms_len_lo
+        bcs _x
+        lda (ZP_STR),y
+        iny
+        cmp #'%'
+        bne _s
+        sty pa_x
+        lda ae_n
+        ldy #'0'
+_t      cmp #10
+        bcc _u
+        sbc #10
+        iny
+        bne _t
+_u      pha
+        cpy #'0'
+        beq _o
+        tya
+        sta bi_gstr + 8 * 32,x
+        inx
+_o      pla
+        clc
+        adc #'0'
+        ldy pa_x
+_s      sta bi_gstr + 8 * 32,x
+        inx
+        cpx #31
+        bcc _l
+        bcs _x
+_f      ldx #0
+_g      lda sc_name,x
+        sta bi_gstr + 8 * 32,x
+        inx
+        cpx sc_nlen
+        bcc _g
+_x      lda #0
+        sta bi_gstr + 8 * 32,x
+        lda #1
+        sta ea_res
+        pla
+        sta which
+        rts
+ae_n    .byte 0                 ; the number a % in a message of the area editor says
+pa_x    .byte 0
+
 ; --- PW: the caller changes his own password; EA 3: the sysop sets one ---
 pw_start:
         ldx cur

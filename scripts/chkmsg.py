@@ -26,6 +26,12 @@ for f in sorted(glob.glob(os.path.join(root, 'src', '*.asm'))):
         if mm not in cache: cache[mm] = sections(mm)
         if n not in cache[mm]:
             print(f"{os.path.basename(f)}: {n} is not a section of system/{mm}/MODULE.TXT"); bad += 1
+# the area editor names its messages as plain strings (put_ae): .null "AExxx" in its overlays
+ae = sections('areaed')
+for f in sorted(glob.glob(os.path.join(root, 'src', 'ovl_area*.*')) + [os.path.join(root, 'src', 'ovl_grid.asm')]):
+    for n in re.findall(r'\.null\s+"(AE[A-Z0-9]+)"', open(f, encoding='latin-1').read()):
+        if n not in ae:
+            print(f"{os.path.basename(f)}: {n} is not a section of system/areaed/MODULE.TXT"); bad += 1
 # BDPFn: the digit is patched in the overlay
 print("chkmsg:", "FAIL" if bad else "ok", f"({bad} problems)")
 sys.exit(1 if bad else 0)

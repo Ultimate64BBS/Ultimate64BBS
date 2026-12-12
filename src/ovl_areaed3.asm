@@ -204,7 +204,7 @@ a3_tp   pha
         sta reu_bank
         pla
         jmp reu_do
-m_badlv .null "Level 0-3."
+m_badlv .null "AEBADLV"
 m_crlf  .byte 13, 10, 0
 m_yes   .null "Yes", 13, 10
 m_no    .null "No", 13, 10

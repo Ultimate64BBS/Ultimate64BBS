@@ -1,0 +1,116 @@
+[AEQ0]
+Name
+
+[AEQ1]
+Read level 0-3
+
+[AEQ2]
+Title
+
+[AEQ3]
+New area name
+
+[AEQ5]
+Item number
+
+[AEQ8]
+Move item
+
+[AEQ9]
+To number
+
+[AEQ11]
+Delete files too? (y/N)
+
+[AEQ12]
+Name of folder
+
+[AEQ13]
+Name of base
+
+[AEQ14]
+Are you sure? (y/N)
+
+[AEQ15]
+Write level 0-3
+
+[AEQ16]
+Delete folder? (y/N)
+
+[AEQ17]
+Delete base? (y/N)
+
+[AEBADNM]
+Bad name.
+
+[AECANCEL]
+Cancelled.
+
+[AEBADLV]
+Level 0-3.
+
+[AEDELD]
+Deleted.
+
+[AESTAY]
+Some files stay.
+
+[AENOFLD]
+No files in folder.
+
+[AENOFL2]
+No folders to add.
+
+[AENONEW]
+No new files.
+
+[AEADDN]
+Added % entries.
+
+[AEREMVD]
+Removed %; their files stay.
+
+[AENOLIST]
+No list.
+
+[AEUNK]
+Unknown.
+
+[AEUSEA]
+Usage: A name [lv] [title]
+
+[AEUSEML]
+Usage: ML from to
+
+[AENOMOD]
+No PFile.
+
+[AEUSED]
+Name in use.
+
+[AEFULL]
+Full.
+
+[AEEMPTY]
+Empty.
+
+[AENOITEM]
+No item.
+
+[AEFAIL]
+Failed.
+
+[AEADDED]
+Added.
+
+[AEGONE]
+Removed.
+
+[AECHANGE]
+Changed.
+
+[AEMOVED]
+Moved.
+
+[AESORTED]
+Sorted.

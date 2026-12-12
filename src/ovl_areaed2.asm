@@ -388,30 +388,15 @@ _bd     lda nadd
         jmp ae_msg
 _sv     jsr ae_save
         bcs _fl
-        ldy #0
-_m1     lda s_added,y
-        sta OUT,y
-        iny
-        cpy #s_added_e-s_added
-        bcc _m1
         lda nadd
-        jsr ae_dec
-        ldx #0
-_m4     lda s_ents,x
-        sta OUT,y
-        beq _m5
-        inx
-        iny
-        bne _m4
-_m5     lda #0                  ; (no name in front: it was one of many)
+        sta ae_n
+        lda #0                  ; (no name in front: it was one of many)
         sta NM
-        lda #<OUT
-        ldy #>OUT
+        lda #<m_addn
+        ldy #>m_addn
         jmp ae_msg
-s_ents  .null " entries."
+m_addn  .null "AEADDN"
 _fl     jmp ae_fail
-s_added .text "Added "
-s_added_e
 
 ; ae_btp: T = the place of the name number X in BT
 ae_btp  txa
@@ -572,9 +557,9 @@ _hit    sec
         rts
 _no     clc
         rts
-m_nofold .null "No files in folder."
-m_nofl2 .null "No folders to add."
-m_nonew  .null "No new files."
+m_nofold .null "AENOFLD"
+m_nofl2 .null "AENOFL2"
+m_nonew  .null "AENONEW"
 nb      .byte 0
 nadd    .byte 0
 bi      .byte 0

@@ -522,7 +522,7 @@ ae_prompt
         adc #0
         tay
         pla
-        jsr put_v108            ; (Y = the end of the question)
+        jsr put_ae              ; (the section AEQ<n> of the AREAED module)
         ldy #0                  ; v119: a blank line in front of the first question of a command only (never the level: it follows the title)
         lda SV
         cmp #7
@@ -904,27 +904,27 @@ _none   lda #<m_none
 _ok     clc
         rts
 k_base  .null "base"
-m_badname .null "Bad name."
+m_badname .null "AEBADNM"
 s_crlf  .byte 13, 10, 0
 
 p_lo    .byte q0-q0, q2-q0, q3-q0, q4-q0, q5-q0, q7-q0, q8-q0, q9-q0, q1-q0, q11-q0, q12-q0, q13-q0, q14-q0, q15-q0, q16-q0, q17-q0
-q0      .null "Name"
-q1      .null "Read level 0-3"
-q2      .null "Title"
-q3      .null "New area name"
+q0      .null "AEQ0"
+q1      .null "AEQ1"
+q2      .null "AEQ2"
+q3      .null "AEQ3"
 q4 = q2
-q5      .null "Item number"
+q5      .null "AEQ5"
 q7 = q2
-q8      .null "Move item"
-q9      .null "To number"
-m_cancel .null "Cancelled."
-q11     .null "Delete files too? (y/N)"
-q12     .null "Name of folder"
-q13     .null "Name of base"
-q15     .null "Write level 0-3"
-q14     .null "Are you sure? (y/N)"
-q16     .null "Delete folder? (y/N)"
-q17     .null "Delete base? (y/N)"
+q8      .null "AEQ8"
+q9      .null "AEQ9"
+m_cancel .null "AECANCEL"
+q11     .null "AEQ11"
+q12     .null "AEQ12"
+q13     .null "AEQ13"
+q15     .null "AEQ15"
+q14     .null "AEQ14"
+q16     .null "AEQ16"
+q17     .null "AEQ17"
 ae_fk   .byte 0
 ae_ok   .byte 0
 enum    .byte 0

@@ -13,6 +13,7 @@ board's folder (2026-12-10, docs/layout.md):
         <base>/BASE.INF, <base>/ITEMS, <base>/<shard>/IDX  ->  <base>/_BBS/BASE.INF, _BBS/ITEMS, _BBS/<shard>/IDX
         <base>/FILES/*                                      ->  <base>/*       (the files of a file base; the posts <shard>/M*.TXT stay)
 
+    the content of an area or a folder (2026-12-12, step 5): <place>/FILES/* -> <place>/*  (PFile programs <place>/FILES/<NAME>/<NAME>.PF, the files of file entries)
     the lists, commands and art of an area or a folder (2026-12-12, step 4 of the same plan): fixed names in the place's own _BBS
         <place>/<NAME>.LST -> <place>/_BBS/INDEX.LST,   <NAME>.MEN -> _BBS/INDEX.MEN,   <NAME>.ANS .P80 .P40 .ASC -> _BBS/ENTRY.<ext>
         (an area is PFILES GFILES BOARDS UDBOARDS; a folder is a folder of its list: the folder of an entry that has a NAME.LST)
@@ -165,17 +166,6 @@ def into_areas(fs, root, dry, log):
             if src:
                 merge(fs, root + "/" + src, root + "/" + real + "/" + n, dry, log)
             todo += children(fs, root, real, n) if not dry else []
-    pf = find(fs, root, "PFILES")           # the program folders of PFiles (they hold NAME.PF) go into FILES: <area>/FILES/<NAME>, <area>/<folder>/FILES/<NAME>
-    if pf:
-        base = root + "/" + pf
-        for d in [base] + [base + "/" + n for n, isdir in sorted((fs.ls(base) or {}).items()) if isdir and n.upper() != "FILES"]:
-            for n, isdir in sorted((fs.ls(d) or {}).items()):
-                if isdir and n.upper() != "FILES" and find(fs, d + "/" + n, n + ".PF"):
-                    log("PFile %s/%s -> FILES" % (d, n))
-                    if not dry:
-                        if not find(fs, d, "FILES"):
-                            fs.mkdir(d + "/FILES")
-                        merge(fs, d + "/" + n, d + "/FILES/" + n, dry, log)
 
 
 def meta(fs, d, dry, log):
@@ -236,8 +226,18 @@ def place(fs, d, dry, log):
         fs.mkdir(d + "/_BBS")
     for old, new in todo:
         merge(fs, d + "/" + old, d + "/_BBS/" + new, dry, log)
-    for n, isdir in sorted(l.items()):
-        if isdir and n.upper() not in ("FILES", "_BBS") and find(fs, d + "/" + n, n + ".LST"):
+    if "FILES" in names and l[names["FILES"]]:         # step 5: the programs and the files of the entries are in the place itself
+        f = d + "/" + names["FILES"]
+        for n in sorted(fs.ls(f) or {}):
+            merge(fs, f + "/" + n, d + "/" + n, dry, log)
+        log("rmdir %s" % f)
+        if not dry:
+            try:
+                fs.rmdir(f)
+            except Exception as e:
+                log("KEPT  %s (%s)" % (f, e))
+    for n, isdir in sorted(fs.ls(d).items() if not dry else l.items()):
+        if isdir and n.upper() not in ("FILES", "_BBS") and (find(fs, d + "/" + n, n + ".LST") or find(fs, d + "/" + n + "/_BBS", "INDEX.LST")):
             place(fs, d + "/" + n, dry, log)
 
 

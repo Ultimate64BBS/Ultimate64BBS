@@ -760,7 +760,7 @@ def folder_scenario(prg, fs):
     vfs[a0 + b"PFILES/_BBS/INDEX.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, S 0 entry BASE E\r\n# 0 select\r\n"
     vfs[a0 + b"PFILES/_BBS/INDEX.LST"] = b"ITEM 0 folder GAMES Card Games\r\nITEM 0 folder TOOLS Utilities\r\n"
     vfs[a0 + b"PFILES/GAMES/_BBS/INDEX.LST"] = b"TITLE 9 title Games\r\nITEM 0 pfile HELLO Hello World\r\n"
-    vfs[a0 + b"PFILES/GAMES/FILES/HELLO/HELLO.PF"] = pf
+    vfs[a0 + b"PFILES/GAMES/HELLO/HELLO.PF"] = pf
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, s: strip(r).count(s)
     script = [
@@ -794,9 +794,9 @@ def fileentry_scenario(prg, fs):
     a0 = b"LOCAL/"
     vfs[a0 + b"PFILES/_BBS/INDEX.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, S 0 entry BASE E\r\n# 0 select\r\n"
     vfs[a0 + b"PFILES/_BBS/INDEX.LST"] = b"ITEM 0 folder ART Art Folder\r\nITEM 0 file TOP Top File\r\n"
-    vfs[a0 + b"PFILES/FILES/TOP.ANS"] = b"TOP-ANSI-DATA\r\n"
+    vfs[a0 + b"PFILES/TOP.ANS"] = b"TOP-ANSI-DATA\r\n"
     vfs[a0 + b"PFILES/ART/_BBS/INDEX.LST"] = b"TITLE 9 title Art\r\nITEM 0 file PIC1 Pic One\r\n"
-    vfs[a0 + b"PFILES/ART/FILES/PIC1.ANS"] = b"PIC1-ANSI-DATA\r\n"
+    vfs[a0 + b"PFILES/ART/PIC1.ANS"] = b"PIC1-ANSI-DATA\r\n"
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, s: strip(r).count(s)
     script = [
@@ -832,7 +832,7 @@ def folder_edit_scenario(prg, fs):
                                       b"A, ADD 3 entry AREAED A\r\nK, KILL 3 entry AREAED K\r\nAD 3 entry AREAED D\r\n")
     vfs[a0 + b"PFILES/_BBS/INDEX.LST"] = b"ITEM 0 folder GAMES Card Games\r\n"
     vfs[a0 + b"PFILES/GAMES/_BBS/INDEX.LST"] = b"ITEM 0 pfile HELLO Hello World\r\n"
-    vfs[a0 + b"PFILES/GAMES/FILES/HELLO/HELLO.PF"] = pf
+    vfs[a0 + b"PFILES/GAMES/HELLO/HELLO.PF"] = pf
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
     n = lambda r, s: strip(r).count(s)
     script = [

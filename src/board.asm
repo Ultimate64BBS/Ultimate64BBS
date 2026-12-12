@@ -4106,7 +4106,7 @@ _ac     lda s_cont,x
         iny
         bne _ac
 _ar     rts
-s_cont  .null "/FILES"
+s_cont  .null ""                ; (the content is in the place itself: step 5 of the plan, 2026-12-12)
 
 ; ar_fn: node cur is in a folder: ZP_STR = the folder's name (rg_name + cur * 17: free after the registration), else it is left as it is.
 ; A folder is a list inside the area (its files are in DATA/<FOLDER>, the programs of its PFiles in the folder of the area).

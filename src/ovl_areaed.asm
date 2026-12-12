@@ -829,13 +829,6 @@ _d      lda #0
         beq _num
         jsr ae_name
         bcs _bq
-        ldx #5                  ; FILES is reserved: the folder of the files of a place is called so
-_fc     lda NM,x
-        cmp s_files,x
-        bne _fo
-        dex
-        bpl _fc
-        bmi _bq
 _fo     lda fm
         cmp #1                  ; (a file name may have 12 letters; a PFile, a folder and a base 8: letters and digits)
         beq _nm
@@ -891,7 +884,6 @@ _none   lda #<m_none
 _ok     clc
         rts
 k_base  .null "base"
-s_files .null "FILES"
 m_badname .null "Bad name."
 s_crlf  .byte 13, 10, 0
 

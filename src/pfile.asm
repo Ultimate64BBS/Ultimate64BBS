@@ -800,7 +800,7 @@ _n      lda pf_names,x          ; <name>.BIN
 _nd     lda #0
         sta sc_name,y
         sty ps_ny
-        lda pf_slot             ; the folder of the store is the folder of the program: <area>/[<folder>/]FILES/<name>
+        lda pf_slot             ; the folder of the store is the folder of the program: <area>/[<folder>/]<name>
         jsr pf_pre
         ldx #0
 _dn     lda sc_name,x
@@ -1170,6 +1170,8 @@ _z      stx pf_rx
         beq _en
         ldx pf_fonly
         beq _tk
+        cmp #'_'                ; (_BBS: neither a folder to adopt nor a file)
+        beq _en
         lda pf_at
         and #$10
         cpx #2
@@ -1269,7 +1271,7 @@ _ix     lda pf_pfx,x
         bcc _ix
 _ox     sty sc_dlen2
         rts
-; pf_pre: A = a PFile slot -> sc_dir = <area>/[<folder>/]FILES/ and Y = its length (area 0, MAIN: nothing, the PFile is directly in the board's folder).
+; pf_pre: A = a PFile slot -> sc_dir = <area>/[<folder>/] and Y = its length (area 0, MAIN: nothing, the PFile is directly in the board's folder).
 ; The folder (a list of the area that names the PFile) is in the REU, 16 bytes for each slot at $8000 of STORE_BANK (INIT.OVL writes it).
 pf_pre  sta pf_ps
         tax
@@ -1314,17 +1316,10 @@ _n      lda sc_dir,y
 _sl     lda #'/'
         sta sc_dir,y
         iny
-_s      ldx #0
-_ff     lda s_files,x
-        sta sc_dir,y
-        inx
-        iny
-        cpx #6
-        bcc _ff
+_s
 _r      rts
 pf_ps   .byte 0
 pf_py   .byte 0
-s_files .text "FILES/"
 pf_sub  .byte 0                 ; the length of the prefix (0: none)
 pf_t    .byte 0
 pf_pfx  .fill 8
@@ -1557,7 +1552,7 @@ _k      lda (ZP_STR),y
 _kd     cpy #0                  ; (an empty name)
         beq _no
         ldx #0
-_m      lda n_mods,x            ; PROF/<the area>[/<the folder>]/FILES/NAME: the folder the caller is in
+_m      lda n_mods,x            ; PROF/<the area>[/<the folder>]/NAME: the folder the caller is in
         sta pf_path,x
         inx
         cpx #5
@@ -1578,13 +1573,6 @@ _d      cpy sc_dlen2
 _dd     lda #'/'
         sta pf_path,x
         inx
-        ldy #0
-_ff     lda s_files,y
-        sta pf_path,x
-        inx
-        iny
-        cpy #6
-        bcc _ff
 _nm     stx pm_nx
         ldy #0
 _a      lda pf_tmpnm,y

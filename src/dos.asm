@@ -77,11 +77,38 @@ _go     jsr uci_push
         jmp _end
 _to     lda #$FF
         sta dos_rc
-_end    lda dos_to
+_end    jsr dos_click
+        lda dos_to
         sta uci_timeout
         lda dos_rc
         cmp #1                  ; C=1 unless the status was 00
         rts
+
+; dos_click: now and then a short tick from the SID (voice 3, a low noise, a short decay), like a disk drive's head: every fourth DOS call, when
+; dos_clkon is '1' (cfg_apply copies the first character of CLICK= into it; the default is on). The paging tune uses voice 1.
+dos_click
+        lda dos_clkon
+        cmp #'1'
+        bne _r
+        inc dos_clk
+        lda dos_clk
+        and #3
+        bne _r
+        lda #$09                ; (the master volume: a little under full; the paging tune sets its own in its first frame)
+        sta $D418
+        lda #$80                ; gate off, then on again: every tick starts afresh (voice 3)
+        sta $D412
+        lda #$28                ; a high noise: wide band, no tone
+        sta $D40F
+        lda #$00                ; no attack, a decay of 6 ms, no sustain: a click
+        sta $D413
+        lda #0
+        sta $D414
+        lda #$81                ; noise, gate on
+        sta $D412
+_r      rts
+dos_clk   .byte 0
+dos_clkon .byte 0
 
 ; dos_str: ZP_STR's zero ended string onto dos_hdr at X; dos_hl = the end, no data
 dos_str:

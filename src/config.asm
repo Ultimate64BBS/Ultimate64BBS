@@ -20,7 +20,7 @@
 
 K_CKOUT   = $FFC9
 CF_FIELDS = 5            ; the settings shown in the menu
-CF_KEYS   = 14           ; and the keys of the files: BBSDIR is the old name of SYSDIR; 6-9 are host settings (RELAY, TELNET, SSH, HOSTNAME); 10-12 the board's relay ports (VIA, TPORT, SPORT); 13 its COLOR (0-15: the status frame)
+CF_KEYS   = 15           ; and the keys of the files: BBSDIR is the old name of SYSDIR; 6-9 are host settings (RELAY, TELNET, SSH, HOSTNAME); 10-12 the board's relay ports (VIA, TPORT, SPORT); 13 its COLOR (0-15: the status frame)
 
 cf_name     .fill 25
 ; cf_host: 41 bytes at $B39B, see bss.inc
@@ -32,6 +32,7 @@ cf_mssh     .fill 6         ; the menu's SSH port (host setting)
 cf_via      .fill 2         ; the board's callers come via the host's menu (M) or its own ports (O)
 cf_tp       .fill 6         ; the board's own Telnet port
 cf_sp       .fill 6         ; the board's own SSH port
+cf_click    .fill 2         ; CLICK=: 1 (the default) lets the board tick like a disk drive when it reads or writes files, 0 is quiet
 cf_col      .fill 4         ; the board's color, 0-15 (the status frame)
 cf_hn       .fill 25        ; the host's name (HOSTNAME=): which C64U this is, when there are several
 cf_pass     .byte 0         ; 0: the machine file is being read, 1: the profile's file
@@ -53,11 +54,11 @@ cf_in       .fill 41
 cf_v        .word 0
 cf_t        .word 0
 
-fl_lo       .byte <cf_name, <cf_host, <cf_port, <cf_dir, <cf_prof, <cf_dir, <cf_rel, <cf_mtel, <cf_mssh, <cf_hn, <cf_via, <cf_tp, <cf_sp, <cf_col
-fl_hi       .byte >cf_name, >cf_host, >cf_port, >cf_dir, >cf_prof, >cf_dir, >cf_rel, >cf_mtel, >cf_mssh, >cf_hn, >cf_via, >cf_tp, >cf_sp, >cf_col
-fl_max      .byte 24, 40, 5, 40, 40, 40, 1, 5, 5, 24, 1, 5, 5, 2
-dd_lo       .byte <d_name, <d_host, <d_port, <d_dir, <d_prof, <d_dir, <d_rel, <d_mtel, <d_mssh, <d_hn, <d_via, <d_tp, <d_sp, <d_col
-dd_hi       .byte >d_name, >d_host, >d_port, >d_dir, >d_prof, >d_dir, >d_rel, >d_mtel, >d_mssh, >d_hn, >d_via, >d_tp, >d_sp, >d_col
+fl_lo       .byte <cf_name, <cf_host, <cf_port, <cf_dir, <cf_prof, <cf_dir, <cf_rel, <cf_mtel, <cf_mssh, <cf_hn, <cf_via, <cf_tp, <cf_sp, <cf_col, <cf_click
+fl_hi       .byte >cf_name, >cf_host, >cf_port, >cf_dir, >cf_prof, >cf_dir, >cf_rel, >cf_mtel, >cf_mssh, >cf_hn, >cf_via, >cf_tp, >cf_sp, >cf_col, >cf_click
+fl_max      .byte 24, 40, 5, 40, 40, 40, 1, 5, 5, 24, 1, 5, 5, 2, 1
+dd_lo       .byte <d_name, <d_host, <d_port, <d_dir, <d_prof, <d_dir, <d_rel, <d_mtel, <d_mssh, <d_hn, <d_via, <d_tp, <d_sp, <d_col, <d_click
+dd_hi       .byte >d_name, >d_host, >d_port, >d_dir, >d_prof, >d_dir, >d_rel, >d_mtel, >d_mssh, >d_hn, >d_via, >d_tp, >d_sp, >d_col, >d_click
 d_name      .text 0
 d_host      .text 0
 d_port      .text "6400", 0
@@ -70,6 +71,7 @@ d_via       .text "M", 0
 d_tp        .text 0
 d_sp        .text 0
 d_col       .text 0
+d_click     .text "1", 0
 d_dir       .text 0                 ; (cfg_defaults fills in the folder the board was found in)
 fkeys       .text "NAME", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
             .text "HOST", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -85,6 +87,7 @@ fkeys       .text "NAME", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
             .text "TPORT", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
             .text "SPORT", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
             .text "COLOR", 0, 0, 0, 0, 0, 0, 0, 0
+            .text "CLICK", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 n_cfg       .text "U64BBS.CFG", 0       ; the machine file: SYSDIR= and PROFILE=, always /FLASH/CONFIG/U64BBS.CFG
 n_cfgold    .text "U64BBSCFG.SEQ", 0    ; what it was called before profiles: read once, then written as the two new files
 n_pcfg      .text "BBS.CFG", 0          ; the profile's own file: NAME=, HOST=, PORT= (in the profile folder)
@@ -420,6 +423,8 @@ _done   rts
         .send
 ; ---- apply: relay host and port ----
 cfg_apply
+        lda cf_click            ; (CLICK=: dos.asm's tick)
+        sta dos_clkon
         lda #0                  ; (there is no LOCAL Y/N/P any more: the profile folder is the sysop's own files)
         sta cf_nolocal
         lda #<cf_host

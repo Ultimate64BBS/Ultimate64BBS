@@ -26,7 +26,10 @@ _n13    cmp #12
         jmp mp_run              ; 12: the prompt in an area (the core's area_prompt)
 _n12    cmp #7
         beq pk_toggle           ; 7: F1 during a local call (the status peek on and off)
-        jmp sd_entry            ; 3: the paging sound
+        cmp #3
+        beq sd_entry            ; 3: the paging sound
+        clc
+        rts
 
 ; ---- the paging sound: one frame of the tune for every call (pg_tick). The tune is LOCAL/STORE/PAGE.SEQ, read into REU bank 10
 ; at start-up by INIT.OVL (sd_load); a frame: N, then N pairs (SID register, value); $FF ends the tune. sd_ptr (core) is where the next frame is.

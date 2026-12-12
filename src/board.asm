@@ -3013,7 +3013,18 @@ _ne     pla
         bne _xs
         cmp #$1B
         bne _n0
-        inc esc_st,x
+        lda bstate,x            ; Esc at a question of the area editor cancels it (the line is the Esc itself; AREAED.OVL ae_inp says Cancelled.)
+        cmp #B_AEI
+        bne _ei
+        jsr om_base
+        tax
+        lda #$1B
+        sta omsg,x
+        ldx cur
+        lda #1
+        sta llen,x
+        jmp ae_in
+_ei     inc esc_st,x
         rts
 _xs     cpy #2
         bcs _xin
@@ -4779,6 +4790,8 @@ _miss   lda #0
         sta ov_chain
         jmp ovl_unavail
 ov_chain .byte 0,0
+ov_clc  clc                     ; (an overlay that ends in the core's prompt pushes ov_clc-1: its own frame is gone from the window by then, and C=1 would say it is missing)
+        rts
 esc_st   .fill 6, 0              ; per node: 0, 1 after ESC, 2 inside ESC [ ... (line_key)
 ov_cs    .byte 0
 to_prompt:                      ; the end of a MAIL/ED action: the prompt, or goodbye when not logged on (feedback after three failed logons)

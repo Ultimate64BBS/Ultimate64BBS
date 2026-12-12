@@ -16,9 +16,11 @@ OUT     = PF_SCRATCH
 STASH   = PF_SCRATCH + 160
 MAXF    = 48                    ; files looked at
 
-ad_entry jsr ad_main
-        clc                     ; (C=1 would say the overlay is missing)
-        rts
+ad_entry lda #>(ov_clc-1)       ; (the return goes to the core, not into this overlay: the prompt's overlay replaces it in the window)
+        pha
+        lda #<(ov_clc-1)
+        pha
+        jmp ad_main
 ad_main lda cmd_opp             ; the operand is "AREAED B" for A: its second word's first letter
         sta ZP_STR
         lda cmd_opp+1

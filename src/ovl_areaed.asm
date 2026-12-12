@@ -529,9 +529,16 @@ ae_prompt
         beq _nb
         lda ovl_op              ; (1: a line was typed at the previous question; 4: AREAED3.OVL asks the next one)
         cmp #1
+        bne _o4
+        jsr ae_pidx             ; (after the item number comes a blank line: it is not part of the questions about the item)
+        dex
+        lda p_lo,x
+        cmp #q5-q0
+        bne _nb
+        beq _bl
+_o4     cmp #4
         beq _nb
-        cmp #4
-        beq _nb
+_bl
         lda #13
         sta bi_gstr + 19 * 32
         lda #10
@@ -694,6 +701,9 @@ _d      lda #0
         jsr ae_pidx
         stx pi
         lda LIN
+        cmp #$1B                ; Esc: the question is cancelled
+        beq ae_cnl
+        lda LIN
         bne _got
         lda SV                  ; nothing typed: the first question cancels, a level asked last leaves it as it is
         cmp #7
@@ -708,6 +718,9 @@ _got    ldx SV
         beq _fin
         jsr ae_chk              ; (the answer is checked before the next question)
         bcc _ck1
+        jsr put_ae              ; (AY = the name of the message: its text is in v108)
+        lda #<(bi_gstr + 8 * 32)
+        ldy #>(bi_gstr + 8 * 32)
         ldx cur
         jsr node_puts
         ldx cur

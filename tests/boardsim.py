@@ -882,11 +882,12 @@ def folder_del_scenario(prg, fs):
         (lambda r: n(r, b"Card Games") >= 1, lambda r, mc: r.send(0, 1, b"ad newa\r")),
         (lambda r: n(r, b"Added.") >= 1, lambda r, mc: r.send(0, 1, b"ad games\r")),
         (lambda r: n(r, b"Name in use.") >= 1, lambda r, mc: r.send(0, 1, b"ad\r")),
-        (lambda r: n(r, b"Name: ") >= 1, lambda r, mc: r.send(0, 1, b"games\r")),
-        (lambda r: n(r, b"Name in use.") >= 2 and n(r, b"Name: ") >= 2, lambda r, mc: r.send(0, 1, b"ab-c_d12345678x\r")),
+        (lambda r: n(r, b"Name of folder: ") >= 1, lambda r, mc: r.send(0, 1, b"games\r")),
+        (lambda r: n(r, b"Name in use.") >= 2 and n(r, b"Name of folder: ") >= 2, lambda r, mc: r.send(0, 1, b"ab-c_d12345678x\r")),
         (lambda r: n(r, b"Title: ") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
-        (lambda r: n(r, b"Level 0-3") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
-        (lambda r: n(r, b"Done.") >= 1, lambda r, mc: r.send(0, 1, b"k 2\r")),
+        (lambda r: n(r, b"Read level 0-3") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
+        (lambda r: n(r, b"Are you sure") >= 1, lambda r, mc: r.send(0, 1, b"y")),
+        (lambda r: n(r, b"Added.") >= 2, lambda r, mc: r.send(0, 1, b"k 2\r")),
         (lambda r: n(r, b"Delete files too?") >= 1, lambda r, mc: r.send(0, 1, b"y")),
         (lambda r: n(r, b"Deleted.") >= 1, stop),
     ]
@@ -920,15 +921,17 @@ def folder_nest_scenario(prg, fs):
     ] + login(1, b"Boss") + [
         (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"pf\r")),
         (lambda r: n(r, b"Card Games") >= 1, lambda r, mc: r.send(0, 1, b"al\r")),
-        (lambda r: n(r, b"Name: ") >= 1, lambda r, mc: r.send(0, 1, b"newa\r")),
+        (lambda r: n(r, b"Name of folder: ") >= 1, lambda r, mc: r.send(0, 1, b"newa\r")),
         (lambda r: n(r, b"Title: ") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
-        (lambda r: n(r, b"Level 0-3") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
-        (lambda r: n(r, b"Done.") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"Read level 0-3") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
+        (lambda r: n(r, b"Are you sure") >= 1, lambda r, mc: r.send(0, 1, b"y")),
+        (lambda r: n(r, b"Added.") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
         (lambda r: n(r, b"Sub Games") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
         (lambda r: n(r, b"Sub Games") >= 2, lambda r, mc: r.send(0, 1, b"al\r")),
-        (lambda r: n(r, b"Name: ") >= 2, lambda r, mc: r.send(0, 1, b"deep\r")),
+        (lambda r: n(r, b"Name of folder: ") >= 2, lambda r, mc: r.send(0, 1, b"deep\r")),
         (lambda r: n(r, b"Title: ") >= 2, lambda r, mc: r.send(0, 1, b"\r")),
-        (lambda r: n(r, b"Level 0-3") >= 2, lambda r, mc: r.send(0, 1, b"2\r")),
+        (lambda r: n(r, b"Read level 0-3") >= 2, lambda r, mc: r.send(0, 1, b"2\r")),
+        (lambda r: n(r, b"Are you sure") >= 2, lambda r, mc: r.send(0, 1, b"y")),
         (lambda r: n(r, b"Sub Games") >= 3, lambda r, mc: r.send(0, 1, b"l\r")),
         (lambda r: n(r, b"Deep (dir)") >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
         (lambda r: n(r, b"Sub Games (dir)") >= 2, lambda r, mc: r.send(0, 1, b"q\r")),
@@ -1534,15 +1537,16 @@ def area_mkdir_scenario(prg, fs):
     ] + login(1, b"Boss") + [
         (lambda r: n(r, b"Main: ") >= 1, send(b"bd\r")),
         (lambda r: n(r, b"no entries") >= 1, send(b"al\r")),
-        (lambda r: n(r, b"Name: ") >= 1, send(b"zork\r")),
+        (lambda r: n(r, b"Name of folder: ") >= 1, send(b"zork\r")),
         (lambda r: n(r, b"Title") >= 1, send(b"Zork\r")),
-        (lambda r: n(r, b"Level 0-3") >= 1, send(b"\r")),
-        (lambda r: n(r, b"Done.") + n(r, b"Write failed") >= 1, stop),
+        (lambda r: n(r, b"Read level 0-3") >= 1, send(b"\r")),
+        (lambda r: n(r, b"Are you sure") >= 1, send(b"y")),
+        (lambda r: n(r, b"Added.") + n(r, b"Failed.") >= 1, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
     ok = check("finished", done and finished, d[-500:])
-    ok &= check("Done, not Write failed", b"Done." in d and b"Write failed" not in d, d[-300:])
+    ok &= check("Added, not Failed", b"Added." in d and b"Failed." not in d, d[-300:])
     files = getattr(uci, "files", {})
     ok &= check("BOARDS.LST is in LOCAL/BOARDS", any(k.endswith("/BOARDS/BOARDS.LST") for k in files), str(list(files)[-8:]))
     return ok

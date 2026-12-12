@@ -18,7 +18,7 @@ OVL_BASE   = $E000
 OVL_ENTRY  = OVL_BASE + 4
 OVL_LIMIT  = $F0            ; the window ends below this page
 OVL_BANK   = 15             ; the REU bank that holds the overlays of the slots 0-15
-OVL_SLOTS  = 48             ; 0-15 the board's overlays (bank 15), 16-31 PFile parts (bank 14, pfile.asm), 32-47 more overlays (bank 64)
+OVL_SLOTS  = 64             ; 0-15 the board's overlays (bank 15), 16-31 PFile parts (bank 14, pfile.asm), 32-47 more overlays (bank 64), 48-63 (bank 65)
 PF_BANK    = 14
 OVL_BANK3  = 64             ; the bank of the slots 32-47 (and 65 for 48-63, and so on: ovl_bk). No board shifts it; the REU is always 16 MB (REU_REQ_K)
 SHA_BASE   = $F000          ; SHA-256 stays in memory all the time, in the free RAM above the overlay window (ovl_sha.asm)
@@ -394,7 +394,7 @@ ovl_reuset:
         sta reu_bank
         ldx ovl_want            ; (the callers index their tables with X = the slot)
         rts
-ovl_bk  .byte OVL_BANK, PF_BANK, OVL_BANK3      ; the bank of the slots 0-15, 16-31 (PFile parts), 32-47
+ovl_bk  .byte OVL_BANK, PF_BANK, OVL_BANK3, OVL_BANK3 + 1      ; the bank of the slots 0-15, 16-31 (PFile parts), 32-47, 48-63
 ; ovl_nc: the name byte X of the slot in ovl_want (X = slot * 8 + n, 8 bits: slots 32 and up wrap, so they have a table of their own, ovl_names2).
 ; The names are 8 bytes each, without ".OVL" (ovl_read and ovl_say add it): 7 letters at most
 ovl_nc  lda ovl_want
@@ -485,9 +485,8 @@ ovl_cur     .byte $FF       ; the slot that is in the window ($FF: none)
 ovl_want    .byte 0
 ovl_nodisk  .byte 0         ; 1 while a caller can be in a command: no overlay file may be read then
 reu_ready   .byte 0         ; 1 once the REU is known to be there
-ovl_inreu   .fill OVL_SLOTS, 0
-ovl_llo     .fill OVL_SLOTS, 0
-; ovl_lhi: the high bytes of the image lengths, OVL_SLOTS = 48 bytes at $FFBC (bss.inc), cleared at start
+; ovl_inreu, ovl_llo, ovl_lhi (OVL_SLOTS bytes each: is the image in the REU, its length) are in RAM outside the program, $BE00-$BEBF (bss.inc), cleared at start
+        .cerror OVL_SLOTS > 64, "the three slot tables are 64 bytes each at $BE00 (bss.inc); bd_tab is at $BEF4"
 ovl_names   .text "SETUP"
             .fill 8-5, 0
             .text "SHA"

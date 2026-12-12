@@ -9,13 +9,14 @@ Terms: a *routine* is a labelled piece of code (`jsr` / `rts`); an *op* is the n
 overlay which of its routines to run (every overlay has one entry that dispatches on it); a *chain* is an overlay
 asking the core (`ov_chain`: overlay, op) to load another one next. An overlay never calls another, it chains.
 
-## Slots: none is free
+## Slots: 48-63 are free
 
-32 overlays. Slots 0-15 (bank 15) and 32-47 (bank 64) are all taken; 16-31 are the PFile parts (bank 14). The tables
-are sized for 48 slots (`OVL_SLOTS`, `ovl_inreu`, `ovl_llo`; `ovl_lhi` is 48 bytes at `$FFBC`, right below the
-vectors, so it cannot grow). A 33rd overlay needs those tables moved and `OVL_SLOTS` raised; bank 65 is already
-planned in `ovl_bk`. (The "slots 43-46 are free" in older notes is wrong: ZSEND 43, ZRECV 44, ADOPT 45, GRID 46,
-AREAED3 47.)
+32 overlays. Slots 0-15 (bank 15) and 32-47 (bank 64) are taken; 16-31 are the PFile parts (bank 14); **48-63 (bank 65)
+are free** (2026-12-11: `OVL_SLOTS` is 64; `ovl_inreu`, `ovl_llo` and `ovl_lhi` are 64 bytes each at `$BE00-$BEBF`,
+`src/bss.inc`, outside the program, which gave the core 95 bytes back). A new overlay: the next free `OVL_` number in
+`src/ovl.asm`, a line in `ovl_names2` (8 bytes, 7 letters at most), the overlay lists in `build.sh` and
+`scripts/release.py`. Past 64 the tables need more room ($BEC0-$BEF3 is the last of it; `bd_tab` is at `$BEF4`).
+(The "slots 43-46 are free" in older notes is wrong: ZSEND 43, ZRECV 44, ADOPT 45, GRID 46, AREAED3 47.)
 
 ## Command -> overlay and op
 

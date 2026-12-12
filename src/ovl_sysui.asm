@@ -4,6 +4,11 @@
 ;  12  the prompt in an area as a breadcrumb (area_prompt in board.asm; it was in MENU.OVL)
 
         .enc "none"
+print   .macro
+        lda #<\1
+        ldy #>\1
+        jsr print_str
+.endm
 OVL_BASE = $E000
 
         * = OVL_BASE
@@ -13,7 +18,10 @@ OVL_BASE = $E000
 
 su_entry
         lda ovl_op
-        cmp #12
+        cmp #13
+        bne _n13
+        jmp rl_step             ; 13: the F5 reload, a step at a time (the core's reload)
+_n13    cmp #12
         bne _n12
         jmp mp_run              ; 12: the prompt in an area (the core's area_prompt)
 _n12    cmp #7
@@ -515,3 +523,170 @@ mp_tp   .word 0
 mp_y    .byte 0
 mp_nb   .fill 6, 0
 
+; ---- 13: the F5 reload (board.asm: reload). rl_st is the state: 0 start, 1 INIT op 0 next, 2 the palette next, 3 the report, 4 the report after the
+; callers-online reload (INIT op 4 done), 20 several boards: the check, 21 the next board, 22 INIT op 6 of it, 25 the report.
+; Each step ends with a request for the core in rl_rq (0 done; 1 ovl_reset + ovl_preload; 2 the palette; 3 + n INIT op n); the core does it and calls again.
+rl_step lda rl_st
+        cmp #20
+        bcs rl_m
+        cmp #4
+        bcs rl_s4
+        cmp #3
+        bcs rl_rep
+        cmp #2
+        bcs rl_pal
+        cmp #1
+        bcs rl_i0
+        lda bd_na
+        cmp #2
+        bcs rl_m
+        ldx #1
+_c      lda node_state,x
+        cmp #ND_CALL
+        beq rl_live
+        inx
+        cpx mux_nodes
+        beq _c
+        bcc _c
+        lda #0
+        sta busy_flag
+        sta max_load
+        sta last_load
+        jsr rl_pos
+        #print s_reload
+        jsr scr_reset
+        lda #1
+        sta rl_st
+        lda #1                  ; (the overlays are read again too)
+        jmp rl_req
+rl_i0   lda #2
+        sta rl_st
+        lda #3+0                ; INIT: everything (an op left over from EA or PW would run a part of it only)
+        jmp rl_req
+rl_pal  lda #3
+        sta rl_st
+        lda #2
+        jmp rl_req
+rl_rep  lda #13
+        jsr CHROUT
+rl_pt   #print s_rlthis         ; (the report stays on the screen: no redraw)
+        jmp rl_check
+; callers are online: only the PFiles are read again (INIT op 4), their stores in the REU stay as they are; the file cache of the screens is emptied
+rl_live jsr ov_clear
+        jsr rl_pos
+        lda #4
+        sta rl_st
+        lda #3+4
+        jmp rl_req
+rl_s4   #print s_rllive
+rl_check
+        lda pf_bad
+        beq _ok
+        #print s_rlbad
+        lda #0
+        jmp rl_req
+_ok     lda #32                 ; (a warning of an earlier reload is still on the screen: blank its line)
+        sta rl_t
+_bl     lda #' '
+        jsr CHROUT
+        dec rl_t
+        bne _bl
+        lda #13
+        jsr CHROUT
+        lda #0
+        jmp rl_req
+rl_req  sta rl_rq
+        rts
+rl_pos  lda #8                  ; the message goes a line below the frame
+        sta st_goto
+        lda #0
+        sta st_gcol
+        jmp cur_goto
+; several boards: the host view reloads every board but only when nobody is online on any of them; a board's view reloads that board when nobody
+; is on it. The overlays are shared: read again only when nobody is online on any board (rl_any).
+rl_m    lda rl_st
+        cmp #21
+        beq rl_nb
+        cmp #22
+        beq rl_b6
+        cmp #25
+        beq rl_end
+        lda #0
+        sta rl_any
+        sta rl_ref
+        sta busy_flag
+        sta rl_bi
+        jsr rl_pos
+        lda con_bd
+        jsr rl_has              ; (rl_ref: callers on the console's board)
+        lda rl_ref
+        ldx con_host
+        beq _bv
+        lda rl_any              ; (the host view: nobody anywhere)
+_bv     beq _go
+        #print s_busy           ; (callers online: no reload)
+        lda #0
+        jmp rl_req
+_go     #print s_reload
+rl_nb   ldx rl_bi
+        cpx bd_na
+        bcs _all
+        lda bd_ai,x
+        ldy con_host
+        bne _do                 ; (the host view: every board)
+        cmp con_bd
+        bne _nx
+_do     jsr ctx_go
+        jsr scr_reset
+        lda #22
+        sta rl_st
+        lda #3+3
+        jmp rl_req
+_nx     inc rl_bi
+        jmp rl_nb
+_all    lda con_bd
+        jsr ctx_go
+        lda #25
+        sta rl_st
+        lda rl_any
+        bne rl_end              ; (a caller on another board: the overlays stay)
+        lda #1
+        jmp rl_req
+rl_b6   inc rl_bi
+        lda #21
+        sta rl_st
+        lda #3+6
+        jmp rl_req
+rl_end  lda #13
+        jsr CHROUT
+        lda con_host
+        beq rl_pt               ; (a board's view: this board)
+        #print s_rlall
+        jmp rl_check
+; rl_has: A = the board (bd_tab index): rl_ref counts the callers on it, rl_any the callers on any board
+rl_has  sta rl_t
+        ldx #1
+_k      lda node_state,x
+        cmp #ND_CALL
+        bne _kn
+        inc rl_any
+        ldy node_board,x
+        lda bd_ai,y
+        cmp rl_t
+        bne _kn
+        inc rl_ref
+_kn     inx
+        cpx mux_nodes
+        beq _k
+        bcc _k
+        rts
+rl_t    .byte 0
+        .enc "pet"
+        .cdef " @", $20
+        .cdef "az", $41
+        .cdef "AZ", $C1
+s_rlall     .text "All boards reloaded", 13, 0
+s_rlthis    .text "This board reloaded", 13, 0
+s_rllive    .text "Callers online. PFiles reloaded.", 13, 0
+s_rlbad     .text "A PFile did not load: restart!", 13, 0
+        .enc "none"

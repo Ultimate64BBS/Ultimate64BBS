@@ -18,7 +18,12 @@ ar_name      = $FF60       ;  72 bytes (board.asm)
 cmd_line     = $FFA8       ;  20 bytes (board.asm)
 ovl_inreu    = $BE00       ;  64 bytes (ovl.asm: OVL_SLOTS)
 ovl_llo      = $BE40       ;  64 bytes
-ovl_lhi      = $BE80       ;  64 bytes ($BEC0-$BEF3 free; bd_tab is at $BEF4)
+rl_st        = $BEC0       ; SYSUI.OVL op 13 (the F5 reload): its state, the request for the core, the board, callers online (any board, this board)
+rl_rq        = $BEC1
+rl_bi        = $BEC2
+rl_any       = $BEC3
+rl_ref       = $BEC4
+ovl_lhi      = $BE80       ;  64 bytes ($BEC0-$BEC4: the F5 reload's state; $BEC5-$BEF3 free; bd_tab is at $BEF4)
 
         .section init
 ; the pockets that are cleared: start, length

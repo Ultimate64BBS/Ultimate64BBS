@@ -111,7 +111,7 @@ def levels(prg, fs):
 def edge(prg, fs):
     vfs = boardvfs(fs)
     answers, ok, uci = run_dialog(prg, vfs, ["bd", "1", "d 99", "ud 1", "d 1/1", "s", "ud 1/1", "d x", "d", "e 99", ("e 1/1", "Editing the text"), (b".a\r", "y/N"), b"y",
-                                             "res", "r 3", ("res", "paragraph"), (b".a\r", "y/N"), b"y", "s", "q", "q"], 3, "edge")
+                                             "res", "r 3", ("res", "paragraph"), (b".a\r", "y/N"), b"y", "s", "r 0", "r x", "q", "q"], 3, "edge")
     A = [x[1] for x in answers]
     ok &= check("finished (E 99 gives the prompt back)", ok)
     ok &= check("D 99, UD of a message that is not deleted, D x, D: No such message.", all(b"No such message." in A[i] for i in (2, 3, 7, 8)))
@@ -122,6 +122,7 @@ def edge(prg, fs):
     ok &= check("RES before reading", b"Read a message first" in A[13])
     ok &= check("R 3 then RES opens the editor, aborted", b"Line three" in A[14] and b"Line Editor" in A[15] and b"Yes" in A[17])
     ok &= check("nothing changed after all that", b"Welcome (+2)" in A[18] and b"Third thread" in A[18])
+    ok &= check("R 0 and R x: No such message.", b"No such message." in A[19] and b"No such message." in A[20])
     return ok
 
 

@@ -47,6 +47,8 @@ ms5_start
         lda an
         ora an+1
         bne _g
+        lda cmd_arg             ; (something typed that is no message number: R 0, R x)
+        bne _nm
         lda cm
         ora cm+1
         beq _first

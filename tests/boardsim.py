@@ -2339,7 +2339,7 @@ def showown_pet_scenario(prg, fs):
     ] + login(1, b"Boss", pet) + [
         (lambda r: r.data_for(1).count(pet(b"Main")) >= 1, lambda r, mc: r.send(0, 1, b"ri\r")),
         (lambda r: ask in r.data_for(1), lambda r, mc: r.send(0, 1, b"n")),
-        (lambda r: r.data_for(1).count(pet(b"Main")) >= 2, stop),
+        (lambda r: r.data_for(1).count(pet(b"Main")) >= 3, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = relay.data_for(1)

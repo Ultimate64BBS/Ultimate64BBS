@@ -140,16 +140,20 @@ def edge(prg, fs):
 
 def prompts(prg, fs):
     vfs = boardvfs(fs)
-    answers, ok, uci = run_dialog(prg, vfs, ["bd", "a", "", "al", "", ("al", "Name of folder"), ("NEWF", "Title:"), ("Some", "Level 0-3"), ("2/3", "Create it"), ("n", "Cancel"), "l",
-                                             ("a", "Name of base"), ("NEWB", "Title:"), ("ome", "Level 0-3"), ("9", "Level 0-3 or 1/2"), ("1/2", "Create it"), ("y", "Added"), "l", ("at 3", "Title:"), ("T", "Level 0-3"), ("0/3", "Changed"), "l"], 3, "prompts")
+    answers, ok, uci = run_dialog(prg, vfs, ["bd", "a", "", "al", "", ("al", "Name of folder"), ("NEWF", "Title:"), ("Some", "Read level 0-3"), ("2", "Are you sure"), ("n", "Cancel"), "l",
+                                             ("a", "Name of base"), ("NEWB", "Title:"), ("ome", "Read level 0-3"), ("9", "Level 0-3."), ("0", "Write level 0-3 .keeps 1"), ("2", "Are you sure"), ("y", "Added"), "l",
+                                             ("at 3", "Title:"), ("T", "Read level 0-3"), ("1", "Write level 0-3 .keeps 2"), ("3", "Are you sure"), ("n", "Cancel"), "l",
+                                             ("at 3", "Title:"), ("X", "Read level 0-3"), ("1", "Write level 0-3 .keeps 2"), ("3", "Are you sure"), ("y", "Changed"), "l",
+                                             ("at 2", "Title:"), ("T", "Read level 0-3"), ("2", "Write level"), ("2", "Are you sure"), ("y", "Changed"), "l"], 3, "prompts")
     A = [x[1] for x in answers]
     ok &= check("finished", ok)
     ok &= check("A in Boards asks for the name of a base, AL for the name of a folder", b"Name of base:" in A[1] and b"Name of folder:" in A[3], (A[1] + A[3])[-120:])
-    ok &= check("nothing is made before Create it? is answered Y", b"Cancel." in A[9] and b"NEWF" not in A[10], A[10][-100:])
-    ok &= check("a bad level is asked again; 1/2 is read level 1, write level 2", b"Level 0-3 or 1/2." in A[14] and b"NEWB Added." in A[16], (A[14] + A[16])[-160:])
-    ok &= check("AT with its questions ends with Changed.", b"Changed." in A[20], A[20][-100:])
+    ok &= check("nothing is made before Are you sure? is answered Y", b"Cancel." in A[9] and b"NEWF" not in A[10], A[10][-100:])
+    ok &= check("a bad level is asked again; a base asks Read level then Write level (read 0 keeps write 1)", b"Level 0-3." in A[14] and b"keeps 1" in A[15] and b"NEWB Added." in A[17], (A[14] + A[15] + A[17])[-160:])
+    ok &= check("AT asks everything first, then Are you sure?: N changes nothing", b"Cancel." in A[23] and b"NewbomeT" not in A[24], A[24][-100:])
+    ok &= check("AT of a base asks Write level too; Y changes the title and the levels", b"Changed." in A[29] and b"NewbomeX" in A[30], A[30][-100:])
     lst = [v for k, v in uci.files.items() if str(k).upper().endswith("BOARDS/BOARDS.LST")]
-    ok &= check("the list has ITEM 1/2 for the base, then AT made it 0/3", lst and b"ITEM  0/3  base NEWB" in lst[0], lst[0][-120:] if lst else b"")
+    ok &= check("the list has ITEM 1/3 for NEWB and 2/2 for OTH", lst and b"ITEM  1/3  base NEWB" in lst[0] and b"ITEM  2  base OTH" in lst[0], lst[0][-120:] if lst else b"")
     return ok
 
 

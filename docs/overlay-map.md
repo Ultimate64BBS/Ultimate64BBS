@@ -1,0 +1,77 @@
+# Where things are: the overlay map
+
+`docs/overlay.md` has the slot table. This page answers the question you ask when something does not work:
+**which overlay holds this command or routine, and why there?** It lists what is in an unexpected place because
+of space (the 3,584-byte limit per overlay, 17 core bytes), and the headers and docs that are known to be stale.
+Facts here are from the sources on 2026-12-11; when you move a routine, change this page in the same commit.
+
+Terms: a *routine* is a labelled piece of code (`jsr` / `rts`); an *op* is the number in `ovl_op` that tells an
+overlay which of its routines to run (every overlay has one entry that dispatches on it); a *chain* is an overlay
+asking the core (`ov_chain`: overlay, op) to load another one next. An overlay never calls another, it chains.
+
+## Slots: none is free
+
+32 overlays. Slots 0-15 (bank 15) and 32-47 (bank 64) are all taken; 16-31 are the PFile parts (bank 14). The tables
+are sized for 48 slots (`OVL_SLOTS`, `ovl_inreu`, `ovl_llo`; `ovl_lhi` is 48 bytes at `$FFBC`, right below the
+vectors, so it cannot grow). A 33rd overlay needs those tables moved and `OVL_SLOTS` raised; bank 65 is already
+planned in `ovl_bk`. (The "slots 43-46 are free" in older notes is wrong: ZSEND 43, ZRECV 44, ADOPT 45, GRID 46,
+AREAED3 47.)
+
+## Command -> overlay and op
+
+Command tables are `system/<area>/<AREA>.MEN`; `entry X` runs the routine named X in the core, which loads the overlay.
+
+| Command (level) | Where | Notes |
+| --- | --- | --- |
+| `L`, `S`, `<`, `>`, `#` in Boards | AREALST (op 24 list, 25 pick, `as_move` for `<` `>`) -> MSGS op 28 in a base | AREALST hands over to MSGS when the caller is in a base |
+| `R`, `N` (`CR`, `CN`) | MSGS5 | reading with the Respond or Pass key; CC chains here too (op 40) |
+| `P`, `RES` (`CP`, `CPR`) | MSGS2 op 29 | checks the write level (`rg_pw+7`); MAIL's `W` and MSGS5's `R` start it |
+| `E n` (`CE`) | MSGS3 ops 32/33 | then ED / VISED, then MAIL `deliver`, then MSGS2 op 9, then MSGS3 33 writes the file |
+| `M n BASE` (`BASE M`) | MSGS3 | the number or name is checked by AREALST `as_mnum` first |
+| `D`, `UD` (`BASE D`, `BASE U`) | MSGS4 (ops 30/31, `ms_del`); MSGS2 sends ops 30+ here | |
+| `RB` (`BASE Z`) | MSGS4 | MSGS op 28 hands over when the letter is Z |
+| `DL`, `U` (`DL`, `DU`) | MSGS4 (`ms_dl`, `ms_up`) -> ZSEND / ZRECV | `U` checks the write level; the description after an upload goes through the editor and MSGS2 |
+| `A` in a file base | AREAED hands to ADOPT (op 1) | in a base `A` is not an area-editor command |
+| `A`, `AL`, `AT`, `AD` | AREAED + AREAED3 ops 4-6 | questions in AREAED, the title and "Are you sure?" step in AREAED3 |
+| `KL`, `K` | AREAED (`ae_kill`) -> AREAED2 (`ae_delf`, ops 2/7) -> AREAED3 op 3 (the tree) | |
+| `ML` | AREAED stub -> AREAED2 op 10 | moved 2026-12-11 for space |
+| `AO`, `X` | AREAED2 | |
+| `UL` | USERS op 0 | |
+| `C` (`TALK`) | TALK | also the paging tune ticks (MAINT op 3) |
+| `CC`, `J` (`CONF`) | CC | |
+| `F`, `MR`, `MS` | MAIL | |
+| `PW` | REG | `SECQ` is REG too |
+| `EP` (`XEP`) | ED op 1 sees `XEP` and chains to EP op 8 | |
+| `NIGHT` | MAINT op 2 | the nightly run is op 1 |
+| `?`, `H` (`MENU`, `screen HELP`) | MENU (command lists) -> HELP (the `Help:` prompt) | |
+| the main menu grid | GRID, then MAIL op 13 (the new-mail notice) | |
+| F3 | BOARDS, BEDIT | F1-F8 on the console are core |
+| start, F5 | INIT | |
+
+## Routines in places you would not expect
+
+| Routine | Lives in | Why |
+| --- | --- | --- |
+| `ML` (move an entry) | AREAED2 op 10 (stub in AREAED) | AREAED was full |
+| the confirmation of an add and of `AT` (stash the title, the levels, the key) | AREAED3 ops 4, 5, 6 | AREAED was full; the title waits in REU bank 101, page `bk_off*4+48+node`, byte 200 |
+| `ae_delf` (delete a file entry's four files) | AREAED2 | shares `ovl_areaed.inc` |
+| the whole-tree delete | AREAED3 op 3 | no code from the include |
+| `preload` (every MODULE.TXT into the REU) | MENU op 27, hands back to INIT op 7 | INIT is at its limit |
+| terminal detection (ANSI probe, 40/80 columns) | HELP op 2 | freed 225 core bytes |
+| user table read at start (`ur_load`) | HELP op 3 | INIT op 2 hands over |
+| the area prompt as a breadcrumb (`area_prompt`) | MAINT op 12 | was in MENU |
+| the palette read (PALETTE.TXT) | MAINT op 11 | |
+| the boards list and per-board config read at start | MAINT ops 4, 5 | not nightly maintenance at all |
+| the G-Files display (`gfile_part`) | AREALST op 21 | GFILE.OVL's slot became MSGS2 |
+| `.Q` quote and editor help | ED3 (ED2 chains to it) | the editor was split twice |
+| the write-level check | MSGS2 (`P`, `RES`), MSGS4 (`U`) | the level itself is `rg_pw+7` of the node, set by AREALST `as_nb` |
+
+## Headers and docs known to be stale
+
+- `ovl_areaed2.asm` header says it holds only `AO` and `X`; it also holds `ML` and `ae_delf`.
+- `ovl_areaed3.asm` header covers only the tree delete; it also holds the add / `AT` confirmation (ops 4-6).
+- `ovl.asm` says `OVL_AREAED3` is "AL of the message areas: base or folder?"; it is the tree delete and the confirmation.
+- `ovl_areaed.asm` header lists `K`, `ML`; `ML` is no longer here.
+- `ovl_msgs4.asm` header says RB only; it also has `D`, `UD`, `DL`, `U`.
+- `docs/overlay.md` said slots 43-47 are free (fixed with this page); its table has no rows for 43-47.
+- `docs/overlay.md` row 36 is `GFILE.OVL`; that slot is MSGS2 now.

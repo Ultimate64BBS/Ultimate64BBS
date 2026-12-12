@@ -37,26 +37,26 @@ _in     cmp #9
         jsr ae_ld               ; 9: the key of "Delete the files too?" (the core put it in cmd_arg): AREAED2.OVL op 2 (ae_delf); of "Create it?": ae_cr
         lda cmd_arg
         sta LIN
-        lda SV
-        cmp #9
-        bne _d9
-        lda #OVL_AREAED3        ; the key of "Create it?": AREAED3.OVL op 6
+        lda #OVL_AREAED3        ; AREAED3.OVL op 6: the key of "Create it?", or else AREAED2.OVL op 2
         ldx #6
         jmp ae_ch
-_d9     lda #OVL_AREAED2
-        ldx #2
-        jmp ae_ch
-_in1    cmp #5
-        bne _in2
-        jsr ae_ld               ; 5: AREAED3.OVL made the arguments of the add that was confirmed: the command runs
-        ldx SV+15
+_in1    cmp #7
+        bne _in5
+        jsr ae_ld               ; 7: AREAED3.OVL kept the title of an AT: the entry is read first (no title, no level: nothing changes) for its levels and kind
+        jmp ae_f3
+_in5    cmp #5
+        bne _in3
+        jsr ae_ld               ; 5: AREAED3.OVL answered "Are you sure?": the arguments are made and the command runs (LIN = 0), or it was not confirmed (LIN = N)
+        lda LIN
+        beq _rn
+        jmp ae_cnl
+_rn     lda SV+15               ; (1, 2 an add, 3 AT; 4: the level to write was asked)
+        and #3
+        tax
+        lda #0
+        sta SV+15               ; (AT says Changed.)
         dex
         jmp ae_run
-_in2    cmp #6
-        bne _in3
-        lda #<m_cancel          ; 6: not confirmed
-        ldy #>m_cancel
-        jmp ae_msg
 _in3    jmp ae_inp
 _cmd    lda #0
         sta SV+15               ; (the level that follows an AT says Changed.)
@@ -446,7 +446,7 @@ _lo     sta ol
         tax
         dey
 _o1     dey
-        stx ow
+        stx SV+13               ; (its write level, $FF none: AT of a base asks for it next)
         jsr sk_w                ; the level
         ldx #0
 _k      lda (S),y
@@ -497,9 +497,11 @@ _td     lda #0
         bne _nl2
         lda ol
         sta lv
-        lda ow
+_nl2    lda wlv                 ; no write level typed: the old one stays
+        bpl _nl3
+        lda SV+13
         sta wlv
-_nl2    lda ae_hd               ; the new title, or the old one
+_nl3    lda ae_hd               ; the new title, or the old one
         bne _nt
         ldy #0
 _ot     lda TT,y
@@ -553,23 +555,34 @@ ae_pidx ldx SV
         clc
         adc SV+1
         tax
-        bne _r                  ; (the first question of A: the name of what it adds; a folder (AL) and a base (A in Boards) say which)
+        bne _x                  ; (the first question of A: the name of what it adds; a folder (AL) and a base (A in Boards) say which)
         lda SV+16
         cmp #2
         bcc _r
         adc #7                  ; (the carry is set: fm + 8 = 10 or 11, q12 and q13)
         tax
+        rts
+_x      cpx #8                  ; the level question of an add that waits asks the level to write second (SV+15 = 3, 4)
+        bne _r
+        lda SV+15
+        and #4
+        beq _r
+        ldx #13
 _r      rts
 pbase   .byte 0, 2, 4, 4, 6, 0, 0, 8, 9, 12
 nst     .byte 2, 2, 2, 1, 2, 0, 0, 1, 1, 1
-dflt    .byte 0, 0, '-', 0, 0, 0, 0, 0, 0, 0
 
 ae_prompt
         jsr ae_sv
         jsr ae_pidx
-        lda p_hi,x
+        lda p_lo,x              ; (the offset of the question from q0)
+        clc
+        adc #<q0
+        pha
+        lda #>q0
+        adc #0
         tay
-        lda p_lo,x
+        pla
         jsr put_v108            ; (Y = the end of the question)
         lda SV
         cmp #7
@@ -584,8 +597,10 @@ ae_prompt
         lda #0
         sta bi_gstr + 8 * 32 + 1,y
 _nlv    ldy #0                  ; v119: a blank line in front of the first question of a command only
-        lda ovl_op              ; (1: a line was typed at the previous question)
+        lda ovl_op              ; (1: a line was typed at the previous question; 4: AREAED3.OVL asks the next one)
         cmp #1
+        beq _nb
+        cmp #4
         beq _nb
         lda #13
         sta bi_gstr + 19 * 32
@@ -641,11 +656,7 @@ _mk     ldx cur
 ae_pre  lda #0
         sta PB
         ldy #0
-        lda SV
-        cmp #7
-        bne _n7
-        rts                     ; the level: nothing in the line, a 0-3 typed replaces it, Enter alone keeps it
-_n7     lda SV+1
+        lda SV+1                ; (the levels and the one key are asked at step 0: nothing in the line; a 0-3 typed replaces it, Enter alone keeps it)
         cmp #1
         bne _no
         lda SV
@@ -746,14 +757,9 @@ _d      lda #0
         bne _got
         lda SV                  ; nothing typed: the first question cancels, a level asked last leaves it as it is
         cmp #7
-        bne _nz7
-        lda SV+15               ; (an add waiting for its confirmation: the level it has is kept)
-        beq _done
-        lda #OVL_AREAED3
-        ldx #5
-        jmp ae_ch
-_nz7    lda SV+1
-        beq _cancel
+        beq _p5                 ; (a level: Enter keeps the one shown)
+        lda SV+1
+        beq ae_cnl
 _got    ldx SV
         lda nst,x
         sec
@@ -795,9 +801,10 @@ _wu     cpx #8
         iny
         inx
         bne _w
-_wd     ldx SV                  ; the level (the last question for A, AL and AT) starts as 1, or as it is
-        lda dflt,x
-        beq _w0
+_wd     ldx SV                  ; AT: the level stays ("-") until its question
+        cpx #2
+        bne _w0
+        lda #'-'
         pha
         lda #' '
         sta SV,y
@@ -810,19 +817,17 @@ _w0     lda #0
         inc SV+1
         jmp ae_prompt
 _fin    ldx SV
-        cpx #2
-        bcs _f2
-        lda #OVL_AREAED3        ; A, AL: AREAED3.OVL op 4 keeps the title typed in the REU; the level is asked, then "Create it?" (nothing is made before it)
-        ldx #4
-        jmp ae_ch
-_f2     cpx #7
-        bne _f3
-        lda SV+15
-        beq _f3
-        lda #OVL_AREAED3        ; the level of the add that waits (op 5)
+        cpx #3
+        bcc _t4
+        cpx #7
+        bne ae_f3
+_p5     lda #OVL_AREAED3        ; a level was answered (op 5)
         ldx #5
         jmp ae_ch
-_f3     ldy #0                  ; the arguments: the answers so far, a space, the last line
+_t4     lda #OVL_AREAED3        ; A, AL, AT: AREAED3.OVL op 4 keeps the title typed in the REU; the levels are asked, then "Are you sure?" (nothing is made or changed before it)
+        ldx #4
+        jmp ae_ch
+ae_f3   ldy #0                  ; the arguments: the answers so far, a space, the last line
         ldx #0
 _a1     lda SV+2,x
         beq _a2
@@ -848,15 +853,9 @@ _a5     lda #0
         sta cmd_arg,y
         sta ap
         ldx SV
-        cpx #7
-        bne _go
-        ldx #2                  ; the level asked last: AT number level
 _go     jsr ae_run
         lda ae_ok
         beq _out
-        ldx SV
-        cpx #3                  ; A, AL, AT done: now the level of that entry
-        bcs _out
         ldy #0
         lda enum
         jsr ae_dec
@@ -871,9 +870,13 @@ _en     lda OUT,x
         sta SV+2,x
         lda lv                  ; (the level of the entry now: the question tells it)
         sta SV+14
-        lda SV                  ; (0 for A and AL, 2 for AT: after an add the level answer ends with Added.)
-        eor #2
-        sta SV+15
+        ldx #3                  ; (AT: SV+15 = 3, 8 more for a base, which is asked the level to write as well)
+        lda KWB
+        and #$DF
+        cmp #'B'
+        bne _nb
+        ldx #11
+_nb     stx SV+15
         lda #7
         sta SV
         lda #0
@@ -882,10 +885,8 @@ _en     lda OUT,x
         jmp ae_prompt
 _out    clc
         rts
-_done   lda #<m_done
-        ldy #>m_done
-        jmp ae_msg
-_cancel lda #<m_cancel
+ae_cnl
+        lda #<m_cancel
         ldy #>m_cancel
         jmp ae_msg
 
@@ -974,10 +975,9 @@ s_files .null "FILES"
 m_badname .null "Bad name."
 s_crlf  .byte 13, 10, 0
 
-p_lo    .byte <q0, <q2, <q3, <q4, <q5, <q7, <q8, <q9, <q1, <q11, <q12, <q13, <q14
-p_hi    .byte >q0, >q2, >q3, >q4, >q5, >q7, >q8, >q9, >q1, >q11, >q12, >q13, >q14
+p_lo    .byte q0-q0, q2-q0, q3-q0, q4-q0, q5-q0, q7-q0, q8-q0, q9-q0, q1-q0, q11-q0, q12-q0, q13-q0, q14-q0, q15-q0
 q0      .null "Name"
-q1      .null "Level 0-3, R/W 1/2 (keeps "
+q1      .null "Read level 0-3 (keeps "
 q2      .null "Title"
 q3      .null "New area name"
 q4 = q2
@@ -989,9 +989,9 @@ m_cancel .null "Cancel."
 q11     .null "Delete files too? (y/N)"
 q12     .null "Name of folder"
 q13     .null "Name of base"
-q14     .null "Create it? (y/N)"
+q15     .null "Write level 0-3 (keeps "
+q14     .null "Are you sure? (y/N)"
 ae_fk   .byte 0
-m_done .null "Done."
 ae_ok   .byte 0
 enum    .byte 0
 ae_y    .byte 0

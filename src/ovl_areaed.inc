@@ -622,23 +622,23 @@ m_nolist .null "No list."
 m_unk   .null "Unknown."
         .endif
         .if AE2 == 0
-m_ua    .null "Usage: A name [0-3] [title]"
+m_ua    .null "Usage: A name [lv] [title]"
         .endif
         .if AE2
 m_uml   .null "Usage: ML from to"
         .endif
         .if AE2 == 0
-m_nomod .null "Not a PFile."
+m_nomod .null "No PFile."
         .endif
         .if AE2 == 0
 m_used  .null "Name in use."
         .endif
         .if AE2 == 0
-m_full  .null "List full."
+m_full  .null "Full."
         .endif
 m_none  .null "Empty."
 m_nonum .null "No item."
-m_fail  .null "Write failed."
+m_fail  .null "Failed."
 m_added .null "Added."
 m_gone  .null "Removed."
         .if AE2
@@ -662,7 +662,6 @@ nd      .byte 0
 nt      .byte 0
         .if AE2 == 0            ; (AREAED only)
 ol      .byte 0
-ow      .byte 0
 wlv     .byte $FF
         .endif
 ae_nf   .byte 0

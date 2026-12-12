@@ -57,10 +57,12 @@ Rules: commit and push only when the owner says so; deploy the PRG and all overl
 
 Built: several boards at once (machine file `BOARD=` lines, per-board `BBS.CFG`, DATA and MODULES), board chosen at the relay, mux v2 hello for every board, per-board REU banks, `ctx_go` switching of the core caches, WHO/OLM/CC isolation, console views (F1: Host view, each board, blank), boot console with the counts, the two-board test. See `docs/profiles-plan.md`, `docs/decisions.md` and the manual chapter *Running several boards*.
 
+Closed 2026-12-12:
+1. **REU size check**: done (the REU is always 16 MB: a smaller one or none stops the start with "reu: enable it", tested in boardsim scenario H; boards beyond one per MB are dropped).
+2. **F5 and the nightly maintenance for every board**: F5 reloads every board in the host view (SYSUI.OVL op 13, since 2026-12-12; one board in a board's view); the nightly maintenance runs for every board in turn (`clock_tick` switches with `ctx_go`; `mt_more` and `mt_day` are in `ctx_tab`, so each board has its own state, its own LOG and its own MAINT.CFG). `ctx_tab` also had a range that was never switched (`ar_name`: `CTX_N` was 16 for 17 ranges): fixed, `CTX_N` is 18.
+3. **Isolation checks** (read through, 2026-12-12): the mail-waiting notice is per board (`mf_bd` compares the board of the mail with the board of the node), F2 View and the status screen show a board's view only its own callers (the host view all, in each board's colour), WHO/OLM/CC are filtered by board. Paging the sysop is **one flag for all boards on purpose** (the sysop is one person): the border flashes for any pager and the tune is the one of the pager's board (`sd_bk`). Not tested with live callers on two boards.
+
 Left, roughly in this order:
-1. **REU size check**: refuse (or warn about) a board whose banks do not exist (2 MB = 2 boards, 4 MB = 4).
-2. **F5 and the nightly maintenance for every board** (today they act on the board in the core).
-3. **Isolation checks**: paging the sysop (F6), F2 View, the mail-waiting notice; the paging tune is per board since 2026-12-11 (bank 10 + the board's offset).
 4. **Per-board overlay overrides** (design in `profiles-plan.md`: content overlays only, boot and F5, fall back to the shared one) and the boot console's `Changed Overlays` and MENU counts.
 5. **The board colour in the F1 frame of each node.**
 6. Maybe some day: an opt-in link between boards (`LINK=`); not planned.

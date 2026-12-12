@@ -2268,13 +2268,13 @@ def localmodule_scenario(prg, fs):
 
 
 def localmen_scenario(prg, fs):
-    """LOCAL/GLOBAL/_BBS/INDEX.MEN: its lines add to the shipped GLOBAL.MEN, redefine a name (even at a higher level) and
+    """LOCAL/GLOBAL/GLOBAL.MEN: its lines add to the shipped GLOBAL.MEN, redefine a name (even at a higher level) and
     switch one off; the commands it does not mention stay"""
     print("scenario LOCAL GLOBAL.MEN: add XY, redefine PW (level 3), switch WHO off, MR stays")
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
     vfs = dict(fs)
-    vfs[b"LOCAL/GLOBAL/_BBS/INDEX.MEN"] = b"; mine\r\nXY   0  screen WHO\r\nPW   3  entry PW\r\nWHO  0  off\r\n"
+    vfs[b"LOCAL/GLOBAL/GLOBAL.MEN"] = b"; mine\r\nXY   0  screen WHO\r\nPW   3  entry PW\r\nWHO  0  off\r\n"
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
@@ -2302,7 +2302,7 @@ def localglobal_scenario(prg, fs):
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
     vfs = dict(fs)
-    vfs[b"LOCAL/GLOBAL/_BBS/INDEX.MEN"] = b"PW   3  entry PW\r\n"
+    vfs[b"LOCAL/GLOBAL/GLOBAL.MEN"] = b"PW   3  entry PW\r\n"
     vfs[b"LOCAL/GLOBAL/MODULE.TXT"] = b"[DENIED]\r\n\x19n1Global says no.\x19n1\x19q1\r\n"
     vfs[b"LOCAL/MAIN/MODULE.TXT"] = b"[DENIED]\r\n\x19n1Main says no.\x19n1\x19q1\r\n"
     script = [

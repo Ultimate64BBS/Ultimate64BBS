@@ -365,7 +365,18 @@ _sm     lda (ZP_STR),y
         cmp #0
         bne _sm
         beq _us
-_df     lda an
+_df     lda #1                  ; the other base first: next_item reads its last root into REC, so the record of the message is read after it
+        sta tgt
+        jsr inf_get
+        lda nx
+        sta nn
+        lda nx+1
+        sta nn+1
+        ora nn
+        beq _mf
+        jsr next_item           ; (the item number it gets there)
+        dec tgt                 ; (the flag is 1 here: back to this base for the message itself)
+        lda an
         sta mn
         lda an+1
         sta mn+1
@@ -433,16 +444,7 @@ _eof    jsr dos_close
         lda $F8
         sbc #>TR_BASE
         sta wl+1
-        lda #1
-        sta tgt                 ; from here on the base is the other one
-        jsr inf_get
-        lda nx
-        sta nn
-        lda nx+1
-        sta nn+1
-        ora nn
-        beq _mf
-        jsr next_item           ; (the item number it gets there)
+        inc tgt                 ; from here on the base is the other one
         lda #5                  ; the record: a root of its own
         sta REC
         lda nn
@@ -490,8 +492,7 @@ _z2     sta REC,x
         lda nn+1
         sta rn+1
         jsr inf_put
-        lda #0
-        sta tgt
+        dec tgt
         jsr rs7
         lda #<m_copied
         ldy #>m_copied

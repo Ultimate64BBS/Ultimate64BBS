@@ -64,6 +64,6 @@ Closed 2026-12-12:
 
 Left, roughly in this order:
 4. **Per-board overlay overrides** (design in `profiles-plan.md`: content overlays only, boot and F5, fall back to the shared one) and the boot console's `Changed Overlays` and MENU counts.
-5. **The board colour in the F1 frame of each node.**
+5. **The board colour in the F1 frame** (done 2026-12-12: `bx_col` reads the console board's colour from `bd_cc` through `con_bd`, not `cf_col` of the board the core serves; not yet seen on the real console).
 6. Maybe some day: an opt-in link between boards (`LINK=`); not planned.
 7. Test on the real board: the host view, the boot countdown, two boards with callers at once, the relay board menu.

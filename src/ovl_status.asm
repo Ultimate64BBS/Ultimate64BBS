@@ -424,9 +424,12 @@ _n      inx
 _y      sec
         rts
 
-; bx_col: A = the board's color for the frame (COLOR= of its BBS.CFG, 0-15), cyan when there is none or it is not a color
-bx_col  lda cf_col
-        ldx cf_col+1
+; bx_col: A = the console's board's color for the frame (COLOR= of its BBS.CFG, 0-15, from bd_cc), cyan when there is none or it is not a color
+bx_col  lda con_bd              ; the console's board, not the one the core serves now (cf_col follows the node being served): its colors are kept in bd_cc
+        asl a
+        tay
+        lda bd_cc,y
+        ldx bd_cc+1,y
 bx_cn   cmp #0                  ; (A, X = the two characters)
         beq _d
         sec

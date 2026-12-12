@@ -701,7 +701,7 @@ _noshow jmp loop
 peek_toggle:
         lda #7
         sta ovl_op
-        lda #OVL_MAINT
+        lda #OVL_SYSUI
         jsr ovl_call
         jmp loop
 pk_buf      .fill 11, 0
@@ -742,7 +742,7 @@ lost:   lda mux_err
 mux_hello2:
         lda #6
         sta ovl_op
-        lda #OVL_MAINT
+        lda #OVL_BOARDRT
         jsr ovl_call
         lda hl_len
         rts
@@ -888,7 +888,7 @@ _l      stx bb_i
         jsr ld_start
         lda #5                  ; (MAINT op 5: its folder and BBS.CFG)
         sta ovl_op
-        lda #OVL_MAINT
+        lda #OVL_BOARDRT
         jsr ovl_call
         jsr cnt_clr
         lda bd_sel
@@ -920,7 +920,7 @@ _r      rts
 boot_list:
         lda #4
         sta ovl_op
-        lda #OVL_MAINT
+        lda #OVL_BOARDRT
         jsr ovl_call
         bcs _no
         lda bd_def
@@ -943,7 +943,7 @@ _no     lda #0
 bd_rep  sta bd_sel              ; the boot console: the board's number and folder (MAINT op 8), then its counts (INIT op 10)
         lda #8
         sta ovl_op
-        lda #OVL_MAINT
+        lda #OVL_BOARDRT
         jsr ovl_call
         lda #10
         jmp rl_ov
@@ -4359,7 +4359,7 @@ s_crlf      .byte 13, 10, 0
 area_prompt:                    ; the prompt in an area: a breadcrumb, made by MAINT.OVL (op 12, ovl_maint.asm mp_run)
         lda #12
         sta ovl_op
-        lda #OVL_MAINT
+        lda #OVL_SYSUI
         jsr ovl_call
         lda #0
         sta ovl_op
@@ -4846,7 +4846,7 @@ _s      lda sd_ptr+1            ; (the tune is over: no call into MAINT.OVL, whi
 _i      inc sd_last
         lda #3                  ; MAINT.OVL op 3: the paging sound
         sta ovl_op
-        lda #OVL_MAINT
+        lda #OVL_SYSUI
         jsr ovl_call
         jmp _s
 _r      rts

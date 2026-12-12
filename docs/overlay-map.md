@@ -9,9 +9,9 @@ Terms: a *routine* is a labelled piece of code (`jsr` / `rts`); an *op* is the n
 overlay which of its routines to run (every overlay has one entry that dispatches on it); a *chain* is an overlay
 asking the core (`ov_chain`: overlay, op) to load another one next. An overlay never calls another, it chains.
 
-## Slots: 49-63 are free
+## Slots: 51-63 are free
 
-33 overlays. Slots 0-15 (bank 15) and 32-47 (bank 64) are taken, so is 48 (AREADEL); 16-31 are the PFile parts (bank 14); **49-63 (bank 65)
+35 overlays. Slots 0-15 (bank 15) and 32-47 (bank 64) are taken, so are 48 (AREADEL), 49 (BOARDRT) and 50 (SYSUI); 16-31 are the PFile parts (bank 14); **51-63 (bank 65)
 are free** (2026-12-11: `OVL_SLOTS` is 64; `ovl_inreu`, `ovl_llo` and `ovl_lhi` are 64 bytes each at `$BE00-$BEBF`,
 `src/bss.inc`, outside the program, which gave the core 95 bytes back). A new overlay: the next free `OVL_` number in
 `src/ovl.asm`, a line in `ovl_names2` (8 bytes, 7 letters at most), the overlay lists in `build.sh` and
@@ -43,7 +43,9 @@ Command tables are `system/<area>/<AREA>.MEN`; `entry X` runs the routine named 
 | `F`, `MR`, `MS` | MAIL | |
 | `PW` | REG | `SECQ` is REG too |
 | `EP` (`XEP`) | ED op 1 sees `XEP` and chains to EP op 8 | |
-| `NIGHT` | MAINT op 2 | the nightly run is op 1 |
+| `NIGHT` | MAINT op 2 | the nightly run is op 1; the palette is op 11 |
+| the boards at start, board select, relay hello | BOARDRT ops 4, 5, 6, 8 | (they were MAINT ops, split 2026-12-12) |
+| the paging tune, the F1 peek, the area prompt | SYSUI ops 3, 7, 12 | (also were MAINT) |
 | `?`, `H` (`MENU`, `screen HELP`) | MENU (command lists) -> HELP (the `Help:` prompt) | |
 | the main menu grid | GRID, then MAIL op 13 (the new-mail notice) | |
 | F3 | BOARDS, BEDIT | F1-F8 on the console are core |
@@ -58,9 +60,6 @@ Command tables are `system/<area>/<AREA>.MEN`; `entry X` runs the routine named 
 | `preload` (every MODULE.TXT into the REU) | MENU op 27, hands back to INIT op 7 | INIT is at its limit |
 | terminal detection (ANSI probe, 40/80 columns) | HELP op 2 | freed 225 core bytes |
 | user table read at start (`ur_load`) | HELP op 3 | INIT op 2 hands over |
-| the area prompt as a breadcrumb (`area_prompt`) | MAINT op 12 | was in MENU |
-| the palette read (PALETTE.TXT) | MAINT op 11 | |
-| the boards list and per-board config read at start | MAINT ops 4, 5 | not nightly maintenance at all |
 | the G-Files display (`gfile_part`) | AREALST op 21 | GFILE.OVL's slot became MSGS2 |
 | `.Q` quote and editor help | ED3 (ED2 chains to it) | the editor was split twice |
 | the write-level check | MSGS2 (`P`, `RES`), MSGS4 (`U`) | the level itself is `rg_pw+7` of the node, set by AREALST `as_nb` |
@@ -75,6 +74,14 @@ One topic per overlay; each includes `ovl_areaed.inc` (the shared helpers), so t
 | AREAED3 (47) | the questions after the name: title kept in the REU, levels, "Are you sure? (y/N)" | 4, 5, 6 |
 | AREADEL (48) | removing: `K`, `KL`, a set (`K 2-5`, `K *`), the files, the whole tree of a folder or base | 1 K, 2 the key of "Delete files too?" |
 | AREAED2 (35) | arranging and adopting: `ML`, `X`, `AO`, the lists of what can be added, the message after a change | 0 X / AO, 3 folders, 5 files, 6 title, 8 message, 10 ML |
+
+## MAINT, split (2026-12-12)
+
+| Overlay | Topic | Ops |
+| --- | --- | --- |
+| MAINT (12) | the nightly maintenance and the palette | 1 nightly tick, 2 `MAINT`, 11 palette |
+| BOARDRT (49) | the boards of one C64U | 4 list at start, 5 select, 6 relay hello, 8 boot console line |
+| SYSUI (50) | console and prompt services | 3 paging sound, 7 F1 peek, 12 area prompt |
 
 ## Headers and docs known to be stale
 

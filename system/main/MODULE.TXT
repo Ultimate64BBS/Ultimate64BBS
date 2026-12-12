@@ -171,7 +171,7 @@ D|Delete|Delete a message (D n).
 E|Edit|Edit a message (E n).
 
 [ZBL]
-L|List|List the threads.
+L|List|List the bases.
 
 [ZBM]
 M|Move|Move message (M n B).

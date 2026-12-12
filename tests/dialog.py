@@ -13,7 +13,9 @@ from muxsim import run, stop
 from boardsim import login, probed, ANSI_REPLY, users_file, user_rec
 
 LAST_MC = None
-PROMPT = re.compile(rb"(: |\? |\(y/N\) |\(Y/n\) |> |\]: )$")
+PAUSES = [0]
+QUIET = int(os.environ.get("QUIET", "150"))
+PROMPT = re.compile(rb"(: |\? |\(y/N\) |\(Y/n\) |> |\]: |continue>|paragraph\.\r?\n)$")
 
 
 def strip(b):
@@ -22,20 +24,41 @@ def strip(b):
 
 def dialog(prg, vfs, lines, level=3, name=b"Boss", term=ANSI_REPLY, wait=None, tail=1):
     """lines: strings (sent with a carriage return) or bytes (sent as they are). Returns [(line, answer bytes)] and the run's results."""
+    exps = [l[1].encode() if isinstance(l, tuple) else None for l in lines]    # a line may be (line, regex): wait for that text at the end instead of a prompt
+    lines = [l[0] if isinstance(l, tuple) else l for l in lines]
     vfs = dict(vfs)
     vfs[b"LOCAL/USERS"] = users_file(user_rec(name, b"secret", 1, level), user_rec(b"Other", b"secret", 1, 1))
     st = {"mark": 0, "i": 0}
     answers = []
 
-    def ready(r):
+    quiet = {"len": -1, "n": 0, "hold": -1}
+
+    def ready(r):                       # a prompt at the end, and nothing new for a while (a header like "From: " is not a prompt: its text follows)
         d = strip(r.data_for(1))
-        return len(d) > st["mark"] and PROMPT.search(d) is not None and not d.endswith(b"Password: ")
+        if len(d) == quiet["hold"]:         # a key was sent and the board has not answered yet
+            return False
+        if len(d) != quiet["len"]:
+            quiet["len"], quiet["n"] = len(d), 0
+            return False
+        quiet["n"] += 1
+        if quiet["n"] >= QUIET and PAUSES[0] < 60:
+            for tail, key in ((b"continue>", b"\r"), (b"Respond or Pass>", b"p")):    # reading pauses here: Enter goes on, p passes (the scenario's own lines come after)
+                if d.endswith(tail):
+                    PAUSES[0] += 1
+                    r.send(0, 1, key)
+                    quiet["len"], quiet["n"], quiet["hold"] = -1, 0, len(d)
+                    return False
+        e = exps[st["i"] - 1] if st["i"] > 0 else None
+        if e is not None:
+            return quiet["n"] >= QUIET and re.search(e, d[st["mark"]:]) is not None
+        return quiet["n"] >= QUIET and len(d) > st["mark"] and PROMPT.search(d) is not None and not d.endswith(b"Password: ")
 
     def send(r, mc):
         d = strip(r.data_for(1))
         if st["i"] > 0:
             answers.append((lines[st["i"] - 1], d[st["mark"]:]))
         st["mark"] = len(d)
+        quiet["hold"] = -1
         line = lines[st["i"]]
         st["i"] += 1
         r.send(0, 1, line if isinstance(line, bytes) else line.encode() + b"\r")

@@ -22,9 +22,7 @@ ms3_entry
         jmp ms3_move
 _n34    cmp #33
         beq _sv
-        jsr ms3_begin
-        clc
-        rts
+        jmp ms3_begin           ; (a jump: its failure ends in to_prompt)
 _sv     jmp ms3_save            ; (a jump: to_prompt may load another overlay, which a return into this window would not survive)
 
 ; ---- 32: begin
@@ -39,17 +37,21 @@ ms3_begin
         pla
         sta $F7
         bcc _good
-        lda #<m_nomsg
+        lda #<m_nomsg           ; (the caller is in the editor state: no editor to come, so the prompt is made here)
         ldy #>m_nomsg
-        bcs _ok
+        jsr p_str
+        jsr p_flush
+        jmp to_prompt
 _good   lda #OVL_VISED          ; a caller who has the visual editor gets it (VISED.OVL op 4 decides; the line editor stays when it does not)
         sta ov_chain
         lda #4
         sta ov_chain+1
         lda #<m_ed
         ldy #>m_ed
-_ok     jsr p_str
-        jmp p_flush
+        jsr p_str
+        jsr p_flush
+        clc
+        rts
 ms3_go  jsr st_load
         ldx cur
         lda n_fold,x
@@ -498,7 +500,9 @@ _z2     sta REC,x
         sta ovl_op
         lda #OVL_MSGS2
         jmp ovl_call
-_mf     lda #<m_mfail
+_mf     lda #0
+        sta tgt
+        lda #<m_mfail
         ldy #>m_mfail
         bne _ms
 _us     lda #<m_usage

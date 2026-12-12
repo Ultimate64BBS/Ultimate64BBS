@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""msgsim.py - exercises the message boards (BOARDS) command by command with dialog.py and prints the board's answers.
+
+    python3 tests/msgsim.py [scenario ...]       scenarios: basic, levels, edge, delete  (default: all)
+"""
+import os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+from sim import check, ROOT
+import boardsim
+from boardsim import P
+from dialog import dialog, show, strip
+import mkbase
+
+
+def boardvfs(fs, extra_bases=True):
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"BD 1 area BOARDS\r\nUL 1 entry UL\r\n"
+    vfs[b"LOCAL/BOARDS/BOARDS.MEN"] = open(os.path.join(ROOT, "system", "boards", "BOARDS.MEN"), "rb").read()
+    vfs[b"LOCAL/BOARDS/BOARDS.LST"] = b"ITEM 0 base GEN General\r\nITEM 0 base OTH Other\r\n"
+    msgs = [
+        (0, b"Boss", b"12/10 09:00", b"Welcome", b"Welcome to the board.\nBe nice."),
+        (1, b"Alice", b"12/10 09:30", b"Re: Welcome", b"Thanks, glad to be here."),
+        (1, b"Bob", b"12/10 10:00", b"Re: Welcome", b"Hello all."),
+        (0, b"Alice", b"12/10 11:00", b"Second thread", b"A question about the C64."),
+        (0, b"Bob", b"12/11 08:00", b"Third thread", b"Line one\nLine two\nLine three"),
+    ]
+    for rel, data in mkbase.build(msgs).items():
+        vfs[b"LOCAL/BOARDS/GEN/" + rel] = data
+    for rel, data in mkbase.build([]).items():
+        vfs[b"LOCAL/BOARDS/OTH/" + rel] = data
+    return vfs
+
+
+def run_dialog(prg, vfs, lines, level=3, title=""):
+    print("\n##### %s (level %d)" % (title, level))
+    answers, ok, relay, uci = dialog(prg, vfs, lines, level)
+    show(answers)
+    if not ok:
+        print("  !! the dialog did not finish")
+    return answers, ok, uci
+
+
+def basic(prg, fs):
+    vfs = boardvfs(fs)
+    answers, ok, uci = run_dialog(prg, vfs, ["bd", "1", "l", "s", "r 1", "r 4", "r 99", "n", ">", "<", "q", "q"], 3, "basic")
+    A = [x[1] for x in answers]
+    ok &= check("finished", ok)
+    ok &= check("a base is entered from the list and shows its threads", b"Third thread" in A[1] and b"Welcome (+2)" in A[1])
+    ok &= check("L lists the boards", b"1 General" in A[2] and b"2 Other" in A[2])
+    ok &= check("S scans the threads", b"Second thread" in A[3])
+    ok &= check("R 1 reads the thread with its two responses", b"Item 1/1" in A[4] and b"Item 1/2" in A[4] and b"Hello all." in A[4] and b"End of item" in A[4])
+    ok &= check("R of a number past the last: No such message.", b"No such message." in A[5] and b"No such message." in A[6])
+    ok &= check("N reads the next message", b"Item 2" in A[7] and b"A question about the C64." in A[7])
+    ok &= check("> goes to the next board (empty)", b"There are no messages." in A[8] and b"(2) Other" in A[8])
+    ok &= check("< goes back", b"Third thread" in A[9])
+    return ok
+
+
+def post(prg, fs):
+    vfs = boardvfs(fs)
+    answers, ok, uci = run_dialog(prg, vfs, ["bd", "1", "p", "My new topic", (b"This is the body.\r.s\r", "General: $"), "s", "r 4", "res", (b"A reply to it.\r.s\r", "General: $"),
+                                             "s", "d 4", "s", "ud 4", "s", "rb", "s"], 3, "post")
+    A = [x[1] for x in answers]
+    ok &= check("finished", ok)
+    ok &= check("P: subject, text, saved as the next item", b"Posted as item 4." in A[4])
+    ok &= check("the new thread is first in S", b"4    My new topic" in A[5])
+    ok &= check("R 4 shows it", b"This is the body." in A[6])
+    ok &= check("RES answers the message read", b"Response posted." in A[8] and b"My new topic (+1)" in A[9])
+    ok &= check("D 4 hides the thread", b"Message deleted." in A[10] and b"My new topic" not in A[11])
+    ok &= check("UD 4 brings it back with its response", b"Message restored." in A[12] and b"My new topic (+1)" in A[13])
+    ok &= check("RB rebuilds and the list is the same", b"Index rebuilt" in A[14] and b"My new topic (+1)" in A[15] and b"Welcome (+2)" in A[15])
+    return ok
+
+
+def txt(answers, line):
+    return b"".join(a for l, a in answers if l == line)
+
+
+def move(prg, fs):
+    # (M n <a name that no list has> is not refused yet: a listed base may have no folder until its first post, so the name cannot be checked by the folder; see docs/decisions.md open items)
+    vfs = boardvfs(fs)
+    answers, ok, uci = run_dialog(prg, vfs, ["bd", "1", "m 2 oth", "s", ">", "s"], 3, "move")
+    A = [x[1] for x in answers]
+    ok &= check("finished", ok)
+    ok &= check("M n OTH: copied, gone from here", b"Copied to the other base." in A[2] and b"Second thread" not in A[3])
+    ok &= check("the thread is in the other board", b"Second thread" in A[5])
+    return ok
+
+
+def levels(prg, fs):
+    vfs = boardvfs(fs)
+    answers, ok, uci = run_dialog(prg, vfs, ["bd", "1", "d 1", "ud 1", "e 1", "m 1 oth", "rb", "a", "kl", "at", "x", "res", "r 1/9", "r 1/2", "p", "", "q"], 1, "levels")
+    A = [x[1] for x in answers]
+    ok &= check("finished", ok)
+    ok &= check("a level 1 caller is refused D UD E M RB A KL AT X", all(b"not been cleared" in A[i] for i in range(2, 11)))
+    ok &= check("RES before reading a message: read first", b"Read a message first" in A[11])
+    ok &= check("R 1/9: No such message.", b"No such message." in A[12])
+    ok &= check("R 1/2 reads a response", b"Hello all." in A[13])
+    ok &= check("P with an empty subject cancels", b"Cancelled." in A[15])
+    return ok
+
+
+def edge(prg, fs):
+    vfs = boardvfs(fs)
+    answers, ok, uci = run_dialog(prg, vfs, ["bd", "1", "d 99", "ud 1", "d 1/1", "s", "ud 1/1", "d x", "d", "e 99", ("e 1/1", "Editing the text"), (b".a\r", "y/N"), b"y",
+                                             "res", "r 3", ("res", "paragraph"), (b".a\r", "y/N"), b"y", "s", "q", "q"], 3, "edge")
+    A = [x[1] for x in answers]
+    ok &= check("finished (E 99 gives the prompt back)", ok)
+    ok &= check("D 99, UD of a message that is not deleted, D x, D: No such message.", all(b"No such message." in A[i] for i in (2, 3, 7, 8)))
+    ok &= check("D 1/1 deletes a response", b"Message deleted." in A[4] and b"Welcome (+1)" in A[5])
+    ok &= check("UD 1/1 restores it", b"Message restored." in A[6])
+    ok &= check("E 99: No such message. and the prompt", b"No such message." in A[9] and A[9].rstrip().endswith(b"General:"))
+    ok &= check("E 1/1 opens the editor and .A leaves it", b"Editing the text" in A[10] and b"Yes" in A[12])
+    ok &= check("RES before reading", b"Read a message first" in A[13])
+    ok &= check("R 3 then RES opens the editor, aborted", b"Line three" in A[14] and b"Line Editor" in A[15] and b"Yes" in A[17])
+    ok &= check("nothing changed after all that", b"Welcome (+2)" in A[18] and b"Third thread" in A[18])
+    return ok
+
+
+if __name__ == "__main__":
+    fs = boardsim.systext()
+    prg = boardsim.build(2)
+    which = sys.argv[1:] or ["basic", "post", "move", "levels", "edge"]
+    bad = 0
+    for w in which:
+        if globals()[w](prg, fs) is False:
+            bad += 1
+    sys.exit(1 if bad else 0)

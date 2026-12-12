@@ -33,7 +33,7 @@ BOARD/
 ```
 BOARD/
   <AREA>/
-    _BBS/                       <AREA>.LST  <AREA>.MEN  art
+    _BBS/                       INDEX.LST  INDEX.MEN  ENTRY.ANS .ASC .P40 .P80 (the list, the commands, and the graphic shown on entry)
     <NAME>/                     a PFile (NAME.PF), a folder or a base: the content or the entries of the area
     <FOLDER>/_BBS/ ...          the same shape, at every level
     <BASE>/
@@ -48,6 +48,12 @@ Rules:
   upload refuse it as an entry name and a file name (rename on upload: `_BBS` -> `_BBS_`).
 - A place without structure files of its own has no `_BBS` until something is written there (the board makes it when it writes a list, art or
   index; reading never needs it).
+- **The structure files in `_BBS` have fixed names** (owner, 2026-12-11): the graphic shown when the place is entered is `ENTRY` (`ENTRY.ANS`, `ENTRY.ASC`,
+  `ENTRY.P40`, `ENTRY.P80`; the same four endings and the same order of choice as now); the list is `INDEX.LST` and the commands are `INDEX.MEN` (`INDEX` like the
+  default document of a folder on a web server). The name of the area, folder or base is no longer part of any file name: renaming a place renames nothing
+  inside it, a copied place keeps its art, list and menu, and the art loader needs no name, only the folder. The code that builds a file name from the place's
+  name (`ar_art`, `set_area_name`, the list and menu readers in `INIT` and `AREALST`) loses that step. A base's post index stays `IDX` in its numbered
+  folders (not `INDEX`), and `BASE.INF` and `ITEMS` keep their names. The shipped `system/<AREA>/<AREA>.MEN` becomes `system/<AREA>/_BBS/INDEX.MEN`.
 - Everything a caller sees stays the same: the lists, numbers, titles and prompts do not change.
 
 ## What the code touches

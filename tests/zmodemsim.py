@@ -409,7 +409,7 @@ def upload_scenario(prg, fs, corrupt=False):
         (lambda r: n(r, b"Visual Editor" if os.environ.get("VISUAL") else b"Line Editor") >= 1, lambda r, mc: r.send(0, 1, (b"\x18a" if os.environ.get("VISUAL") else b".a\r") if os.environ.get("ABORT") else (b"\x18s" if os.environ.get("VISUAL") else b".s\r") if os.environ.get("EMPTY") else (b"a test upload\x18s" if os.environ.get("VISUAL") else b"a test upload\r.s\r"))),
     ] + ([
         (lambda r: n(r, b"Abort and throw" if os.environ.get("VISUAL") else b"(y/N)") >= 1, lambda r, mc: r.send(0, 1, b"y")),
-        (lambda r: n(r, b"Upload not saved.") >= 1, lambda r, mc: r.send(0, 1, b"s\r")),
+        (lambda r: n(r, b"Not saved.") >= 1, lambda r, mc: r.send(0, 1, b"s\r")),
         (lambda r: n(r, b"There are no files.") >= 2, lambda r, mc: None),
         (lambda r: False if os.environ.get("IDLE") else True, stop),
     ] if os.environ.get("ABORT") else []) + (dup2 if os.environ.get("DUP") else []) + [
@@ -423,7 +423,12 @@ def upload_scenario(prg, fs, corrupt=False):
     d = strip(relay)
     if os.environ.get("FOLDER"):
         print("  DUMP bstate", [mc.mem[0x33c3 + i] for i in range(5)], "ovl_cur %02x ovl_op %02x chain %02x %02x" % (mc.mem[0x6630], mc.mem[0x662d], mc.mem[0x2d45], mc.mem[0x2d46]), "pc %04x" % mc.mpu.pc)
-    ok = check("finished", done and finished, d[-500:])
+    if os.environ.get("FOLDER"):                # (the script stops in the folder: no upload to look for)
+        ok = check("finished the folder part", done, d[-500:])
+        ok &= check("DL and U in a folder: Not in a base.", d.count(b"Not in a base.") >= 2, d[-500:])
+        ok &= check("L in the folder lists the base in it", d.count(b"Test") >= 2, d[-500:])
+        return ok
+    ok = check("finished", done and (finished or os.environ.get("ABORT")), d[-500:])      # (the abort script stops before the steps of a saved upload)
     print("  sender saw", sd.hdrs, "err", sd.err, "state", sd.st, "pc %04x" % mc.mpu.pc)
     xs = bytes(uci.reu.mem.get(103 * 65536 + 256 * 1 + i, 0) for i in range(64))
     print("  XS", xs.hex(" "))

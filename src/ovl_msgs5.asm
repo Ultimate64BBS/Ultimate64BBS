@@ -343,23 +343,7 @@ show_msg
 _g      jsr rec_get
         bcs _x
 _h      jsr lbl_put
-        ldx #0
-_hl     stx hx
-        lda hs_t,x
-        ldy hs_t+1,x
-        jsr msg_named
-        ldx hx
-        lda hs_o,x
-        pha
-        lda hs_c,x
-        tax
-        pla
-        jsr pr_fld
-        ldx hx
-        inx
-        inx
-        cpx #6
-        bcc _hl
+        jsr hdr                 ; (From, To, On and Subject, as the message file has them)
         lda #<m_hb
         ldy #>m_hb
         jsr msg_named
@@ -465,28 +449,85 @@ _x      lda #<m_nomsg
         ldy #>m_nomsg
         jmp msg_named
 ; pr_fld: A = where in hb, X = how many characters at most: up to the first zero, control characters left out
-pr_fld  sta pfy
-        stx pfn
-_p      ldy pfy
-        lda hb,y
-        beq _e
-        cmp #' '
-        bcc _s
+; hdr: the header lines of the file of message mn (From:, To:, Date:, Subj:) as From, To, On and Subject; no To: line when the post has none, no subject for a
+; response. The lines are copied to HB first: saying a section (msg_named) reads through the buffers the file's answer is in.
+hdr     jsr msg_open
+        bcs _r
+        lda #120
+        ldx #0
+        jsr dos_read
+        ldx #0
+_cp     cpx uci_resp_len
+        bcs _cd
+        lda uci_resp,x
+        sta HB,x
+        inx
+        bne _cp
+_cd     lda #0
+        sta HB,x
+        jsr dos_close
+        ldy #0
+_ln     lda HB,y
+        beq _r
+        cmp #13                 ; a blank line: the header is over
+        beq _r
+        cmp #10                 ; (a line feed after the CR: files from outside)
+        bne _k0
+        iny
+        bne _ln
+_k0     ldx #3
+_k      lda HB,y
+        cmp hk1,x
+        bne _nk
+        lda HB+1,y
+        cmp hk2,x
+        beq _f
+_nk     dex
+        bpl _k
+        bmi _sk
+_f      cpx #3                  ; (a response has no subject line)
+        bne _pf
+        lda lk
+        bne _sk
+_pf     sty hy
+        txa
+        asl a
+        tax
+        lda hs_t,x
+        ldy hs_t+1,x
+        jsr msg_named
+        ldy hy
+_v      lda HB,y                ; the value: behind the first colon and the space after it
+        beq _r
+        iny
+        cmp #':'
+        bne _v
+        iny
+_pv     lda HB,y
+        beq _r
+        cmp #13
+        beq _sn
         jsr o_ch
-_s      inc pfy
-        dec pfn
-        bne _p
-_e      rts
-pfy     .byte 0
-hx      .byte 0
-hs_t    .word m_hf, m_hd, m_hs
-hs_o    .word 0, 12, 23
-hs_c    .word 12, 11, 22
-hb      = REC + 18              ; (the header fields of the index record; each field's output is at most 22 bytes and starts at OUT = REC, so only fields already printed are overwritten)
+        iny
+        bne _pv
+_sk     lda HB,y
+        beq _r
+        iny
+        cmp #13
+        bne _sk
+_sn     iny
+        jmp _ln
+_r      rts
+hk1     .text "FTDS"
+hk2     .text "roau"
+hy      .byte 0
+HB      = PF_SCRATCH + 64       ; (the file's name and folder are not needed any more: 192 bytes)
+hs_t    .word m_hf, m_ht, m_hd, m_hs
 sk      .byte 0
 dp      .word 0
 pfn     .byte 0
 m_hf    #named "RDF"
+m_ht    #named "RDTO"
 m_hd    #named "RDD"
 m_hs    #named "RDJ"
 m_hb    #named "RDB"

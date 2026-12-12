@@ -30,6 +30,7 @@ on a PC.
 | `PORT` | machine file | IP-Relay: registration port | 6400 | The relay's port for the board |
 | `RELAY` | machine file | IP-Relay: Enabled | N | `Y`: the board dials the relay. `N`: a sysop-only board (console and local calls) |
 | `HOSTNAME` | machine file | Name | Ultimate64 | The name of this Ultimate (sent to the relay) |
+| `CLICK` | machine file | Disk clicks | 1 | 1: the Ultimate ticks like a disk drive now and then when the board reads or writes files; 0: silent. F3 host screen, row Disk clicks |
 | `TELNET`, `SSH` | machine file | IP-Relay: menu ports | | The ports of the relay's board menu |
 | `NAME` | `BBS.CFG` | BBS name | | The name of the board, shown on screens |
 | `COLOR` | `BBS.CFG` | Color (0-15) | | The board's colour on the console (a C64 colour number) |

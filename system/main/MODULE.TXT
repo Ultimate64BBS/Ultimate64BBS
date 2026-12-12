@@ -164,9 +164,6 @@ V|Vote|Vote on topics.
 [ZMX]
 X|Sort|Alphabetize this list.
 
-[ZBD]
-D|Delete|Delete a message (D n).
-
 [ZBE]
 E|Edit|Edit a message (E n).
 
@@ -197,8 +194,8 @@ S|Scan|Scan the headers.
 [ZBUD]
 UD|Undelete|Restore message (UD n).
 
-[ZBDL]
-DL|Download|Download a file (DL n).
+[ZBD]
+D|Download|Download a file (D n).
 
 [ZBU]
 U|Upload|Upload a file (ZMODEM).
@@ -217,7 +214,7 @@ AL|Folder|Add a folder.
 AT|Attribute|Change attributes.
 
 [ZBK]
-K|Kill|Remove an entry (K n).
+K|Kill|Kill an item (K n).
 
 [ZBML]
 ML|Move|Move x to y (ML x y).

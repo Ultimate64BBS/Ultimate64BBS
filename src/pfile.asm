@@ -1074,6 +1074,7 @@ pm_no   lda #0                  ; nothing there: an empty text
 ; ---- the services that look at the disk for a PFile ----
 pf_fonly .byte 0
 pf_fcnt .byte 0
+pf_sn   .byte 0                ; the entries seen, folders and files: the listing wraps round, so a folder with nothing to add never ends by itself
 pf_sp   .word 0                ; api_files: where the entry being read starts
 pf_yy   .byte 0
 pf_rx   .byte 0                ; api_files: the next byte of the block read
@@ -1120,6 +1121,7 @@ _vd     lda #<PF_SCRATCH
         sta ZP_STR+1
         lda #0
         sta pf_fcnt
+        sta pf_sn
 _nx     lda #$14                ; one read can bring several entries: each is an attribute byte and its name, one after the other
         jsr _cmd
         bcs _end
@@ -1164,6 +1166,8 @@ _z      stx pf_rx
         sty pf_yy
         tya
         beq _en                 ; no name
+        inc pf_sn
+        bmi _end                ; (128 entries: the listing has wrapped round)
         ldy #0
         lda (ZP_STR),y
         cmp #'.'

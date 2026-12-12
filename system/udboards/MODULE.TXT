@@ -9,3 +9,49 @@
 
 [UDREST]
 n1coFile restored.cin1
+
+[UDNOBASE]
+n1crBase not found.cin1
+
+[UDNOTIN]
+n1crNot in a base.cin1
+
+[UDNOFILE]
+n1crNo such file.cin1
+
+[UDNOWR]
+n1crYour level may not upload here.cin1
+
+[UDGO]
+n1coStart your ZMODEM download now. ^X aborts.cin1
+
+[UDOK]
+n1coTransfer complete.cin1
+
+[UDBAD]
+n1crTransfer failed.cin1
+
+[UDOPEN]
+n1crCannot open the file.cin1
+
+[UDANONE]
+n1coNo files to add.cin1
+
+[UDKQ1]
+n1coRemove this file from the base? (y/N): ci
+
+[UDKQ2]
+coDelete this file from disk? (y/N): ci
+
+[UDYES]
+coYescin1
+
+[UDNO]
+coNocin1
+
+[UDKEPT]
+coThe file stays on disk (A adds it back).cin1
+
+[UDNOMB]
+n1crNot available in a message base.cin1
+

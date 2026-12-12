@@ -2815,7 +2815,14 @@ sure_key:
         beq _sr
         ldx cur
         ldy n_ask,x
-        cpy #4                  ; 4: "Delete the files too?" of the area editor: the key goes to AREAED.OVL
+        cpy #5                  ; 5 and 6: the questions of K in a file base (XFER.OVL op 36 / 37)
+        bcc _n5
+        sta cmd_arg
+        tya
+        adc #30
+        ldx #OVL_XFER
+        jmp ov_run
+_n5     cpy #4                  ; 4: "Delete the files too?" of the area editor: the key goes to AREAED.OVL
         bne _n4
         sta cmd_arg
         jmp ae_key

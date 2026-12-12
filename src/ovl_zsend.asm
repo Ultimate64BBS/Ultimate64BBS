@@ -151,14 +151,12 @@ _s      lda uci_resp,x
         sta bstate,x
         lda #<m_go
         ldy #>m_go
-        ldx cur
-        jsr node_puts
+        jsr msg_named
         clc
         rts
 _no     lda #<m_open
         ldy #>m_open
-        ldx cur
-        jsr node_puts
+        jsr msg_named
         sec
         rts
 
@@ -203,8 +201,7 @@ zs_end  ldx cur
         pla
         tay
         pla
-        ldx cur
-        jsr node_puts
+        jsr msg_named
         jmp to_prompt
 
 ; ---- the caller's side: headers (hex only) and cancels
@@ -1013,7 +1010,11 @@ _o      lda #'O'
         jmp zs_ok
 _w      jmp st_out
 
-m_go    .null 13, 10, "Start your ZMODEM download now. ^X aborts.", 13, 10
-m_ok    .null 13, 10, "Transfer complete.", 13, 10
-m_bad   .null 13, 10, "Transfer failed.", 13, 10
-m_open  .null "Cannot open the file.", 13, 10
+        .include "msgmac.inc"
+m_go    #named "UDGO"
+m_ok    #named "UDOK"
+m_bad   #named "UDBAD"
+m_open  #named "UDOPEN"
+msg_flush rts                   ; (the output of a transfer is flushed where it is made)
+MSG_DEF = SCR_MUD               ; the messages are sections of the UDBOARDS module (system/udboards/MODULE.TXT)
+        .include "msg.inc"

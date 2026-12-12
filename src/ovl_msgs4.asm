@@ -47,7 +47,7 @@ _lp     lda nn
         sta od
 _nf     jsr msg_open
         bcs _gap
-        ldx #63
+        ldx #95
         lda #0
 _z      sta STASH,x
         dex
@@ -59,6 +59,7 @@ _z      sta STASH,x
         jsr dos_read
         jsr parse
         jsr dos_close
+        jsr fix_rec
         lda lr
         ora lr+1
         beq _root
@@ -183,6 +184,72 @@ _d1     dec nn
         lda ms_hi
         sta $F8
         rts
+; fix_rec: the date text ("10-Dec-2026 09:00" at STASH + 76) becomes the binary date (STASH + 30: year - 2000, month, day, hour, minute), the names of the
+; poster and of the To: become account numbers plus one (STASH + 35 and 36); a date that is not in this form leaves them empty
+fix_rec lda STASH+79              ; the month: the sum of its three letters is looked up
+        clc
+        adc STASH+80
+        adc STASH+81
+        ldy #11
+_mm     cmp s_mh,y
+        beq _fm
+        dey
+        bpl _mm
+        bmi _na
+_fm     iny
+        sty STASH+31
+        ldy #3
+_q      ldx t_dx,y
+        jsr dig2
+        ldx t_dd,y
+        sta STASH,x
+        dey
+        bpl _q
+_na     ldx #18
+        jsr acct
+        sta STASH+35
+        ldx #64
+        jsr acct
+        sta STASH+36
+        rts
+dig2    lda STASH,x
+        and #15
+        asl a
+        sta t0
+        asl a
+        asl a
+        clc
+        adc t0
+        sta t0
+        lda STASH+1,x
+        and #15
+        clc
+        adc t0
+        rts
+; acct: the name at STASH + X -> A = the account's number plus one (0: none)
+acct    ldy #0
+_a      lda STASH,x
+        beq _ad
+        sta ur_name,y
+        inx
+        iny
+        cpy #16
+        bcc _a
+_ad     lda #0
+        sta ur_name,y
+        tya
+        beq _n0
+        jsr ur_find
+        bcs _n0
+        lda ur_idx
+        clc
+        adc #1
+        rts
+_n0     lda #0
+        rts
+t_dx    .byte 76, 85, 88, 91             ; the day, the year, the hour and the minute in the text, and where they go in the record
+t_dd    .byte 32, 30, 33, 34
+s_mh    .byte 25, 13, 32, 35, 39, 45, 43, 29, 40, 38, 51, 12     ; (Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec)
 ; cp_rec: REC = STASH
 cp_rec  ldx #63
 _c      lda STASH,x
@@ -211,7 +278,7 @@ _l1     cmp #13
         ldx #4                  ; Size: the digits go behind the file name in the subject (the list shows them)
         bne _g
 _n2     pla
-        ldx #3
+        ldx #5
 _f      cmp t_let,x
         beq _g
         dex
@@ -296,10 +363,10 @@ _sk     cpy uci_resp_len
         bne _sk
         jmp _ln
 _pd     rts
-t_let   .text "FDSR"
-t_dst   .byte 18, 30, 41, 0, 54
-t_max   .byte 11, 11, 21, 0, 8
-t_off   .byte 6, 15, 6, 10, 6
+t_let   .text "FDSR", 0, "T"
+t_dst   .byte 18, 76, 41, 0, 54, 64      ; (the date text and the To: name wait behind the record: STASH + 64 and up)
+t_max   .byte 11, 17, 21, 0, 8, 11
+t_off   .byte 6, 10, 6, 10, 6, 4
 sz_f    .byte 0
 rr      .word 0
 ic      .word 0
@@ -451,6 +518,7 @@ _d      ora #0
         eor #2
         sta REC
         jsr rec_put
+        jsr kill_file           ; (a kill is for good: the message file goes too, UD is gone)
         lda REC+1
         sta mn
         ora REC+2
@@ -478,6 +546,32 @@ _ok     clc
         rts
 _x      sec
         rts
+; kill_file: the file of message mn is deleted from the disk
+kill_file
+        lda mn
+        sec
+        sbc #1
+        lda mn+1
+        sbc #0
+        lsr a
+        jsr bshard
+        lda #<PTH
+        ldy #>PTH
+        jsr pf_cd
+        bcs _r
+        jsr mname
+        lda #1
+        sta dos_hdr
+        lda #9
+        sta dos_hdr+1
+        lda #<NMB
+        sta ZP_STR
+        lda #>NMB
+        sta ZP_STR+1
+        ldx #2
+        jsr dos_str
+        jmp dos_send
+_r      rts
 dm      .byte 0
 d_c     .byte 0
 d_ap    .byte 0

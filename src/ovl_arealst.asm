@@ -434,7 +434,7 @@ _end    jsr as_rst
         beq _fr                 ; (a folder: it stays where it is)
         lda #<m_nomv
         ldy #>m_nomv
-        jmp ob_msg
+        jmp msg_ob
 _go     lda as_kind
         cmp #CA_ITEM | CA_FOLDER
         bne _gb
@@ -628,7 +628,11 @@ ob_msg  pha
         lda #<AL_3
         ldy #>AL_3
         jmp ob_str
-m_nomv  .null "No such board."
+        .include "msgmac.inc"
+m_nomv  #named "BDNOBOARD"
+msg_flush rts                   ; (nothing is collected when it is said)
+MSG_DEF = SCR_MBD               ; the messages are sections of the BOARDS module (system/boards/MODULE.TXT)
+        .include "msg.inc"
 
 ; ob_put / ob_str / ob_dec: the text to ($F7) (they were in the core)
 ob_put: sty al_y
@@ -1006,7 +1010,7 @@ _n2     cmp #'M'              ; M n BASE (sysop): MSGS3.OVL copies the message t
         bcc _mv
         lda #<m_nomv
         ldy #>m_nomv
-        jmp ob_msg
+        jmp msg_ob
 _mv     lda #34
         sta ovl_op
         lda #OVL_MSGS3

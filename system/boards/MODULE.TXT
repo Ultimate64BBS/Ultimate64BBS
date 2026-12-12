@@ -13,11 +13,14 @@
 [RDF]
 n1chFrom: cn
 
+[RDTO]
+n1chTo: cn
+
 [RDD]
-n1chDate: cm
+n1chOn: cm
 
 [RDJ]
-n1chSubj: cl
+n1chSubject: cl
 
 [RDB]
 n1n1ct
@@ -85,6 +88,12 @@ Read a message first (R n).
 [BDSUBJ]
 Subject: 
 
+[BDTO]
+To (optional): 
+
+[BDNOUSER]
+n1crNo such user.cin1
+
 [BDCANC]
 Cancelled.
 
@@ -123,3 +132,7 @@ Message edited.
 
 [BDEFAIL]
 The message could not be saved.
+
+[BDNOBOARD]
+n1crNo such board.cin1
+

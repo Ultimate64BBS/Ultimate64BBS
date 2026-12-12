@@ -269,7 +269,7 @@ _z      sta ED_ST,x
         bne _z
         lda #2
         sta e_pur
-        lda #OVL_MSGS2
+        lda #OVL_MSGS
         sta e_ovl
         ldx #0
 _n      lda RXB,x

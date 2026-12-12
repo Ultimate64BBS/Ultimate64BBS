@@ -425,7 +425,7 @@ ml_deliver
         lda e_pur               ; 2: a post to a message base (the editor was asked to deliver here)
         lsr a
         beq _ml
-        lda #OVL_MSGS2
+        lda #OVL_MSGS           ; (the date, the poster and the To: are put in the state page first)
         sta ov_chain
         lda #9
         sta ov_chain+1

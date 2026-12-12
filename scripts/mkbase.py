@@ -19,6 +19,18 @@ import os, sys
 def hex5(n):
     return b"%05X" % n
 
+MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+def stamp(date):
+    """date "MM/DD HH:MM" (any text without one: none) -> (binary year - 2000, month, day, hour, minute, the file's Date: text)"""
+    import datetime, re
+    m = re.match(rb"(\d\d)/(\d\d) (\d\d):(\d\d)", date or b"")
+    if not m:
+        return bytes(5), b""
+    mo, d, h, mi = (int(x) for x in m.groups())
+    w = datetime.date(2026, mo, d).strftime("%a").encode()
+    return bytes([26, mo, d, h, mi]), b"%s %02d-%s-2026 %02d:%02d" % (w, d, MON[mo - 1].encode(), h, mi)
+
 def build(msgs):
     """msgs: list of (parent, from, date, subject, text) as bytes (text with plain newlines); returns {relative path: bytes}"""
     recs = {}
@@ -34,7 +46,7 @@ def build(msgs):
         r[1:3] = (root).to_bytes(2, "little")
         r[4:6] = parent.to_bytes(2, "little")
         r[18:30] = frm[:11].ljust(12, b"\0")
-        r[30:41] = date[:11].ljust(11, b"\0")
+        r[30:35] = stamp(date)[0]
         r[41:63] = subj[:21].ljust(22, b"\0")
         if extra:                                 # a file base: the size in digits at the subject's byte 13 (the list shows it)
             r[54:54 + len(extra[0])] = extra[0][:8]
@@ -66,7 +78,7 @@ def build(msgs):
     for s, idx in shards.items():
         out[b"_BBS/%02X/IDX" % s] = bytes(idx)
     for n, (parent, frm, date, subj, text, *extra) in enumerate(msgs, 1):
-        body = b"From: " + frm + b"\r\nDate: Sat 2026/" + date[:11] + b":00\r\nSubj: " + subj + b"\r\n"
+        body = b"From: " + frm + b"\r\nDate: " + stamp(date)[1] + b"\r\nSubj: " + subj + b"\r\n"
         if parent:
             body += b"Reply-To: " + str(parent).encode() + b"\r\n"
         body += b"\r\n" + text.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n") + b"\r\n"

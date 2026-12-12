@@ -86,4 +86,5 @@ Tests: the simulators check message text (`tests/msgsim.py` and others), so the 
 3. No fallback text in code, with the build check instead?  (Recommendation: yes.)
 4. Start with step 1 (the base errors, the messages we just changed) as the proof?
 
-Nothing here is built yet.
+**Status 2026-12-12:** steps 1-4 are built (see `docs/decisions.md`, "Area messages in module files"). Step 5 (docs) is in progress; step 6 is open.
+GFILES and PFILES have no texts of their own to move. ZRECV and the F3 screens stay in code (reasons in the decision).

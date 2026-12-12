@@ -288,6 +288,24 @@ Newest first inside each section. Dates are the day the decision was made.
 - **Cross-node audit (2026-12-11, a read-only agent plus a check of the code).** The rule: a value that survives an input wait must be per node or re-derived; a global written and used in the same pass is safe. Everything traced was safe (screens stream to the end in one pass, command parsing, editor, mail, PFile and logon state are per node) except: (1) **the MCI string variables v100-v126 (`bi_gstr`, `$A500-$A85F`) are one block for all nodes.** A screen that waits for a key (`sw_suspend`) is read again when the key arrives, so a `v1xx` printed after the wait showed whatever another caller had left. Now `sw_suspend` stashes the block (864 bytes) into REU bank 120 at node * 1 KB (`sw_st`) and `swait_key` fetches it back before the screen goes on (`sw_fe`); a table loads the seven DMA registers, which is why `reu_len` now follows `reu_bank` directly in `reu.asm` (`bk_off` moved after them). Scenario `gvars_scenario` in boardsim (a screen with `\g0` then `{v126}`; the test overwrites the block while the node waits). (2) The main-menu table `cmd_menu` was global (set by each caller's last command) and the `?` list is rebuilt from it after a key wait: `cmd_mset` now sets it from the node's own area before every rebuild (the main `?` question turned out to use `B_SURES`, not the suspend, so this may not be reachable, but it was wrong). (3) **Not fixed:** the paging sound is one shared device (`sd_ptr`, `sd_bk`): a second pager restarts the first one's tune (audible only). Core headroom after these: 4 bytes.
 - **A far call that returns was built and dropped (2026-12-10):** `ovl_far` (a REU stack, 65 core bytes) would let an overlay call a library overlay and get control back. Nothing used it, so it went; the shared header check `ovl_hdrok` stayed (core headroom +50). **Finding:** moving `mslib` into a library overlay needs its overlay-local variables (`cs`, `cm`, `pl`, `tgt`, ...) in shared memory first, because image variables are not written back; see `docs/overlay-redesign.md`.
 
+## Area messages in module files (2026-12-12)
+
+- Done: BOARDS (message bases), UDBOARDS (file bases: DL, U, ZSEND, ADOPT, the UD list texts), AREAED (area editor) have a `MODULE.TXT`
+  each (`system/<module>/MODULE.TXT`, `scripts/chkmsg.py` checks every `#named` name in `build.sh`). GFILES and PFILES modules exist in the
+  core (slots) and have no texts yet: nothing in G-Files or PFiles said anything of its own that needed moving.
+- Left in code on purpose: ZRECV's four texts (the overlay's buffers start at `$EB00`: no room for `msg.inc`; chaining to XFER would
+  put "Start your upload." after the ZRINIT header), ADOPT's list heading (the list of names is in the buffer a message uses),
+  `s_avail`, `s_skip`, the Yes/No echoes, and BOARDS.OVL / BEDIT.OVL (the F3 host screens: the console, not a caller).
+- **Lessons.** (1) A message said from an overlay fetches its module bundle into `TR_BASE`: in the list protocol (MSGS, MSGS3, MSGS4,
+  AREALST) that is the buffer the core displays afterwards, so use `msg_ob`, never `msg_named`. (2) An overlay that ends in the core's
+  prompt must not return into itself: the prompt's overlay (SYSUI op 12) replaces it in the window. ADOPT did (`jsr ad_main`) and the
+  return ran SYSUI's code with op 0, which played the paging sound ("the gong"), then said "Not available right now."; it now
+  pushes `ov_clc-1` (core `clc / rts`) and jumps. SYSUI ignores unknown ops. (3) A name returned as an error (`ae_chk`) must go
+  through `put_ae` before it is shown. (4) Esc in the area editor's questions cancels (core `line_key` stores the Esc as the line,
+  `ae_inp` says Cancelled.).
+- **Disk clicks.** A host setting, `CLICK=` in the machine file (default on), F3 host screen row Disk clicks (key c): `dos_click` in
+  `dos.asm` ticks the SID (voice 3, high noise, 6 ms decay, master volume 9) on every fourth DOS call. Core headroom 25 bytes.
+
 ## Open items
 - Ctrl-key line editing in the editor (Ctrl-B/N/D/K/T/U/W/R/V/X from the CNet/5 editor help: needs a cursor inside
   the line; `HELP.TXT` page to match).

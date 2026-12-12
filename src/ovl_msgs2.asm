@@ -147,9 +147,9 @@ _s      cpx e_len
 _d      lda #0
         sta e_sub,x
         jsr p_stout
-p_ed    lda #OVL_ED
+p_ed    lda #OVL_MSGS           ; (the optional To: is asked, then MSGS.OVL starts the editor)
         sta ov_chain
-        lda #1
+        lda #5
         sta ov_chain+1
         clc
         rts
@@ -339,6 +339,10 @@ s_file  .null "File: "
 s_size  .null "Size: "
 s_byt   .null " bytes", 13
 
+ob_cr   lda #13
+        jmp ob_put
+
+
 ; mk_head: TR_BASE = From:, Date:, Subj:, Reply-To: (a response) and a blank line, then the text from the editor's page in the REU; wl = the length
 mk_head lda #<TR_BASE
         sta $F7
@@ -349,27 +353,29 @@ mk_head lda #<TR_BASE
         jsr ob_str
         jsr whoami
         ldx #0
-_n      stx pt0
-        lda ur_rec+UR_NAME,x
+_n      lda ur_rec+UR_NAME,x
         beq _d
         jsr ob_put
-        ldx pt0
         inx
         cpx #16
         bcc _n
-_d      lda #13
-        jsr ob_put
-        lda #<s_date
+_d      jsr ob_cr
+        lda e_tc                ; the optional To:
+        beq _nt
+        lda #<s_to
+        ldy #>s_to
+        jsr ob_str
+        lda #<e_tx
+        ldy #>e_tx
+        jsr ob_str
+        jsr ob_cr
+_nt     lda #<s_date
         ldy #>s_date
         jsr ob_str
-        ldx #0
-_dt     lda clk_buf,x
-        jsr ob_put
-        inx
-        cpx #23
-        bcc _dt
-        lda #13
-        jsr ob_put
+        lda #<e_dt
+        ldy #>e_dt
+        jsr ob_str
+        jsr ob_cr
         lda #<s_subj
         ldy #>s_subj
         jsr ob_str
@@ -379,8 +385,7 @@ _s      lda e_sub,x
         jsr ob_put
         inx
         bne _s
-_se     lda #13
-        jsr ob_put
+_se     jsr ob_cr
         lda e_up                ; an upload: the file's name and size
         beq _nu
         lda #<s_file
@@ -392,18 +397,15 @@ _fn     lda e_sub,x
         jsr ob_put
         inx
         bne _fn
-_fe     lda #13
-        jsr ob_put
+_fe     jsr ob_cr
         lda #<s_size
         ldy #>s_size
         jsr ob_str
         ldx #0
 _sd     cpx e_up
         bcs _sb
-        stx pt0
         lda e_ud,x
         jsr ob_put
-        ldx pt0
         inx
         bne _sd
 _sb     lda #<s_byt
@@ -417,10 +419,8 @@ _nu     lda e_cur
         lda cm
         ldy cm+1
         jsr ob_dec
-        lda #13
-        jsr ob_put
-_nr     lda #13
-        jsr ob_put
+        jsr ob_cr
+_nr     jsr ob_cr
         lda $F7
         sec
         sbc #<TR_BASE
@@ -502,12 +502,11 @@ _a      lda ur_rec+UR_NAME,x
         inx
         cpx #11
         bcc _a
-_b      ldx #0
-_c      lda clk_buf+9,x         ; "MM/DD HH:MM" of the clock
+_b      ldx #6
+_c      lda e_bd,x              ; the date in binary, the poster and the To: (MSGS.OVL put them in the state page)
         sta REC+30,x
-        inx
-        cpx #11
-        bcc _c
+        dex
+        bpl _c
         ldx #0
 _d      lda e_sub,x
         beq _e
@@ -536,6 +535,7 @@ wp      .word 0
 wc      .word 0
 s_from  .null "From: "
 s_date  .null "Date: "
+s_to    .null "To: "
 s_subj  .null "Subj: "
 s_rto   .null "Reply-To: "
 m_re    .null "Re: "

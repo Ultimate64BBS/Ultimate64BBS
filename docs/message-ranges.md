@@ -1,0 +1,49 @@
+# Message ranges and the index record (2026-12-12)
+
+C-Net's `help/ranges` lists what a range of items can name. What each keyword needs from the index record (64 bytes, `<base>/_BBS/<shard>/IDX`):
+
+| keyword | needs | in the record |
+|---|---|---|
+| `#`, `#-#`, `,`, `*`, `first` `last` `this` `next` `previous` | nothing new | `D`/`K` take `1,4,7-9`, `*`, `2-5` already |
+| `new`, `brandnew`, `newresp` | the caller's last visit | bytes 13-15 (last reply) against the mark of the caller (`<NAME>.PTR`, to do) |
+| `by {user}`, `byme` | the poster's account | byte 35: account + 1 |
+| `to {user}`, `tome` | the account the post names | byte 36: account + 1 (0: no To:) |
+| `since`, `until` | a date that compares | bytes 30-34: year - 2000, month, day, hour, minute (binary) |
+| `free`, `favorite`, `private`, `unval` | one flag each | bits 3-7 of byte 0 (to do) |
+| `'text'` | the subject | bytes 41-62 (21 characters; the file has 47) |
+
+Built 2026-12-12: bytes 30-36 as above (they were the text `MM/DD HH:MM`). The list builds `MM/DD HH:MM` from them. The reader prints From, To, On and Subject from the header lines of the message file (`From:`, `To:` (only when given), `Date:` as `Tue 30-Dec-2025 16:31`, `Subj:`; a response has no subject line). `RB` makes the fields again from the file (names to accounts by `ur_find`; a name longer than 11 characters or one that is gone gives 0).
+
+Posting: MSGS2 asks the subject (roots), MSGS asks `To (optional):` (op 5; a name that is not a user says "No such user." and asks again; Enter: none), the editor runs, and the save comes to MSGS first (op 9: the date line, the binary date, the poster and the To: name go into the editor's state page, `e_dt`, `e_bd`, `e_fa`, `e_tc`, `e_tx` in `edvars.asm`, over the editor's search texts) and then to MSGS2 op 9, which writes the file and the record. `K` kills for good (the file is deleted; the record stays as a deleted link); there is no undelete.
+
+## Reserved in the record (2026-12-12): FidoNet and the range flags
+
+Nothing writes these yet; a new record is zeroed, so they read 0.
+
+| where | what |
+|---|---|
+| bytes 37-40 | a 32-bit hash of the message's `MsgID:` line (FTN `MSGID`), for finding the parent of a reply (`Reply:`) and for dropping duplicates when echo mail is imported. 0: the message has no MsgID |
+| byte 0 bit 3 | FTN: waiting to be exported (a local post to a base that is an echo) |
+| byte 0 bit 4 | FTN: exported (sent) |
+| byte 0 bits 5, 6, 7 | `favorite`, `private`, `free` (the keywords of the ranges text) |
+| byte 63 | a second flags byte: bit 0 `unval` (unvalidated or no description, a file base's), the rest free |
+| bytes 9, 12, 15 | spare (the third byte of three pointers) |
+
+A message file may carry more header lines than the reader prints (`MsgID:`, `Reply:`, `Origin:`, `Area:`): the reader and `RB` skip lines they do not know. The names and subject can be longer in the file than in the record (35 and 71 in FTN against 11 and 21 here); the list shows them cut. Imported text must be shown raw (no colour codes). The tosser belongs on the machine that runs binkd (tardis): it unpacks packets into a drop folder of plain files in our header format and collects outbound posts; the board would number the files, link the replies by `MsgID` and index them.
+
+## FidoNet and other networks (plan, nothing built; 2026-12-12)
+
+**Mailer and tosser.** binkd only moves files (packets and bundles) between systems. A separate tosser (HPT, FastEcho, Crashmail) unpacks inbound packets, files each message into its area, and packs new local posts for the uplink. Routing lives in the tosser's config. binkd and the tosser run on tardis, next to the relay; the board never speaks FTN.
+
+**Several boards, several networks.** Each board has one address per network it is in (Red: `1:109/3` on FidoNet, `21:1/100@fsxnet` on an othernet; Yellow: `1:109/4`). binkd takes one `address` per node and one `domain` (outbound folder, zone) per network; the tosser takes one AKA per address. An echo tag belongs to one network: `GENERAL` on FidoNet and on FsxNet are different areas. An echo that two boards subscribe to arrives once for each.
+
+**What the board needs (to build later)**
+- `BBS.CFG` (per board): the addresses, `FTN=<address>[@<domain>]`, one line per network.
+- Per base (with its title and levels, in the list entry or `BASE.INF`): the network and the area tag. A base with no tag is local only.
+- A drop folder pair per board (`<board>/FTN/IN`, `<board>/FTN/OUT`): the tosser unpacks into IN in our header format (`From:`, `To:`, `Date:`, `Subj:`, `MsgID:`, `Reply:`, `Area:`); the board's import step numbers the files, links replies by `MsgID`, fills the record (hash in bytes 37-40) and indexes them. Local posts to an echo base are written to OUT (flag bit 3 to bit 4 as they go); the tosser packs them.
+- A local post's `MsgID:` is `<address> <serial>` with the address of the base's network (the serial from a per-network counter), so two boards or two networks never collide. The hash lets a board recognise its own post when it comes back from the uplink and drop it.
+- Imported text is shown raw (no colour codes, no ANSI); names up to 35 and subjects up to 71 characters stay in the file, the list shows them cut.
+- A keep limit and a real purge per echo base (numbers are 16 bit; `K` leaves a deleted record).
+
+**Per network, in the tosser and not the board:** tagline and origin line, line length, 8-bit text, `SEEN-BY` and `PATH`. Networks that are not FTN (QWK) would use another tosser that writes the same drop folder.
+

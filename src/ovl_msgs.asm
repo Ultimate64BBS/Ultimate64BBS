@@ -10,7 +10,8 @@
 ;   PROF/<NAME>/<hex2>/M<5 hex>.TXT   the message (From:, Date:, Subj:, a blank line, the text, CR after every line)
 ;   PROF/USERS/<acct>/<NAME>.PTR     the last message this caller read (5 hex digits)
 ; The index record: 0 flags (1 there, 2 deleted, 4 root), 1-3 root, 4-6 parent, 7-9 next in the thread, 10-12 previous root, 13-15 last reply,
-; 16-17 replies (roots), 18-29 from, 30-40 date, 41-62 subject (zero ended). Numbers are 16 bit here (65,535 to a base); the third byte is spare.
+; 16-17 replies (roots), 18-29 from, 30-34 date in binary (year - 2000, month, day, hour, minute), 35 poster's account + 1, 36 the To: account + 1, 37-40 reserved (hash of a
+; FTN MsgID), 41-62 subject (zero ended), 63 a second flags byte (reserved); flags 8 and 16 are reserved for FTN (to export, exported), 32 64 128 for favorite, private, free (docs/message-ranges.md). Numbers are 16 bit here (65,535 to a base); the third byte is spare.
 ; The state of the caller in the base is in rg_pw of the node (AREALST clears it when the base is entered): +0 the next root of the list (0 =
 ; the newest), +2 the message read last.
 
@@ -28,7 +29,11 @@ ST_RUN  = 1
 ST_DONE = 5
 
 ms_entry
-        lda ms_req
+        lda ovl_op
+        cmp #28
+        beq _lq
+        jmp to_entry            ; (5, 3, 9: the optional To: of a post)
+_lq     lda ms_req
         sta m_rq
         lda #0
         sta ms_req
@@ -247,13 +252,21 @@ _f      lda REC,x
         bcc _f
 _fd     lda #48
         jsr ob_tab
-        ldx #30
-_d      lda REC,x
+        lda REC+31              ; the date: month/day hour:minute (kept in binary: year - 2000, month, day, hour, minute)
         beq _nw
+        jsr o_2
+        lda #'/'
         jsr ob_put
-        inx
-        cpx #41
-        bcc _d
+        lda REC+32
+        jsr o_2
+        lda #' '
+        jsr ob_put
+        lda REC+33
+        jsr o_2
+        lda #':'
+        jsr ob_put
+        lda REC+34
+        jsr o_2
 _nw     lda #<AL_3
         ldy #>AL_3
         jmp ob_str
@@ -351,6 +364,189 @@ _n      jsr msg_ob
         sta msg_which
         rts
 m_rep   .null " (+"
+; o_2: A (0 to 99) as two digits
+o_2     ldx #0
+_l      cmp #10
+        bcc _d
+        sbc #10
+        inx
+        bne _l
+_d      pha
+        txa
+        ora #'0'
+        jsr ob_put
+        pla
+        ora #'0'
+        jmp ob_put
+
+; ---- posting: the optional To: (docs/message-ranges.md). ovl_op 5: MSGS2.OVL's P / RES hand over here after the subject, the question is asked. ovl_op 3: it was
+; answered (e_ovl = this overlay). ovl_op 9: the editor saved (MAIL.OVL's deliver comes here first): the date of the post, the poster and the To: name go into the
+; state page for MSGS2.OVL, which writes the file and the index record.
+to_entry
+        lda ovl_op
+        cmp #3
+        beq to_typed
+        cmp #9
+        bne to_ask
+        jmp to_save
+to_ask  lda #2
+        sta e_mode
+        lda #3
+        sta e_step
+        lda #0
+        sta e_len
+        lda #40
+        sta e_cols
+        lda #OVL_MSGS
+        sta e_ovl
+        ldx cur
+        lda #B_ED
+        sta bstate,x
+        jsr p_stout
+        lda #<m_top
+        ldy #>m_top
+        jsr msg_ob
+        jmp p_flush
+to_typed
+        jsr p_stin
+        lda #0
+        sta e_ta
+        ldx #0
+_c      cpx e_len
+        bcs _cz
+        cpx #16
+        bcs _cz
+        lda e_line,x
+        sta ur_name,x
+        inx
+        bne _c
+_cz     lda #0
+        sta ur_name,x
+        txa
+        beq _go                 ; (nothing typed: no To:)
+        jsr ur_find
+        bcs _nu
+        lda ur_idx
+        clc
+        adc #1
+        sta e_ta
+_go     jsr p_stout             ; (e_ovl stays this overlay: the save comes back here, op 9)
+        lda #OVL_ED
+        sta ov_chain
+        lda #1
+        sta ov_chain+1
+        clc
+        rts
+_nu     lda #<m_nous
+        ldy #>m_nous
+        jsr msg_ob
+        jsr o_flush
+        jmp to_ask
+to_save jsr p_stin
+        ldy #4                  ; the binary date: year - 2000, month, day, hour, minute (the clock is "TUE 2025/12/30 16:31:12")
+_b      ldx t_bx,y
+        jsr dig2
+        sta e_bd,y
+        dey
+        bpl _b
+        ldx cur
+        lda n_uidx,x
+        clc
+        adc #1
+        sta e_fa
+        lda e_ta
+        sta e_tc
+        lda #0
+        sta e_tx
+        lda e_ta
+        beq _dt
+        sec
+        sbc #1
+        jsr ur_get
+        ldx #0
+_t      lda ur_rec+UR_NAME,x
+        sta e_tx,x
+        beq _dt
+        inx
+        cpx #16
+        bcc _t
+        lda #0
+        sta e_tx,x
+_dt     ldy #0                  ; "Tue 30-Dec-2025 16:31"
+        lda clk_buf
+        jsr dt_put
+        ldx #1
+        lda #4
+        jsr dt_r
+        ldx #12
+        lda #14
+        jsr dt_r
+        lda #'-'
+        jsr dt_put
+        ldx #9
+        jsr dig2
+        sec
+        sbc #1
+        sta t0
+        asl a
+        adc t0
+        tax
+        lda #3
+        sta t1
+_m      lda s_mon,x
+        jsr dt_put
+        inx
+        dec t1
+        bne _m
+        lda #'-'
+        jsr dt_put
+        ldx #4
+        lda #8
+        jsr dt_r
+        lda #' '
+        jsr dt_put
+        ldx #15
+        lda #20
+        jsr dt_r
+        lda #0
+        sta e_dt,y
+        jsr p_stout
+        lda #OVL_MSGS2
+        sta ov_chain
+        lda #9
+        sta ov_chain+1
+        clc
+        rts
+dt_r    sta t1
+_r      lda clk_buf,x
+        ora #$20
+        jsr dt_put
+        inx
+        cpx t1
+        bcc _r
+        rts
+dt_put  sta e_dt,y
+        iny
+        rts
+; dig2: X = the place of two digits in clk_buf -> A = their value
+dig2    lda clk_buf,x
+        and #15
+        asl a
+        sta t0
+        asl a
+        asl a
+        clc
+        adc t0
+        sta t0
+        lda clk_buf+1,x
+        and #15
+        clc
+        adc t0
+        rts
+t_bx    .byte 6, 9, 12, 15, 18
+s_mon   .text "JanFebMarAprMayJunJulAugSepOctNovDec"
+m_top   #named "BDTO"
+m_nous  #named "BDNOUSER"
 
 m_rq    .byte 0
 ln      .byte 0

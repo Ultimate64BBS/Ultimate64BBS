@@ -10,8 +10,7 @@ R, READ  0  entry CR
 N, RN, NEW  0  entry CN
 M, MOVE  3  entry BASE M
 E, EDIT  3  entry CE
-D, DEL, DELETE  3  entry BASE D
-UD, UNDELETE  3  entry BASE U
+K, KILL  3  entry BASE D
 RB, REBUILD  3  entry BASE Z
 P, POST  1  entry CP
 RES, RESPOND  1  entry CPR

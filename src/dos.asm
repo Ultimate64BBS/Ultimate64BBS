@@ -102,7 +102,6 @@ dos_click
         sta $D40F
         lda #$00                ; no attack, a decay of 6 ms, no sustain: a click
         sta $D413
-        lda #0
         sta $D414
         lda #$81                ; noise, gate on
         sta $D412

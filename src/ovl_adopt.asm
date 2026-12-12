@@ -46,6 +46,9 @@ _go     jsr st_load
         jsr inf_get
         bcs _nb
         jsr fdir                ; PTH = the base's content folder (PROF/<area>/<base>)
+        lda PTH+6               ; (PROF/UDBOARDS/...: only a file base has files to adopt)
+        cmp #'D'
+        bne _nfb
         ldx #63                 ; pa_files wants the folder at PF_SCRATCH
 _cp     lda PTH,x
         sta PF_SCRATCH,x
@@ -157,6 +160,9 @@ _nb     lda #<m_nobase
         ldy #>m_nobase
         jsr msg_named
         jmp to_prompt
+_nfb    lda #<m_nofb            ; (a message base has no files to adopt)
+        ldy #>m_nofb
+        jmp say
 ; ---- A n, A name
 _pick   lda cmd_arg
         cmp #'0'
@@ -210,7 +216,8 @@ _nm     lda (ZP_STR),y
         bcc _nm
         lda #0
         sta STASH,y
-_nd     lda #<PTH               ; the size: the file is opened for it
+_nd     jsr fdir                ; (reading the index records used PTH for the shard's folder: the base's own folder again)
+        lda #<PTH               ; the size: the file is opened for it
         ldy #>PTH
         jsr pf_cd
         bcs _no1
@@ -235,7 +242,7 @@ _z      sta ED_ST,x
         sta e_pur
         lda #1
         sta e_ad
-        lda #OVL_MSGS2
+        lda #OVL_MSGS           ; (the save goes to MSGS.OVL first: the date, the poster)
         sta e_ovl
         ldx #0
 _en     lda STASH,x
@@ -326,22 +333,22 @@ np_hi   .fill MAXF, 0
 fl      .fill MAXF, 0
 ; fdir: PTH = the base's content folder (the uploaded files, under their own names)
 fdir    jmp bdir                ; (the files are in the folder of the base itself)
-say     jsr p_str               ; AY = a text, then the prompt (this runs outside the list)
-        jsr o_flush
+say     jsr msg_named           ; AY = a message, then the prompt (this runs outside the list)
         jmp to_prompt
-s_head  .null 13, "Files without a post:", 13
-m_none  .null 13, "No files to add.", 13
-m_inbase .null 13, "Not in a base.", 13
+s_head  .null 13, "Files without a post:", 13   ; (the heading of the list stays here: the list of names is in the buffer a message would use)
         .include "msgmac.inc"
-m_nobase #named "BDNOBASE"
-m_nofile .null 13, "No such file.", 13
+m_none  #named "UDANONE"
+m_inbase #named "UDNOTIN"
+m_nobase #named "UDNOBASE"
+m_nofb  #named "UDNOMB"
+m_nofile #named "UDNOFILE"
 
 MS3     = 0
 MS_PTR  = 0                     ; the parts of mslib.asm this overlay uses (the pointer, lnk_rep, argnum and argmsg)
 MS_LNK  = 0
 MS_ARG  = 1
 MS5     = 0
-MSG_DEF = SCR_MBD            ; the messages of this overlay are sections of the BOARDS module (system/boards/MODULE.TXT)
+MSG_DEF = SCR_MUD            ; the messages of this overlay are sections of the UDBOARDS module (system/udboards/MODULE.TXT)
 msg_flush = o_flush
         .include "mslib.asm"
         .include "msg.inc"

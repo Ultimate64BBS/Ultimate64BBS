@@ -10,9 +10,9 @@ R, READ  0  entry CR
 N, RN, NEW  0  entry CN
 M, MOVE  3  entry BASE M
 E, EDIT  3  entry CE
-DL, DOWNLOAD  0  entry DL
+D, DOWNLOAD  0  entry DL
+K, KILL  3  entry DK
 U, UP, UPLOAD  1  entry DU
-UD, UNDELETE  3  entry BASE U
 RB, REBUILD  3  entry BASE Z
 P, POST  1  entry CP
 RES, RESPOND  1  entry CPR

@@ -889,7 +889,6 @@ def folder_del_scenario(prg, fs):
         (lambda r: n(r, b"Are you sure") >= 1, lambda r, mc: r.send(0, 1, b"y")),
         (lambda r: n(r, b"Added.") >= 2, lambda r, mc: r.send(0, 1, b"k 2\r")),
         (lambda r: n(r, b"Delete folder?") >= 1, lambda r, mc: r.send(0, 1, b"y")),
-        (lambda r: n(r, b"Delete files too?") >= 1, lambda r, mc: r.send(0, 1, b"y")),
         (lambda r: n(r, b"Deleted.") >= 1, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
@@ -1347,14 +1346,13 @@ def base_post_scenario(prg, fs):
         (lambda r: n(r, b"Line Editor") >= 1, send(b"hello world\r.s\r")),
         (lambda r: n(r, b"Posted as item 4.") >= 1, send(b"r 4\r")),
         (lambda r: n(r, b"hello world") >= 1 and n(r, b"End of item. Respond or Pass>") >= 1, send(b"r")),
+        (lambda r: n(r, b"To (optional):") >= 2, send(b"\r")),
         (lambda r: n(r, b"Line Editor") >= 2, send(b"the answer\r.s\r")),
         (lambda r: n(r, b"Response posted.") >= 1, send(b"r 4/1\r")),
         (lambda r: n(r, b"the answer") >= 1 and n(r, b"End of item. Respond or Pass>") >= 2, send(b"p")),
         (lambda r: n(r, b"the answer") >= 1 and strip(r).rstrip().endswith(b"General talk:"), send(b"s\r")),
-        (lambda r: n(r, b"(+1)") >= 1, send(b"d 4/1\r")),
-        (lambda r: n(r, b"Message deleted.") >= 1, send(b"ud 4/1\r")),
-        (lambda r: n(r, b"Message restored.") >= 1, send(b"d 4/1\r")),
-        (lambda r: n(r, b"Message deleted.") >= 2, send(b"d 99\r")),
+        (lambda r: n(r, b"(+1)") >= 1, send(b"k 4/1\r")),                  # (K kills for good: the file goes, there is no undelete)
+        (lambda r: n(r, b"Message deleted.") >= 1, send(b"k 99\r")),
         (lambda r: n(r, b"No such message.") >= 1, send(b"root\r")),
         (lambda r: n(r, b"Local boards") >= 2, stop),
     ]
@@ -1367,11 +1365,9 @@ def base_post_scenario(prg, fs):
     g = lambda k: bytes(files.get("/FLASH/U64BBS/LOCAL/BOARDS/GEN/" + k, b""))
     m6 = g("00/M00006.TXT")
     ok &= check("the post is a file: header, subject, text", m6.startswith(b"From: Boss\rDate: ") and b"\rSubj: New topic\r\rhello world\r" in m6, str(m6))
-    m7 = g("00/M00007.TXT")
-    ok &= check("the response names the message it answers", b"Subj: Re: New topic\rReply-To: 6\r\rthe answer\r" in m7, str(m7))
     idx = g("_BBS/00/IDX")
     ok &= check("the index has seven records, the new root is linked to the old one, the response to its thread", len(idx) == 7 * 64 and idx[5 * 64 + 10:5 * 64 + 12] == b"\x05\x00" and idx[5 * 64 + 7:5 * 64 + 9] == b"\x07\x00", idx[320:448].hex())
-    ok &= check("D deleted the response (flag 2 on, the root's count back to 0), UD and D again left it deleted", idx[6 * 64] & 2 == 2 and idx[5 * 64 + 16:5 * 64 + 18] == b"\x00\x00", idx[320:448].hex())
+    ok &= check("K killed the response (flag 2 on, the root's count back to 0, its file is gone)", idx[6 * 64] & 2 == 2 and idx[5 * 64 + 16:5 * 64 + 18] == b"\x00\x00" and not g("00/M00007.TXT"), idx[320:448].hex())
     ok &= check("the new root is item 4 (record and ITEMS)", idx[5 * 64 + 3] == 4 and g("_BBS/ITEMS")[6:8] == b"\x06\x00", idx[320:328].hex() + " " + g("_BBS/ITEMS").hex())
     ok &= check("BASE.INF: the next number 8 and the newest root 6", g("_BBS/BASE.INF").startswith(b"00008 00006"), str(g("_BBS/BASE.INF")))
     ok &= check("S scans the new post, ROOT goes to the list of the area", b"(+1)" in d and n(relay, b"Local boards") >= 2, d[-400:])

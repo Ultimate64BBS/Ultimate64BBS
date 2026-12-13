@@ -1417,7 +1417,8 @@ def base_rebuild_scenario(prg, fs):
     ok = check("finished", done and finished, d[-700:])
     files = getattr(uci, "files", {})
     g = lambda k: bytes(files.get("/FLASH/U64BBS/LOCAL/BOARDS/GEN/" + k, b""))
-    ok &= check("the index is what it was", g("_BBS/00/IDX") == built[b"_BBS/00/IDX"], g("_BBS/00/IDX").hex() + "\n" + built[b"_BBS/00/IDX"].hex())
+    mask = lambda b: b"".join(b[k:k + 34] + b"\0\0" + b[k + 36:k + 64] for k in range(0, len(b), 64))   # (the rebuild finds the poster's account number: bytes 34-35)
+    ok &= check("the index is what it was (the poster accounts aside)", mask(g("_BBS/00/IDX")) == mask(built[b"_BBS/00/IDX"]), g("_BBS/00/IDX").hex() + "\n" + built[b"_BBS/00/IDX"].hex())
     ok &= check("ITEMS is back: items 1, 2, 3 are the messages 1, 2, 5", g("_BBS/ITEMS") == bytes([1, 0, 2, 0, 5, 0]), g("_BBS/ITEMS").hex())
     ok &= check("BASE.INF is back: next number 6, newest root 5", g("_BBS/BASE.INF")[:11] == b"00006 00005", str(g("_BBS/BASE.INF")))
     ok &= check("S and R read through the new index", b"Third post" in d and b"Reply three" in d, d[-500:])
@@ -1608,8 +1609,8 @@ def base_add_scenario(prg, fs):
         (lambda r: n(r, b"no messages") >= 1, lambda r, mc: r.send(0, 1, b"kl 1\r")),
         (lambda r: n(r, b"Not in a base") >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
         (lambda r: n(r, b"Local boards") >= 3, lambda r, mc: r.send(0, 1, b"kl 1\r")),
-        (lambda r: n(r, b"Delete files too? (y/N)") >= 1, lambda r, mc: r.send(0, 1, b"n")),     # (a base is asked like a folder now)
-        (lambda r: n(r, b"Removed") >= 1, stop),
+        (lambda r: n(r, b"Delete base? (y/N)") >= 1, lambda r, mc: r.send(0, 1, b"y")),     # (a base is asked with its own question)
+        (lambda r: n(r, b"Removed") + n(r, b"Some files stay") >= 1, stop),     # (the simulated disk has no folder for the new base: its tree walk ends "Some files stay.", the entry is out of the list all the same)
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
@@ -1619,7 +1620,7 @@ def base_add_scenario(prg, fs):
     ok &= check("A in the folder added a base entry", b"Added" in d, d[-500:])
     ok &= check("the new base opens (empty)", b"no messages" in d, d[-500:])
     ok &= check("a list command inside a base is refused", b"Not in a base" in d, d[-500:])
-    ok &= check("K took the entry out of the folder's list", b"Removed" in d and (lst is None or b"base GEN" not in lst), repr(lst))
+    ok &= check("K took the entry out of the folder's list", (b"Removed" in d or b"Some files stay" in d) and (lst is None or b"base GEN" not in lst), repr(lst))
     return ok
 
 def mainmenu_scenario(prg, fs):

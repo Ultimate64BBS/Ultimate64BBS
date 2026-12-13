@@ -1135,14 +1135,13 @@ _pt     lda LW,y
         bne _pt
 _te     lda al_dir
         beq _nodir
-        stx al_t
         ldx cur
         lda ncols,x
         cmp #60
         bcs _okd                ; 80 columns: the cell is 40 wide, (dir) fits after any title (16 characters at most)
-        lda al_t
-        cmp #11                 ; 40 columns: (dir) only when it fits the cell: the title is 10 characters at most
-        bcs _nodir
+        lda #'/'                ; 40 columns: a slash after the title (it fits behind any title of 16 characters)
+        jsr ob_put
+        jmp _nodir
 _okd    lda #<AL_D
         ldy #>AL_D
         jsr ob_str

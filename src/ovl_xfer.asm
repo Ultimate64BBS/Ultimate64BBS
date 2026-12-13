@@ -303,6 +303,7 @@ m_gone  #named "UDDELD"
 m_nobase #named "UDNOBASE"
 
 MS3     = 0
+MS_BD  = 0
 MS_PTR  = 0
 MS_LNK  = 0
 MS_ARG  = 1

@@ -8,7 +8,7 @@
 ;
 ; Use:  scr_init once.  Then put the module folder in sc_dir (length sc_dlen2),
 ; the file name in sc_name (up to 16 bytes), its length in sc_nlen, and call
-; scr_get.  C=0: the screen is cached and
+; scr_dyn (the RAM cache lookup scr_get is gone: screens live in the REU, board.asm preload).  C=0: the screen is loaded and
 ; ms_lo/ms_hi/ms_len_lo/ms_len_hi are set, ready for mci_start.  C=1: the file
 ; is missing/unreadable, or the cache or directory is full.
 ;
@@ -110,59 +110,6 @@ _done   lda #0
         sta sc_dyn
         lda sc_res
         lsr a                   ; carry = 1 if it failed
-        rts
-
-scr_get:
-        lda #0
-        sta sc_loaded
-        lda sc_nlen
-        beq _no
-        cmp #SC_NAMEMAX+1
-        bcs _no
-        lda #0
-        sta sc_idx
-_next   ldx sc_idx
-        lda sc_dlen,x
-        cmp sc_nlen
-        bne _skip
-        txa
-        asl a
-        asl a
-        asl a
-        asl a
-        sta sc_off
-        ldx sc_off
-        ldy #0
-_cl     cpy sc_nlen
-        beq _dirchk
-        lda sc_name,y
-        cmp sc_dname,x
-        bne _skip
-        inx
-        iny
-        bne _cl
-_dirchk ldx sc_idx              ; same module folder too?
-        lda sc_ddlen,x
-        cmp sc_dlen2
-        bne _skip
-        lda sc_off
-        tax
-        ldy #0
-_dc     cpy sc_dlen2
-        beq _hit
-        lda sc_dir,y
-        cmp sc_ddir,x
-        bne _skip
-        inx
-        iny
-        bne _dc
-_skip   inc sc_idx
-        lda sc_idx
-        cmp #SC_ENTRIES
-        bcc _next
-        jmp scr_loadnow
-_hit    jmp scr_set
-_no     sec
         rts
 
 cf_nolocal  .byte 0         ; 1: LOCAL is ignored (config LOCAL=N): scr_loadnow goes straight to SYSTEM; 2: LOCAL=P, PFiles and lists only

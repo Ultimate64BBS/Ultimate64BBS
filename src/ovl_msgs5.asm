@@ -621,6 +621,7 @@ rc      .byte 0
 msg_flush = o_flush
 MSG_DEF = SCR_MBD            ; the sections are in the BOARDS module (system/boards/MODULE.TXT)
 MS3     = 0
+MS_BD  = 0
 MS_PTR  = 1                     ; the parts of mslib.asm this overlay uses (the pointer, lnk_rep, argnum and argmsg)
 MS_LNK  = 0
 MS_ARG  = 1

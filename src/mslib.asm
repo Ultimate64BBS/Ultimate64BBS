@@ -53,6 +53,7 @@ cpz     lda s_bases,y
         iny
         bne cpz
 _r      rts
+        .if MS_BD == 0          ; (FTNIN.OVL has its own: it does not work for a caller in a base)
 bdir    ldx cur
         lda n_area,x
         jsr ar_dir              ; sc_dir = <the area>/<the base the caller is in>
@@ -84,6 +85,7 @@ _e      lda #0
         sta PTH,x
 _y      stx pl
         rts
+        .endif
 ; bshard: A = a shard number: PTH = the folder of that shard
 bshardi pha                     ; (the index of the shard: in _BBS)
         jsr bbdir

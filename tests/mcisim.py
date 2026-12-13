@@ -262,7 +262,8 @@ def main():
         for i, b in enumerate(name):
             box.mem[box.L["sc_name"] + i] = b
         box.mem[box.L["sc_nlen"]] = len(name)
-        box.call("scr_get")
+        box.mem[box.L["sc_dyn"]] = 0
+        box.call("scr_loadnow")
         return box.m.p & 1
     box.vfs = {b"MAIN": b"Hello\x19n1World", b"SECOND": b"two", b"EMPTY": b"", b"BIG": b"x" * 30000}
     box.call("scr_init")
@@ -276,23 +277,14 @@ def main():
     n = box.var("mc_olen", 1)
     got = bytes(box.mem[(box.L["OBUF_HI"] + 1) * 256 + i] for i in range(n))
     ok &= check("the loaded screen runs", got == b"Hello\r\nWorld", got)
-    c = get(b"MAIN")
-    ok &= check("second request is served from the cache", c == 0 and box.opens == 1, (c, box.opens))
     c = get(b"SECOND")
     ok &= check("another file gets its own entry", c == 0 and box.opens == 2)
-    c = get(b"MAIN")
-    ok &= check("first one is still cached", c == 0 and box.opens == 2)
     c = get(b"NOSUCH")
     ok &= check("missing file reports an error", c == 1)
     c = get(b"EMPTY")
     ok &= check("empty file reports an error", c == 1)
     c = get(b"BIG")
     ok &= check("file that does not fit reports an error, cache stays usable", c == 1 and get(b"SECOND") == 0)
-    box.call("scr_init")
-    o = box.opens
-    get(b"MAIN")
-    ok &= check("reload (scr_init) empties the cache", box.opens == o + 1)
-
     # LOCAL beats SYSTEM: a file of the same name in LOCAL/<module> is the one that is read
     box.uci.dirs.update(["/FLASH/U64BBS/LOCAL", "/FLASH/U64BBS/LOCAL", "/FLASH/U64BBS/LOCAL/TEST"])
     box.uci.files["/FLASH/U64BBS/LOCAL/TEST/MAIN"] = bytearray(b"mine")

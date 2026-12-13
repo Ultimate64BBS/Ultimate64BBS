@@ -11,7 +11,7 @@ asking the core (`ov_chain`: overlay, op) to load another one next. An overlay n
 
 ## Slots: 53-63 are free
 
-37 overlays. Slots 0-15 (bank 15) and 32-47 (bank 64) are taken, so are 48 (AREADEL), 49 (BOARDRT), 50 (SYSUI) 51 (XFER), 52 (STATUS) and 53 (NETS); 16-31 are the PFile parts (bank 14); **54-63 (bank 65)
+37 overlays. Slots 0-15 (bank 15) and 32-47 (bank 64) are taken, so are 48 (AREADEL), 49 (BOARDRT), 50 (SYSUI) 51 (XFER), 52 (STATUS), 53 (NETS), 54 (FTNIN) and 55 (FTNW); 16-31 are the PFile parts (bank 14); **56-63 (bank 65)
 are free** (2026-12-11: `OVL_SLOTS` is 64; `ovl_inreu`, `ovl_llo` and `ovl_lhi` are 64 bytes each at `$BE00-$BEBF`,
 `src/bss.inc`, outside the program, which gave the core 95 bytes back). A new overlay: the next free `OVL_` number in
 `src/ovl.asm`, a line in `ovl_names2` (8 bytes, 7 letters at most), the overlay lists in `build.sh` and

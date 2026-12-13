@@ -569,6 +569,7 @@ m_efail #named "BDEFAIL"
 m_nomsg #named "RDNM"
 
 MS3     = 1                     ; (this overlay does not save the state of a caller: mslib.asm leaves st_put out)
+MS_BD  = 0
 MS_PTR  = 0                     ; the parts of mslib.asm this overlay uses (the pointer, lnk_rep, argnum and argmsg)
 MS_LNK  = 0
 MS_ARG  = 1

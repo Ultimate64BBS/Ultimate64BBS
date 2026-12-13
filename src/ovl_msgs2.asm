@@ -541,6 +541,7 @@ s_rto   .null "Reply-To: "
 m_re    .null "Re: "
 
 MS3     = 0
+MS_BD  = 0
 MS_PTR  = 1                     ; the parts of mslib.asm this overlay uses (the pointer, lnk_rep, argnum and argmsg)
 MS_LNK  = 1
 MS_ARG  = 0

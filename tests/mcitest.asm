@@ -16,6 +16,7 @@ ZP_CT  = $FB
         .include "../src/screen.asm"
         .include "../src/uci.asm"
         .include "../src/dos.asm"
+cf_click .byte 0
         .include "../src/bss.inc"
 
 mux_hello2  lda #0              ; (the test image has no relay hello)

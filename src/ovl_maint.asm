@@ -153,7 +153,9 @@ _new    lda clk_buf+12
         sta mt_day
         lda clk_buf+13
         sta mt_day+1
-_go     jsr mt_prune
+_go     lda #12                 ; (the core sees it and lets FTNIN.OVL bring in the FidoNet packets)
+        sta ovl_op
+        jsr mt_prune
         lda mt_op
         cmp #2
         beq _lg

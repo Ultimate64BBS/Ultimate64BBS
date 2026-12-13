@@ -1195,7 +1195,14 @@ mt_run  lda #1
         sta ovl_op
         lda #OVL_MAINT
         jsr ovl_call            ; (nothing is said when it is missing: it is in the REU or not at all)
-        lda #0
+        lda ovl_op
+        cmp #12                 ; MAINT left 12: the nightly work began, the FidoNet packets come in too
+        bne _z
+        lda #1
+        sta ovl_op
+        lda #OVL_FTNIN
+        jsr ft_go
+_z      lda #0
         sta ovl_op
         rts
 mt_bi   .byte 0
@@ -1203,15 +1210,33 @@ mt_min  .byte 0
 mt_more .byte 0                 ; (per board: ctx_tab) 1: old logs are still being deleted (a few at a time)
 mt_day  .byte 0, 0              ; the day of the month of the last run
 ; MAINT: the sysop runs the maintenance now (MAINT.OVL, op 2 leaves a line in v108)
-mt_cmd  lda #2
+mt_cmd  lda #OVL_MAINT
+        .byte $2C
+ft_cmd  lda #OVL_FTNIN
+        pha
+        lda #2
         sta ovl_op
-        lda #OVL_MAINT
-        jsr ovl_call
+        pla
+        jsr ft_go
         bcc _ok
         jsr ovl_unavail
 _ok     lda #0
         sta ovl_op
         jmp ea_show_msg
+; ft_go: A = an overlay, run with ovl_op; FTNIN.OVL leaves 20 for each message: FTNW.OVL writes it, then FTNIN goes on (21)
+ft_go   jsr ovl_call
+        bcs _x
+        lda ovl_op
+        cmp #20
+        bne _ok
+        lda #OVL_FTNW
+        jsr ovl_call
+        lda #21
+        sta ovl_op
+        lda #OVL_FTNIN
+        bne ft_go
+_ok     clc
+_x      rts
 
 ; clock_show: "SAT 2026/11/28 08:46:12" (23 characters) on the status screen
 clock_show:
@@ -3735,6 +3760,8 @@ _nq     cmp #'H'
         beq hi_cmd              ; HIDE: WHO shows this caller as waiting
         cmp #'D'
         beq dl_start            ; DL n: download item n of a file base (MSGS4.OVL op 32 finds the file, then ZSEND.OVL sends it)
+        cmp #'G'
+        beq ft_cmd              ; GETFTN: the FidoNet importer now (FTNIN.OVL)
         cmp #'O'
         bne _unk
         lda cmd_alen

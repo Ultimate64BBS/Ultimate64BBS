@@ -382,6 +382,7 @@ m_rbe   #named "BDRBE"
         .include "msgmac.inc"
 
 MS3     = 0
+MS_BD  = 0
 MS_PTR  = 0                     ; the parts of mslib.asm this overlay uses (the pointer, lnk_rep, argnum and argmsg)
 MS_LNK  = 1
 MS_ARG  = 1

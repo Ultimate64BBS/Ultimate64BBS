@@ -344,6 +344,7 @@ m_nofb  #named "UDNOMB"
 m_nofile #named "UDNOFILE"
 
 MS3     = 0
+MS_BD  = 0
 MS_PTR  = 0                     ; the parts of mslib.asm this overlay uses (the pointer, lnk_rep, argnum and argmsg)
 MS_LNK  = 0
 MS_ARG  = 1

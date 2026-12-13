@@ -5,7 +5,7 @@
    outbound: <Board>/FTN/OUT/*.PKT          -> <Binkd>\outbound\<domain>\<net><node>.out   (a normal-flavour netmail packet for the uplink)
 
  The outbound packet is addressed to the uplink (the packet header's destination is rewritten, the INTL line keeps the real destination), so binkd
- delivers it and the hub routes it. Arcmail bundles (.mo1, .tu0 ...) in the inbound folder are left alone: there is no tosser here, only raw packets.
+ delivers it and the hub routes it. Arcmail bundles (.mo1, .tu0 ... ZIP files) in the inbound folder are opened: their packets go to FTN/IN and the bundle is deleted (only the inbound folder; the packets are tossed by the board's FTNIN).
 
  Usage (on the machine that runs binkd):
    .\ftn-sync.ps1 -Uplink 21:1/1                 one pass
@@ -21,6 +21,7 @@ param(
     [int]$Every        = 0
 )
 $ErrorActionPreference = "Stop"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 if ($Uplink -notmatch '^(\d+):(\d+)/(\d+)$') { throw "Uplink must look like 21:1/1" }
 $uz = [int]$Matches[1]; $un = [int]$Matches[2]; $uf = [int]$Matches[3]
 $base = "ftp://$BoardHost$Board/FTN"
@@ -32,23 +33,46 @@ function Ftp-List($dir) {      # the names in a folder of the board (none when t
     @($o | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -notin @('.', '..') })
 }
 
+$script:have = @()
+function Put-Packet($path, $orig) {       # one packet file to FTN/IN of the board (a free name), checked there; true when it is on the board
+    $script:have = Ftp-List "IN"
+    $name = $orig.ToUpper()
+    if ($script:have -contains $name) { $name = ("{0:X8}.PKT" -f (Get-Random -Maximum ([int]::MaxValue))) }
+    & curl.exe -s --max-time 120 --ftp-create-dirs -T $path "$base/IN/$name"
+    if ($LASTEXITCODE -ne 0) { Log "inbound $orig`: upload failed, kept"; return $false }
+    if ((Ftp-List "IN" | Where-Object { $_ -eq $name }).Count -lt 1) { Log "inbound $orig`: not seen on the board after the upload, kept"; return $false }
+    Log "inbound $orig -> FTN/IN/$name ($((Get-Item $path).Length) bytes)"
+    return $true
+}
+
 function Pass {
     # ---- inbound: binkd -> board
     $inb = Join-Path $Binkd "inbound"
     $have = Ftp-List "IN"
     foreach ($f in Get-ChildItem $inb -Filter *.pkt -File -ErrorAction SilentlyContinue) {
         if ((Get-Date) - $f.LastWriteTime -lt [TimeSpan]::FromSeconds(5)) { continue }     # still being written
-        $name = $f.Name.ToUpper()
-        if ($have -contains $name) { $name = ("{0:X8}.PKT" -f (Get-Random -Maximum ([int]::MaxValue))) }
-        & curl.exe -s --max-time 120 --ftp-create-dirs -T $f.FullName "$base/IN/$name"
-        if ($LASTEXITCODE -ne 0) { Log "inbound $($f.Name): upload failed, kept"; continue }
-        $size = (Ftp-List "IN" | Where-Object { $_ -eq $name }).Count
-        if ($size -lt 1) { Log "inbound $($f.Name): not seen on the board after the upload, kept"; continue }
-        Remove-Item $f.FullName
-        Log "inbound $($f.Name) -> FTN/IN/$name ($($f.Length) bytes)"
+        if (Put-Packet $f.FullName $f.Name) { Remove-Item $f.FullName }
     }
-    foreach ($f in Get-ChildItem $inb -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -notin '.pkt', '.tmp' -and $_.Name -match '\.(mo|tu|we|th|fr|sa|su)\d$' }) {
-        Log "inbound $($f.Name): an arcmail bundle, left alone (no tosser)"
+    # arcmail bundles (name.mo0 .tu1 ... : ZIP files): the packets inside go to the board, then the bundle is deleted
+    foreach ($f in Get-ChildItem $inb -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '\.(mo|tu|we|th|fr|sa|su)[0-9a-z]$' }) {
+        if ((Get-Date) - $f.LastWriteTime -lt [TimeSpan]::FromSeconds(5)) { continue }
+        $fs = [System.IO.File]::OpenRead($f.FullName); $sig = New-Object byte[] 4; [void]$fs.Read($sig, 0, 4); $fs.Close()
+        if ($sig[0] -ne 0x50 -or $sig[1] -ne 0x4B) { Log "inbound $($f.Name): not a ZIP bundle, left alone"; continue }
+        $tmpd = Join-Path $env:TEMP ("ftn-arc-" + [guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory $tmpd | Out-Null
+        $allok = $true; $n = 0
+        try {
+            $zip = [System.IO.Compression.ZipFile]::OpenRead($f.FullName)
+            foreach ($e in $zip.Entries) {
+                if ($e.Name -notlike '*.pkt') { Log "inbound $($f.Name): $($e.Name) is not a packet, skipped"; continue }
+                $dst = Join-Path $tmpd $e.Name
+                [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e, $dst, $true)
+                if (Put-Packet $dst $e.Name) { $n++ } else { $allok = $false }
+            }
+            $zip.Dispose()
+        } catch { Log "inbound $($f.Name): $($_.Exception.Message), kept"; $allok = $false }
+        Remove-Item $tmpd -Recurse -Force -ErrorAction SilentlyContinue
+        if ($allok) { Remove-Item $f.FullName; Log "inbound $($f.Name): bundle opened, $n packet(s) to the board, bundle deleted" }
     }
 
     # ---- outbound: board -> binkd

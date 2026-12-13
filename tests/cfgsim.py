@@ -90,7 +90,7 @@ def main():
     ok &= check("no boards file, no sockets", b"BOARD=" not in mf and not uci.sockets)
 
     print("scenario 1b: first run: the relay is set up, a board is defined, the board starts and connects")
-    keys = D*2 + E + E + D + E + pet("10.0.0.5") + b"\r" + D + E + b"\x14" * 5 + b"6401\r" + B + D + E + pet("main") + b"\r" + b"y" + D + E + pet("Main") + b"\r" + D + E + b"2\r" + D*2 + E + D + E + D*5 + E
+    keys = D*2 + E + E + D + E + pet("10.0.0.5") + b"\r" + D + E + b"\x14" * 5 + b"6401\r" + B + D*2 + E + pet("main") + b"\r" + b"y" + D + E + pet("Main") + b"\r" + D + E + b"2\r" + D*2 + E + D*2 + E + D*5 + E
     uci = Uci()
     mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs={}, on_step=stop_when_dialled(uci))
     mf = mc.vfs.get(b"U64BBS.CFG", b"")
@@ -147,7 +147,7 @@ def main():
 
     print("scenario 3c: F3, the Add a board row: a second board is added and saved to the machine file; its folder is made")
     uci = Uci()
-    keys = b"\x86" + D*4 + E + pet("dev") + b"\r" + b"y" + D + E + pet("Dev BBS") + b"\r" + D + E + b"3\r" + D*3 + E + B
+    keys = b"\x86" + D*5 + E + pet("dev") + b"\r" + b"y" + D + E + pet("Dev BBS") + b"\r" + D + E + b"3\r" + D*4 + E + B
     mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs=dict(SEED1), on_step=stop_when_dialled(uci))
     bc = mc.vfs.get(b"U64BBS.CFG", b"")
     ok &= check("the machine file lists both boards: the first is on, the new one is off", done and b"BOARD=/FLASH/U64BBS/LOCAL,Y\r\n" in bc and b"BOARD=/FLASH/U64BBS/dev,N" in bc, repr(bc))
@@ -159,7 +159,7 @@ def main():
     two = b"SYSDIR=/FLASH/U64BBS\r\nPROFILE=/FLASH/U64BBS/PROD\r\nRELAY=Y\r\nHOSTNAME=Ultimate64\r\nBOARD=/FLASH/U64BBS/PROD,Y\r\nBOARD=/FLASH/U64BBS/DEV,N\r\n"
     seed = {b"U64BBS.CFG": two, b"DEV/BBS.CFG": DEVD, b"PROD/BBS.CFG": PRODD}
     uci = Uci()
-    mc, done = run_scenario(prg, uci, b"\x86" + D*4 + E + D*4 + E + B + B, steps=8_000_000, vfs=dict(seed), on_step=stop_when_dialled(uci))
+    mc, done = run_scenario(prg, uci, b"\x86" + D*5 + E + D*4 + E + B + B, steps=8_000_000, vfs=dict(seed), on_step=stop_when_dialled(uci))
     bc = mc.vfs.get(b"U64BBS.CFG", b"")
     ok &= check("DEV is on, PROD is still on", done and b"BOARD=/FLASH/U64BBS/DEV,Y" in bc and b"BOARD=/FLASH/U64BBS/PROD,Y\r\n" in bc, repr(bc))
     ok &= check("the machine file names the first active board's folder and keeps the relay settings", b"PROFILE=/FLASH/U64BBS/PROD\r\n" in bc and b"RELAY=Y" in bc, repr(bc))
@@ -167,14 +167,14 @@ def main():
 
     print("scenario 3e: the first board can be removed (only its entry); with no board on, the board stays in F3")
     uci = Uci()
-    mc, done = run_scenario(prg, uci, b"\x86" + D*3 + E + D*5 + E + b"y" + B, steps=5_000_000, vfs=dict(seed), on_step=quit_at(4_000_000))
+    mc, done = run_scenario(prg, uci, b"\x86" + D*4 + E + D*6 + E + b"y" + B, steps=5_000_000, vfs=dict(seed), on_step=quit_at(4_000_000))
     bc = mc.vfs.get(b"U64BBS.CFG", b"")
     ok &= check("only DEV is left, off; no PROFILE", bc.count(b"BOARD=") == 1 and b"BOARD=/FLASH/U64BBS/DEV,N\r\n" in bc and b"PROFILE=" not in bc, repr(bc))
     ok &= check("the removed board's folder and files are still there", mc.vfs.get(b"PROD/BBS.CFG", b"") == PRODD)
 
     print("scenario 3f: the editor changes the BBS name, the color and the relay settings of board 2")
     uci = Uci()
-    keys = b"\x86" + D*4 + E + D + E + b"\x14" * 20 + pet("Dev One") + b"\r" + D + E + b"\x14" * 4 + b"7\r" + D + E + E + D + E + D + E + b"6401\r" + B + B + B
+    keys = b"\x86" + D*5 + E + D + E + b"\x14" * 20 + pet("Dev One") + b"\r" + D + E + b"\x14" * 4 + b"7\r" + D + E + E + D + E + D + E + b"6401\r" + B + B + B
     mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs=dict(seed), on_step=stop_when_dialled(uci))
     dv = mc.vfs.get(b"DEV/BBS.CFG", b"")
     ok &= check("BBS.CFG of DEV: the new keys, nothing else lost", done and b"NAME=Dev One\r\n" in dv and b"RELAY=Y\r\n" in dv and b"VIA=O\r\n" in dv and b"TPORT=6401\r\n" in dv and b"COLOR=7\r\n" in dv and dv.count(b"COLOR=") == 1, repr(dv))
@@ -216,8 +216,8 @@ def main():
         return mc, done, seen
     mc, done, seen = bar_run(b"\x86" + D*2 + E + B + B, ("IP-RELAY",))
     ok &= check("down x2 + Enter: the IP-Relay screen", done and seen == {"IP-RELAY"}, str(seen))
-    mc, done, seen = bar_run(b"\x86" + D*3 + E + B + B, ("BOARD 1",))
-    ok &= check("down x3 + Enter: the editor of board 1", done and seen == {"BOARD 1"}, str(seen))
+    mc, done, seen = bar_run(b"\x86" + D*4 + E + B + B, ("BOARD 1",))
+    ok &= check("down x4 + Enter: the editor of board 1", done and seen == {"BOARD 1"}, str(seen))
     mc, done, seen = bar_run(b"\x86" + E + b"\x14" * 12 + pet("beta") + b"\r" + B, ())
     ok &= check("Enter on Name edits it: HOSTNAME=beta saved", b"HOSTNAME=beta" in mc.vfs.get(b"U64BBS.CFG", b""), repr(mc.vfs.get(b"U64BBS.CFG")))
 
@@ -233,7 +233,7 @@ def main():
             if "Stock BBS" in x and "Color (0-15): 9" in x:
                 seen3k["fill"] = 1
     clr = b"\x14" * 22
-    keys = (b"\x86" + D*5 + E + pet("PROD") + b"\r" + b" " +
+    keys = (b"\x86" + D*6 + E + pet("PROD") + b"\r" + b" " +
             E + clr + pet("/FLASH/U64BBS") + b"\r" + b" " +
             E + clr + pet("/FLASH/U64BBS/DEV/SUB") + b"\r" + b" " +
             E + clr + pet("/FLASH/U64BBS/STOCK") + b"\r" + B + B)

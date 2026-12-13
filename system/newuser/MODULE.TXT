@@ -1,86 +1,86 @@
 [BADANS]
-n1crInvalid answer.ci
+n1cnInvalid answer.cj
 
 [FORGOT]
-n1ctForgot your Password? Would you like to answer your security question to set a new one? ck(y/N) 
+n1cgForgot your Password? Would you like to answer your security question to set a new one? cj(y/N) 
 
 [FORGOTQ]
-n1cqAnswer your security question (Enter to cancel)n2ckv108}n1cs: ci
+n1cqAnswer your security question (Enter to cancel)n2cjv108}n1ch: cj
 
 [FYNO]
-ckNon1
+cjNon1
 
 [FYQUIT]
-ckQuitn1
+cjQuitn1
 
 [FYYES]
-ckYesn1
+cjYesn1
 
 [NEWA]
-n1ctAnswern1cs: ci
+n1cqAnswern1ch: cj
 
 [NEWAA]
-n1ctAnswer againn1cs: ci
+n1cqAnswer againn1ch: cj
 
 [NEWADIFF]
-n1crThe answers differ.n1n1ctAnswern1cs: ci
+n1cnThe answers differ.n1n1cqAnswern1ch: cj
 
 [NEWAGAIN]
-n1ctPassword again (Enter to cancel)n1cs: ci
+n1cqPassword again (Enter to cancel)n1ch: cj
 
 [NEWCLOSE]
-n1coThe sysop has not set up the board yet.n1
+n1ckThe sysop has not set up the board yet.n1
 
 [NEWDONE]
-n1coYou are registered.n1
+n1ckYou are registered.n1
 
 [NEWFROM]
-n1ctWhere are you from? (city, state) Enter skipsn1cs: ci
+n1cqWhere are you from? (city, state) Enter skipsn1ch: cj
 
 [NEWFULL]
-n1coThe board has no room for more users.n1
+n1ckThe board has no room for more users.n1
 
 [NEWHANDLE]
-n1ctChoose a Handle (Enter to cancel)n1cs: ci
+n1cqChoose a Handle (Enter to cancel)n1ch: cj
 
 [NEWMISS]
-n1crThe Passwords differ.n1n1ctChoose a Password (Enter to cancel)n1cs: ci
+n1cnThe Passwords differ.n1n1cqChoose a Password (Enter to cancel)n1ch: cj
 
 [NEWNAME]
-n1crA Handle needs 3 or more characters.n1n1ctChoose a Handle (Enter to cancel)n1cs: ci
+n1cnA Handle needs 3 or more characters.n1n1cqChoose a Handle (Enter to cancel)n1ch: cj
 
 [NEWPASS]
-n1ctChoose a Password (Enter to cancel)n1cs: ci
+n1cqChoose a Password (Enter to cancel)n1ch: cj
 
 [NEWQ]
-n1ctSecurity question, to reset a forgotten Password (Enter skips)n1cs: ci
+n1cqSecurity question, to reset a forgotten Password (Enter skips)n1ch: cj
 
 [NEWREAL]
-n1ctYour real name?n1cs: ci
+n1cqYour real name?n1ch: cj
 
 [NEWREDO]
-n1ctLet's go through it again.n1
+n1cgLet's go through it again.n1
 
 [NEWREVIEW]
-f1chzuYour account.99}z0n2ctHandle.12}cs:ck v108}n1ctReal name.12}cs:ck v111}n1ctFrom.12}cs:ck v109}n1ctQuestion.12}cs:ck v110}n2ctIs this correct? ck(Y/n/q) 
+f1cgzhYour account.99}z0n2cgHandle.12}ch:cj v108}n1cgReal name.12}ch:cj v111}n1cgFrom.12}ch:cj v109}n1cgQuestion.12}ch:cj v110}n2cgIs this correct? cj(Y/n/q) 
 
 [NEWSHORT]
-n1crA Password needs 4 characters.n1n1ctChoose a Password (Enter to cancel)n1cs: ci
+n1cnA Password needs 4 characters.n1n1cqChoose a Password (Enter to cancel)n1ch: cj
 
 [NEWTAKEN]
-n1crThat Handle is taken.n1n1ctChoose a Handle (Enter to cancel)n1cs: ci
+n1cnThat Handle is taken.n1n1cqChoose a Handle (Enter to cancel)n1ch: cj
 
 [SQASK]
-n1ctSecurity question (delete it all to remove it)n1cs: ckv117}
+n1cgSecurity question (delete it all to remove it)n1ch: cjv117}
 
 [SQASKU]
-n1ctSecurity question (delete it all to remove it)n1cs: ckv117}
+n1cgSecurity question (delete it all to remove it)n1ch: cjv117}
 
 [SQDONE]
-n1coSecurity question saved.cin1q1
+n1ckSecurity question saved.cjn1q1
 
 [SQGONE]
-n1coSecurity question removed.cin1q1
+n1ckSecurity question removed.cjn1q1
 
 [SQNONE]
-n1ctNo change.cin1q1
+n1cgNo change.cjn1q1

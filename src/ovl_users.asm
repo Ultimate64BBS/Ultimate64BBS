@@ -950,7 +950,7 @@ _nl     lda #13                 ; (a variable's text is not MCI: a plain line en
         rts
 
 ; g_choose: the item typed at the table: 1 handle, 2 real name, 3 from, 4 email, then in EA 5 level, 6 password, D delete; in EU 5 the
-; security question, 6 its answer; 7 the banner in both; empty leaves
+; security question, 6 its answer; 7 the banner in both; 8 the password (EU); empty leaves
 g_choose
         ldx cur
         lda llen,x
@@ -996,8 +996,10 @@ _n1x    cmp #'2'
         cmp #'5'
         bcc _map                ; 2-4: the profile fields 3, 1, 4 (real name, from, email)
         cmp #'8'
+        bcc _l8
+        beq _p8
         bcs _ed
-        cmp #'7'
+_l8     cmp #'7'
         beq _bn                 ; 7: the banner, in both tables
         ldx cur
         ldy n_eum,x
@@ -1005,6 +1007,10 @@ _n1x    cmp #'2'
         cmp #'5'                ; EA: 5 the level, 6 the password
         beq _f2
         bne _f3
+_p8     ldx cur                 ; 8: the password (EU only: the PW dialog, current one first)
+        ldy n_eum,x
+        beq _bad
+        jmp pw_start
 _bn     lda #2                  ; (the banner: profile field 2)
         jmp eu_edit
 _map    sec

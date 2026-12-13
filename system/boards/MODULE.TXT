@@ -1,98 +1,98 @@
 [BDNOBASE]
-n1crBase not found.cin1
+n1cnBase not found.cjn1
 
 [BDNOTIN]
-n1crYou are not inside a base.cin1
+n1cnYou are not inside a base.cjn1
 
 [RDI]
-n1chItem 
+n1cgItem 
 
 [RDIE]
-ct
+cg
 
 [RDF]
-n1ctFrom.4}cs: ci
+n1cgFrom.4}ch: cj
 
 [RDTO]
-n1ctTo.4}cs: ci
+n1cgTo.4}ch: cj
 
 [RDD]
-n1ctOn.4}cs: ci
+n1cgOn.4}ch: cj
 
 [RDJ]
-n1ctSub.4}cs: ci
+n1cgSub.4}ch: cj
 
 [RDB]
-n1n1ct
+n1n1cj
 
 [RDX]
-n1ci
+n1cj
 
 [RDT]
-n1coThere has been 
+n1ckThere has been 
 
 [RDU1]
- response.n1ci
+ response.n1cj
 
 [RDUN]
- responses.n1ci
+ responses.n1cj
 
 [RDM]
-n1cqMore responses. Respond, Pass, or ENTER to continue>ci
+cqMore responses. Respond, Pass, or ENTER to continue>cj
 
 [RDE]
-n1cqEnd of item. Respond or Pass>ci
+cqEnd of item. Respond or Pass>cj
 
 [RDK]
-n1coAgain, Last, Pass, Quit, Respond, ENTER for the next response.cin1
+n1ckAgain, Last, Pass, Quit, Respond, ENTER for the next response.cjn1
 
 [RDNM]
-n1crNo such message.cin1
+n1cnNo such message.cjn1
 
 [RDNN]
-n1coNo new messages.cin1
+n1ckNo new messages.cjn1
 
 [RDEN]
-n1coEnd of the thread.cin1
+n1ckEnd of the thread.cjn1
 
 [BDNONE]
-n1coThere are no messages.cin1
+n1ckThere are no messages.cjn1
 
 [BDECHO]
-n1coNetwork and tag: ci
+n1ckNetwork and tag: cj
 
 [BDECSET]
-n1coEcho set.cin1
+n1ckEcho set.cjn1
 
 [BDECCLR]
-n1coEcho cleared.cin1
+n1ckEcho cleared.cjn1
 
 [BDECNO]
-n1coThis base is not an echo (TAG and NET set it).cin1
+n1ckThis base is not an echo (TAG and NET set it).cjn1
 
 [BDECUSE]
-n1crUsage: TAG + (asks), TAG - clears.cin1
+n1cnUsage: TAG + (asks), TAG - clears.cjn1
 
 [BDDELD]
-n1coMessage deleted.cin1
+n1ckMessage deleted.cjn1
 
 [BDREST]
-n1coMessage restored.cin1
+n1ckMessage restored.cjn1
 
 [BDCOPIED]
-n1coCopied to the other base.cin1
+n1ckCopied to the other base.cjn1
 
 [BDMFAIL]
-n1crThe message could not be moved.cin1
+n1cnThe message could not be moved.cjn1
 
 [BDUSAGE]
-n1crUsage: M n BASEcin1
+n1cnUsage: M n BASEcjn1
 
 [BDRB]
-n1coIndex rebuilt, messages: 
+n1ckIndex rebuilt, messages: 
 
 [BDRBE]
-cin1
+cjn1
 
 [BDNOWR]
 Your level may not write here.
@@ -107,7 +107,7 @@ Subject:
 To (optional): 
 
 [BDNOUSER]
-n1crNo such user.cin1
+n1cnNo such user.cjn1
 
 [BDCANC]
 Cancelled.
@@ -149,7 +149,7 @@ Message edited.
 The message could not be saved.
 
 [BDNOBOARD]
-n1crNo such board.cin1
+n1cnNo such board.cjn1
 
 [NMADR]
 Send netmail to (zone:net/node): 

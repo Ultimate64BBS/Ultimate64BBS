@@ -1,11 +1,11 @@
 \+
-\f1\ch\zuMS and MR: mail{.99}\z0
+\f1\cg\zhMS and MR: mail{.99}\z0
 
-\ckMS\ct <name or number> writes a message to another user. Without a name it asks who it is for.
+\cjMS\cg <name or number> writes a message to another user. Without a name it asks who it is for.
 
-\ckMR\ct reads the mail waiting for you.
+\cjMR\cg reads the mail waiting for you.
 
-When you are logged on and new mail arrives you are told, and \ckMR\ct reads it.
+When you are logged on and new mail arrives you are told, and \cjMR\cg reads it.
 
-The message is written in the editor: see \ckHELP\ct \ckEDITOR\ct.
+The message is written in the editor: see \cjHELP\cg \cjEDITOR\cg.
 

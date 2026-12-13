@@ -32,6 +32,12 @@ for f in sorted(glob.glob(os.path.join(root, 'src', 'ovl_area*.*')) + [os.path.j
     for n in re.findall(r'\.null\s+"(AE[A-Z0-9]+)"', open(f, encoding='latin-1').read()):
         if n not in ae:
             print(f"{os.path.basename(f)}: {n} is not a section of system/areaed/MODULE.TXT"); bad += 1
+# size: MAIN and GLOBAL have a 9,216-byte slot but a module over about 8,950 bytes is not loaded at all (every screen of it says
+# SCREEN FILE MISSING; measured 2026-12-13: 8,937 loads, 8,962 does not), so the build stops above 8,940
+for mod in ('main', 'global'):
+    p = os.path.join(root, 'system', mod, 'MODULE.TXT')
+    if os.path.exists(p) and os.path.getsize(p) > 8940:
+        print(f"system/{mod}/MODULE.TXT is {os.path.getsize(p)} bytes: more than 8,940 is not loaded"); bad += 1
 # BDPFn: the digit is patched in the overlay
 print("chkmsg:", "FAIL" if bad else "ok", f"({bad} problems)")
 sys.exit(1 if bad else 0)

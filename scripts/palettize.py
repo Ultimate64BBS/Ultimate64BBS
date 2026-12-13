@@ -8,14 +8,11 @@ The roles are letters g-u of ^Yc and ^Yz (see the manual, "Colour roles"): the b
 is, so a board changes its look with one section and not with copies of every screen. With the stock palette every
 rewritten screen looks exactly as before. The rules (a code that does not fit one stays a number):
 
-    c6 text            -> t PTEXT       (c6 before a z5 bar: h PHEADER; c6 before a variable or column: n PNAME;
-                                         c6 in the question sections (SURE, ...Q): q PASK)
-    c5 separator       -> s PSEP        (c5 before a variable or column: m PTIME)
-    c7 white           -> k PKEY        (c7 at the very end of a section, where the caller types: i PINPUT)
-    c3 yellow          -> p PPLACE      c1 red -> r PERROR    c2 green -> o PNOTICE    c8 grey -> g PDIM
-    z5 bar background  -> u PBAR
-
-The codes are the Ctrl-Y character ($19) or, in the text form, a backslash.
+    c6 text            -> g PRIMARY     (c6 in the question sections (SURE, ...Q): m WARNING)
+    c5 separator       -> h SECOND      (the colon, the ?, the separators)
+    c7 white           -> j TEXT
+    c3 yellow          -> i THIRD       c1 red -> n ERROR    c2 green -> k INFO    c8 grey -> o DISABLED
+    z5 bar background  -> h SECOND
 """
 import re
 import sys
@@ -67,31 +64,31 @@ def palettize_body(body, name):
         if kind == 'c':
             if val == '6':
                 if re.match(CMD + 'z5', tail):
-                    new = 'h'
+                    new = 'g'
                 elif re.match(r'(%|v[0-9]|\x11v|\{v)', tail) or re.match(CMD + '?v', tail):
-                    new = 'n'
+                    new = 'j'
                 elif ask:
-                    new = 'q'
-                else:
-                    new = 't'
-            elif val == '5':
-                if re.match(r'(%|v[0-9]|\x11v|\{v)', tail):
                     new = 'm'
                 else:
-                    new = 's'
+                    new = 'g'
+            elif val == '5':
+                if re.match(r'(%|v[0-9]|\x11v|\{v)', tail):
+                    new = 'j'
+                else:
+                    new = 'h'
             elif val == '7':
-                new = 'i' if m is last_c7 else 'k'
+                new = 'j'
             elif val == '3':
-                new = 'p'
+                new = 'i'
             elif val == '1':
-                new = 'r'
+                new = 'n'
             elif val == '2':
-                new = 'o'
+                new = 'k'
             elif val == '8':
-                new = 'g'
+                new = 'o'
         else:
             if val == '5':
-                new = 'u'
+                new = 'h'
         if new is not None:
             res.append(body[pos:m.start()])
             res.append(m.group(1) + m.group(2) + new)

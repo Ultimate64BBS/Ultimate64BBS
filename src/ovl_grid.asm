@@ -20,12 +20,68 @@ gr_entry:
         cmp #2
         bne _g1
         jmp gr_unk              ; op 2: an unknown command at the main menu: a number?
-_g1     jsr gr_main
-        lda #OVL_MAIL           ; the new mail notice, then the prompt
+_g1     ldx #0                  ; gr_cf: the screen is cleared before the grid when no art of the main menu came before it: the GRID command and the
+        lda scr_mm              ; prompt (ops 3 and 4), or the MAIN screen was missing (the core noted it in scr_mm)
+        cmp #2
+        bne _c0
+        inx
+_c0     lda ovl_op
+        cmp #3
+        bcc _c1
+        ldx #1
+_c1     stx gr_cf
+        lda #0
+        sta scr_mm
+        jsr gr_pref             ; A = EP item 4: 0 Entry, 1 Always, 2 Never
+        ldx ovl_op
+        cpx #3
+        beq _o3                 ; op 3: the GRID command: always
+        cpx #4
+        beq _o4
+        cmp #2                  ; op 1: the main menu was entered: the grid unless Never
+        bne _dr
+        beq _ch
+_o4     cmp #1                  ; op 4: the prompt of the main menu: the grid for Always, else the prompt itself
+        beq _dr
+        lda #13                 ; (MAIL.OVL's op: the core does not send the prompt back here)
+        sta ovl_op
+        lda #>(ov_clc-1)        ; (the return goes to the core: the prompt's overlay replaces this one in the window)
+        pha
+        lda #<(ov_clc-1)
+        pha
+        lda #SCR_PROMPT
+        ldx #B_PROMPT
+        jmp start_screen
+_o3     ldx cur                 ; (in an area: the screen is cleared, then the art of the area and its entries again)
+        lda n_area,x
+        beq _dr
+        jsr gr_clr
+        lda #>(ov_clc-1)
+        pha
+        lda #<(ov_clc-1)
+        pha
+        inc ar_art
+        jmp area_show
+_dr     jsr gr_main
+_ch     lda #OVL_MAIL           ; the new mail notice, then the prompt
         sta ov_chain
         lda #13
         sta ov_chain+1
         clc                     ; (C=1 would say the overlay is missing)
+        rts
+
+; gr_pref: A = how the caller wants the grid (EP item 4, user record byte UR_MENU bits 1-2): 0 on entering the main menu, 1 always, 2 never;
+; no account: 0
+gr_pref:
+        ldx cur
+        lda n_uidx,x
+        beq _r
+        jsr ur_get
+        lda ur_rec+UR_MENU
+        lsr a
+        and #3
+        rts
+_r      lda #0
         rts
 
 gr_main:
@@ -43,12 +99,29 @@ _w      stx gr_lw
         sta gr_o
         lda #>MENU_BUF
         sta gr_o+1
+        lda gr_cf               ; no art of the main menu before the grid: the screen is cleared first
+        beq _nc
+        lda #$19
+        jsr gr_put
+        lda #'f'
+        jsr gr_put
+        lda #'1'
+        jsr gr_put
+_nc     lda gr_o
+        sta gr_b0
+        lda gr_o+1
+        sta gr_b1
+        lda gr_only
+        beq _go1
+        jmp _sh
+_go1
         lda #0
         sta gr_cell
         sta gr_pass
         sta gr_mode
         sta gr_k
         jsr gr_style            ; numbered or classic labels for the main block (EP item 3)
+        jsr gr_cols             ; the colours: the sections ZGKEY, ZGLABEL and ZGOFF of the MAIN module (codes such as ^Ycl)
 _ps     jsr gr_head             ; its heading, a section ZGHMAIN / ZGHGLOB of the MAIN module
         jsr gr_load             ; this pass's bundle and table
         bcs _pn
@@ -65,10 +138,10 @@ _pn     inc gr_pass
         cmp #2
         bcc _ps
 _nf     lda gr_o
-        cmp #<MENU_BUF
+        cmp gr_b0
         bne _sh
         lda gr_o+1
-        cmp #>MENU_BUF
+        cmp gr_b1
         beq _no                 ; nothing listed
 _sh     lda #$19                ; the text ends with the MCI command q1: every mode off
         jsr gr_put
@@ -99,6 +172,15 @@ _sh     lda #$19                ; the text ends with the MCI command q1: every m
         jsr begin_screen
         jmp run_sync
 _no     rts
+
+; gr_clr: only the clear: gr_main with gr_only set shows a text of ^Yf1 and nothing else
+gr_clr  lda #1
+        sta gr_only
+        sta gr_cf
+        jsr gr_main
+        lda #0
+        sta gr_only
+        rts
 
 ; gr_load: the bundle of pass gr_pass's module and its command table. C=1: none
 gr_load:
@@ -443,10 +525,8 @@ _f2     tya
         cmp #CA_AREA
         bne _gc
         jsr gr_title
-_gc     lda #'a'                ; bright green key, bright cyan label
-        sta gr_kc
-        lda #'e'
-        sta gr_tc
+_gc     lda #0                  ; the key and label colours of the module (ZGKEY, ZGLABEL)
+        sta gr_off
         lda gr_act
         cmp #CA_SCREEN
         bne _em
@@ -463,21 +543,16 @@ _uc     lda (ZP_STR),y
         inx
         cpx #9
         bcc _uc
-        lda #'8'
-        sta gr_kc
-        sta gr_tc
+        lda #1                  ; (ZGOFF: both in the colour of a command that is not built)
+        sta gr_off
 _em     lda gr_cell             ; a line starts with two spaces
         bne _ni
         lda #' '
         jsr gr_put
         lda #' '
         jsr gr_put
-_ni     lda #$19
-        jsr gr_put
-        lda #'c'
-        jsr gr_put
-        lda gr_kc
-        jsr gr_put
+_ni     ldx #0                  ; the key's colour
+        jsr gr_col
         lda gr_kl               ; the key (at the start of the section: ZP_HOST), 3 wide
         sta gr_cl
         lda gr_num              ; the numbered block: the number of the cell
@@ -487,12 +562,8 @@ _ni     lda #$19
 _kk     lda #3
         sta gr_cw
         jsr gr_text
-        lda #$19
-        jsr gr_put
-        lda #'c'
-        jsr gr_put
-        lda gr_tc
-        jsr gr_put
+        ldx #1                  ; the label's colour
+        jsr gr_col
         lda gr_lp
         sta ZP_HOST
         lda gr_lp+1
@@ -517,6 +588,111 @@ _fl     lda #$19                ; a full line
         lda #0
         sta gr_cell
         rts
+
+; gr_cols: the colours of the grid are text of the MAIN module, not code: the sections ZGKEY, ZGLABEL and ZGOFF hold an MCI colour
+; code each (^Ycl: a role of the palette, or a number), copied into gr_cb (8 bytes each: the length, then the text). A missing section
+; is no colour at all.
+gr_cols:
+        ldx #23
+        lda #0
+_z      sta gr_cb,x
+        dex
+        bpl _z
+        lda #0
+        sta gr_cx
+_n      lda #SCR_MAINMENU       ; (sect_find leaves the found section in ms_lo: the bundle is read again for each)
+        sta which
+        jsr tb_fetch
+        bcs _nx
+        lda gr_cx               ; the name of this section: gr_cn (length, then the letters), 8 bytes each
+        asl a
+        asl a
+        asl a
+        tax
+        lda gr_cn,x
+        sta sc_nlen
+        ldy #0
+_c      lda gr_cn+1,x
+        sta sc_name,y
+        inx
+        iny
+        cpy sc_nlen
+        bcc _c
+        jsr sect_find
+        bcs _nx
+        lda ms_lo
+        sta ZP_HOST
+        lda ms_hi
+        sta ZP_HOST+1
+        lda gr_cx
+        asl a
+        asl a
+        asl a
+        tax                     ; X = the buffer
+        ldy #0
+_k      cpy ms_len_lo
+        bcs _e
+        cpy #7
+        bcs _e
+        lda (ZP_HOST),y
+        cmp #32
+        bcs _g                  ; (a control character other than the command character ends it)
+        cmp #$19
+        bne _e
+_g      sta gr_cb+1,x
+        inx
+        iny
+        bne _k
+_e      tya
+        pha
+        lda gr_cx
+        asl a
+        asl a
+        asl a
+        tax
+        pla
+        sta gr_cb,x
+_nx     inc gr_cx
+        lda gr_cx
+        cmp #3
+        bcc _n
+_r      rts
+gr_cn   .byte 5
+        .text "ZGKEY"
+        .byte 0,0
+        .byte 7
+        .text "ZGLABEL"
+        .byte 5
+        .text "ZGOFF"
+        .byte 0,0
+
+; gr_col: X = 0 the key's colour, 1 the label's: its text goes out (2: the colour of a command that is not built, gr_off)
+gr_col:
+        lda gr_off
+        beq _a
+        ldx #2
+_a      txa
+        asl a
+        asl a
+        asl a
+        tax
+        lda gr_cb,x
+        sta gr_cx
+        beq _r
+        ldy #0
+_p      sty gr_iy
+        txa
+        pha
+        lda gr_cb+1,x
+        jsr gr_put
+        pla
+        tax
+        inx
+        ldy gr_iy
+        iny
+        cpy gr_cx
+        bcc _p
+_r      rts
 
 ; gr_text: gr_cl characters from ZP_HOST, cut or padded with spaces to gr_cw
 gr_text:
@@ -642,8 +818,13 @@ gr_kl   .byte 0
 gr_ls   .byte 0
 gr_ll   .byte 0
 gr_lp   .word 0
-gr_kc   .byte 0
-gr_tc   .byte 0
+gr_off  .byte 0
+gr_cf   .byte 0
+gr_only .byte 0
+gr_b0   .byte 0
+gr_b1   .byte 0
+gr_cx   .byte 0
+gr_cb   .fill 24, 0
 gr_cl   .byte 0
 gr_cw   .byte 0
 gr_x    .byte 0

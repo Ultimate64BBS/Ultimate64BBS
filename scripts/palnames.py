@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """palnames.py: read and write the colour roles of a MODULE.TXT (or a help .TXT) by name.
 
-    python3 scripts/palnames.py --expand  FILE [FILE ...]   \\ct  becomes  \\c<PTEXT>   (to read and edit)
-    python3 scripts/palnames.py --compact FILE [FILE ...]   \\c<PTEXT>  becomes  \\ct   (what the board reads)
+    python3 scripts/palnames.py --expand  FILE [FILE ...]   \\cg  becomes  \\c<PRIMARY>   (to read and edit)
+    python3 scripts/palnames.py --compact FILE [FILE ...]   \\c<PRIMARY>  becomes  \\cg   (what the board reads)
 
 The board only knows the letter (a role is a letter g-z in ^Yc or ^Yz, see the manual, "Colour roles"); the names are
 for people. The names and letters come from the PALETTE section of system/PALETTE.TXT (lines like
-"t=6 PTEXT") or of the file given with --palette. The command character (Ctrl-Y, or a backslash in the text form) is
+"g=6 PRIMARY") or of the file given with --palette. The command character (Ctrl-Y, or a backslash in the text form) is
 left as it is. A role letter the palette does not name stays a letter. Files are rewritten in place; a file that has
 no role in it is left alone.
 """
@@ -17,7 +17,7 @@ import sys
 BS = chr(92)
 CMD = '(?:\x19|' + re.escape(BS) + ')'
 HERE = os.path.dirname(os.path.abspath(__file__))
-STOCK = os.path.join(HERE, '..', 'system', 'modules', 'PALETTE.TXT')
+STOCK = os.path.join(HERE, '..', 'system', 'PALETTE.TXT')
 
 
 def load_palette(path):
@@ -40,7 +40,7 @@ def expand(text, roles):
 
 def compact(text, roles):
     names = {v.upper(): k for k, v in roles.items()}
-    pat = re.compile('(' + CMD + ')([cz])<([A-Za-z0-9]+)>')
+    pat = re.compile('(' + CMD + ')([cz])<([A-Za-z0-9+-]+)>')
 
     def one(m):
         k = names.get(m.group(3).upper())

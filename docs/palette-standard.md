@@ -1,6 +1,6 @@
 # Palette standard (proposal, 2026-12-13)
 
-**Status: proposal, nothing is changed yet.** The roles follow MudBlazor's palette (https://mudblazor.com/customization/palette): a few
+**Status: migrated 2026-12-13** (the old names and letters are gone; the shades `+`/`-` are only names so far, `h` is `PRIMARY+`, no lookup is built). The roles follow MudBlazor's palette (https://mudblazor.com/customization/palette): a few
 semantic roles, each with an optional Lighten and Darken shade, and three text roles. The board only has 16 colours, so a role is a colour
 number (0-15); there is no alpha and no contrast-text pair.
 
@@ -19,7 +19,6 @@ a comment. A text uses the slot: `^Ych` sets the colour, `^Yzu` sets the backgro
 | `SUCCESS` | Success | done, added, saved (new) | `SUCCESS+` `SUCCESS-` |
 | `WARNING` | Warning | careful, are you sure? (new) | `WARNING+` `WARNING-` |
 | `ERROR` | Error | failed, not allowed | `ERROR+` `ERROR-` |
-| `DARK` | Dark | dim panels, background bars | `DARK+` `DARK-` |
 | `TEXT` | TextPrimary | labels, body text | none |
 | `TEXT2` | TextSecondary | values, names, times, input | none |
 | `DISABLED` | TextDisabled | dimmed, unavailable | none |
@@ -47,11 +46,10 @@ Uses are counted in the shipped texts under `system/` (2026-12-13); the core (`s
 | `q` | PASK | 6 | 8 | `INFO` | prompts that ask (merged with `o`) |
 | `l` | PHILITE | 7 | 4 | `TEXT2+` | a subject or a word that stands out |
 | `u` | PBAR | 5 | 16 (z) | `PRIMARY` | the bar background (`^Yzu`) |
-| `j` | PKEYBG | 0 | 0 | `DARK` | unused |
-| `v` | PKEYFG | 7 | 0 | `THIRD+` | unused |
+| `j` | PKEYBG | 0 | 0 | (dropped) | unused |
 | `3 5 6 7` | literal numbers | | 29 | (to a role) | `^Yc3` 4, `^Yc5` 8, `^Yc6` 8, `^Yc7` 9: the old screens that name a colour, not a role |
 
-Not in the old palette, new: `SUCCESS`, `WARNING`, `DARK` as a text colour. They take slots `w`, `x`, `y`.
+Not in the old palette, new: `SUCCESS`, `WARNING` (and `DARK`, dropped 2026-12-13: no screen used it). They take slots `w`, `x`, `y`.
 
 ## Decisions (owner, 2026-12-13)
 - **The host console is outside the board's theming** (`system/console/MODULE.TXT`, the status line with `^Yc3` .. `^Yc7`): its colours stay fixed, they are not converted to roles.
@@ -70,5 +68,33 @@ Not in the old palette, new: `SUCCESS`, `WARNING`, `DARK` as a text colour. They
 ## Steps
 1. Rename only: `PALETTE.TXT` and `[PALETTEP]` get the new names, the letters stay; no screen changes.
 2. Merge: a script rewrites `^Yc<old>` to `^Yc<new>` in `system/` (checked by `scripts/chkmsg.py`), one old role at a time.
-3. Add `SUCCESS`, `WARNING`, `DARK` in the free slots; the shades (`+`, `-`) are a core change in the code that reads the letter (core headroom: 23 bytes
+3. Add `SUCCESS`, `WARNING` in the free slots; the shades (`+`, `-`) are a core change in the code that reads the letter (core headroom: 23 bytes
    on 2026-12-13, so the lookup goes into an overlay or the MCI part that already holds the palette).
+
+## Migration done (2026-12-13)
+- Letters now: `u` PRIMARY, `h` PRIMARY+, `p` SECOND, `k` THIRD, `o` INFO, `v` SUCCESS, `w` WARNING, `r` ERROR, `t` TEXT, `g` DISABLED, `s` LINES; `x y z` free.
+- Merged: `i n m l` -> `k` (THIRD), `q` (questions) -> `w` (WARNING, owner 2026-12-13). Every `^Yc`/`^Yz` code in `system/` and the GoldenTempleBBS repo was rewritten (174 codes in 7 files).
+- `system/PALETTE.TXT`, `GOLDEN/PALETTE.txt` (card and repo), the manual table, `scripts/palnames.py`, `scripts/palettize.py` and the boardsim palette scenario follow the new names.
+
+## Revised 2026-12-13 (owner: "break a few eggs")
+From the owner's eyes the primary colour is the board's dominant text colour (cyan on stock, green on GOLDEN), not the bar. The roles were renamed in place; only `^Yzu` became `^Yzs` (35 uses):
+
+| Letter | Now | Was | Stock | Used for |
+|---|---|---|---|---|
+| `t` | `PRIMARY` | TEXT | 6 cyan | prompts, labels, titles |
+| `h` | `PRIMARY+` | PRIMARY+ | 6 cyan | headings, text on a bar |
+| `s` | `SECOND` | LINES | 5 magenta | bar background (`^Yzs`), colons, `?`, separators |
+| `p` | `THIRD` | SECOND | 3 yellow | places |
+| `k` | `TEXT` | THIRD | 7 white | keys, numbers, values, names, input |
+| `o` `v` `w` `r` `g` | `INFO` `SUCCESS` `WARNING` `ERROR` `DISABLED` | same | | status and greyed |
+
+`u` (the old bar role), `j` (DARK, dropped) are free. Not yet done: the grid on the main menu still has literal colours in `src/ovl_grid.asm` (key `a`, label `e`, under construction `8`).
+
+`PRIMARY+` (`h`) was dropped 2026-12-13: its 49 uses (headings, text on a bar, highlighted names in prompts) moved to `PRIMARY` (`t`). Free letters: `h j u x y z`. The `+`/`-` shades are no longer planned for a slot of their own.
+
+## Letters g-o in list order (2026-12-13)
+The codes were reordered so the roles run `g` to `o` in the order of the list: `g` PRIMARY, `h` SECOND, `i` THIRD, `j` TEXT, `k` INFO, `l` SUCCESS, `m` WARNING, `n` ERROR, `o` DISABLED. `p` to `z` are free. A bar background is `^Yzh`. 1,099 codes in `system/` and the GoldenTempleBBS repo were rewritten (and the same files on the card); the Help prompt in `ovl_menu.asm` too.
+
+`p` UNKNOWN (new, 7 white on stock and GOLDEN): the "Unknown command" screen; a mistyped command is not an error. `q` to `z` are free.
+
+`q` PROMPT (new, 6 cyan on stock): every question and prompt (the prompt text before its colon, and the questions that were on `WARNING`). `WARNING` has no stock use now. `r` to `z` are free.

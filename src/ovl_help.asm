@@ -363,8 +363,6 @@ hl_tab  .text "MENU", 0, 0, 0, 0
         .text "WHO", 0, 0, 0, 0, 0
         .text "HIDE", 0, 0, 0, 0
         .text "MUFFLE", 0, 0
-        .text "PW", 0, 0, 0, 0, 0, 0
-        .text "SQ", 0, 0, 0, 0, 0, 0
         .text "EU", 0, 0, 0, 0, 0, 0
         .text "EP", 0, 0, 0, 0, 0, 0
         .text "FEEDBACK"

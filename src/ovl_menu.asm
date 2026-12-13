@@ -1409,7 +1409,7 @@ hp_p1   .null "PROF/HELP/"
 hp_p2   .null "SYSTEM/HELP/"
 hp_ext  .null ".TXT"
 hp_no   .text $19, "n1No such topic.", 0
-hp_pr   .text $19, "n1", $19, "ct", "Help", $19, "cs", ": ", $19, "ci", 0     ; (the look of the main prompt)
+hp_pr   .text $19, "n1", $19, "cg", "Help", $19, "ch", ": ", $19, "cj", 0     ; (the look of the main prompt)
 
 ; the boot console's report. Counts are in the core: c_scn (module screens of the system), c_pfs (PFiles of the system folder),
 ; ovr_scr (screens of the board's own), ovr_men (its menu files), c_pfl (its own PFiles), ar_cnt (menu areas)

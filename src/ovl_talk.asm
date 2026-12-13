@@ -163,7 +163,15 @@ _ok
 
 tk_sent ldx cur
         lda llen,x
-        beq tk_prompt           ; nothing typed: no page
+        bne _pg
+        lda #<tk_nl             ; (the reason's Enter did not end the line)
+        ldy #>tk_nl
+        jsr tk_say
+        lda #<n_canc            ; nothing typed: no page, and the caller is told (the section CHATCANC of the module)
+        ldy #>n_canc
+        jsr msg_say
+        jmp tk_prompt
+_pg
         jsr om_base             ; the reason ends with a zero
         clc
         adc llen,x
@@ -556,13 +564,18 @@ _r      lda node_board,x
 _k      tay
         lda bd_ai,y
         rts
+; tk_cn: nothing typed for an online message: "Cancelled." (CHATCANC), then the prompt
+tk_cn   lda #<n_canc
+        ldy #>n_canc
+        jsr msg_say
+        jmp olm_cancel
 tb_y    .byte 0
 tb_t    .byte 0
 ; tk_pick: the port typed after "Send to port": must be another caller with no message waiting
 tk_pick:
         ldx cur
         lda llen,x
-        beq olm_cancel
+        beq tk_cn
         jsr lb_base
         tax
         lda lbuf,x
@@ -582,6 +595,8 @@ _ok     tay                     ; (yourself is fine too)
         bne olm_bad
         lda n_muf,y             ; muffled: the same answer as for a caller who is not there
         bne olm_bad
+        lda n_hide,y            ; hidden from WHO: not there either
+        bne olm_bad
         jsr olm_same            ; a caller of another board is not there either
         bne olm_bad
         lda olm_from,y
@@ -589,15 +604,46 @@ _ok     tay                     ; (yourself is fine too)
         ldx cur
         tya
         sta olm_to,x
+        tya
+        jsr tk_to
         lda #SCR_OLMMSG
         ldx #B_OLMMS
         jmp start_screen
+
+; tk_to: A = the node a message goes to: v117 = his handle, v116 = his port (the section OLMMSG says "Send To"; the WHO and OLM lists fill both again)
+tk_to   pha
+        tay
+        asl a
+        asl a
+        asl a
+        asl a
+        sty tmp_a
+        clc
+        adc tmp_a               ; * 17: bi_handle
+        tax
+        ldy #0
+_hc     lda bi_handle,x
+        beq _he
+        sta bi_gstr + 17 * 32,y
+        inx
+        iny
+        cpy #30
+        bcc _hc
+_he     lda #0
+        sta bi_gstr + 17 * 32,y
+        pla
+        clc
+        adc #'0'
+        sta bi_gstr + 16 * 32
+        lda #0
+        sta bi_gstr + 16 * 32 + 1
+        rts
 
 ; tk_send: the message is typed: queue it for the other caller (shown at their next idle prompt)
 tk_send:
         ldx cur
         lda llen,x
-        beq olm_cancel
+        beq tk_cn
         jsr om_base
         clc
         adc llen,x
@@ -766,7 +812,9 @@ tk_rkey:
         plp
         beq _y
         jmp olm_cancel
-_y
+_y      ldx cur
+        lda olm_to,x            ; (the one who wrote)
+        jsr tk_to
         lda #SCR_OLMMSG
         ldx #B_OLMMS
         jmp start_screen
@@ -778,6 +826,8 @@ tk_y        .byte 0
 tk_hdr      .text "Page from node ", 0
 tk_f6s      .text "Chat", 0, "Away", 0
 n_reason    .null "CHATWHY"
+n_canc      .null "CHATCANC"
+tk_nl       .byte 13, 0
 n_away      .null "CHATAWAY"
 m_reason    .text 13, $86, "Enter a reason for wanting to chat.", 13, $85, ": ", $87, 0
 m_paging    .text 13, 13, $86, "Now paging the Sysop!", $87, 13, 0

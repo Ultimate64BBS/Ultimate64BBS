@@ -6,16 +6,15 @@ C, CHAT      0  entry TALK
 F, FEEDBACK  0  entry FEEDBACK
 MR           1  entry READMAIL
 MS           1  entry WRITEMAIL
-PW, PASSWORD 0  entry PW
-?, H, HELP   0  screen HELP
-O, OFF, Q    0  hangup
 CC, CONF     1  entry CONF
 EU           0  entry INFO
 EP           0  entry XEP
 HI, HIDE     1  entry HIDE
 MUF, MUFFLE  1  entry QUIET
 OLM          1  entry OLM
-SQ           0  entry SECQ
 WHO          0  screen WHO
+GRID         0  entry SHOWGRID
 NIGHT        3  entry NIGHT
 FTNIN        3  entry GETFTN
+?, H, HELP   0  screen HELP
+O, OFF, Q    0  hangup

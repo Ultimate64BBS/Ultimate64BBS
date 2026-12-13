@@ -72,31 +72,51 @@ _t      lda #<ep_mh             ; (the screen is cleared by the section)
         lda #<ep_m1
         ldy #>ep_m1
         jsr ed_msg
+        ldx cur                 ; a line of 60 columns or more: two columns (1 and 3, then the hours under the time, then 2 and 4)
+        lda mc_width,x
+        cmp #60
+        lda #1
+        adc #0                  ; (ep_nar: 1 the hours on their own line, 2 the time alone: the hours come later)
+        sta ep_nar
         lda ur_rec+UR_TZ
         jsr ep_ptime
+        lda ep_nar
+        cmp #2
+        bne _n1
+        lda #<ep_w3
+        ldy #>ep_w3
+        jsr ed_msg
+        jsr ep_v3
+        jsr ep_nl
+        jsr ep_hrs
+        lda #0
+        sta ep_nar
         lda #<ep_m2
         ldy #>ep_m2
         jsr ed_msg
-        lda ur_rec+UR_ED
-        beq _l
-        lda #<ep_mvis
-        ldy #>ep_mvis
-        bne _w
-_l      lda #<ep_mline
-        ldy #>ep_mline
-_w      jsr ed_msg
+        jsr ep_v2
+        lda #<ep_w4
+        ldy #>ep_w4
+        jsr ed_msg
+        jsr ep_v4
+        jmp _n9
+_n1     lda #0
+        sta ep_nar
+        lda #<ep_m2
+        ldy #>ep_m2
+        jsr ed_msg
+        jsr ep_v2
+        jsr ep_nl
         lda #<ep_m4
         ldy #>ep_m4
         jsr ed_msg
-        lda ur_rec+UR_MENU
-        and #1
-        beq _nu
-        lda #<ep_mcls
-        ldy #>ep_mcls
-        bne _w2
-_nu     lda #<ep_mnum
-        ldy #>ep_mnum
-_w2     jsr ed_msg
+        jsr ep_v3
+        jsr ep_nl
+        lda #<ep_m5
+        ldy #>ep_m5
+        jsr ed_msg
+        jsr ep_v4
+_n9     jsr ep_nl
         lda #<ep_m3
         ldy #>ep_m3
 ep_ask  jsr ed_msg              ; a key is asked for (mode 3, op 9)
@@ -121,11 +141,7 @@ ep_quit lda #13                 ; (the key that left was not echoed: a new line,
         sta e_len
         jsr ed_flush
         jsr ed_state_out
-        ldx cur
-        lda n_area,x
-        bne _tp
-        jmp main_top            ; EP was called at the main menu: the main menu is shown again (the grid may change with item 3)
-_tp     jmp to_prompt
+        jmp to_prompt           ; (back at the prompt: no grid again; a change of item 3 shows at the next ?)
 
 ; op 9: a key at the table
 ep_key  jsr ed_state_in
@@ -136,6 +152,8 @@ ep_key  jsr ed_state_in
         beq _ed
         cmp #'3'
         beq _mn
+        cmp #'4'
+        beq _gd
         cmp #13
         beq ep_quit
         cmp #$1B
@@ -170,6 +188,20 @@ _mn     jsr ep_load
         lda ur_rec+UR_MENU
         eor #1
         sta ur_rec+UR_MENU
+        jsr ep_save
+        jmp ep_show
+_gd     jsr ep_load             ; 4: Entry, Always, Never, Entry ...
+        bcs ep_quit
+        lda ur_rec+UR_MENU
+        clc
+        adc #2
+        pha
+        and #6
+        cmp #6
+        pla
+        bcc _g1
+        and #$F9
+_g1     sta ur_rec+UR_MENU
         jsr ep_save
         jmp ep_show
 ep_keep jsr ed_flush
@@ -234,6 +266,33 @@ _a      lda #$87
         jsr ed_pc
         lda #' '
         jmp ed_pc
+
+ep_nl   lda #13
+        jmp ed_pc
+ep_v2   lda ur_rec+UR_ED        ; the editor, the main menu and the grid: their value texts
+        beq _l
+        lda #<ep_mvis
+        ldy #>ep_mvis
+        jmp ed_msg
+_l      lda #<ep_mline
+        ldy #>ep_mline
+        jmp ed_msg
+ep_v3   lda ur_rec+UR_MENU
+        and #1
+        beq _nu
+        lda #<ep_mcls
+        ldy #>ep_mcls
+        jmp ed_msg
+_nu     lda #<ep_mnum
+        ldy #>ep_mnum
+        jmp ed_msg
+ep_v4   lda ur_rec+UR_MENU
+        lsr a
+        and #3
+        tax
+        lda ep_gl,x
+        ldy ep_gh,x
+        jmp ed_msg
 
 ; ep_ptime: A = the hours (signed): the time of the board's clock that far on, as "Mon  7-Dec-2026  7:14p (+0 hours)"
 ep_ptime
@@ -350,9 +409,23 @@ _h      jsr ed_dec
         jsr ed_pc
         lda ep_ap
         jsr ed_pc
-        lda #<ep_mpl            ; "  (" and the hours, a sign first
+        lda ep_nar              ; (only in the table of EP: the time screen has room for it)
+        cmp #2
+        bne ep_hrs
+        rts                     ; (two columns: the hours are printed by ep_hrs later)
+ep_hrs  lda ep_nar              ; "  (" and the hours, a sign first (ep_nar 1: EPPARN, a new line and the tab; 2: EPPARX, the tab only)
+        bne _w2
+        lda #<ep_mpl
         ldy #>ep_mpl
-        jsr ed_msg
+        bne _wd
+_w2     lda #<ep_mpn
+        ldy #>ep_mpn
+                lda ep_nar
+        cmp #2
+        bne _wd
+        lda #<ep_mpx
+        ldy #>ep_mpx
+_wd     jsr ed_msg
         lda ep_z
         bpl _sp
         lda #'-'
@@ -494,6 +567,17 @@ ep_mcls #named "EPCLS"
 ep_m3   #named "EPASK"
 ep_mt   #named "EPTIME"
 ep_mpl  #named "EPPAR"
+ep_nar  .byte 0
+ep_mpn  #named "EPPARN"
+ep_mpx  #named "EPPARX"
+ep_w3   #named "EPW3"
+ep_w4   #named "EPW4"
+ep_m5   #named "EPL4"
+ep_mg0  #named "EPGE"
+ep_mg1  #named "EPGA"
+ep_mg2  #named "EPGN"
+ep_gl   .byte <ep_mg0, <ep_mg1, <ep_mg2
+ep_gh   .byte >ep_mg0, >ep_mg1, >ep_mg2
 ep_mhr  #named "EPHRS"
 ep_mnoclk #named "EPNOCLK"
 ep_mnone #named "EPNONE"

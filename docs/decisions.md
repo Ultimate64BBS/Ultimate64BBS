@@ -144,7 +144,7 @@ Newest first inside each section. Dates are the day the decision was made.
 - **Account 1 is the special sysop account:** its level cannot be changed (`ENSYS`, the Level row is grey in `EAOWN`); another sysop may
   demote themselves. A rename does not print "Handle changed".
 - **Module size.** `MODULE.TXT` is read into the 9,216-byte buffer: a longer stock MAIN cut off its last sections ("SCREEN FILE MISSING"
-  at login). Check the byte count of each `MODULE.TXT` after an edit (stock MAIN is about 7,100 now; GT MAIN 7,892). A new screen needs `SCR_*`, `SCR_COUNT`, the
+  at login). **The real limit for MAIN and GLOBAL is about 8,950 bytes, not 9,216** (measured 2026-12-13: GLOBAL at 8,937 loads, at 8,962 no screen of it does, no error; `scripts/chkmsg.py` fails the build above 8,940). Check the byte count of each `MODULE.TXT` after an edit (stock MAIN is about 7,100 now; GT MAIN 7,892). A new screen needs `SCR_*`, `SCR_COUNT`, the
   `#scrname` entry, `mod_tab` and `scr_where` to grow together; if the module is nearly full, put it in another module (the EAOWN
   screens are in NEWUSER, `mod_tab` 4).
 

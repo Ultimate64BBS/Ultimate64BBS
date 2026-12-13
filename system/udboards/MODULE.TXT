@@ -1,57 +1,57 @@
 [UDNONE]
-n1coThere are no files.cin1
+n1ckThere are no files.cjn1
 
 [UDNOMSG]
-n1crNo such file.cin1
+n1cnNo such file.cjn1
 
 [UDDELD]
-n1coFile deleted.cin1
+n1ckFile deleted.cjn1
 
 [UDREST]
-n1coFile restored.cin1
+n1ckFile restored.cjn1
 
 [UDNOBASE]
-n1crBase not found.cin1
+n1cnBase not found.cjn1
 
 [UDNOTIN]
-n1crNot in a base.cin1
+n1cnNot in a base.cjn1
 
 [UDNOFILE]
-n1crNo such file.cin1
+n1cnNo such file.cjn1
 
 [UDNOWR]
-n1crYour level may not upload here.cin1
+n1cnYour level may not upload here.cjn1
 
 [UDGO]
-n1coStart your ZMODEM download now. ^X aborts.cin1
+n1ckStart your ZMODEM download now. ^X aborts.cjn1
 
 [UDOK]
-n1coTransfer complete.cin1
+n1ckTransfer complete.cjn1
 
 [UDBAD]
-n1crTransfer failed.cin1
+n1cnTransfer failed.cjn1
 
 [UDOPEN]
-n1crCannot open the file.cin1
+n1cnCannot open the file.cjn1
 
 [UDANONE]
-n1coNo files to add.cin1
+n1ckNo files to add.cjn1
 
 [UDKQ1]
-n1coRemove this file from the base? (y/N): ci
+n1ckRemove this file from the base? (y/N): cj
 
 [UDKQ2]
-coDelete this file from disk? (y/N): ci
+ckDelete this file from disk? (y/N): cj
 
 [UDYES]
-coYescin1
+ckYescjn1
 
 [UDNO]
-coNocin1
+ckNocjn1
 
 [UDKEPT]
-coThe file stays on disk (A adds it back).cin1
+ckThe file stays on disk (A adds it back).cjn1
 
 [UDNOMB]
-n1crNot available in a message base.cin1
+n1cnNot available in a message base.cjn1
 

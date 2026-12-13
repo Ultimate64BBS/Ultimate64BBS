@@ -1,7 +1,7 @@
 \+
-\f1\ch\zuEP{.99}\z0
+\f1\cg\zhEP{.99}\z0
 
-\ctEdit your preferences:
+\cgEdit your preferences:
  1  the local time: your hours from
     the board's clock
  2  the editor: line or visual

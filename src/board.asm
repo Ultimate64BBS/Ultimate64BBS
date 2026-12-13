@@ -2009,7 +2009,13 @@ start_screen:
         lda n_area,y
         beq _nap0
         jmp area_prompt
-_nap0   lda which
+_nap0   lda ovl_op              ; the prompt of the main menu: GRID.OVL op 4 first (the grid when EP says Always; it starts the prompt itself)
+        cmp #13                 ; (op 13: MAIL.OVL is starting the prompt after it)
+        beq _np1
+        lda #4
+        ldx #OVL_GRID
+        jmp ov_run
+_np1    lda which
 _nap    tay                     ; the module this screen belongs to
         ldx cur
         lda scr_where,y
@@ -2632,6 +2638,7 @@ _nb     cmp #B_RDS              ; a missing WELCOME is skipped too
         bne _nw
         lda n_wel,x
         beq _nw
+        sta scr_mm              ; (2: the MAIN screen is missing, GRID.OVL clears the screen before the grid)
         jmp welcome_next
 _nw     lda want
         cmp #B_DMSGA            ; a missing detection message is simply skipped
@@ -3731,12 +3738,11 @@ _nbs    cmp #'U'
         beq _mm
         cmp #'I'
         beq eu_start            ; EU (entry INFO): the caller edits his profile
-        cmp #'P'
-        beq pw_start
         cmp #'S'
         bne _nsq
-        lda #OP_SQ              ; SECQ: the caller sets or removes his security question (REG.OVL)
-        jmp reg_ovl
+        lda #3                  ; SHOWGRID (the unlisted command GRID): GRID.OVL op 3 (the grid at the main menu, in an area the screen is cleared and its art and entries shown again)
+        ldx #OVL_GRID
+        jmp ov_run
 _nsq    cmp #'T'
         beq tk_start            ; TALK: page the sysop (TALK.OVL)
         cmp #'X'
@@ -4824,6 +4830,7 @@ _miss   lda #0
         sta ov_chain
         jmp ovl_unavail
 ov_chain .byte 0,0
+scr_mm   .byte 0
 ov_clc  clc                     ; (an overlay that ends in the core's prompt pushes ov_clc-1: its own frame is gone from the window by then, and C=1 would say it is missing)
         rts
 esc_st   .fill 6, 0              ; per node: 0, 1 after ESC, 2 inside ESC [ ... (line_key)

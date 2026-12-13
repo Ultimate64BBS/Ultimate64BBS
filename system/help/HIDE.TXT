@@ -1,5 +1,5 @@
 \+
-\f1\ch\zuHI or HIDE{.99}\z0
+\f1\cg\zhHI or HIDE{.99}\z0
 
-\ctHides you from the \ckWHO\ct list. Type it again to show yourself.
+\cgHides you from the \cjWHO\cg list. Type it again to show yourself.
 

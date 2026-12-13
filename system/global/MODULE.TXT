@@ -1,39 +1,41 @@
 [CHATAWAY]
-n1ctThe Sysop is not available for chat right now.n1Leave a message instead (Enter to skip).n1cs: ci
+n1cgThe Sysop is not available for chat right now.n1Leave a message instead (Enter to skip).n1ch: cj
+[CHATCANC]
+n1ckCancelled.cjn1
 [CHATWHY]
-n1ctEnter a reason for wanting to chat.n1cs: ci
+n1cqEnter a reason for wanting to chat.n1ch: cj
 [DENIED]
-n1crSorry, you have not been cleared to usen1that command.n1q1
+n1cnSorry, you have not been cleared to usen1that command.n1q1
 [EADEL]
-n1ctDelete v108}cs? ck(y/N) 
+n1cgDelete v108}ch? cj(y/N) 
 [EALVL]
-n1ctNew level (0-3)cs: ckv108}
+n1cgNew level (0-3)ch: cjv108}
 [AEQ]
-v119}ctv108}cs: ckv109}
+v119}cgv108}ch: cjv109}
 [EAMSG]
-n1cov119}cnv108}n1q1
+n1ckv119}cjv108}n1q1
 [EANAME]
-n1ctNew handlecs: ckv108}
+n1cgNew handlech: cjv108}
 [EAOWN]
-f1chzuEdit Account v110}.99}z0n1ck 1) ctHandle.13}cs:ck v108}n1ck 2) ctName.13}cs:ck v114}n1ck 3) ctFrom.13}cs:ck v112}n1ck 4) ctEmail.13}cs:ck v115}n1cg 5) Level.13}cg: v109}n1ck 6) ctPassword.13}cs:ck ********n1ck 7) ctBanner.13}cs:ck v113}v116}n1n1ck D) ctDelete this accountn1n1cov119}crv111}ctEnter the # of the item to change, or press ENTER to continue.n1cs: ci
+f1cgzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgName.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 4) cgEmail.13}ch:cj v115}n1co 5) Level.13}: v109}n1cj 6) cgPassword.13}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [EAOWN8]
-f1chzuEdit Account v110}.99}z0n1ck 1) ctHandle.13}cs:ck v108}.41}ck 2) ctName.54}cs:ck v114}n1ck 3) ctFrom.13}cs:ck v112}.41}ck 4) ctEmail.54}cs:ck v115}n1cg 5) Level.13}cg: v109}.41}ck 6) ctPassword.54}cs:ck ********n1ck 7) ctBanner.13}cs:ck v113}v116}n1n1ck D) ctDelete this accountn1n1cov119}crv111}ctEnter the # of the item to change, or press ENTER to continue.n1cs: ci
+f1cgzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgName.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1co 5) Level.13}: v109}.41}cj 6) cgPassword.54}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [EAUSER]
-f1chzuEdit Account v110}.99}z0n1ck 1) ctHandle.13}cs:ck v108}n1ck 2) ctName.13}cs:ck v114}n1ck 3) ctFrom.13}cs:ck v112}n1ck 4) ctEmail.13}cs:ck v115}n1ck 5) ctLevel.13}cs:ck v109}n1ck 6) ctPassword.13}cs:ck ********n1ck 7) ctBanner.13}cs:ck v113}v116}n1n1ck D) ctDelete this accountn1n1cov119}crv111}ctEnter the # of the item to change, or press ENTER to continue.n1cs: ci
+f1cgzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgName.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 4) cgEmail.13}ch:cj v115}n1 5) cgLevel.13}ch:cj v109}n1 6) cgPassword.13}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [EAUSER8]
-f1chzuEdit Account v110}.99}z0n1ck 1) ctHandle.13}cs:ck v108}.41}ck 2) ctName.54}cs:ck v114}n1ck 3) ctFrom.13}cs:ck v112}.41}ck 4) ctEmail.54}cs:ck v115}n1ck 5) ctLevel.13}cs:ck v109}.41}ck 6) ctPassword.54}cs:ck ********n1ck 7) ctBanner.13}cs:ck v113}v116}n1n1ck D) ctDelete this accountn1n1cov119}crv111}ctEnter the # of the item to change, or press ENTER to continue.n1cs: ci
+f1cgzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgName.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1 5) cgLevel.13}ch:cj v109}.41} 6) cgPassword.54}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [EAWHO]
-n1ctEdit Accountcs: ctEnter a user handle or number.n1cs: ci
+n1cqEdit Accountch: cqEnter a user handle or number.n1ch: cj
 [EDCLEAR]
 Text cleared.n1
 [EDCMD]
-ctCommandcs: ci
+cqCommandch: cj
 [EDDEL]
 Deleted.n1
 [EDFULL]
 The text is full.n1
 [EDHEAD]
-n1ctEditing.. U64BBS Line Editorn1Type text; .H for help, .S to save.n1ENTER ends a paragraph.cin1
+n1cgEditing.. U64BBS Line Editorn1Type text; .H for help, .S to save.n1ENTER ends a paragraph.cjn1
 [EDNO]
 Non1
 [EDNONE]
@@ -47,7 +49,7 @@ Saved.n1
 [EDSFAIL]
 Could not save.n1
 [EDSURE]
-ctAre you surecs? ck(y/N) 
+cgAre you surech? cj(y/N) 
 [EDUNK]
 Unknown: .H helps.n1
 [EDWRAPOFF]
@@ -87,165 +89,181 @@ Lower its level first.
 [ENTAKEN]
 That handle is taken.
 [EPASK]
-n1ctEnter the # of the item to change, or press ENTER to continue.n1cs: ci
+n1cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [EPHEAD]
-f1chzuEdit Preferences.99}z0n1
+f1cgzhEdit Preferences.99}z0n1
 [EPHRS]
-ck hours)
+cj hours)
 [EPL1]
-ck 1) ctLocal time.13}cs:ci 
+cj 1) cgLoc Time.13}ch:cj 
+[EPL4]
+cj 4) cgGrid.13}ch:cj 
+[EPGE]
+Entry
+[EPGA]
+Always
+[EPGN]
+Never
 [EPL3]
-ck 3) ctMain menu.13}cs:ci 
+cj 3) cgMain menu.13}ch:cj 
 [EPNUM]
-Numberedn1
+Numbered
 [EPCLS]
-Lettersn1
+Letters
 [EPL2]
-n1ck 2) ctEditor.13}cs:ci 
+n1cj 2) cgEditor.13}ch:cj 
 [EPLINE]
-Line editorn1
+Line editor
 [EPNOCLK]
 no clock
 [EPNONE]
 Preferences need an account.n1
 [EPPAR]
-ck  (
+cj  (
+[EPPARX]
+cj.15}(
+[EPW3]
+.40}cj 3) cgMain menu.53}ch:cj 
+[EPW4]
+.40}cj 4) cgGrid.53}ch:cj 
+[EPPARN]
+cjn1.15}(
 [EPTIME]
-n1n1cpPress RETURN if the time is correct.  Otherwise, press "=" to add an hour, or "-" to subtract an hour until it is correct.n1n1ci
+n1n1ckPress RETURN if the time is correct.  Otherwise, press "=" to add an hour, or "-" to subtract an hour until it is correct.n1n1cj
 [EPVIS]
-Visual editorn1
+Visual editor
 [EUASK]
-n1cnv108}ct (Enter keeps it, - clears it)cs: ci
+n1cjv108}cq (Enter keeps it, - clears it)ch: cj
 [EUASK1]
-n1ctFromcs: ckv112}
+n1cgFromch: cjv112}
 [EUASK2]
-n1ctBannercs: ckv113}v116}
+n1cgBannerch: cjv113}v116}
 [EUASK3]
-n1ctReal namecs: ckv114}
+n1cgReal namech: cjv114}
 [EUASK4]
-n1ctEmailcs: ckv115}
+n1cgEmailch: cjv115}
 [EUTAB]
-f1chzuUser Info.99}z0n1cg 1) Handle.13}cg:cg v108}n1ck 2) ctName.13}cs:ck v114}n1ck 3) ctFrom.13}cs:ck v112}n1ck 4) ctEmail.13}cs:ck v115}n1ck 5) ctQuestion.13}cs:ck v117}n1ck 6) ctAnswer.13}cs:ck v118}n1ck 7) ctBanner.13}cs:ck v113}v116}n1n1crv111}ctEnter the # of the item to change, or press ENTER to continue.n1cs: ci
+f1cgzhUser Info.99}z0n1co 1) Handle.13}: v108}n1cj 2) cgName.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 4) cgEmail.13}ch:cj v115}n1 5) cgQuestion.13}ch:cj v117}n1 6) cgAnswer.13}ch:cj v118}n1 7) cgBanner.13}ch:cj v113}v116}n1 8) cgPassword.13}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [EUTAB8]
-f1chzuUser Info.99}z0n1cg 1) Handle.13}cg:cg v108}.41}ck 2) ctName.54}cs:ck v114}n1ck 3) ctFrom.13}cs:ck v112}.41}ck 4) ctEmail.54}cs:ck v115}n1ck 5) ctQuestion.13}cs:ck v117}.41}ck 6) ctAnswer.54}cs:ck v118}n1ck 7) ctBanner.13}cs:ck v113}v116}n1n1crv111}ctEnter the # of the item to change, or press ENTER to continue.n1cs: ci
+f1cgzhUser Info.99}z0n1co 1) Handle.13}: v108}.41}cj 2) cgName.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1 5) cgQuestion.13}ch:cj v117}.41} 6) cgAnswer.54}ch:cj v118}n1 7) cgBanner.13}ch:cj v113}v116}n1 8) cgPassword.13}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [HELP]
-f1chzuGlobal Commands.99}z0n2
+f1cgzhGlobal Commands.99}z0n2
 [HELPC]
-n1chzuTalking to other callers.99}z0n2
+n1cgzhTalking to other callers.99}z0n2
 [HELPCQ]
 q1
 [HELPQ]
-n1cqShow the ways to talk to other callerscs? ck(Y/n) 
+n1cqShow the ways to talk to other callersch? cj(Y/n) 
 [MAILBYE]
 Quitn1
 
 [MAILCANC]
-ctCancelled.cin1
+cgCancelled.cjn1
 
 [MAILCONT]
-n1ctPlease include your name and contact information.n1
+n1cgPlease include your name and contact information.n1
 
 [MAILDEL]
-n1ctDeleted.cin1
+n1cgDeleted.cjn1
 
 [MAILEND]
-ctNo more mail.cin1
+cgNo more mail.cjn1
 
 [MAILFAIL]
-crSend failed.cin1
+cnSend failed.cjn1
 
 [MAILFBQ]
-n1cqWant to leave feedbackcs? ck(y/N) 
+n1cqWant to leave feedbackch? cj(y/N) 
 
 [MAILGONE]
-crMessage gone.cin1
+cnMessage gone.cjn1
 
 [MAILNEW]
-n1ctYou have new mail. Type MR to read it.cin1
+n1cgYou have new mail. Type MR to read it.cjn1
 
 [MAILNO]
 Non1
 
 [MAILNONE]
-n1ctYou have no mail.cin1
+n1cgYou have no mail.cjn1
 
 [MAILNOUSR]
-crNo such user.cin1
+cnNo such user.cjn1
 
 [MAILRQ]
-n1cq[N]ext [D]elete [R]eply [Q]uitcs? ci
+n1cq[N]ext [D]elete [R]eply [Q]uitch? cj
 
 [MAILSENT]
-ctMail sent.cin1
+cgMail sent.cjn1
 
 [MAILSUBJ]
-ctSubjectcs: ci
+cqSubjectch: cj
 
 [MAILTO]
-n1ctTo (account/handle)cs: ci
+n1cqTo (account/handle)ch: cj
 
 [MAILYES]
 Yesn1
 
 [NO]
-ckNon1
+cjNon1
 
 [OLM]
-n1chzuPort Handle   .22}Logon.28}Area.99}z0n1ck0.5}cnv108}.22}cmv113}.28}cpv118}n1ck1.5}cnv109}.22}cmv114}.28}cpv119}n1ck2.5}cnv110}.22}cmv115}.28}cpv120}n1ck3.5}cnv111}.22}cmv116}.28}cpv121}n1ck4.5}cnv112}.22}cmv117}.28}cpv122}n1n1ctSend to portcs: ci
+n1cgzhPort Handle   .22}Logon.28}Area.99}z0n1cj0.5}cgv108}.22}cjv113}.28}civ118}n1cj1.5}cgv109}.22}cjv114}.28}civ119}n1cj2.5}cgv110}.22}cjv115}.28}civ120}n1cj3.5}cgv111}.22}cjv116}.28}civ121}n1cj4.5}cgv112}.22}cjv117}.28}civ122}n1n1cqSend to portch: cj
 
 [OLMMSG]
-n1ctMessagecs: ci
+n1cgSend Toch: cjv117}ch - cgPort cjv116}n1cqMessagech: cj
 
 [OLMNO]
-n1crThat port is not available.
+n1cgThat port is not available.n1
 
 [OLMRX]
-n1ctMessage from ckv123}ct at ckv126}cs:n2ckv124}v125}n2ctPress ckYct to reply or ckEnterct to continuen1cs: ci
+n1cgMessage from cjv123}cg at cjv126}ch:n2cjv124}v125}n2cqPress cjYcq to reply or cjEntercq to continuen1ch: cj
 
 [OLMSENT]
-n1ctMessage to ckv123}ct at ckv126}cs:n2ckv124}v125}n1
+n1cgMessage to cjv123}cg at cjv126}ch:n2cjv124}v125}n1
 
 [PWAGAIN]
-n1ctAgaincs: ci
+n1cqAgainch: cj
 
 [PWBAD]
-crThat is not your password.cin1q1
+cnThat is not your password.cjn1q1
 
 [PWDIFF]
-crThe two do not match.cin1q1
+cnThe two do not match.cjn1q1
 
 [PWDONE]
-coPassword changed.cin1q1
+ckPassword changed.cjn1q1
 
 [PWNEW]
-n1ctNew passwordcs: ci
+n1cqNew passwordch: cj
 
 [PWNONE]
-crThat account is deleted.cin1q1
+cnThat account is deleted.cjn1q1
 
 [PWOLD]
-n1ctCurrent passwordcs: ci
+n1cqCurrent passwordch: cj
 
 [PWSHORT]
-crAt least 4 characters.cin1q1
+cnAt least 4 characters.cjn1q1
 
 [ROW]
-ck%3cct %10ncs: :2ck%d:0n1
+cj%3ccg %10nch: :2cj%d:0n1
 
 [SURE]
-n1cqAre you surecs? ck(y/N) 
+n1cqAre you surech? cj(y/N) 
 
 [ULDET]
-f1chzuUser details.99}z0n2ctNumber.12}cs:ck v110}n1ctHandle.12}cs:ck v108}n1ctLevel.12}cs:ck v109}n1ctCalls.12}cs:ck v111}n1ctFrom.12}cs:ck v112}n1ctBanner.12}cs:ck v113}v116}n2ck<ctprev ck>ctnext ck#ctuser ckQctuitcs: ci
+f1cgzhUser details.99}z0n2Number.12}ch:cj v110}n1cgHandle.12}ch:cj v108}n1cgLevel.12}ch:cj v109}n1cgCalls.12}ch:cj v111}n1cgFrom.12}ch:cj v112}n1cgBanner.12}ch:cj v113}v116}n2<cqprev cj>cqnext cj#cquser cjQcquitch: cj
 
 [ULIST]
-f1chzuNum Handle           Lv Calls.99}z0n1ckv130}cnv150}ckv170}n1ckv131}cnv151}ckv171}n1ckv132}cnv152}ckv172}n1ckv133}cnv153}ckv173}n1ckv134}cnv154}ckv174}n1ckv135}cnv155}ckv175}n1ckv136}cnv156}ckv176}n1ckv137}cnv157}ckv177}n1ckv138}cnv158}ckv178}n1ckv139}cnv159}ckv179}n1ckv140}cnv160}ckv180}n1ckv141}cnv161}ckv181}n1ckv142}cnv162}ckv182}n1ckv143}cnv163}ckv183}n1ckv144}cnv164}ckv184}n1ckv145}cnv165}ckv185}n1ckv146}cnv166}ckv186}n1ckv147}cnv167}ckv187}n1ckv148}cnv168}ckv188}n1ckv149}cnv169}ckv189}n1ctPage ckv90} ctof ckv91}ct  ck<ctprev ck>ctnext ck#ctuser ckQctuitcs: ci
+f1cgzhNum Handle           Lv Calls.99}z0n1cjv130}v150}v170}n1v131}v151}v171}n1v132}v152}v172}n1v133}v153}v173}n1v134}v154}v174}n1v135}v155}v175}n1v136}v156}v176}n1v137}v157}v177}n1v138}v158}v178}n1v139}v159}v179}n1v140}v160}v180}n1v141}v161}v181}n1v142}v162}v182}n1v143}v163}v183}n1v144}v164}v184}n1v145}v165}v185}n1v146}v166}v186}n1v147}v167}v187}n1v148}v168}v188}n1v149}v169}v189}n1cqPage cjv90} cqof cjv91}cq  cj<cqprev cj>cqnext cj#cquser cjQcquitch: cj
 
 [WHO]
-n1chzuPort Handle   .22}Logon.28}Area.99}z0n1ck0.5}cnv108}.22}cmv113}.28}cpv118}n1ck1.5}cnv109}.22}cmv114}.28}cpv119}v100}ckv123}n1ck2.5}cnv110}.22}cmv115}.28}cpv120}v101}ckv124}n1ck3.5}cnv111}.22}cmv116}.28}cpv121}v102}ckv125}n1ck4.5}cnv112}.22}cmv117}.28}cpv122}v103}ckv126}n1q1
+n1cgzhPort Handle   .22}Logon.28}Area.99}z0n1cj0.5}cgv108}.22}cjv113}.28}civ118}n1cj1.5}cgv109}.22}cjv114}.28}civ119}v100}cjv123}n12.5}cgv110}.22}cjv115}.28}civ120}v101}cjv124}n13.5}cgv111}.22}cjv116}.28}civ121}v102}cjv125}n14.5}cgv112}.22}cjv117}.28}civ122}v103}cjv126}n1q1
 
 [YES]
-ckYesn1
+cjYesn1
 
 [ZGC]
 C|Chat Sysop|
@@ -259,8 +277,11 @@ MR|Mail Read|
 [ZGMS]
 MS|Mail Send|
 
-[ZGPW]
-PW|Password|
+[ZGEU]
+EU|Edit Info|
+
+[ZGEP]
+EP|Prefs|
 
 [ZGH]
 ?|More Cmds|
@@ -304,8 +325,3 @@ MS|Mail send|Write to a user.
 [ZHO]
 O|Log off|Log off (O! = no ask).
 
-[ZHPW]
-PW|Password|Change password.
-
-[ZHSQ]
-SQ|Sec Quest|Change your question.

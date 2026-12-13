@@ -1,15 +1,15 @@
 \+
-\f1\ch\zuThe editors{.99}\z0
+\f1\cg\zhThe editors{.99}\z0
 
-\ctMail and feedback are written in an editor. \ckEP\ct sets which one you get: the line editor, or the visual editor (a full screen editor, for \ckANSI\ct and \ckPETSCII\ct terminals).
+\cgMail and feedback are written in an editor. \cjEP\cg sets which one you get: the line editor, or the visual editor (a full screen editor, for \cjANSI\cg and \cjPETSCII\cg terminals).
 
-Visual editor: type your text; the cursor keys move around. \ckCtrl-X\ct opens the bar: \ckA\ct abort, \ckS\ct save, \ckN\ct new, \ckL\ct the line editor, \ckP\ct preview. \ckCtrl-R\ct repaints the screen.
+Visual editor: type your text; the cursor keys move around. \cjCtrl-X\cg opens the bar: \cjA\cg abort, \cjS\cg save, \cjN\cg new, \cjL\cg the line editor, \cjP\cg preview. \cjCtrl-R\cg repaints the screen.
 
 Line editor: type lines. A dot at the start of a line begins a command:
- \ck.S\ct save   \ck.A\ct abort   \ck.L\ct list
- \ck.E\ct edit a line  \ck.D\ct delete a line
- \ck.I\ct insert  \ck.N\ct new  \ck.V\ct visual editor
- \ck.H\ct or \ck.?\ct the full help
+ \cj.S\cg save   \cj.A\cg abort   \cj.L\cg list
+ \cj.E\cg edit a line  \cj.D\cg delete a line
+ \cj.I\cg insert  \cj.N\cg new  \cj.V\cg visual editor
+ \cj.H\cg or \cj.?\cg the full help
 
-\ckMCI\ct codes in text: see \ckHELP\ct \ckMCI\ct.
+\cjMCI\cg codes in text: see \cjHELP\cg \cjMCI\cg.
 

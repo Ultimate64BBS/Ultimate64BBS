@@ -43,7 +43,7 @@ Five new modules is about 60 core bytes. If that is too much, the cheaper form i
 `<board>/<module>/MODULE.TXT`. `_BBS` stays meta only (owner), so a module file is not put in an area's `_BBS`.
 
 **Section names.** Each message is a section; the name is the overlay's prefix and a short key: `BDNOBASE`, `BDNOTIN`, `AEQLEVEL`, `AECANC`.
-The look is the one of the existing sections (`^Yn1 ^Ycr text ^Yci ^Yn1`: new line, colour, text, colour, new line), so a sysop can restyle
+The look is the one of the existing sections (`^Yn1 ^Ycr text ^Yck ^Yn1`: new line, colour, text, colour, new line), so a sysop can restyle
 one message without touching the code. Questions that wait for a key keep their code (`n_ask`, `ae_key`); only their words move.
 
 **The shipped file is the one source of truth.** An in-code fallback costs the same bytes the move is meant to save, so the overlays

@@ -273,14 +273,14 @@ def mail_scenario(prg, fs):
 
 def palette_scenario(prg, fs):
     """the palette: the roles g-z of ^Yc / ^Yz are the colours of the board's PALETTE section (stock: the shipped SYSTEM/PALETTE.TXT);
-    a board's own LOCAL MODULE.TXT with a PALETTE section recolours the stock screens (here ASK = yellow, SEP = red, BAR = blue) without copying them"""
+    a board's own LOCAL MODULE.TXT with a PALETTE section recolours the stock screens (here WARNING = yellow, SECOND = red) without copying them"""
     print("scenario PALETTE: the colour roles")
-    roles = [(b"t", b"PTEXT", 6), (b"s", b"PSEP", 5), (b"i", b"PINPUT", 7), (b"k", b"PKEY", 7), (b"n", b"PNAME", 6), (b"m", b"PTIME", 5), (b"p", b"PPLACE", 3),
-             (b"r", b"PERROR", 1), (b"o", b"PNOTICE", 2), (b"g", b"PDIM", 8), (b"h", b"PHEADER", 6), (b"u", b"PBAR", 5), (b"q", b"PASK", 6), (b"l", b"PHILITE", 7)]
+    roles = [(b"g", b"PRIMARY", 6), (b"h", b"SECOND", 5), (b"i", b"THIRD", 3), (b"j", b"TEXT", 7), (b"k", b"INFO", 6), (b"l", b"SUCCESS", 2),
+             (b"m", b"WARNING", 3), (b"n", b"ERROR", 1), (b"o", b"DISABLED", 8), (b"p", b"UNKNOWN", 7), (b"q", b"PROMPT", 6)]
     mine = {n: v for _, n, v in roles}
-    mine[b"PASK"] = 3
-    mine[b"PSEP"] = 1
-    mine[b"PBAR"] = 4
+    mine[b"WARNING"] = 5
+    mine[b"PROMPT"] = 3
+    mine[b"SECOND"] = 1
     sec = lambda d: b"".join(l + b"=" + b"%x " % d[n] + n + b"\n" for l, n, _ in roles)
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ")
@@ -298,11 +298,11 @@ def palette_scenario(prg, fs):
         i = raw.find(b"Are you sure")
         return done and finished, raw[i - 8:i + 60]
     ok_, seg = run_o(dict(fs))
-    ok = check("stock palette: Are you sure is cyan (ASK), the ? magenta (SEP), (y/N) white (KEY)", ok_ and seg.startswith(b"\x1b[22;36mAre you sure\x1b[22;35m? \x1b[22;37m(y/N)"), str(seg))
+    ok = check("stock palette: Are you sure is cyan (PROMPT), the ? magenta (SECOND), (y/N) white (TEXT)", ok_ and seg.startswith(b"\x1b[22;36mAre you sure\x1b[22;35m? \x1b[22;37m(y/N)"), str(seg))
     vfs = dict(fs)
     vfs[b"LOCAL/PALETTE.TXT"] = b"[PALETTE]\n" + sec(mine) + b"\n[PALETTEP]\n" + sec(mine) + b"\n"
     ok_, seg = run_o(vfs)
-    ok &= check("a board's own PALETTE section recolours the stock screen: ASK yellow, SEP red", ok_ and seg.startswith(b"\x1b[22;33mAre you sure\x1b[22;31m? \x1b[22;37m(y/N)"), str(seg))
+    ok &= check("a board's own PALETTE section recolours the stock screen: PROMPT yellow, SECOND red", ok_ and seg.startswith(b"\x1b[22;33mAre you sure\x1b[22;31m? \x1b[22;37m(y/N)"), str(seg))
     return ok
 
 
@@ -440,7 +440,7 @@ def ep_scenario(prg, fs):
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
     ok = check("finished", done and finished, d[-300:])
-    ok &= check("EP clears the screen and shows the table with the local time", b"Edit Preferences" in d and re.search(rb"1\) Local time\s*: Mon  7-Dec-2026  7:14p  \(\+0 hours\)", d) is not None and re.search(rb"2\) Editor\s*: Line editor", d) is not None and b"\x1b[2J" in relay.data_for(1), d[-600:])
+    ok &= check("EP clears the screen and shows the table with the local time", b"Edit Preferences" in d and re.search(rb"1\) Loc Time\s*: Mon  7-Dec-2026  7:14p[^\r]*\r\n\s*\(\+0 hours\)", d) is not None and re.search(rb"2\) Editor\s*: Line editor", d) is not None and b"\x1b[2J" in relay.data_for(1), d[-600:])
     ok &= check("= and - move the time by an hour, past midnight into the next day", b"Mon  7-Dec-2026  6:14p  (-1 hours)" in d and b"Tue  8-Dec-2026  12:14a  (+5 hours)" in d, d[-900:])
     ok &= check("the year rolls over, and a leap day is found", b"Fri  1-Jan-2027  4:14a  (+6 hours)" in d and b"Tue 29-Feb-2028  11:14p  (-2 hours)" in d, d[-900:])
     ok &= check("Enter keeps the hours, the table shows them; 2 switches the editor", d.count(b"(-2 hours)") >= 3 and re.search(rb"2\) Editor\s*: Visual editor", d) is not None, d[-900:])
@@ -1818,24 +1818,29 @@ def pw_scenario(prg, fs):
         (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (r.send(1, 1, b"\x01" + b"10.0.0.1"), r.send(1, 2, b"\x01" + b"10.0.0.2"))),
         (lambda r: probed(1)(r) and probed(2)(r), lambda r, mc: (r.send(0, 1, ANSI_REPLY), r.send(0, 2, ANSI_REPLY))),
     ] + login(1, b"boss") + login(2, b"bob") + [
-        (lambda r: pr(1, 1)(r) and pr(2, 1)(r), snd(2, b"pw\r")),
+        (lambda r: pr(1, 1)(r) and pr(2, 1)(r), snd(2, b"eu\r")),
+        (seen(2, b"Enter the # of the item", 1), snd(2, b"8\r")),
         (seen(2, b"Current password: "), snd(2, b"wrong\r")),
         (seen(2, b"That is not your password."), snd(2, b"\r")),
-        (pr(2, 2), snd(2, b"pw\r")),
+        (pr(2, 2), snd(2, b"eu\r")),
+        (seen(2, b"Enter the # of the item", 2), snd(2, b"8\r")),
         (seen(2, b"Current password: ", 2), snd(2, b"secret\r")),
         (seen(2, b"New password: "), snd(2, b"abc\r")),
         (seen(2, b"At least 4 characters."), snd(2, b"\r")),
-        (pr(2, 3), snd(2, b"pw\r")),
+        (pr(2, 3), snd(2, b"eu\r")),
+        (seen(2, b"Enter the # of the item", 3), snd(2, b"8\r")),
         (seen(2, b"Current password: ", 3), snd(2, b"secret\r")),
         (seen(2, b"New password: ", 2), snd(2, b"newpw1\r")),
         (seen(2, b"Again: "), snd(2, b"newpw2\r")),
         (seen(2, b"The two do not match."), snd(2, b"\r")),
-        (pr(2, 4), snd(2, b"pw\r")),
+        (pr(2, 4), snd(2, b"eu\r")),
+        (seen(2, b"Enter the # of the item", 4), snd(2, b"8\r")),
         (seen(2, b"Current password: ", 4), snd(2, b"secret\r")),
         (seen(2, b"New password: ", 3), snd(2, b"newpw1\r")),
         (seen(2, b"Again: ", 2), snd(2, b"newpw1\r")),
         (seen(2, b"Password changed."), snd(2, b"\r")),
-        (pr(2, 5), snd(2, b"pw\r")),
+        (pr(2, 5), snd(2, b"eu\r")),
+        (seen(2, b"Enter the # of the item", 5), snd(2, b"8\r")),
         (seen(2, b"Current password: ", 5), snd(2, b"newpw1\r")),
         (seen(2, b"New password: ", 4), snd(2, b"\r")),
         (pr(2, 6), snd(1, b"ea 2\r")),

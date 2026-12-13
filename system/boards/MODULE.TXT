@@ -140,7 +140,7 @@ Post not saved. (4)
 Post not saved. (5)
 
 [BDED]
-Editing the text. .L lists it, .S saves, .A aborts.
+Editing the text. .L lists it, .S saves, .A aborts.n1
 
 [BDEDITED]
 Message edited.

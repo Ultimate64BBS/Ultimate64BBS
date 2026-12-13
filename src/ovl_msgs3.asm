@@ -14,7 +14,8 @@ REC     = PF_SCRATCH            ; the index record (64 bytes)
 PTH     = PF_SCRATCH + 64       ; a folder (64 bytes)
 NMB     = PF_SCRATCH + 128      ; a file name (32 bytes)
 OUT     = PF_SCRATCH            ; the text on its way to the caller
-ED_TOP  = >TR_BASE + >ED_MAXTL  ; the high byte where the text must stop (7,680 bytes)
+ED_TOP  = (>TR_BASE) + (>ED_MAXTL)  ; (without the parentheses > applies to the sum: $76 and the loader stops after the first 120 bytes)
+; the high byte where the text must stop (7,680 bytes)
 
 ms3_entry
         lda ovl_op

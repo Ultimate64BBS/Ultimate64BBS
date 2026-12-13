@@ -236,9 +236,18 @@ vi_key  lda #0
         lda #0
         sta v_rd
         jsr v_event
-        lda e_mode
+_m      lda e_mode
         beq _gone               ; (left: the state is not ours any more)
-        jsr v_show
+        lda v_bar
+        ora v_esc
+        bne _sh
+        jsr v_nxt               ; typed text that is queued already (a paste): taken at once, one repaint for all
+        bcs _sh
+        jsr v_event
+        lda #2                  ; (a full repaint at the end)
+        sta v_rd
+        bne _m
+_sh     jsr v_show
         jsr ed_flush
         jsr ed_store
         jsr ed_state_out
@@ -472,13 +481,22 @@ _l      cmp #';'
         ldx #0
         stx v_esc               ; the final letter
         cmp #'A'
+        bcc _o
+        cmp #'E'
+        bcs _o
+_ar     jsr _mv                 ; an arrow: the same arrows that are already queued (a key held down) are taken at once, one repaint for all
+        jsr v_take
+        bcc _ar
+        rts
+_mv     lda lc
+        cmp #'A'
         beq v_up
         cmp #'B'
         beq v_down
         cmp #'C'
         beq v_right
-        cmp #'D'
-        beq v_left
+        bne v_left
+_o      lda lc
         cmp #'H'
         beq v_home
         cmp #'F'
@@ -504,6 +522,60 @@ _l      cmp #';'
         beq v_pgdn
 _r      rts
 
+; v_rp: X = the caller, ZP_RING = its input ring, Y = the place of the next byte
+v_rp    ldx cur
+        lda #0
+        sta ZP_RING
+        txa
+        clc
+        adc #RING_HI
+        sta ZP_RING+1
+        ldy ring_head,x
+        rts
+; v_nxt: the next byte of the caller's input ring is a printable character or ENTER: it is taken into lc (C=0), else C=1
+v_nxt   jsr v_rp
+        tya
+        cmp ring_tail,x
+        beq _no
+        lda (ZP_RING),y
+        cmp #13
+        beq _t
+        cmp #$20
+        bcc _no
+        cmp #$7F
+        bcs _no
+_t      sta lc
+        inc ring_head,x
+        clc
+        rts
+_no     sec
+        rts
+; v_take: the next three bytes of the caller's input ring are ESC [ and the letter in lc: they are taken (C=0), else C=1
+v_take  jsr v_rp
+        lda ring_tail,x
+        sec
+        sbc ring_head,x
+        cmp #3
+        bcc _no
+        lda (ZP_RING),y
+        cmp #$1B
+        bne _no
+        iny
+        lda (ZP_RING),y
+        cmp #'['
+        bne _no
+        iny
+        lda (ZP_RING),y
+        cmp lc
+        bne _no
+        lda ring_head,x
+        clc
+        adc #3
+        sta ring_head,x
+        clc
+        rts
+_no     sec
+        rts
 ; Home and End: the start and the end of the screen row
 v_home  jsr v_cwrap
         ldx v_k

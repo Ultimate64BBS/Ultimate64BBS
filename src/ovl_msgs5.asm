@@ -365,7 +365,12 @@ _rd     lda #120
         sta ZP_STR+1
         ldy #0
 _cv     lda uci_resp,y
-        sta (ZP_STR),y
+        cmp #10                 ; CR and LF swap places (13 eor 7 = 10): the text interpreter ends a line on LF and ignores CR, the board's files have CR only
+        beq _fl
+        cmp #13
+        bne _st
+_fl     eor #7
+_st     sta (ZP_STR),y
         iny
         cpy rc
         bcc _cv
@@ -376,7 +381,7 @@ _cv     lda uci_resp,y
         bcc _nc
         inc dp+1
 _nc     lda dp+1
-        cmp #>TR_BASE + $20     ; (8 KB at most)
+        cmp #(>TR_BASE) + $20   ; (8 KB at most)
         bcc _rd
 _eof    jsr dos_close
         lda dp
@@ -398,9 +403,9 @@ _eof    jsr dos_close
 _sk     ldy #0
         lda (ZP_STR),y
         beq _go
-        cmp #10                 ; (a line feed counts for nothing: the files of the tests have CR LF, the board's CR)
+        cmp #13                 ; (the copy swapped CR and LF: a CR counts for nothing, two LF in a row end the header)
         beq _sn
-        cmp #13
+        cmp #10
         bne _sc
         lda sk
         bne _se                 ; the second CR in a row: the header is over

@@ -552,7 +552,17 @@ to_entry
         beq to_typed
         cmp #9
         bne to_ask
-        jmp to_save
+        jsr p_stin
+        lda e_pur               ; 4: the netmail of NM: NMAIL.OVL writes the packet first
+        cmp #4
+        bne _sv
+        lda #OVL_NMAIL
+        sta ov_chain
+        lda #9
+        sta ov_chain+1
+        clc
+        rts
+_sv     jmp to_save
 to_ask  jsr ed_ask
         lda #<m_top
         ldy #>m_top

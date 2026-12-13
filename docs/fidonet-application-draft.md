@@ -18,11 +18,11 @@ Address: `1:387/0`   To name: `Sysop` (or the coordinator's name as the nodelist
 ```
 Hello,
 
-I would like to apply for a FidoNet node number in net 387, South_Central_Texas_Net (Austin, Texas).
+I would like to apply for a FidoNet node number in net 387, South_Central_Texas_Net (Cedar Park, Texas).
 
 Name:           [YOUR NAME]
 System name:    [BBS NAME]
-Location:       Austin, TX
+Location:       Cedar Park, TX
 Sysop handle:   [HANDLE, optional]
 Voice phone:    [YOUR VOICE NUMBER]   (Policy 4 asks for it; kept confidential by the coordinator)
 System phone:   none, internet only (binkp over TCP/IP)
@@ -51,7 +51,7 @@ domain fidonet D:\binkd\outbound 1        # zone 1 is the folder without a suffi
 
 address 1:387/9999@fidonet                 # the applicant address of Policy 4, section 2.2 (net/9999)
 sysname "[BBS NAME]"
-location "Austin, TX"
+location "Cedar Park, TX"
 sysop "[YOUR NAME]"
 
 # the net coordinator (no session password for a first, unsecured call: "-")

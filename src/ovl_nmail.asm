@@ -54,7 +54,7 @@ _in     ldx #0
 _z      sta ED_ST,x
         inx
         bne _z
-        lda #2
+        lda #4                  ; (a post to a base for MAIL.OVL's deliver, 4: the visual editor clears e_ovl on a save, so MSGS.OVL op 9 sends the save here)
         sta e_pur
         lda #OVL_NMAIL
         sta e_ovl
@@ -192,6 +192,8 @@ _ok     jsr mk_note             ; the copy gets a line that says where the packe
         lda #<m_ok
         ldy #>m_ok
         jsr msg_ob
+        lda #2                  ; (the copy is an ordinary post)
+        sta e_pur
         jsr p_stout
         lda #0                  ; (no To: account: the copy has none)
         sta e_ta

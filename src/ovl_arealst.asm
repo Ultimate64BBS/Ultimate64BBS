@@ -242,25 +242,20 @@ _p      dec fs_d
         sta n_fold,x
         rts
 
-; as_two: al_two = the cells to a line: 4 on 80 columns, 2 on 40 (each 20 wide)
-as_two  ldx cur
+; as_two: al_two = the cells to a line: 2 (40 wide on 80 columns, 20 wide on 40)
+as_two  lda #2
+        sta al_two
+        rts
+; cellcol: A = the first column of the cell al_side (the right one starts at 40 on 80 columns, at 20 on 40)
+cellcol lda al_side
+        beq _r
+        ldx cur
         lda ncols,x
         cmp #60
-        lda #2
-        bcc _s
-        lda #4
-_s      sta al_two
-        rts
-; cellcol: A = the first column of the cell al_side (20 to a cell)
-cellcol lda al_side
-        asl a
-        asl a
-        sta al_t
-        asl a
-        asl a
-        clc
-        adc al_t
-        rts
+        lda #20
+        bcc _r
+        lda #40
+_r      rts
 ; tab_to: A = a column: the MCI tab ^Q.n} to it
 tab_to  pha
         lda #$11
@@ -1086,7 +1081,7 @@ _sh     lda al_h
         ldy #>AL_H
         jsr ob_str
 _row    inc al_n
-        lda al_side             ; the cell of this entry: 20 columns wide (4 cells to a line on 80 columns, 2 on 40)
+        lda al_side             ; the cell of this entry: 2 cells to a line, 40 columns wide on 80 columns, 20 on 40
         beq _c0
         jsr cellcol
         jsr tab_to

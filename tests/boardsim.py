@@ -88,7 +88,7 @@ def login(n, name=b"bob", ask=lambda b: b):
     return steps
 
 
-BUNDLES = [P("MODULE.TXT", m) for m in ("TERMTYPE", "MAIN", "LOGOFF", "CONSOLE", "NEWUSER", "GLOBAL")]
+BUNDLES = [P("MODULE.TXT", m) for m in ("TERMTYPE", "MAIN", "LOGOFF", "CONSOLE", "NEWUSER", "GLOBAL", "BOARDS", "UDBOARDS", "AREAED")]
 ALL_SCREENS = BUNDLES
 
 
@@ -888,6 +888,7 @@ def folder_del_scenario(prg, fs):
         (lambda r: n(r, b"Read level 0-3") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
         (lambda r: n(r, b"Are you sure") >= 1, lambda r, mc: r.send(0, 1, b"y")),
         (lambda r: n(r, b"Added.") >= 2, lambda r, mc: r.send(0, 1, b"k 2\r")),
+        (lambda r: n(r, b"Delete folder?") >= 1, lambda r, mc: r.send(0, 1, b"y")),
         (lambda r: n(r, b"Delete files too?") >= 1, lambda r, mc: r.send(0, 1, b"y")),
         (lambda r: n(r, b"Deleted.") >= 1, stop),
     ]
@@ -930,7 +931,7 @@ def folder_nest_scenario(prg, fs):
         (lambda r: n(r, b"Sub Games") >= 2, lambda r, mc: r.send(0, 1, b"al\r")),
         (lambda r: n(r, b"Name of folder: ") >= 2, lambda r, mc: r.send(0, 1, b"deep\r")),
         (lambda r: n(r, b"Title: ") >= 2, lambda r, mc: r.send(0, 1, b"\r")),
-        (lambda r: n(r, b"Read level 0-3") >= 2, lambda r, mc: r.send(0, 1, b"2\r")),
+        (lambda r: n(r, b"Read level 0-3") >= 2, lambda r, mc: r.send(0, 1, b"\x7f2\r")),      # (the level is prefilled)
         (lambda r: n(r, b"Are you sure") >= 2, lambda r, mc: r.send(0, 1, b"y")),
         (lambda r: n(r, b"Sub Games") >= 3, lambda r, mc: r.send(0, 1, b"l\r")),
         (lambda r: n(r, b"Deep (dir)") >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
@@ -1342,6 +1343,7 @@ def base_post_scenario(prg, fs):
         (lambda r: n(r, b"No such board.") >= 1, send(b"<\r")),
         (lambda r: n(r, b"Third post") >= 2, send(b"p\r")),
         (lambda r: n(r, b"Subject:") >= 1, send(b"New topic\r")),
+        (lambda r: n(r, b"To (optional):") >= 1, send(b"\r")),
         (lambda r: n(r, b"Line Editor") >= 1, send(b"hello world\r.s\r")),
         (lambda r: n(r, b"Posted as item 4.") >= 1, send(b"r 4\r")),
         (lambda r: n(r, b"hello world") >= 1 and n(r, b"End of item. Respond or Pass>") >= 1, send(b"r")),

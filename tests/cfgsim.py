@@ -90,7 +90,7 @@ def main():
     ok &= check("no boards file, no sockets", b"BOARD=" not in mf and not uci.sockets)
 
     print("scenario 1b: first run: the relay is set up, a board is defined, the board starts and connects")
-    keys = D*2 + E + E + D + E + pet("10.0.0.5") + b"\r" + D + E + b"\x14" * 5 + b"6401\r" + B + D*2 + E + pet("main") + b"\r" + b"y" + D + E + pet("Main") + b"\r" + D + E + b"2\r" + D*2 + E + D*2 + E + D*5 + E
+    keys = D*2 + E + E + D + E + pet("10.0.0.5") + b"\r" + D + E + b"\x14" * 5 + b"6401\r" + B + D*2 + E + pet("main") + b"\r" + b"y" + D + E + pet("Main") + b"\r" + D + E + b"2\r" + D*2 + E + D*2 + E + D*6 + E
     uci = Uci()
     mc, done = run_scenario(prg, uci, keys, steps=8_000_000, vfs={}, on_step=stop_when_dialled(uci))
     mf = mc.vfs.get(b"U64BBS.CFG", b"")

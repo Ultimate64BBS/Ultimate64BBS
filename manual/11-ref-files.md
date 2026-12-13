@@ -9,36 +9,45 @@ The program and the shipped files live in the system folder; the machine file is
 /FLASH/U64BBS/                   the system folder (SYSDIR)
   SYSTEM/                        shipped: an upgrade replaces this folder; never edit it
     OVERLAYS/*.OVL               the board's own code, made for one build; shared by all boards
-    DATA/<MODULE>/            the stock screens, menus and MODULE.TXT of each module
-  BOARD/                         the folder of a board that was upgraded or made with the default name
-/SD/PROD/                        another board's folder: any path, one folder for each board
+    PALETTE.TXT                  the stock colours (the palette roles)
+    <MODULE>/                    the stock screens, menus and MODULE.TXT of each module (see below)
+/SD/PROD/                        a board's folder: any path, one folder for each board
   BBS.CFG                        the board's own settings: NAME, VIA, TPORT, SPORT, COLOR
+  PALETTE.TXT                    your colours (optional; used instead of the shipped one, as a whole)
   OVERLAYS/*.OVL                 (an overlay of yours: only the first board's folder is read, the overlays are shared)
-  DATA/<MODULE>/              the board's versions of screens, menus and MODULE.TXT; the lists the area commands write
-  DATA/<AREA>/          one folder per area: _BBS/INDEX.MEN, _BBS/INDEX.LST, and the content itself (file entries, PFile folders)
-  DATA/<AREA>/<NAME>/   the P-Files that area lists
-  DATA/                          written by the board
-    USERLIST.BIN                    the accounts
-    USERS/<NNN>/                 one folder per account: PROFILE.TXT, SECQ.SEQ, MAIL/
-    PFILES/<NAME>/<NAME>.BIN     a P-File's saved records
-    SOUNDS/PAGE/PAGE.SEQ         the paging tune (each board has its own; a board without one plays a short bell)
-    LOG/YYYYMMDD.TXT             the daily log
-    MAINT.CFG                    nightly maintenance settings (optional, made by you)
+  <MODULE>/                      your versions of screens, menus and MODULE.TXT (a MODULE.TXT holds only the sections you change)
+  PFILES/ GFILES/ BOARDS/ UDBOARDS/   the areas; each has _BBS/INDEX.MEN (its commands), _BBS/INDEX.LST (its entries, written by the
+                                 area commands), _BBS/ENTRY.* (optional art)
+    <FOLDER>/ <BASE>/            a folder (AL) or a base (A) of the area is a folder of its own, with its own _BBS
+    <NAME>/<NAME>.PF             a PFile of the area: its program, its saved records (NAME.BIN) and its data
+    <BASE>/_BBS/                 the meta of a message base (BASE.INF, ITEMS, the index); its posts are <BASE>/<shard>/M*.TXT, the files of a
+                                 file base are directly in <BASE>/
+  USERLIST.BIN                   the accounts
+  USERS/<NNN>/                   one folder per account: PROFILE.TXT, SECQ.SEQ, MAIL/
+  SOUNDS/PAGE/PAGE.SEQ           the paging tune (each board has its own; a board without one plays a short bell)
+  LOG/YYYYMMDD.TXT               the daily log
+  MAINT.CFG                      nightly maintenance settings (optional, made by you)
 ```
 
 Back up the machine file and every board's folder. An upgrade replaces `U64BBS.PRG` and `SYSTEM` and nothing else.
 
 ## Modules
 
+A file is looked up in the board's folder first and then in `SYSTEM`. Every `MODULE.TXT` in the shipped files has a comment line above each
+section that says what the section is (the board does not read comments; do not put any in your own copy).
+
 | Module | Holds |
 | --- | --- |
-| `MAIN` | `MODULE.TXT` (the main menu, prompts, logon and idle messages), `MAIN.MEN`, `MAIN.<ext>` (shown on arriving at the main menu) |
-| `GLOBAL` | `GLOBAL.MEN` (the commands that work at every prompt), `MODULE.TXT` (the help lists, WHO, OLM, user lists, EU/EA/EP/PW, mail, chat and the editor messages) |
+| `MAIN` | `MODULE.TXT` (the main prompt, the area prompt, the menu grid, the `?` lists, logon and idle messages, the line editor's messages `ED...`), `MAIN.MEN`, `MAIN.<ext>` (shown on arriving at the main menu) |
+| `GLOBAL` | `GLOBAL.MEN` (the commands that work at every prompt), `MODULE.TXT` (the help lists, WHO, OLM, user lists, EU/EA/EP/PW, mail, chat, HIDE and MUF) |
+| `BOARDS`, `UDBOARDS` | `MODULE.TXT` of the message bases (reading, posting, netmail) and of the file bases (transfers); the area's `_BBS/INDEX.MEN` |
+| `AREAED` | `MODULE.TXT` of the area editor (`A`, `AL`, `AT`, `K`, `ML`, `X`) |
 | `LOGON` | `LOGON.<ext>` (before the handle prompt), `WELCOME.<ext>` (after a logon) |
 | `NEWUSER` | `MODULE.TXT` (sign-up and the security question), `NEWUSER.<ext>` (banner shown after a caller types `NEW`) |
 | `LOGOFF`, `CONSOLE`, `TERMTYPE` | `MODULE.TXT` each (goodbye text, console messages, terminal detection notices) |
 | `EDITOR` | `HELP.TXT`, the editor's help |
-| `PFILES` | `PFILES.MEN` (the P-Files area), the installed P-Files; the area editor is built in (AREAED.OVL) |
+| `HELP` | the help topics (`<TOPIC>.TXT`), shown by `HELP <topic>` |
+| `PFILES`, `GFILES` | the areas: the P-Files and G-Files lists, the installed P-Files |
 
 `<ext>` is `ASC` (all callers), `ANS` (ANSI), `P80` and `P40` (PETSCII at 80 and 40 columns); the more specific file wins.
 

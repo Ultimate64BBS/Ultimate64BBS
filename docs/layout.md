@@ -24,7 +24,7 @@ U64BBS/
     MAIN/ LOGON/ ... your versions of screens and menus
     PFILES/ GFILES/ BOARDS/   the three areas: _BBS/INDEX.LST (the entries, written by the area commands), _BBS/INDEX.MEN, _BBS/ENTRY.* (the art) (see "Areas, folders, bases" below)
       <FOLDER>/ <BASE>/         every folder (AL) and message base of the area is a folder of its own inside it: PFILES/GAMES, GFILES/ANSIANIM, BOARDS/GENERAL
-      FILES/                    the files of the area's file entries and the programs of its PFiles (PFILES/FILES/<NAME>/<NAME>.PF)
+      (2026-12-12: no FILES folder any more: the files of file entries and the programs of PFiles are directly in the area or folder, <AREA>/<NAME>/<NAME>.PF)
       <BASE>/_BBS/              the meta of a base (2026-12-11): BASE.INF, ITEMS and <shard>/IDX, the index; nothing a sysop would drop there
       <BASE>/<shard>/M*.TXT     the posts (the content), and in a file base the uploaded files directly in <BASE>/ under their own names
     <NAME>/<NAME>.PF          a PFile named in MAIN.MEN (the main menu is the one area with no folder of its own): its program and saved records (NAME.BIN)
@@ -69,7 +69,7 @@ log) and the shipped one is used. Replace the overlays together with `U64BBS.PRG
 
 ## Areas, folders, bases and PFiles (2026-12-10)
 
-Everything an area owns is inside its folder, and every list has a `FILES` folder for the things its entries point at:
+Everything an area owns is inside its folder (since 2026-12-12 without a `FILES` folder: PFile programs and the files of file entries are directly in the area or folder):
 
 ```
 BOARD/PFILES/                  the P-Files area            BOARD/GFILES/ and BOARD/BOARDS/ the same way

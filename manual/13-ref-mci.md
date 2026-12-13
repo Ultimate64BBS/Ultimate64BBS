@@ -20,8 +20,8 @@ screen files (`.ANS`, `.ASC` and the like) accept only the real control characte
 | Code | Meaning |
 | --- | --- |
 | `^Yn`*n* | *n* new lines |
-| `^Yc`*n* | text colour, 0-7 normal, 8-15 bright (hex digits `0-9 a-f`) |
-| `^Yz`*n* | background colour (ANSI); on PETSCII a non-zero value is reverse |
+| `^Yc`*n* | text colour, 0-7 normal, 8-15 bright (hex digits `0-9 a-f`), or a palette role letter `g` to `z` (`\cg` is PRIMARY: see *Customising*) |
+| `^Yz`*n* | background colour (ANSI), the same values as `c`; on PETSCII a non-zero value is reverse |
 | `^Yq1` | cancel every mode (colour, reverse, underline, bold); `^Yq0` also sets cyan |
 | `^Yr`*n*, `^Yu`*n*, `^Yo`*n* | reverse, underline (ANSI), bold (ANSI) on or off |
 | `^Yf`*n* | 0 home, 1 home and clear, 2 forget the column |
@@ -55,6 +55,10 @@ the same numbers mapped to the C64 palette.
 | Variable | Contents |
 | --- | --- |
 | `v1` | the caller's handle (as used in the goodbye screen) |
+| `v2` | the caller's real name (the first 16 characters) |
+| `v11` | the caller's account number |
+| `v48`, `v49` | the number of the area the caller is in, and the board's name |
+| `v81` | the number of the item the caller is on |
 | `v60`-`v69` | numeric registers, `v70`-`v74` string registers (per caller) |
 | `v90`-`v95` | status-screen numbers: calls, link drops, last and longest disk read, nodes, build number |
 | `v100`-`v103` | state of nodes 1-4; `v104` date and time; `v105` date; `v106` time |

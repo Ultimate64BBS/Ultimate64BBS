@@ -12,7 +12,7 @@ edit files in `SYSTEM`**: copy the file into `BOARD` (same module folder, same n
 | --- | --- | --- |
 | Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `BOARD/<module>/` | `SYSTEM/<module>/` |
 | Text sections of `MODULE.TXT` | `BOARD/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
-| Command lists | `BOARD/MAIN/MAIN.MEN` and `BOARD/GLOBAL/GLOBAL.MEN` (only your lines; the shipped file is read behind yours) | the shipped lists |
+| Command lists | `BOARD/MAIN/MAIN.MEN`, `BOARD/GLOBAL/GLOBAL.MEN` and an area's `BOARD/<AREA>/_BBS/INDEX.MEN` (only your lines; the shipped file is read behind yours) | the shipped lists |
 | P-Files | `BOARD/<AREA>/<NAME>/` | `SYSTEM/<AREA>/<NAME>/` |
 | Overlays | `BOARD` (only for the same build; the overlays are loaded once and shared by all boards, so not one board's own) | `SYSTEM/OVERLAYS` |
 
@@ -33,7 +33,7 @@ A screen is a text file for one terminal type. For a caller the board picks, in 
 `NAME.P80` then `NAME.P40` (PETSCII at 80 or 40 columns; at 40 columns only `.P40`), then `NAME.ASC` (plain text,
 which may contain MCI codes). ANSI, P80 and P40 files are shown as they are, so they are the place for art. Make art
 with any ANSI editor (PabloDraw, Moebius) for `.ANS`; the logon art is `LOGON/LOGON.ANS`, the welcome screen
-`LOGON/WELCOME.ANS`, and an area's banner is `<AREA>.ANS` in its module folder.
+`LOGON/WELCOME.ANS`, and the art of an area or folder is `ENTRY.ANS` (`.P80`, `.P40`, `.ASC`) in its `_BBS` folder (`BOARD/<AREA>/_BBS/`), shown when the caller enters it.
 
 ## MODULE.TXT: the words and colours
 
@@ -44,8 +44,7 @@ Prompts, messages, lists and menus are sections in each module's `MODULE.TXT`:
 text with codes
 ```
 
-A section name has at most nine letters or digits. The modules that have one: `MAIN` (menus, prompts, lists, mail,
-chat, the editor), `NEWUSER` (what a new caller sees, the security question), `LOGOFF`, `CONSOLE`, `TERMTYPE` (the
+A section name has at most ten letters or digits (A-Z, 0-9; a header with any other character is not a section and its text joins the section above). The modules that have one: `MAIN` (the main prompt, the area prompt, the menu grid, the `?` lists and the line editor's messages: the sections `ED...`), `GLOBAL` (mail, chat, the account editors, EP, WHO, HIDE and MUF), `BOARDS` (message bases: reading, posting, netmail), `UDBOARDS` (file bases), `AREAED` (the area editor), `NEWUSER` (what a new caller sees, the security question), `LOGOFF`, `CONSOLE`, `TERMTYPE` (the
 terminal detection notices). Copy the stock file into `BOARD/<module>/` and change what you want, or carry
 just the sections you change.
 
@@ -124,25 +123,28 @@ P, PFILES  1  area PFILES
 ```
 
 Actions are `screen NAME` (show a screen), `entry NAME` (run a board function), `area NAME` (open a menu of its own),
-`item` (an entry in an area), `hangup`. In `BOARD` write only your lines: a name in your file replaces the shipped
-command of that name, and `SQ  0  off` switches a shipped command off.
+`item` (an entry in an area), `hangup`; an area's `INDEX.MEN` also has `title`, `back`, `select` (a number picks an entry) and `list`. In `BOARD` write only your lines: a name in your file replaces the shipped
+command of that name, and `OLM  0  off` switches a shipped command off.
 
-How a command appears in the `?` list is the section `[ZM<name>]` (main menu) or `[ZH<name>]` (global help): a data
+How a command appears in the `?` list is the section `[ZM<name>]` (main menu), `[ZB<name>]` (inside an area) or `[ZH<name>]` (global help); the cells of the main menu grid are `[ZG<name>]`: a data
 row `NAME|Title|Description` is drawn through the one section `[ROW]`, so one edit restyles every list. A command
 without a section is not listed (that is how sysop-only commands stay hidden). Callers at 80 columns get the rows
 two to a line; the section `[COLS]` holds one digit (1 to 4) to change that.
 
 ## Areas
 
-An **area** is a menu of its own: a numbered list of entries (games, other areas), its own prompt, and `Q` to go
-back. **P-Files** is the first one (`P` at the main menu). An area is a `<NAME>.MEN` file in its module's folder; the
-area editor (`A` to add, and others, inside the area, for the sysop) writes the entries for you. See `docs/areas.md`
+An **area** is a menu of its own: a numbered list of entries (games, folders, bases), its own prompt, and `Q` to go
+back. The shipped areas are **P-Files** (`P`), **G-Files** (`G`), **Boards** (`B`, message bases) and **UD Boards** (`U`, file
+bases), each a folder of the board (`PFILES`, `GFILES`, `BOARDS`, `UDBOARDS`). Inside it, `_BBS/INDEX.MEN` holds its commands, `_BBS/INDEX.LST` its entries and
+`_BBS/ENTRY.*` its art. The area editor (`A` to add, and others, inside the area, for the sysop) writes the entries for
+you. The prompt shows where the caller is (`Boards/General`): it is built from the sections `APO` (the start), `APS` (the separator), `APN`
+and `APT` (a numbered title) and `APC` (the colon), so one edit restyles every area. See `docs/areas.md`
 in the repository for the file formats.
 
 ## P-Files
 
 A P-File is a program for the board, in its own folder `BOARD/<AREA>/<NAME>/` (`AREA` is the area that lists it) with a `PFILE.INF` and the
-program parts. Copy the folder in, add it to an area with the area editor, then press F5. Developers: the PFile SDK
+program parts (`<NAME>.PF`). Copy the folder in, add it to an area with the area editor, then press F5. Developers: the PFile SDK
 is `docs/pfile-sdk.md` in the repository, and the chapter *Advanced: the P-File SDK* explains it. How the board's own code is split into overlays is in *Advanced: overlays*.
 
 ## The user list
@@ -153,7 +155,7 @@ user (number, handle, level, calls, From and Banner; never the real name or emai
 
 ## The security question
 
-A caller can set a security question and answer at sign-up or later (`SQ`, or item 6 of `EU`). After a wrong password
+A caller can set a security question and answer at sign-up or later (items 5 and 6 of `EU`). After a wrong password
 the board shows the question; the right answer lets the caller set a new password. The answer is stored only as a
 salted SHA-256 hash, so you cannot read it; deleting `BOARD/USERS/<number>/SECQ.SEQ` removes an account's question.
 
@@ -164,10 +166,10 @@ Ideally keep a second instance of the board, on a second Ultimate, to test on. (
 ## A checklist for a board with its own look
 
 1. Start a board with an empty folder once and note every screen a caller sees.
-2. Copy the `MODULE.TXT` of MAIN, GLOBAL, NEWUSER, LOGOFF, CONSOLE and TERMTYPE into `BOARD/<module>/`.
-   (GLOBAL holds the messages of the commands that work everywhere: help, WHO, OLM, EU/EA/EP/PW, mail, chat, the editor. A board made before
-   2026-12-07 kept them in MAIN and NEWUSER: run `python3 scripts/migrate_global.py <the MODULES folder>` once to move them; until then
-   the board shows the stock texts and has no global commands, because `GLOBAL.MEN` is read from `DATA/GLOBAL` only.)
+2. Copy the `MODULE.TXT` of MAIN, GLOBAL, BOARDS, UDBOARDS, AREAED, NEWUSER, LOGOFF, CONSOLE and TERMTYPE into `BOARD/<module>/`.
+   (GLOBAL holds the messages of the commands that work everywhere: help, WHO, OLM, EU/EA/EP, mail, chat, the editor. A board made before
+   2026-12-07 kept them in MAIN and NEWUSER: run `python3 scripts/migrate_global.py <the board's folder>` once to move them. A board in the old
+   `MODULES`/`DATA` layout needs `python3 scripts/migrate_layout.py <the board's folder>` first.)
 3. Edit words and colours; keep each file under 9,216 bytes.
 4. Add logon, welcome and banner art for ANSI and PETSCII.
 5. Start the board with your folder, press F5, and walk through as a new caller on ANSI and on PETSCII.

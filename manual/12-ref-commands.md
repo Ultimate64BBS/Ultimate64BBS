@@ -1,60 +1,95 @@
 # Reference: commands
 
 Commands are typed at the menu prompt. The access level is the lowest that may use the command: 0 new, 1 user, 2 assistant
-sysop, 3 sysop. Commands come from `MAIN.MEN` (the main menu only) and `GLOBAL.MEN` (every prompt); see *Customising*
-to rename them, change the level, or switch one off.
+sysop, 3 sysop. Commands come from `MAIN.MEN` (the main menu only), `GLOBAL.MEN` (every prompt) and the `_BBS/INDEX.MEN` of the
+area you are in (P-Files, G-Files, Boards, UD Boards); see *Customising* to rename them, change the level, or switch one off.
 
 ## Everywhere (GLOBAL.MEN)
 
 | Command | Level | What it does |
 | --- | --- | --- |
 | `?`, `H`, `HELP` | 0 | help screen. `HELP <topic>` explains one topic and `HELP LIST` shows the numbered topics. After a topic the prompt (`Help/WHO: `, the topic like an area; a board's own prompt brackets apply) takes another topic by name or number, `<` and `>` for the previous and next topic, `?` for the table, and Enter or `Q` to return to the main prompt |
-| `C`, `CHAT` | 1 | page the sysop |
+| `C`, `CHAT` | 0 | page the sysop |
 | `CC`, `CONF` | 1 | currently an alias of `J` (join a conference); this may change in a later release, for example to chat directly from user to user |
-| `EU` | 0 | edit your profile (edited in place; the handle is read-only; real name, location and email are required) |
+| `EU` | 0 | edit your profile: handle (read-only), name, from, email, security question and answer, banner and password (edited in place; name, from and email are required) |
 | `EP` | 0 | edit your preferences: `1` the local time (the board's clock moved by whole hours, -12 to +14: `=` adds an hour, `-` subtracts one, Enter keeps it), `2` the editor (line or visual), `3` the main menu labels (letters or numbers), `4` the grid of the main menu (shown on entering it, always, or never); Enter leaves |
 | `GRID` | 0 | show the command grid of the main menu now |
-| `F`, `FEEDBACK` | 1 | send feedback to the sysop |
+| `F`, `FEEDBACK` | 0 | send feedback to the sysop |
 | `HI`, `HIDE` | 1 | hide yourself from WHO |
 | `MR` | 1 | read mail |
 | `MS` | 1 | write mail (takes a name or number) |
 | `MUF`, `MUFFLE` | 1 | muffle messages |
 | `O`, `OFF`, `Q` | 0 | log off (`O!` logs off without asking) |
 | `OLM` | 1 | send a one-line message to someone online |
-| `PW`, `PASSWORD` | 0 | change your password |
-| `SQ` | 0 | set or change your security question |
 | `WHO` | 0 | who is online |
 | `NIGHT` | 3 | run the nightly maintenance now |
+| `FTNIN` | 3 | import the FidoNet packets from `FTN/IN` into the message bases now (the nightly run does it too) |
 
 ## Main menu only (MAIN.MEN)
 
 | Command | Level | What it does |
 | --- | --- | --- |
-| `P`, `PFILES` | 1 | the P-Files area (games and programs) |
-| `UL` | 1 | the user list (`UL 2` shows page 2; at the prompt `>` `<` `Q` and a number for details) |
+| `?`, `H`, `HELP` | 0 | the command list of the main menu, then the global one |
+| a number | 0 | the area of that number in the grid: P-Files, G-Files, Boards, UD Boards |
+| `P`, `PFILES` | 0 | the P-Files area (games and programs) |
+| `G`, `GFILES` | 0 | the G-Files area |
+| `B`, `BOARDS` | 0 | the Boards area (message bases) |
+| `U`, `UDBOARDS` | 0 | the UD Boards area (file bases: messages with files) |
+| `UL` | 0 | the user list (`UL 2` shows page 2; at the prompt `>` `<` `Q` and a number for details) |
 | `EA` | 3 | the account editor (`EA n` opens account n; `D` deletes) |
 | `J` | 1 | join a conference |
-| `B` | 1 | the Boards area (message bases) |
-| `G`, `L`, `N`, `U`, `V` | 1 | G-files, lists, news, uploads, voting: shown as "under construction" in this release |
+| `N`, `NEWS`; `V`, `VOTE`; `L`, `LIST` | 0 | shown as "under construction" in this release |
 
-## Inside a message base (BOARDS.MEN)
+## In every area (its `_BBS/INDEX.MEN`)
+
+| Command | Level | What it does |
+| --- | --- | --- |
+| `?`, `H`, `HELP` | 0 | the commands of this place |
+| `Q`, `BACK`, `/` | 0 | back up one level (`Q!` goes straight to the main prompt) |
+| a number | 0 | enter that entry |
+| `<`, `>` | 0 | the previous and next folder or board |
+
+## P-Files and G-Files
+
+| Command | Level | What it does |
+| --- | --- | --- |
+| `L`, `S` | 0 | the entries of the place if it has any, else its folders |
+| `A` | 3 | add an entry (the area editor) |
+| `AL` | 3 | add a folder |
+| `AT` | 3 | edit an entry's title and level |
+| `K` | 3 | remove an entry |
+| `ML` | 3 | move an entry |
+| `X` | 3 | alphabetize the list |
+| `AO` | 3 | adopt orphans: files in the folder that are not in the list become entries |
+
+## Inside Boards (message bases)
 
 | Command | Level | What it does |
 | --- | --- | --- |
 | `L`, `LIST` | 0 | list the boards |
-| `S`, `SCAN`, `LST` | 0 | scan the threads of this base |
-| `<`, `PREV`; `>`, `NEXT` | 0 | previous / next board |
-| a number | 0 | go to that board |
+| `S` | 0 | the entries of the place; in a base, the threads |
 | `R n`, `R n/k`, `READ` | 0 | read item n, or its k-th response; `R` alone reads the next message of the thread |
 | `N`, `RN`, `NEW` | 0 | read what is new |
-| `P`, `POST` | 1 | post a message |
+| `P`, `POST` | 1 | post a message (a base may ask `To:` first) |
 | `RES`, `RESPOND` | 1 | respond to the message read last |
-| `Q`, `BACK` | 0 | back to the list |
-| `D n`, `UD n` | 3 | delete item n (or n/k) / bring it back |
-| `M` n BASE, `MOVE` n BASE | 3 | move message n to another base |
-| `E` n, `EDIT` n | 3 | edit the text of message n in the line editor |
+| `K n`, `KILL n` | 3 | kill item n (or n/k) for good; there is no undelete |
+| `M n BASE`, `MOVE n BASE` | 3 | move message n to another base |
+| `E n`, `EDIT n` | 3 | edit the text of message n in the line editor |
 | `RB`, `REBUILD` | 3 | rebuild the index of the base from its message files |
-| `A name [level] [title]` | 3 | add a base (the area editor's `B` entry); `AL` (a folder), `AT`, `K`, `ML`, `X`: the area editor |
+| `TAG`, `NET` | 3 | the echo's area tag and network of this base (a typed line is up to 16 characters) |
+| `NM` | 3 | send netmail: asks address, name, subject and text, writes a packet to `FTN/OUT` |
+| `A name [level] [title]` | 3 | add a base (the area editor's `B` entry); `AL` adds a folder, `AT`, `ML`, `X` as above, `KL` removes an entry or a base |
+
+## Inside UD Boards (file bases)
+
+The same reading, posting and sysop commands as Boards (`R`, `N`, `P`, `RES`, `M`, `E`, `RB`, `L`, `S`, `A`, `AL`, `AT`, `KL`, `ML`, `X`), except `K`, `TAG`, `NET` and `NM`, and with the file commands:
+
+| Command | Level | What it does |
+| --- | --- | --- |
+| `D n`, `DOWNLOAD n` | 0 | download file n (ZMODEM) |
+| `U`, `UP`, `UPLOAD` | 1 | upload a file (ZMODEM) and describe it |
+| `K n`, `KILL n` | 3 | remove file n |
+| `A` | 3 | inside a file base: adopt a file that was put in the base's folder (outside a base, `A` adds a base) |
 
 ## The editors (mail, feedback)
 
@@ -70,4 +105,4 @@ to continue." Choosing a number edits the value in place (Enter keeps it; a requ
 
 ## The area editor (sysop, inside an area)
 
-`A` adds an entry, `AL`, `AT`, `K`, `ML` and `X` change, move and remove entries; the lists are written for you.
+The commands are in the tables above (`A`, `AL`, `AT`, `K` or `KL`, `ML`, `X`, `AO`); they change, move and remove entries, and the lists are written for you.

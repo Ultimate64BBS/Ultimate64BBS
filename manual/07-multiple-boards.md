@@ -12,9 +12,9 @@ You do not need this chapter for a single board. A board with one folder works a
 | --- | --- |
 | The program `U64BBS.PRG` and the overlays (`SYSTEM/OVERLAYS`) | The accounts and the user list |
 | The four caller nodes: any free node takes a caller for any board | Mail and feedback |
-| The shipped screens, menus and PFiles (`SYSTEM`) | The daily logs and the nightly maintenance settings |
+| The shipped screens, menus and area menus (`SYSTEM`) | The daily logs and the nightly maintenance settings |
 | The link to the relay, and the machine file | The board's name, colour and relay ports (`BBS.CFG`) |
-| The REU (each board uses its own part of it, see *REU size*) | Its own screens, menus and PFiles, and what the PFiles store |
+| The REU (each board uses its own part of it, see *REU size*) | Its own screens, menus, areas and PFiles, and what the PFiles store |
 
 Callers of one board never see or reach callers of another board. `WHO` lists only the callers of your own board (a caller
 of another board shows as "Waiting for caller"), online messages and the conference (`CC`) reach only your own board, and
@@ -32,8 +32,9 @@ The overlays are shared: every board runs the same code. A board cannot have its
   SYSTEM/<MODULE>/
 /SD/PROD/                        a board's folder (any path; it can be on flash or SD)
   BBS.CFG                        the board's own settings
-  DATA/<MODULE>/              the board's own screens, menus and PFiles (all optional)
-  DATA/                          written by the board: accounts, mail, logs, PFile stores
+  <MODULE>/                      the board's own screens and menus (all optional)
+  PFILES/ GFILES/ BOARDS/ UDBOARDS/   the areas: their entries, PFiles, bases and files
+  USERLIST.BIN, USERS/, LOG/     written by the board: accounts, mail, logs
 /SD/STOCK/                       a second board, the same layout
 ```
 
@@ -161,7 +162,7 @@ Starting in 05
 | `Enter skips, Space pauses` | the start waits a few seconds so you can read the screen. Enter starts now. Space pauses (the word Paused shows); Space again resumes |
 | `Starting in 05` | counts down to 0 (only in a build made with `BOOTSECS=5`; the default build has no wait), then the board starts |
 
-A "module" here is what you think of as a feature: a folder under `MODULES` with its screens and menu text and, perhaps, a
+A "module" here is what you think of as a feature: a folder with its screens and menu text and, perhaps, a
 PFile program. 
 
 The length of the wait is set when the program is built (`BOOTSECS`, default 0: no wait; a build with 5 shows the countdown); it cannot be changed in a menu.
@@ -192,12 +193,12 @@ per board:
 | What | Put it in | Falls back to |
 | --- | --- | --- |
 | Screens and `MODULE.TXT` sections | `<board folder>/<module>/` | `SYSTEM/<module>/` |
-| Menu files (`MAIN.MEN`, `GLOBAL.MEN`, area lists) | `<board folder>/MAIN/` (`GLOBAL.MEN`: `.../DATA/GLOBAL/`) | the shipped lists |
+| Menu files | `<board folder>/MAIN/MAIN.MEN`, `<board folder>/GLOBAL/GLOBAL.MEN`, an area's `<board folder>/<AREA>/_BBS/INDEX.MEN` | the shipped files |
 | PFiles (games and tools) | `<board folder>/<AREA>/<NAME>/` | `SYSTEM/<AREA>/<NAME>/` |
 
 A PFile in a board's folder with the name of a shipped one replaces it for that board (counted as **Changed** on the boot
 screen). A PFile the system does not ship counts as **Added**. A PFile is only run by the board whose folder holds it, and
-a PFile's saved data (`DATA/PFILES`) belongs to the board too.
+a PFile's saved data (`NAME.BIN`, next to its program) belongs to the board too.
 
 **Not possible yet: overlays of your own for one board.** The overlays are read once at start into the Ultimate's REU and
 shared by all boards. A per-board overlay is planned for the content overlays only (REG, TALK, the editor, MAIL, CC, MENU);
@@ -206,11 +207,8 @@ the infrastructure ones (INIT, MAINT, SETUP, BOARDS, BEDIT) and SHA will always 
 ## REU size
 
 Each board uses its own part of the REU (its own banks for the user list, the screens and the PFiles, and its own copy of the
-board's memory). Board 1 uses the first part, board 2 the next 16 banks (1 MB), and so on. A 2 MB REU is therefore enough for
-**two** boards and a 4 MB REU for four. Set the REU to the full 16 MB to be safe.
-
-The board does not check this yet: with a REU that is too small for the number of active boards, a board can fail in
-strange ways (for example empty lists, or errors while loading). If a second board does not work, check the REU size first.
+board's memory). Board 1 uses the first part, board 2 the next 16 banks (1 MB), and so on. The board needs the Ultimate's
+16 MB REU (the hardware always has it and a smaller one is refused at start), which is room for all four boards.
 
 ## Not yet done for several boards
 
@@ -224,10 +222,9 @@ strange ways (for example empty lists, or errors while loading). If a second boa
 
 | Symptom | Check |
 | --- | --- |
-| The board's PFiles menu is empty after a start | Press F5 on the console with that board in view. If it stays empty, the board's folder has no `DATA/...` and the system folder has none either, or the REU is too small for the number of boards |
+| The board's PFiles menu is empty after a start | Press F5 on the console with that board in view. If it stays empty, no entry has been added to the P-Files area yet (`A` as sysop), or the PFile's folder is missing |
 | Callers get "all systems are currently offline" | No board of this Ultimate is connected to the relay: is the Ultimate on, is `HOST` the relay's address, is the board past its boot countdown? See *The relay and your network* |
 | A second board is not in the relay's menu | It is not active (F3), or the start has not finished, or the relay's menu ports clash with another Ultimate's. The relay refuses a board whose name or port is already in use by another registration |
-| The second board starts with strange errors or empty lists | The REU is too small for the number of boards (see *REU size*) |
 | Boot stops in F3 | No board is active, or the machine file could not be read. Add a board, make it active and choose RUN |
 | A board's folder is missing (an SD card out?) | The board cannot start. Fix the folder and start again |
 | Both boards show the same accounts | They have the same folder. Give each board its own folder |

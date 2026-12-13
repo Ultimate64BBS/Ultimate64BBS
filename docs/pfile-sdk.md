@@ -27,15 +27,15 @@ Limits, all of them hard:
 
 ## Package (what a sysop receives)
 
-One folder, `BOARD/<AREA>/<NAME>/` (`AREA` is the area that lists the PFile, `AREAS/<NAME>/` for the main menu; name: letters and digits, up to 8):
+One folder, `BOARD/<AREA>/<NAME>/` (`AREA` is the area that lists the PFile, or `BOARD/<AREA>/<FOLDER>/<NAME>/` when a folder of the area lists it; a PFile of `MAIN.MEN` is directly in `BOARD/<NAME>/`; name: letters and digits, up to 8):
 
 | File | Contents |
 | --- | --- |
 | `<NAME>.PF` | the code, assembled for `$E000` with the header below (at most 4080 bytes: `pfcheck` refuses more, and the board never loads a part of 4096 bytes or more) |
 | `PFILE.INF` | made by `pfbuild.py`: title, ABI, version, size and CRC-32 so a copy can be checked against what the author published |
 
-Install: copy the folder to `BOARD/<AREA>/` and add an `ITEM` line to an area's `.MEN` (see `areas.md`):
-`ITEM  1  pfile NAME Description`. A PFile can also be started directly by a command line
+Install: copy the folder to `BOARD/<AREA>/` (or the folder of the area that lists it) and add an `ITEM` line to that place's list, `_BBS/INDEX.LST` (the area editor's `A` writes it; see `areas.md`):
+`ITEM  1  pfile NAME Description`. A PFile can also be started directly by a command line of a `.MEN`
 (`G, GAME  1  pfile NAME`). At start (and on F5) the board loads every PFile that is named, into REU bank 14
 (one 4 KB slot each, 16 in all). The PFile's own screens can come from its own folder.
 
@@ -109,10 +109,10 @@ Registers: A, X, Y as listed; all registers are free to be changed unless stated
 | 15 | `api_term` | | A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns | the caller's terminal |
 | 16 | `api_flush` | | | drop the keys that arrived and wait (a held arrow key: only the last move counts) |
 | 17 | `api_area` | | A = the caller's area, X/Y = its name | the area the caller is in (the area editor uses it) |
-| 18 | `api_menu_read` | PF_SCRATCH = `NAME.LST` or `NAME.MEN` (any name that ends so; it is looked for in the `_BBS` folder of the area or folder the PFile was started from) | AY = its text (in the transient buffer); C=1 not there | read the list or menu of an area |
+| 18 | `api_menu_read` | PF_SCRATCH = `NAME.LST` or `NAME.MEN` (capitals and digits, 5 to 12 characters in all; it is looked for in the `_BBS` folder of the area or folder the PFile was started from: `INDEX.LST`, `INDEX.MEN`) | AY = its text (in the transient buffer); C=1 not there | read the list or menu of an area |
 | 19 | `api_menu_write` | PF_SCRATCH = `NAME.LST` or `NAME.MEN`, AY = the text | C=1 failed, or a `.MEN` that is there already | write the list or menu of an area |
-| 20 | `api_module_ok` | AY = a name | C=0 when `DATA/<area>/NAME/NAME.PF` is there | does a PFile of this name exist |
-| 21 | `api_files` | PF_SCRATCH = a folder below the board's (capitals, digits, `/ _ -`, 40 characters at most, no dots), X = 1 folders only | AY = the names (zero ended each, an extra zero at the end, 16 characters at most), X = count (99 at most); C=1 not there or refused | list a folder. The text is in the transient buffer (copy what you keep; the next file read overwrites it) |
+| 20 | `api_module_ok` | AY = a name (8 characters at most) | C=0 when `NAME/NAME.PF` is there in the place the caller is in (`<area>[/<folder>]/NAME/NAME.PF`; at the main menu directly in the board's folder) | does a PFile of this name exist |
+| 21 | `api_files` | PF_SCRATCH = a folder below the board's (capitals, digits, `/ _ -`, 40 characters at most, no dots), X = 1 folders only, X = 2 files only (no folders: the `_BBS` folder and the shards of a base are left out) | AY = the names (zero ended each, an extra zero at the end, 16 characters at most), X = count (99 at most); C=1 not there or refused | list a folder. The text is in the transient buffer (copy what you keep; the next file read overwrites it) |
 | 22 | `api_read_own` | PF_SCRATCH = a file name | AY = its text (zero ended); C=1 not there | read a file from the PFile's own folder (`BOARD/<area>/NAME`, then `SYSTEM/<area>/NAME`): a picture list, a data file that ships with it |
 | 23 | `api_show` | AY = a name (12 characters at most), or SUB/NAME | C=1 none for this caller | show `NAME.ANS` (ANSI callers) or `NAME.P80` then `NAME.P40` (PETSCII, 80 columns) or `NAME.P40` from the PFile's own folder, or from a folder of it when the name is `SUB/NAME` (SUB at most 7 characters: `IMAGES/ALPHA`), as it is; returns when it is shown (ASCII callers get C=1) |
 | 24 | `api_after` | A = jiffies 1..255 | | after that long this node's `pf_input` gets A = 0, Y = $FF (a timer; other nodes are not held, this caller's keys wait) |
@@ -146,7 +146,7 @@ Write a PFile in four steps:
    **must `clc`** before returning: carry set means an error and the caller is sent back. A in the return: `PF_STAY`
    (0) or `PF_LEAVE` (1).
 3. `python3 sdk/pfbuild.py mygame.asm MYGAME --title "My Game"` builds and checks it and prints the `ITEM` line.
-4. Copy `BOARD/GAMES/MYGAME/` to the board, add the line to an area `.MEN`, restart the board.
+4. Copy `MYGAME/` to the board (for example `BOARD/PFILES/GAMES/MYGAME/`), add the `ITEM` line to the `_BBS/INDEX.LST` of that folder, restart the board (or press F5 on the console: it reloads the PFiles).
 
 Everything a PFile keeps between two events goes into `PF_STATE` (256 bytes, per node) or the store; its own
 code area is restored from the REU every time.

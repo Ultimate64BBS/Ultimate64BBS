@@ -4,7 +4,7 @@
   python3 sdk/pfbuild.py examples/hello.asm HELLO [--out addons] [--title "Hello"]
 
 Writes <out>/<NAME>/<NAME>.PF and PFILE.INF (title, ABI, size, CRC-32), and prints the ITEM line for the
-area file.  Copy the <NAME> folder into LOCAL/PFILES/ on the board and add the line to an area's .MEN file."""
+area file.  Copy the <NAME> folder into the area (or folder) that lists it, for example BOARD/PFILES/<NAME>/, and add the line to that place's _BBS/INDEX.LST."""
 import argparse, os, subprocess, sys, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pfcheck

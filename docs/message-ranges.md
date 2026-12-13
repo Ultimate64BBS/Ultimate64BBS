@@ -4,7 +4,7 @@ C-Net's `help/ranges` lists what a range of items can name. What each keyword ne
 
 | keyword | needs | in the record |
 |---|---|---|
-| `#`, `#-#`, `,`, `*`, `first` `last` `this` `next` `previous` | nothing new | `D`/`K` take `1,4,7-9`, `*`, `2-5` already |
+| `#`, `#-#`, `,`, `*`, `first` `last` `this` `next` `previous` | nothing new | `K` takes `1,4,7-9`, `*`, `2-5` already (`D` and `UD` are gone from message bases, 2026-12-13) |
 | `new`, `brandnew`, `newresp` | the caller's last visit | bytes 13-15 (last reply) against the mark of the caller (`<NAME>.PTR`, to do) |
 | `by {user}`, `byme` | the poster's account | byte 35: account + 1 |
 | `to {user}`, `tome` | the account the post names | byte 36: account + 1 (0: no To:) |
@@ -31,23 +31,23 @@ Nothing writes these yet; a new record is zeroed, so they read 0.
 
 A message file may carry more header lines than the reader prints (`MsgID:`, `Reply:`, `Origin:`, `Area:`): the reader and `RB` skip lines they do not know. The names and subject can be longer in the file than in the record (35 and 71 in FTN against 11 and 21 here); the list shows them cut. Imported text must be shown raw (no colour codes). The tosser belongs on the machine that runs binkd (tardis): it unpacks packets into a drop folder of plain files in our header format and collects outbound posts; the board would number the files, link the replies by `MsgID` and index them.
 
-## FidoNet and other networks (plan, nothing built; 2026-12-12)
+## FidoNet and other networks (plan of 2026-12-12; the importer and netmail out are built, see below)
 
 **Mailer and tosser.** binkd only moves files (packets and bundles) between systems. A separate tosser (HPT, FastEcho, Crashmail) unpacks inbound packets, files each message into its area, and packs new local posts for the uplink. Routing lives in the tosser's config. binkd and the tosser run on tardis, next to the relay; the board never speaks FTN.
 
 **Several boards, several networks.** Each board has one address per network it is in (Red: `1:109/3` on FidoNet, `21:1/100@fsxnet` on an othernet; Yellow: `1:109/4`). binkd takes one `address` per node and one `domain` (outbound folder, zone) per network; the tosser takes one AKA per address. An echo tag belongs to one network: `GENERAL` on FidoNet and on FsxNet are different areas. An echo that two boards subscribe to arrives once for each.
 
 **What the board needs (to build later)**
-- `BBS.CFG` (per board): the addresses, `FTN=<address>[@<domain>]`, one line per network.
-- Per base (with its title and levels, in the list entry or `BASE.INF`): the network and the area tag. A base with no tag is local only.
+- (Built differently: the addresses are in `<board>/FTN1.CFG`..`FTN4.CFG`, one file per network, edited in F3; there is no `FTN=` line in `BBS.CFG`.)
+- Per base: the network and the area tag, built as `NET.INF` and `TAG.INF` in the base's `_BBS` folder (the `NET` and `TAG` commands). A base with no tag is local only.
 - A drop folder pair per board (`<board>/FTN/IN`, `<board>/FTN/OUT`): the tosser unpacks into IN in our header format (`From:`, `To:`, `Date:`, `Subj:`, `MsgID:`, `Reply:`, `Area:`); the board's import step numbers the files, links replies by `MsgID`, fills the record (hash in bytes 37-40) and indexes them. Local posts to an echo base are written to OUT (flag bit 3 to bit 4 as they go); the tosser packs them.
 - A local post's `MsgID:` is `<address> <serial>` with the address of the base's network (the serial from a per-network counter), so two boards or two networks never collide. The hash lets a board recognise its own post when it comes back from the uplink and drop it.
 - Imported text is shown raw (no colour codes, no ANSI); names up to 35 and subjects up to 71 characters stay in the file, the list shows them cut.
-- A keep limit and a real purge per echo base (numbers are 16 bit; `K` leaves a deleted record).
+- A keep limit and a real purge per echo base (numbers are 16 bit; `K` leaves a deleted record). Not built.
 
 **Per network, in the tosser and not the board:** tagline and origin line, line length, 8-bit text, `SEEN-BY` and `PATH`. Networks that are not FTN (QWK) would use another tosser that writes the same drop folder.
 
-## F3 board settings: networks (design, owner 2026-12-12; nothing built)
+## F3 board settings: networks (design of 2026-12-12; built as NETS.OVL, see below)
 
 Up to **4 networks per board**, one **origin line per network**. Per network:
 

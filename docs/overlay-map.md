@@ -2,21 +2,18 @@
 
 `docs/overlay.md` has the slot table. This page answers the question you ask when something does not work:
 **which overlay holds this command or routine, and why there?** It lists what is in an unexpected place because
-of space (the 3,584-byte limit per overlay, 17 core bytes), and the headers and docs that are known to be stale.
-Facts here are from the sources on 2026-12-11; when you move a routine, change this page in the same commit.
+of space (the 3,584-byte limit per overlay, 85 core bytes of headroom on 2026-12-13), and the headers and docs that are known to be stale.
+Facts here are from the sources on 2026-12-13; when you move a routine, change this page in the same commit.
 
 Terms: a *routine* is a labelled piece of code (`jsr` / `rts`); an *op* is the number in `ovl_op` that tells an
 overlay which of its routines to run (every overlay has one entry that dispatches on it); a *chain* is an overlay
 asking the core (`ov_chain`: overlay, op) to load another one next. An overlay never calls another, it chains.
 
-## Slots: 53-63 are free
+## Slots: 57-63 are free
 
-37 overlays. Slots 0-15 (bank 15) and 32-47 (bank 64) are taken, so are 48 (AREADEL), 49 (BOARDRT), 50 (SYSUI) 51 (XFER), 52 (STATUS), 53 (NETS), 54 (FTNIN), 55 (FTNW) and 56 (NMAIL); 16-31 are the PFile parts (bank 14); **57-63 (bank 65)
-are free** (2026-12-11: `OVL_SLOTS` is 64; `ovl_inreu`, `ovl_llo` and `ovl_lhi` are 64 bytes each at `$BE00-$BEBF`,
-`src/bss.inc`, outside the program, which gave the core 95 bytes back). A new overlay: the next free `OVL_` number in
-`src/ovl.asm`, a line in `ovl_names2` (8 bytes, 7 letters at most), the overlay lists in `build.sh` and
+41 overlay files (`SHA.OVL` is resident at `$F000`, not in a slot). Slots 0-15 (bank 15) are all taken; 16-31 are the PFile parts (bank 14); 32-47 (bank 64) are taken; 48-56 (bank 65) are taken: 48 AREADEL, 49 BOARDRT, 50 SYSUI, 51 XFER, 52 STATUS, 53 NETS, 54 FTNIN, 55 FTNW, 56 NMAIL; **57-63 (bank 65) are free** (`OVL_SLOTS` is 64; `ovl_inreu`, `ovl_llo` and `ovl_lhi` are 64 bytes each at `$BE00-$BEBF`, `src/bss.inc`). The full slot table with sizes is in `overlay.md`. A new overlay: the next free `OVL_` number in
+`src/ovl.asm`, a line in `ovl_names2` (8 bytes, 7 letters at most), the name in `pl_tab`, the overlay lists in `build.sh` and
 `scripts/release.py`. Past 64 the tables need more room ($BEC0-$BEF3 is the last of it; `bd_tab` is at `$BEF4`).
-(The "slots 43-46 are free" in older notes is wrong: ZSEND 43, ZRECV 44, ADOPT 45, GRID 46, AREAED3 47.)
 
 ## Command -> overlay and op
 
@@ -29,15 +26,18 @@ Command tables are `system/<area>/<AREA>.MEN`; `entry X` runs the routine named 
 | `P`, `RES` (`CP`, `CPR`) | MSGS2 op 29 | checks the write level (`rg_pw+7`); MAIL's `W` and MSGS5's `R` start it |
 | `E n` (`CE`) | MSGS3 ops 32/33 | then ED / VISED, then MAIL `deliver`, then MSGS2 op 9, then MSGS3 33 writes the file |
 | `M n BASE` (`BASE M`) | MSGS3 | the number or name is checked by AREALST `as_mnum` first |
-| `D`, `UD` (`BASE D`, `BASE U`) | AREALST hands over straight to MSGS4 (ops 30/31, `ms_del`) | one hop now; it was AREALST -> MSGS2 -> MSGS4 -> MSGS |
+| `K` in a message base (`BASE D`) | AREALST hands over straight to MSGS4 (op 30, `ms_del`) | kills for good (2026-12-13): the file is deleted, the record stays as a deleted link, no undelete; `D` and `UD` are no longer message commands (op 31 and the AREALST `U` branch are still in the code, unused by the shipped menus) |
+| `TAG`, `NET` (`BASE G`, `BASE H`) | MSGS (via AREALST op 28) | the echo tag and the network of a base (`TAG.INF`, `NET.INF` in `<base>/_BBS`) |
+| `NM` (`CM`) | CC op 1 chains to NMAIL | netmail out, see `message-ranges.md` |
+| `FTNIN` (`GETFTN`), the nightly run | FTNIN finds the message (returns op 20), the core calls FTNW to write it, then FTNIN op 21 | see `message-ranges.md` |
 | `RB` (`BASE Z`) | MSGS4 | MSGS op 28 hands over when the letter is Z |
-| `DL`, `U` (`DL`, `DU`) | XFER (`ms_dl`, `ms_up`, op 32; `dl_start` in board.asm) -> ZSEND / ZRECV | `U` checks the write level; the description after an upload goes through the editor and MSGS2 |
+| `D`, `U`, `K` in UD Boards (`DL`, `DU`, `DK`) | XFER (`ms_dl`, `ms_up`, op 32; `dl_start` in board.asm) -> ZSEND / ZRECV | `U` checks the write level; the description after an upload goes through the editor and MSGS2. In a file base `D` and `U` are download and upload (UDBOARDS menu) |
 | `A` in a file base | AREAED hands to ADOPT (op 1) | in a base `A` is not an area-editor command |
-| `A`, `AL`, `AT`, `AD` | AREAED + AREAED3 ops 4-6 | questions in AREAED, the title and "Are you sure?" step in AREAED3 |
+| `A`, `AL`, `AT`, `AD` | AREAED + AREAED3 ops 4-6 | questions in AREAED, the title, the levels and "Are you sure?" step in AREAED3 |
 | `KL`, `K` | AREAED stub (`ae_kill`) -> AREADEL op 1 (all of it: one entry, a set, the files, the whole tree) | AREADEL op 2 is the key of "Delete files too?" |
 | `ML` | AREAED stub -> AREAED2 op 10 | moved 2026-12-11 for space |
 | `AO`, `X` | AREAED2 | |
-| `UL` | USERS op 0 | |
+| `UL`, `EA` | USERS op 0 (`UL`); `EA` ops 2, 3, 8-12 | |
 | `C` (`TALK`) | TALK | also the paging tune ticks (MAINT op 3) |
 | `CC`, `J` (`CONF`) | CC | |
 | `F`, `MR`, `MS` | MAIL | |
@@ -47,11 +47,12 @@ Command tables are `system/<area>/<AREA>.MEN`; `entry X` runs the routine named 
 | the boards at start, board select, relay hello | BOARDRT ops 4, 5, 6, 8 | (they were MAINT ops, split 2026-12-12) |
 | the paging tune, the F1 peek, the area prompt | SYSUI ops 3, 7, 12 | (also were MAINT) |
 | `?`, `H` (`MENU`, `screen HELP`) | MENU (command lists) -> HELP (the `Help:` prompt) | |
-| the main menu grid | GRID, then MAIL op 13 (the new-mail notice) | |
+| the main menu grid, the `GRID` command (`SHOWGRID`) | GRID, then MAIL op 13 (the new-mail notice) | |
 | F3 | BOARDS, BEDIT | F1-F8 on the console are core |
 | the console status screen, F2 View, `{*n f}` file screens | STATUS ops 1, 2, 3, 9, 4-6 | split from SETUP 2026-12-12 |
 | F3 board editor, Networks row: the four networks of a board (`FTN1.CFG`..`FTN4.CFG`) | NETS (BEDIT returns ovl_op 9, `setup_ui` calls NETS then BEDIT) | 2026-12-12 |
 | the settings files, the REU check | SETUP ops 8, 7 | |
+| the Help prompt (`Help:`, chained) | HELP (slot 42; also ops 2 terminal detection, 3 user table) | |
 | start, F5 | INIT | |
 
 ## Routines in places you would not expect
@@ -82,12 +83,12 @@ One topic per overlay; each includes `ovl_areaed.inc` (the shared helpers), so t
 
 | Overlay | Topic | Ops |
 | --- | --- | --- |
-| MSGS (38) | read side: the thread list, `T`; AREALST hands over | 28 |
+| MSGS (38) | read side: the thread list, `T`, `TAG`, `NET`; AREALST hands over | 28 |
 | MSGS5 (41) | reading with the Respond or Pass key: `R n`, `N` (CC chains here) | 40, 41 |
 | MSGS2 (36) | posting: `P`, `RES`, the subject, the editor saved | 29, 3, 9 |
 | MSGS3 (39) | sysop edit and move: `E n`, `M n BASE` | 32, 33, 34 |
-| MSGS4 (40) | sysop work on a base: `D`, `UD` (30, 31), `RB` (the rebuild) | 30, 31, other = RB |
-| XFER (51) | file bases: `DL n`, `U` (then ZSEND / ZRECV) | 32 |
+| MSGS4 (40) | sysop work on a base: `K` (30, `ms_del`), `RB` (the rebuild) | 30 (31 unused), other = RB |
+| XFER (51) | file bases: `D n`, `U` (then ZSEND / ZRECV) | 32 |
 
 ## MAINT, split (2026-12-12)
 

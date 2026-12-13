@@ -21,7 +21,8 @@ SCRBM    = $99E0                ; the range of a command, saved while a line is 
         .text "OV"
         .word BUILD
         jmp e2_entry
-ED_COLOR = 0
+ED_COLOR = 1
+        .include "msgmac.inc"
         .include "edlib.asm"
 
 e2_entry
@@ -987,19 +988,36 @@ e_q     .byte 0
 e_r     .byte 0
 e_sp    .byte 0
 e_src   = SCR
-m_none  .text "No text.", 13, 0
-m_full  .text "The text is full.", 13, 0
-m_find  .null "Find: "
+m_none
+        #named "EDNONE"
+m_full
+        #named "EDFULL"
+m_find
+        #named "EDFIND"
 m_colon .null ": "
-m_nf    .text "Not found.", 13, 0
-m_copyq .null "Insert before line (Enter: at the end): "
-m_toomany .text "Too many lines to copy at once.", 13, 0
-m_copied .text "Copied.", 13, 0
-m_search .null "Search for: "
-m_with  .null "Replace with: "
-m_repl  .text " replaced.", 13, 0
-m_margin .null "Right margin (20-76): "
-m_mset  .null "Margin "
-m_just  .null "Justify [R]ight [L]eft [C]enter [E]xpand [P]acked [I]ndent [U]nindent: "
+m_nf
+        #named "EDNF"
+m_copyq
+        #named "EDCPYQ"
+m_toomany
+        #named "EDMANY"
+m_copied
+        #named "EDCPYD"
+m_search
+        #named "EDSRCH"
+m_with
+        #named "EDWITH"
+m_repl
+        #named "EDREPL"
+m_margin
+        #named "EDMARG"
+m_mset
+        #named "EDMSET"
+m_just
+        #named "EDJUST"
 m_jk    .text "RLCEPIU", 0
-m_no    .text "No", 13, 0
+m_no
+        #named "EDNO"
+msg_flush = ed_flush
+MSG_DEF = SCR_PROMPT        ; the messages are sections of the MAIN module (EDxxx)
+        .include "msg.inc"

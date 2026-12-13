@@ -59,18 +59,22 @@ Commands are typed at the menu prompt. Every command has a minimum access level:
 | Command | Level | What it does |
 | --- | --- | --- |
 | `EA` | 3 | the account editor: find an account, change its level, handle, password, profile fields; delete it |
-| `UL` | 1 | the user list (sysops see more columns) |
+| `UL` | 0 | the user list (sysops see more columns) |
 | `WHO` | 0 | who is online, with the module each caller is in |
 | `OLM` | 1 | send a one-line message to a caller who is online |
-| `C`, `CHAT` | 1 | a caller pages the sysop (see *Chat*) |
+| `C`, `CHAT` | 0 | a caller pages the sysop (see *Chat*) |
+| `CC`, `CONF`, `J` | 1 | the chat conference |
 | `NIGHT` | 3 | run the nightly maintenance now (see *Maintenance*) |
-| `P` | 1 | the P-Files menu (games and other programs); the area editor lives there for the sysop |
-| `EU` | 0 | edit your own profile |
-| `EP` | 0 | edit your preferences: the local time (the board's clock moved by whole hours) and which editor you use |
-| `PW`, `SQ` | 0 | change your password or your security question |
+| `FTNIN` | 3 | import FidoNet mail now (see *Message bases*) |
+| `P`, `G` | 0 | the P-Files and G-Files areas (games and other programs, text files); the area editor lives there for the sysop |
+| `B`, `U` | 0 | the Boards area (message bases) and the UD Boards area (file bases) |
+| `EU` | 0 | edit your own profile, password and security question |
+| `EP` | 0 | edit your preferences (see *Preferences*) |
+| `GRID` | 0 | show the main menu grid again |
 | `HI`, `MUF` | 1 | hide yourself from WHO, or muffle messages |
 | `MS`, `MR` | 1 | write and read mail |
-| `F` | 1 | feedback to the sysop |
+| `F` | 0 | feedback to the sysop |
+| `?`, `H`, `HELP` | 0 | the command list; the `Help:` prompt shows the topic (`Help/WHO:`) |
 | `O`, `Q` | 0 | log off (`O!` logs off without asking) |
 
 The list of commands is data: it lives in `MAIN.MEN` and `GLOBAL.MEN` (see *Configuration*), so a board can rename
@@ -85,14 +89,17 @@ keys are echoed back to them. F3 locks their keyboard if you need to, and F7 the
 
 ## Accounts
 
-`EA` opens the account editor. Search by handle or number, then pick the item to change. Field 1 (the handle) is
-shown in grey and cannot be changed from the editor; fields 2 to 4 (real name, location, email) must not be empty.
+`EA` opens the account editor. Search by handle or number, then pick the item to change. The items are 1 handle, 2 real name, 3 location, 4 email, 5 level, 6 password, 7 banner and D delete this account; the real name, location and email must not be empty.
 Changes take effect at once and are saved to the account's own folder under `BOARD/USERS`.
 
 Access levels: 0 new (waiting for the sysop), 1 user, 2 assistant sysop, 3 sysop. What each level may do is set
 by the level numbers in the `.MEN` files.
 
-**To promote a user** (to assistant sysop, or any level): type `EA` and the account's number or handle, choose item **6 (Level)**, and enter the new level (0 to 3). The level of account 1, the sysop account, never changes (the item is shown in grey); any other sysop may change his own level, for example to step down. Level 2 (assistant sysop) has no fixed powers: it is up to you which features to give it, by setting the minimum level of each command in `MAIN.MEN` and `GLOBAL.MEN` (see *Customising*). A future version of the user list will let you pick out level 0 users for promotion.
+**To promote a user** (to assistant sysop, or any level): type `EA` and the account's number or handle, choose item **5 (Level)**, and enter the new level (0 to 3). The level of account 1, the sysop account, never changes (the item is shown in grey); any other sysop may change his own level, for example to step down (nobody can delete his own account). Level 2 (assistant sysop) has no fixed powers: it is up to you which features to give it, by setting the minimum level of each command in `MAIN.MEN` and `GLOBAL.MEN` (see *Customising*). A future version of the user list will let you pick out level 0 users for promotion.
+
+## Preferences
+
+`EP` has four items: 1 the local time (the board's clock moved by whole hours: RETURN keeps it, `=` adds an hour, `-` takes one off), 2 the editor (line or visual), 3 the labels of the main menu grid (letters or numbers) and 4 the grid itself: **Entry** shows it when the caller enters the main menu, **Always** shows it again whenever the prompt comes back, **Never** leaves it out. The command `GRID` shows it at any time.
 
 ## Mail and messages
 
@@ -119,22 +126,24 @@ Mail, feedback and the test file are written in one of two editors. Each caller 
 
 ### Message bases
 
-`B` at the main menu opens the Boards area, a list of message bases (and folders of bases). Enter a base by its number. In a base:
+`B` at the main menu opens the Boards area, a list of message bases (and folders of bases). The prompt shows where you are, as a path such as `Boards/General:`; a board can change the brackets and colours of it. Enter a base by its number. In a base:
 `L` lists the boards, `S` scans the threads, `<` and `>` go to the previous and next board, a number jumps to that board, `R n` reads
-item n (a thread is an item, and only its first post has a number; `R n/k` reads the k-th response, `R` alone goes on along the thread), `N` reads what is new, and after each message the prompt "More responses. Respond, Pass, or ENTER to continue>" waits for one key (ENTER the next response, `P` pass, `Q` quit, `R` respond, `A` again, `L` the last response, `?` the keys); the key you press is echoed as a word (Again, Last, Pass, Quit, Respond), `P` posts a message, `RES` answers the message read last and `Q` goes back.
+item n (a thread is an item, and only its first post has a number; `R n/k` reads the k-th response, `R` alone goes on along the thread), `N` reads what is new, and after each message the prompt "More responses. Respond, Pass, or ENTER to continue>" waits for one key (ENTER the next response, `P` pass, `Q` quit, `R` respond, `A` again, `L` the last response, `?` the keys); the key you press is echoed as a word (Again, Last, Pass, Quit, Respond), `P` posts a message (it asks the subject for a new thread and an optional `To:` account), `RES` answers the message read last and `Q` goes back.
 Posting uses the same line or visual editor as mail (`.S` saves). The board remembers how far each caller has read in each base.
-On a 40-column (PETSCII) terminal the scan leaves out the author and the date. The sysop can delete a message with `D n` and bring it back with `UD n`; `RB` rebuilds the index from the message files (after copying messages in by hand, or if the index is damaged); `E n` edits the text of a message in the line editor (`.S` saves it, `.A` aborts); `M n BASE` moves a message to another base (a copy there, deleted here).
+On a 40-column (PETSCII) terminal the scan leaves out the author and the date. The sysop can kill a message with `K n` (for good: there is no undelete); `RB` rebuilds the index from the message files (after copying messages in by hand, or if the index is damaged); `E n` edits the text of a message in the line editor (`.S` saves it, `.A` aborts); `M n BASE` moves a message to another base (a copy there, deleted here). `TAG` and `NET` (sysop) put a FidoNet echo's area tag and its network on a base; `NM` writes a netmail; `FTNIN` imports FidoNet mail now (it also runs in the nightly maintenance). The networks of a board are set in its F3 editor (Networks row).
+
+`U` at the main menu opens UD Boards, the file bases. They list and read like message bases, and in a file base `D n` downloads a file, `U` uploads one (ZMODEM) and the sysop's `K` removes a file.
 
 ## P-Files (games and programs)
 
 A P-File is a program written for the board (see the PFile SDK in the repository, `docs/pfile-sdk.md`). Install one
-by copying its files into `BOARD/<AREA>/` (the area that will list it) and adding an entry with the area editor (`A` in the P-Files menu).
+by copying its folder into `BOARD/<AREA>/` (the area that will list it: `BOARD/PFILES/MINES/MINES.PF`) and adding an entry with the area editor (`A` in the P-Files menu).
 Only one caller at a time can be inside a P-File marked single-player. After adding or changing a P-File press F5.
 
 ## Maintenance
 
 Once a day (default 04:00) the board deletes daily log files older than `LOGDAYS` (default 30, never less than 7).
-Settings are in `BOARD/MAINT.CFG` (see *Configuration*). With several boards the maintenance does not yet run for every board (see *Running several boards*). The `MAINT` command runs it now. The log gets the
+Settings are in `BOARD/MAINT.CFG` (see *Configuration*). With several boards the maintenance does not yet run for every board (see *Running several boards*). The `NIGHT` command runs it now. The log gets the
 line `MAINT OLD LOGS DELETED` when files were deleted. Mail, accounts and messages are never deleted.
 
 ## Logs

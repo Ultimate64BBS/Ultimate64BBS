@@ -16,7 +16,8 @@ SCR      = TR_BASE + ED_MAXTL   ; $9400-$98FF: the quoted lines are collected he
         .text "OV"
         .word BUILD
         jmp e3_entry
-ED_COLOR = 0
+ED_COLOR = 1
+        .include "msgmac.inc"
         .include "edlib.asm"
 
 e3_entry
@@ -326,10 +327,14 @@ e_ch    .byte 0
 n_dir   .null "SYSTEM/EDITOR"
 n_file  .null "HELP.TXT"
 m_name  .text "Help", 13, 0
-m_more  .text " [No]? ", 0
-m_yes   .text "Yes", 13, 0
-m_no    .text "No", 13, 0
-m_nohelp .text "No help file.", 13, 0
+m_more
+        #named "EDMORE"
+m_yes
+        #named "EDYES"
+m_no
+        #named "EDNO"
+m_nohelp
+        #named "EDNOHELP"
 
 ; --- .Q ---
 q_main  lda #0
@@ -665,6 +670,12 @@ q_dir   .null "PROF/USERS/000/MAIL"
 q_ptr   .null "PTR"
 q_ext   .null ".TXT"
 q_wrote .null " wrote:"
-m_none  .text "No message to quote.", 13, 0
-m_full  .text "The text is full.", 13, 0
-m_quoted .text "Quoted.", 13, 0
+m_none
+        #named "EDNOQUOTE"
+m_full
+        #named "EDFULL"
+m_quoted
+        #named "EDQUOTED"
+msg_flush = ed_flush
+MSG_DEF = SCR_PROMPT        ; the messages are sections of the MAIN module (EDxxx)
+        .include "msg.inc"

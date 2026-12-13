@@ -42,54 +42,6 @@
 ; EA with no account typed: asks for a handle or number.
 [EAWHO]
 n1cqEdit Accountch: cqEnter a user handle or number.n1ch: cj
-; Line editor: .C cleared the text.
-[EDCLEAR]
-Text cleared.n1
-; Line editor: the prompt for a dot command.
-[EDCMD]
-cqCommandch: cj
-; Line editor: a line was deleted.
-[EDDEL]
-Deleted.n1
-; Line editor: the text buffer is full.
-[EDFULL]
-The text is full.n1
-; Line editor: the banner shown when it starts (title and the keys that matter).
-[EDHEAD]
-n1cgEditing.. U64BBS Line Editorn1Type text; .H for help, .S to save.n1ENTER ends a paragraph.cjn1
-; Line editor: the word printed when a question is answered No.
-[EDNO]
-Non1
-; Line editor: .S or .L with no text.
-[EDNONE]
-No text.n1
-; Line editor: .N turned line numbers off.
-[EDNUMOFF]
-Line numbers off.n1
-; Line editor: .N turned line numbers on.
-[EDNUMON]
-Line numbers on.n1
-; Line editor: the text was saved.
-[EDSAVED]
-Saved.n1
-; Line editor: the save failed.
-[EDSFAIL]
-Could not save.n1
-; Line editor: "Are you sure?" before .A (abort) or .C (clear).
-[EDSURE]
-cgAre you surech? cj(y/N) 
-; Line editor: an unknown dot command.
-[EDUNK]
-Unknown: .H helps.n1
-; Line editor: word wrap turned off.
-[EDWRAPOFF]
-Word wrap off.n1
-; Line editor: word wrap turned on.
-[EDWRAPON]
-Word wrap on.n1
-; Line editor: the word printed when a question is answered Yes.
-[EDYES]
-Yesn1
 ; EA: the new handle is not allowed (all digits, too long, reserved).
 [ENBAD]
 That handle is not allowed.
@@ -458,4 +410,15 @@ MS|Mail send|Write to a user.
 ; "?" global list: O (log off).
 [ZHO]
 O|Log off|Log off (O! = no ask).
-
+; HIDE: the caller is now hidden from WHO (the answer to HIDE).
+[HIDEON]
+n1Hidden from WHO.n1
+; HIDE: the caller is shown in WHO again.
+[HIDEOFF]
+n1Shown in WHO.n1
+; MUF: online messages and mail notices are held back from now on.
+[MUFFLEON]
+n1Muffled: no messages or mail.n1
+; MUF: messages and notices are let through again.
+[MUFFLEOFF]
+n1Muffle off.n1

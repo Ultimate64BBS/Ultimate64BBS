@@ -5089,14 +5089,11 @@ _tg     lda n_muf,x
         eor #1
 _set    sta n_muf,x
         beq _off
-        lda #<mu_on
-        ldy #>mu_on
+        lda #SCR_MUFON
         bne _say
-_off    lda #<mu_off
-        ldy #>mu_off
-_say    ldx cur
-        jsr node_puts
-        jmp olm_cancel
+_off    lda #SCR_MUFOFF
+_say    ldx #B_MAIN
+        jmp start_screen
 s_mufw  .null " (muf)"
 ; hi_cmd: HIDE switches: WHO lists this caller as "Waiting for caller" while it is on (cleared at logon)
 hi_cmd  ldx cur
@@ -5104,19 +5101,12 @@ hi_cmd  ldx cur
         eor #1
         sta n_hide,x
         beq _off
-        lda #<hi_on
-        ldy #>hi_on
+        lda #SCR_HIDEON
         bne _say
-_off    lda #<hi_off
-        ldy #>hi_off
-_say    ldx cur
-        jsr node_puts
-        jmp olm_cancel
-hi_on   .text 13, 10, "Hidden from WHO.", 13, 10, 0
-hi_off  .text 13, 10, "Shown in WHO.", 13, 10, 0
+_off    lda #SCR_HIDEOFF
+_say    ldx #B_MAIN
+        jmp start_screen
 n_hide  .fill 6, 0              ; 1: HIDE is on
-mu_on   .text 13, 10, "Muffled: no messages or mail.", 13, 10, 0
-mu_off  .text 13, 10, "Muffle off.", 13, 10, 0
 
 ; ul_key: a key at the end of a user list page: a digit starts a number, Enter shows that user, > < and Q as before
 ul_key:
@@ -5584,7 +5574,7 @@ mod_names   .text "Logon", 0, 0, 0     ; the modules, 8 bytes each (node_where i
             .text "Welcome", 0              ; (the WELCOME screen: WHO shows it as Welcome)
 mod_short   .text "Logn", "Main", "Bye ", "Welc"      ; the status screen: 4 characters each
 node_where  .fill 6, 0                  ; the module each node is in
-scr_where   .byte 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 0, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1   ; the module of each screen
+scr_where   .byte 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 0, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1   ; the module of each screen
             .cerror * - scr_where != SCR_COUNT, "scr_where needs one entry per screen"
 ; logon_t: 30 bytes at $F9E2, see bss.inc  HH:MM, zero terminated, per port
 s_nolog     .null "--:--"
@@ -5612,7 +5602,7 @@ m_nofile    .text 13, "(SCREEN FILE MISSING)", 13, 0
 scrname .macro
         .text \1, 0
 .endm
-mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 5, 5, 1, 1, 5, 5, 5, 6, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 4, 1, 1, 1, 1, 5, 5, 5, 5, 1, 5, 5, 5, 5, 5, 5, 6, 4, 5, 5, 5, 5, 1, 5, 5, 1, 5, 4, 4, 5, 5, 5, 7, 8, 9, 10, 11   ; module of each screen (4: NEWUSER, 5: GLOBAL, 6: LOGON, no bundle) (the last five: the stand-ins SCR_MBD .. SCR_MAE of the modules of the areas, for msg_which)
+mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 5, 5, 1, 1, 5, 5, 5, 6, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 4, 1, 1, 1, 1, 5, 5, 5, 5, 1, 5, 5, 5, 5, 5, 5, 6, 4, 5, 5, 5, 5, 1, 5, 5, 1, 5, 4, 4, 5, 5, 5, 5, 5, 5, 5, 7, 8, 9, 10, 11   ; module of each screen (4: NEWUSER, 5: GLOBAL, 6: LOGON, no bundle) (the last five: the stand-ins SCR_MBD .. SCR_MAE of the modules of the areas, for msg_which)
             .cerror * - mod_tab != SCR_COUNT + 5, "mod_tab needs one entry per screen"
 mod_first   .byte 0, 3, 6, 7, 21, 39, SCR_LOGON, SCR_MBD, SCR_MUD, SCR_MGF, SCR_MPF, SCR_MAE   ; the first screen of each module (the last five: the stand-ins of the area modules)
 n_bundle    .text "MODULE.TXT"
@@ -5680,6 +5670,10 @@ scr_names
         #scrname "EAOWN"
         #scrname "EAOWN8"
         #scrname "AEQ"
+        #scrname "HIDEON"
+        #scrname "HIDEOFF"
+        #scrname "MUFFLEON"
+        #scrname "MUFFLEOFF"
 
 ; module folders (SYSTEXT/<module>), 9 bytes each: length, name, padded; in the order of mod_tab
 scrdir  .macro

@@ -320,3 +320,108 @@ X|Sort|Alphabetize this list.
 ; Main grid: the colour of a command that is not built (DISABLED).
 [ZGOFF]
 co
+; Line editor: .C cleared the text.
+[EDCLEAR]
+Text cleared.n1
+; Line editor: the prompt for a dot command.
+[EDCMD]
+cqCommandch: cj
+; Line editor: a line was deleted.
+[EDDEL]
+Deleted.n1
+; Line editor: the text buffer is full.
+[EDFULL]
+The text is full.n1
+; Line editor: the banner shown when it starts (title and the keys that matter).
+[EDHEAD]
+n1cgEditing.. U64BBS Line Editorn1Type text; .H for help, .S to save.n1ENTER ends a paragraph.cjn1
+; Line editor: the word printed when a question is answered No.
+[EDNO]
+Non1
+; Line editor: .S or .L with no text.
+[EDNONE]
+No text.n1
+; Line editor: .N turned line numbers off.
+[EDNUMOFF]
+Line numbers off.n1
+; Line editor: .N turned line numbers on.
+[EDNUMON]
+Line numbers on.n1
+; Line editor: the text was saved.
+[EDSAVED]
+Saved.n1
+; Line editor: the save failed.
+[EDSFAIL]
+Could not save.n1
+; Line editor: "Are you sure?" before .A (abort) or .C (clear).
+[EDSURE]
+cgAre you surech? cj(y/N) 
+; Line editor: an unknown dot command.
+[EDUNK]
+Unknown: .H helps.n1
+; Line editor: word wrap turned off.
+[EDWRAPOFF]
+Word wrap off.n1
+; Line editor: word wrap turned on.
+[EDWRAPON]
+Word wrap on.n1
+; Line editor: the word printed when a question is answered Yes.
+[EDYES]
+Yesn1
+; Line editor: .E n edits a line: the start of "Line n: (blank keeps)" (the line number follows).
+[EDLINE]
+Line 
+; Line editor: .E n: the end of that line: what Enter does.
+[EDLINE2]
+ch: cj(blank keeps)n1
+; Line editor: .I n inserts: the start of "Insert before line n" (the number follows).
+[EDINS]
+Insert before line 
+; Line editor: .I n: the end of that line.
+[EDINS2]
+ (blank ends)n1
+; Line editor: .F asks what to find.
+[EDFIND]
+Find: 
+; Line editor: .F found nothing.
+[EDNF]
+Not found.n1
+; Line editor: .C asks where the copied lines go.
+[EDCPYQ]
+Insert before line (Enter: at the end): 
+; Line editor: .C was asked to copy more lines than fit at once.
+[EDMANY]
+Too many lines to copy at once.n1
+; Line editor: .C copied the lines.
+[EDCPYD]
+Copied.n1
+; Line editor: .S (search and replace) asks for the text to search for.
+[EDSRCH]
+Search for: 
+; Line editor: asks for the text that replaces it.
+[EDWITH]
+Replace with: 
+; Line editor: the end of "n replaced." after a replace (the count comes first).
+[EDREPL]
+ replaced.n1
+; Line editor: .> asks for the right margin.
+[EDMARG]
+Right margin (20-76): 
+; Line editor: the start of "Margin n" after the margin was set (the number follows).
+[EDMSET]
+Margin 
+; Line editor: .J asks how to justify; the keys are R L C E P I U (the letters in brackets are the keys, they are not translated).
+[EDJUST]
+Justify [R]ight [L]eft [C]enter [E]xpand [P]acked [I]ndent [U]nindent: 
+; Line editor: .H found no help file (system/editor/HELP.TXT).
+[EDNOHELP]
+No help file.n1
+; Line editor: the question after a page of the help file: more? (any key but Y stops).
+[EDMORE]
+ [No]? 
+; Line editor: the quote command found no message to quote from.
+[EDNOQUOTE]
+No message to quote.n1
+; Line editor: the quote command inserted the message.
+[EDQUOTED]
+Quoted.n1

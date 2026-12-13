@@ -53,6 +53,8 @@ in `SYSTEM`. With several boards each board has its own `BOARD`, so one board ca
 | Screens (`NAME.ANS`, `.P80`, `.P40`, `.ASC`) | `BOARD/<module>/` | `SYSTEM/<module>/` |
 | Text and prompts (sections of `MODULE.TXT`) | `BOARD/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
 | Command lists (`MAIN.MEN`; `GLOBAL.MEN`) | `BOARD/MAIN/`; `BOARD/GLOBAL/` (only your lines: add a command, redefine one, or switch a shipped one off with `off`) | the shipped lists |
+| An area's commands, entries and art (`INDEX.MEN`, `INDEX.LST`, `ENTRY.ANS` `.P80` `.P40` `.ASC`) | `BOARD/<AREA>/_BBS/` (`PFILES`, `GFILES`, `BOARDS`, `UDBOARDS`) | `SYSTEM/<AREA>/_BBS/` |
+| Colours (the 16 palette roles, letters `g` to `v`) | `BOARD/PALETTE.TXT` | `SYSTEM/PALETTE.TXT` |
 | PFiles (games and tools) | `BOARD/<AREA>/<NAME>/` | `SYSTEM/<AREA>/<NAME>/` |
 
 `BOARD` (accounts, logs, mail, stores) is the board's data, not an override: it is always used. **Back up `BOARD` (every
@@ -72,7 +74,7 @@ NIGHT        3  entry NIGHT
 WOF          1  pfile WOF
 ```
 
-A `BOARD` copy needs only your lines. A name you list replaces the shipped command of that name; `SQ  0  off` switches a
+A `BOARD` copy needs only your lines. A name you list replaces the shipped command of that name; `HI  0  off` switches a
 shipped command off; a new name adds a command.
 
 ## Maintenance settings

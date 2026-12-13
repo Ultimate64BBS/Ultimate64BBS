@@ -15,8 +15,8 @@ editor). It holds no `BOARD` folder: that is yours.
 
 ## Installing
 
-1. **Prepare the Ultimate.** In its menu enable the **Command Interface** with its network target, and enable a **REU of
-   1 MB or more** (set the full 16 MB). Make sure the Ultimate has a network address.
+1. **Prepare the Ultimate.** In its menu enable the **Command Interface** with its network target, and enable a **16 MB REU**
+   (set the full size; the board refuses to start with less). Make sure the Ultimate has a network address.
 2. **Unzip the release** onto the Ultimate's flash (`/flash`) or SD card (`/sd`) so that `U64BBS.PRG` and the `U64BBS`
    folder sit side by side: `/flash/U64BBS.PRG` and `/flash/U64BBS/SYSTEM/...`. Any way of getting the files there works:
    FTP, USB, or the SD card in a PC. A C64 file system expects upper case names.
@@ -25,8 +25,7 @@ editor). It holds no `BOARD` folder: that is yours.
    first board (its folder, name and colour) and choose RUN (see *Configuration*). The board starts after a short countdown.
 5. **Start the relay** and connect with a terminal program. The first account to register becomes the sysop.
 
-Each board creates its own `DATA` folder (accounts, each account's profile, mail and security question,
-the PFiles' stores, the daily log) in its folder the first time it is needed.
+Each board makes what it needs in its own folder the first time it is needed: the accounts (`USERLIST.BIN`), one folder for each account under `USERS` (profile, mail and security question), the PFiles' stores next to their programs, and the daily log in `LOG`. There is no `DATA` folder.
 
 ## The first caller is the sysop
 

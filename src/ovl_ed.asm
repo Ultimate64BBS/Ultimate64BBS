@@ -943,15 +943,19 @@ m_wrapoff
         #named "EDWRAPOFF"
 m_deleted
         #named "EDDEL"
-m_edit  .text "Line ", 0
-m_edit2 .text ": (blank keeps)", 13, 0
-m_ins   .text "Insert before line ", 0
-m_ins2  .text " (blank ends)", 13, 0
+m_edit
+        #named "EDLINE"
+m_edit2
+        #named "EDLINE2"
+m_ins
+        #named "EDINS"
+m_ins2
+        #named "EDINS2"
 m_saved
         #named "EDSAVED"
 m_sfail
         #named "EDSFAIL"
 
 msg_flush = ed_flush
-MSG_DEF = SCR_DENIED        ; the messages are sections of the GLOBAL module
+MSG_DEF = SCR_PROMPT        ; the messages are sections of the MAIN module (system/main/MODULE.TXT: the editor ones start EDxxx)
         .include "msg.inc"

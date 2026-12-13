@@ -14,10 +14,10 @@ to install it, how to set it up, how to run it day to day, and how to make it lo
 - **Accounts** with SHA-256 hashed passwords, four access levels, a lockout after repeated wrong passwords, and an optional
   security question for lost passwords.
 - **Main menu and areas**, with command lists you can change, and **PFiles** (small 6502 programs) for games and tools.
-- **Mail and feedback**, online messages, paging the sysop, a chat conference, and a line editor.
+- **Mail and feedback**, message bases and file bases (UD Boards, with ZMODEM), online messages, paging the sysop, a chat conference, and a line editor or a visual editor.
 - **Screens in plain text** that you can change: your own look goes in a folder called `BOARD` that an upgrade never touches.
 - **Several boards on one Ultimate**, each with its own name, callers, accounts, mail and look (see *Running several boards*).
-- **Nightly maintenance** that deletes old log files.
+- **Nightly maintenance** that deletes old log files (and imports FidoNet mail if you use it).
 
 ## How the pieces fit together
 

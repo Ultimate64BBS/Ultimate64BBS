@@ -59,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sim: [cfgsim, boardsim, profsim, twoboard]
+        sim: [cfgsim, boardsim, profsim, twoboard, msgsim, usersim, maintsim, filesim, pausesim, bootsim]
     steps:
       - uses: actions/checkout@v4
       - name: Install 64tass and py65
@@ -69,3 +69,36 @@ jobs:
           python3 -m pip install py65
       - name: ${{ matrix.sim }}
         run: python3 tests/${{ matrix.sim }}.py
+
+  # ZMODEM and the file bases: one job per scenario of tests/zmodemsim.py (WHICH)
+  zmodem-sims:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {which: down}
+          - {which: up}
+          - {which: upbad}
+          - {which: adopt}
+          - {which: list}
+          - {which: list, cols: "40"}
+          - {which: grid}
+          - {which: grid, level: "1"}
+          - {which: grid, level: "0"}
+          - {which: grid, classic: "1"}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install 64tass and py65
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y 64tass
+          python3 -m pip install py65
+      - name: zmodemsim ${{ matrix.which }} ${{ matrix.cols }}${{ matrix.level }}${{ matrix.classic }}
+        env:
+          WHICH: ${{ matrix.which }}
+          COLS: ${{ matrix.cols || '80' }}
+          LEVEL: ${{ matrix.level || '3' }}
+          CLASSIC: ${{ matrix.classic || '0' }}
+        run: python3 tests/zmodemsim.py

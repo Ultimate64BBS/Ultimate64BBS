@@ -339,3 +339,10 @@ families such as `ZM*`, `ZB*`, `AP*`, `RK*`, `BDPF0-5` are built in code) and th
 `MODULE.TXT` must not have `;` lines (the board would print them as text). Upload a shipped module with
 `MSYS_NO_PATHCONV=1 python3 scripts/modstrip.py put system/<module>/MODULE.TXT /SD/U64BBS/SYSTEM/<module>/MODULE.TXT` (Git Bash rewrites `/SD/...` into a Windows path otherwise).
 Three sections nothing used (`RDIE`, `BDECUSE`, `ENNAMEOK`) were removed.
+
+## 2026-12-13: the Help prompt, the reading keys and an overlay-return lesson
+
+- **Help prompt.** The chained `Help:` prompt shows the topic like an area: `Help/WHO: `, `Help/EP: ` (`hp_prompt`, SYSUI.OVL op 14, built from the area sections `APO`, `APS`, `APC` so a board's brackets apply). A topic that does not exist leaves just `Help: `. MENU.OVL `hp_try` reaches it by a tail jump (`jmp ovl_call`): no frame of MENU.OVL is left on the stack.
+- **Lesson (overlays).** `hp_prompt` saves and restores `which` (`mp_fb` sets it to the prompt screen); a routine that shares `which` with the caller must put it back or the next screen is lost.
+- **Reading keys (MSGS5.OVL).** The keys of the prompt are echoed through the sections `RKA RKL RKP RKQ RKR` and the help line `RKH` (`?` maps to `H`: a section name takes A-Z, 0-9 only, `[RK?]` is not a section and was merged into the one above it); ENTER prints `RKN`. `o_ch` is `PF_SCRATCH` and overlaps the index record `REC`: never write it before the header has copied the record. MSGS5.OVL is at 3,572 of 3,584 bytes (shared `rd_clr`, `ld_mn`).
+- **Palette.** Sixteen roles, see `docs/palette-standard.md`.

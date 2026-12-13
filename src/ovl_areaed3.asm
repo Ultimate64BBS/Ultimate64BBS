@@ -122,6 +122,9 @@ _cs     lda #9
         jmp a3_pr
 _bad    lda #<m_badlv
         ldy #>m_badlv
+        jsr put_ae              ; (the section AEBADLV of the AREAED module: its text is in bi_gstr + 8 * 32)
+        lda #<(bi_gstr + 8 * 32)
+        ldy #>(bi_gstr + 8 * 32)
         ldx cur
         jsr node_puts
         ldx cur

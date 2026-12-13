@@ -8,11 +8,12 @@ to rename them, change the level, or switch one off.
 
 | Command | Level | What it does |
 | --- | --- | --- |
-| `?`, `H`, `HELP` | 0 | help screen. `HELP <topic>` explains one topic and `HELP LIST` shows the numbered topics. After a topic the `Help:` prompt takes another topic by name or number, `<` and `>` for the previous and next topic, `?` for the table, and Enter or `Q` to return to the main prompt |
+| `?`, `H`, `HELP` | 0 | help screen. `HELP <topic>` explains one topic and `HELP LIST` shows the numbered topics. After a topic the prompt (`Help/WHO: `, the topic like an area; a board's own prompt brackets apply) takes another topic by name or number, `<` and `>` for the previous and next topic, `?` for the table, and Enter or `Q` to return to the main prompt |
 | `C`, `CHAT` | 1 | page the sysop |
 | `CC`, `CONF` | 1 | currently an alias of `J` (join a conference); this may change in a later release, for example to chat directly from user to user |
 | `EU` | 0 | edit your profile (edited in place; the handle is read-only; real name, location and email are required) |
-| `EP` | 0 | edit your preferences: `1` the local time (the board's clock moved by whole hours, -12 to +14: `=` adds an hour, `-` subtracts one, Enter keeps it), `2` the editor (line or visual); Enter leaves |
+| `EP` | 0 | edit your preferences: `1` the local time (the board's clock moved by whole hours, -12 to +14: `=` adds an hour, `-` subtracts one, Enter keeps it), `2` the editor (line or visual), `3` the main menu labels (letters or numbers), `4` the grid of the main menu (shown on entering it, always, or never); Enter leaves |
+| `GRID` | 0 | show the command grid of the main menu now |
 | `F`, `FEEDBACK` | 1 | send feedback to the sysop |
 | `HI`, `HIDE` | 1 | hide yourself from WHO |
 | `MR` | 1 | read mail |

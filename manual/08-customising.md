@@ -49,6 +49,10 @@ chat, the editor), `NEWUSER` (what a new caller sees, the security question), `L
 terminal detection notices). Copy the stock file into `BOARD/<module>/` and change what you want, or carry
 just the sections you change.
 
+The shipped files have a comment line above every section (a line that starts with `;`) that says what the section is and
+where it is used: read them to find the section you want. The board does not read comments: they are taken out when the
+files are shipped, so **do not put `;` lines in your own `MODULE.TXT`** (they would be printed as text).
+
 **Two limits:**
 
 - A board with its own look must override **every** section a caller can see (logon, new user, prompts, errors,
@@ -76,7 +80,7 @@ own colour standard and write it down next to your files, so every screen follow
 
 ### Colour roles: the palette
 
-The stock screens do not use those numbers. They use **roles**, letters from `g` to `u` in the place of the digit
+The stock screens do not use those numbers. They use **roles**, letters from `g` to `v` in the place of the digit
 (`\cg` is the primary role, `\cj` the text role), and the board's **palette** says which
 colour each role is. A board with its own look therefore changes one section and keeps the stock screens, instead of
 copying every one of them. The roles (the stock colour is in the last column):
@@ -94,8 +98,13 @@ copying every one of them. The roles (the stock colour is in the last column):
 | `DISABLED` | `o` | fields that cannot be changed (grey) | 8 grey |
 | `UNKNOWN` | `p` | "Unknown command." (a mistyped command is not an error) | 7 white |
 | `PROMPT` | `q` | a question or prompt: "Password", "Enter the # of the item", "Are you sure?" | 6 cyan |
+| `PLACE` | `r` | the place in the prompt: `Main`, `Boards/General` (the breadcrumb of the area prompt) | 6 cyan |
+| `PRIMARY+` | `s` | the bright shade of PRIMARY: grid labels on a board that wants them brighter | e light cyan |
+| `SECOND+` | `t` | the bright shade of SECOND: grid keys on a board that wants them brighter | d light magenta |
+| `THIRD+` | `u` | the bright shade of THIRD | b light yellow |
+| `TEXT+` | `v` | the bright shade of TEXT: banner text on a bar, headings | f white |
 
-`r` to `z` are free for your own roles. (The names are the palette standard of `docs/palette-standard.md`; the old `PTEXT` style names are gone.) The palette is two sections of the file `PALETTE.TXT`: `[PALETTE]` for ANSI callers and `[PALETTEP]` for PETSCII callers (the numbers are the same 16 colours as above). A
+`w` to `z` are free for your own roles. (The names are the palette standard of `docs/palette-standard.md`; the old `PTEXT` style names are gone.) The palette is two sections of the file `PALETTE.TXT`: `[PALETTE]` for ANSI callers and `[PALETTEP]` for PETSCII callers (the numbers are the same 16 colours as above). A
 line is `g=6 PRIMARY`: the role letter, `=`, a colour 0-9 or a-f, and a name for people .
 Copy the shipped `PALETTE.TXT` into the board's `BOARD` folder (a file there is used instead of the shipped one, as a whole; a role you leave out is black) and change the colours. A number in a screen (`\c6`) still works, so mixed files are fine.
 

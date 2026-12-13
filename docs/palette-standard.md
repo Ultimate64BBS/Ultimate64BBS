@@ -98,3 +98,25 @@ The codes were reordered so the roles run `g` to `o` in the order of the list: `
 `p` UNKNOWN (new, 7 white on stock and GOLDEN): the "Unknown command" screen; a mistyped command is not an error. `q` to `z` are free.
 
 `q` PROMPT (new, 6 cyan on stock): every question and prompt (the prompt text before its colon, and the questions that were on `WARNING`). `WARNING` has no stock use now. `r` to `z` are free.
+
+## Sixteen roles (2026-12-13, state at the end of the day)
+
+`r` PLACE (the place in the prompt) and the bright shades `s` PRIMARY+, `t` SECOND+, `u` THIRD+, `v` TEXT+ were added; they are letters of their own, not a
+lookup of `+`/`-` (the earlier plan for shades was dropped, and the plan above for a `+`/`-` lookup is not built). `w` to `z` are free.
+
+| Letter | Role | Stock | Golden Temple |
+|---|---|---|---|
+| `g` | PRIMARY | 6 | 6 |
+| `h` | SECOND | 5 | 2 |
+| `i` | THIRD | 3 | 3 |
+| `j` | TEXT | 7 | 7 |
+| `k` `l` `m` `n` `o` | INFO SUCCESS WARNING ERROR DISABLED | 6 2 3 1 8 | same |
+| `p` `q` | UNKNOWN PROMPT | 7 6 | same |
+| `r` | PLACE | 6 | b |
+| `s` | PRIMARY+ | e | e |
+| `t` | SECOND+ | d | a |
+| `u` | THIRD+ | b | b |
+| `v` | TEXT+ | f | f |
+
+Stock uses: banner text on the bars is TEXT+ (`^Ycv^Yzh`), grid keys SECOND (Golden: SECOND+), grid labels PRIMARY (Golden: PRIMARY+), the prompt path PLACE.
+Only SECOND, SECOND+ and PLACE differ between stock and the Golden Temple. The area prompt has no brackets on stock (`Boards/General: `); Golden brackets it (`[Boards/General]: `) in its own `MAIN/MODULE.TXT`.

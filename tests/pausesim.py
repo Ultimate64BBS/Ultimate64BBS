@@ -28,8 +28,9 @@ def waiter(n):
 def vfs_for():
     fs = dict(systext())
     main = modstrip.read(os.path.join(ROOT, "system", "main", "MODULE.TXT"))
-    i, j = main.index(b"[UNKNOWN]"), main.index(b"[BADUSER]")
-    fs[P("MODULE.TXT", "MAIN")] = main[:i] + b"[UNKNOWN]\r\nSTART\r\n" + TEXT + b"END\r\n\r\n" + main[j:]
+    i = main.index(b"[UNKNOWN]")
+    j = main.find(b"\n[", i)                      # (the next section, wherever it is: the order of the sections does not matter)
+    fs[P("MODULE.TXT", "MAIN")] = main[:i] + b"[UNKNOWN]\r\nSTART\r\n" + TEXT + b"END\r\n\r\n" + (main[j + 1:] if j > 0 else b"")
     fs[b"LOCAL/USERS"] = users_file(user_rec(b"Bob", b"secret"))
     return fs
 

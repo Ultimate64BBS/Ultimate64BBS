@@ -133,7 +133,7 @@ def zmodem_scenario(prg, fs):
     ] + login(1, b"Boss") + [
         (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"ud\r")),
         (lambda r: n(r, b"Test files") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
-        (lambda r: n(r, b"RANDOM.BIN") >= 1, lambda r, mc: r.send(0, 1, b"dl 1\r")),
+        (lambda r: n(r, b"RANDOM.BIN") >= 1, lambda r, mc: r.send(0, 1, b"d 1\r")),
         (pump, lambda r, mc: None),
         (lambda r: True, stop),
     ]
@@ -259,6 +259,7 @@ def grid_scenario(prg, fs, level=3, classic=0):
     ur = bytearray(user_rec(b"Boss", b"secret", 1, level))
     ur[62] = classic
     vfs[b"LOCAL/USERS"] = users_file(bytes(ur))
+    vfs[b"LOCAL/UDBOARDS/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "udboards", "_BBS", "INDEX.MEN"), "rb").read()      # (the title of the area in the prompt)
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     n = lambda r, s: strip(r).count(s)
     script = [
@@ -277,7 +278,7 @@ def grid_scenario(prg, fs, level=3, classic=0):
     i = max(d.rfind(b"Welcome"), 0)
     print(d[-900:].decode("latin1").replace("\r", ""))
     ok = check("finished", done and finished, d[-300:])
-    for t in (b"Boards", b"UD Boards", b"P-Files", b"G-Files", b"User List", b"Chat Sysop", b"Feedback", b"Password", b"More Cmds", b"Log Off", b"News", b"Voting Booth", b"BBS List"):
+    for t in (b"Boards", b"UD Boards", b"P-Files", b"G-Files", b"User List", b"Chat Sysop", b"Feedback", b"Edit Info", b"More Cmds", b"Log Off", b"News", b"Voting Booth", b"BBS List"):
         ok &= check("the grid lists %s" % t.decode(), t in d[i:], "")
     ok &= check("Join only from level 1", (b"Join" in d[i:]) == (level >= 1), "")
     ok &= check("Mail Read only from level 1", (b"Mail Read" in d[i:]) == (level >= 1), "")
@@ -298,6 +299,7 @@ def list_scenario(prg, fs, cols=80):
     ur = bytearray(user_rec(b"Boss", b"secret", 1, 3))
     vfs[b"LOCAL/USERS"] = users_file(bytes(ur))
     names = ["Art", "Bbsadds", "Circuit", "Factory", "Fido", "Finearts", "Fireworks", "Fireworks2", "Fishfood", "Fishy", "Leavesfall", "Netmail", "Newsflash", "Nitebefore", "Oldman1", "Pacman", "A Very Long Title 1", "Vampire"]
+    vfs[b"LOCAL/GFILES/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "gfiles", "_BBS", "INDEX.MEN"), "rb").read()      # (the title of the area in the prompt)
     vfs[b"LOCAL/GFILES/_BBS/INDEX.LST"] = "".join("ITEM 0 folder F%02d %s\r\n" % (i, t) for i, t in enumerate(names)).encode()
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     n = lambda r, s: strip(r).count(s)
@@ -337,11 +339,10 @@ def adopt_scenario(prg, fs):
     ] + login(1, b"Boss") + [
         (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"ud\r")),
         (lambda r: n(r, b"New files") >= 1, lambda r, mc: r.send(0, 1, b"?\r")),
-        (lambda r: n(r, b"Add or adopt.") >= 1 and n(r, b"Add a folder.") >= 1 and n(r, b"Download a file (DL n).") >= 1 and n(r, b"Remove base or folder.") >= 1, lambda r, mc: r.send(0, 1, b"n")),
+        (lambda r: n(r, b"Add or adopt.") >= 1 and n(r, b"Add a folder.") >= 1 and n(r, b"Download a file (D n).") >= 1 and n(r, b"Remove base or folder.") >= 1, lambda r, mc: r.send(0, 1, b"n")),
         (lambda r: n(r, b"UD Boards: ") >= 2, lambda r, mc: r.send(0, 1, b"a\r")),
-        (lambda r: n(r, b"Name:") >= 1, lambda r, mc: r.send(0, 1, b"files\r")),
-        (lambda r: n(r, b"Bad name.") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
-        (lambda r: n(r, b"Cancel.") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
+        (lambda r: n(r, b"Name of base:") >= 1, lambda r, mc: r.send(0, 1, b"\r")),       # (an empty name cancels)
+        (lambda r: n(r, b"Cancelled.") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
         (lambda r: n(r, b"New files: ") >= 1, lambda r, mc: r.send(0, 1, b"a\r")),
         (lambda r: n(r, b"Files without a post:") >= 1 and n(r, b"2 Other.dat") >= 1, lambda r, mc: r.send(0, 1, b"a hand.bin\r")),
         (lambda r: n(r, b"Line Editor") >= 1, lambda r, mc: r.send(0, 1, b".a\r")),
@@ -350,7 +351,7 @@ def adopt_scenario(prg, fs):
         (lambda r: n(r, b"Line Editor") >= 2, lambda r, mc: r.send(0, 1, b"adopted file\r.s\r")),
         (lambda r: n(r, b"Posted as item 1.") >= 1, lambda r, mc: r.send(0, 1, b"s\r")),
         (lambda r: re.search(rb"Hand\.bin +1234", strip(r)) is not None, lambda r, mc: r.send(0, 1, b"a\r")),
-        (lambda r: n(r, b"Files without a post:") >= 2 and n(r, b"1 Other.dat") >= 1, lambda r, mc: r.send(0, 1, b"dl1\r")),
+        (lambda r: n(r, b"Files without a post:") >= 2 and n(r, b"1 Other.dat") >= 1, lambda r, mc: r.send(0, 1, b"d1\r")),
         (lambda r: n(r, b"Start your ZMODEM") >= 1, lambda r, mc: None),
         (lambda r: True, stop),
     ]
@@ -396,7 +397,7 @@ def upload_scenario(prg, fs, corrupt=False):
         (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"ud\r")),
     ] + ([
         (lambda r: n(r, b"Vintage Adult") >= 1, lambda r, mc: r.send(0, 1, b"1\r")),
-        (lambda r: n(r, b"Vintage Adult: ") >= 1, lambda r, mc: r.send(0, 1, b"dl1\r")),
+        (lambda r: n(r, b"Vintage Adult: ") >= 1, lambda r, mc: r.send(0, 1, b"d1\r")),
         (lambda r: n(r, b"Not in a base.") >= 1, lambda r, mc: r.send(0, 1, b"u\r")),
         (lambda r: n(r, b"Not in a base.") >= 2, lambda r, mc: r.send(0, 1, b"l\r")),
         (lambda r: n(r, b"Test") >= 2, lambda r, mc: None),

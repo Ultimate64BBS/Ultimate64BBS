@@ -12,8 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install 64tass and py65
         run: |
-          sudo apt-get update
-          sudo apt-get install -y 64tass
+          for i in 1 2 3; do sudo apt-get update && sudo apt-get install -y 64tass && break; sleep 15; done; command -v 64tass
           python3 -m pip install py65
       - name: Build the board and the other programs
         env:
@@ -64,8 +63,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install 64tass and py65
         run: |
-          sudo apt-get update
-          sudo apt-get install -y 64tass
+          for i in 1 2 3; do sudo apt-get update && sudo apt-get install -y 64tass && break; sleep 15; done; command -v 64tass
           python3 -m pip install py65
       - name: ${{ matrix.sim }}
         run: python3 tests/${{ matrix.sim }}.py
@@ -92,8 +90,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install 64tass and py65
         run: |
-          sudo apt-get update
-          sudo apt-get install -y 64tass
+          for i in 1 2 3; do sudo apt-get update && sudo apt-get install -y 64tass && break; sleep 15; done; command -v 64tass
           python3 -m pip install py65
       - name: zmodemsim ${{ matrix.which }} ${{ matrix.cols }}${{ matrix.level }}${{ matrix.classic }}
         env:

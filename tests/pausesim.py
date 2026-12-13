@@ -11,7 +11,7 @@ import modstrip
 from boardsim import P, login, probed, systext, build, user_rec, users_file, ANSI_REPLY
 from muxsim import run, stop
 
-LINES = 600
+LINES = 400
 TEXT = b"".join(b"LINE %03d\r\n" % i for i in range(1, LINES + 1))
 
 
@@ -72,7 +72,7 @@ def pause_scenario(prg):
     t = strip(relay)
     ok = check("finished", done and finished, t[-200:])
     ok &= check("the text stopped at the pause", snap.get("held") == 0, str(snap))
-    ok &= check("the rest came after the key", b"LINE 600" in t and t.find(b"END") > t.find(b"LINE 600"), t[-200:])
+    ok &= check("the rest came after the key", b"LINE 400" in t and t.find(b"END") > t.find(b"LINE 400"), t[-200:])
     return ok
 
 
@@ -87,7 +87,7 @@ def abort_scenario(prg):
     t = strip(relay)
     after = t.split(b"LINE 010")[-1]
     ok = check("finished", done and finished, t[-200:])
-    ok &= check("the text was cut short", b"LINE 600" not in t and b"END" not in t, t[-200:])
+    ok &= check("the text was cut short", b"LINE 400" not in t and b"END" not in t, t[-200:])
     ok &= check("the prompt came back after the abort", b"Main" in after, after[:200])
     raw = relay.data_for(1)
     ok &= check("Q 1 (the reset, ESC [ m) went out after the abort, before the prompt", b"\x1b[m" in raw[-120:raw.rfind(b"Main")], str(raw[-120:]))

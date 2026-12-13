@@ -805,11 +805,11 @@ _pz     lda mp_o
         sta (ZP_RG),y
 _nx     ldx mp_x
         inx
-        cpx #6
+        cpx #7
         bcc _k
         clc
         rts
-al_ltr  .byte 'H', '1', '2', 'D', '3', 'N'
+al_ltr  .byte 'H', '1', '2', 'D', '3', 'N', 'W'
 
 ; hid_chk: X = a port: A is not 0 when the caller is hidden (HIDE) or is on another board than the one asking (node cur): X is kept
 hid_chk lda n_hide,x

@@ -16,7 +16,11 @@
 
 ; Area list: the heading bar of a list ("# Title").
 [ALH]
-n1cvzh # Title.99}z0n1
+n1cvzh#.5}Title.99}z0n1
+
+; Message list: the column headings added to the heading bar on a wide terminal (60 columns or more), after the title (the tabs are the columns of the author and the date).
+[ALW]
+.34}From.48}Date
 
 ; Area list: shown when the list has no entries.
 [ALN]

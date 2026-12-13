@@ -73,9 +73,34 @@ ms_list lda #0
         jsr ob_mf
         jmp st_put
 _h      jsr ms_hw
-        lda #<AL_H
+        bcs _hp                 ; (no width tab in the heading: it is shown as it is)
+        ldx cur
+        lda ncols,x
+        cmp #60
+        bcc _hp
+        dey                     ; wide: the heading up to the tab of the bar, then ALW (From, Date), then the bar
+        sty hw_y
+        ldy #0
+_h1     cpy hw_y
+        beq _h2
+        lda AL_H,y
+        jsr ob_put
+        iny
+        bne _h1
+_h2     lda #<AL_W
+        ldy #>AL_W
+        jsr ob_str
+        ldy hw_y
+_h3     lda AL_H,y
+        beq _hd
+        jsr ob_put
+        iny
+        bne _h3
+_hd     beq _hn
+_hp     lda #<AL_H
         ldy #>AL_H
         jsr ob_str
+_hn
         lda cs
         ora cs+1
         bne _c
@@ -180,7 +205,8 @@ _f      lda AL_H,y
         beq _d
 _n      iny
         bne _f
-_x      rts
+_x      sec
+        rts
 _d      ldx cur
         lda ncols,x
         sec
@@ -196,7 +222,11 @@ _t      inx
         sta AL_H+2,y
         txa
         sta AL_H+1,y
+        clc
         rts
+hw_y    .byte 0
+dt_o    .byte 31, 32, 0, 30, 33, 34     ; the date: the bytes of the record shown, in order (0: "20")
+dt_s    .byte '/', '/', 0, ' ', ':', 0
 ; ---- the lines of the list
 ; emit_line: message mn (REC): the number, the subject, (+replies), and on 80 columns the author and the date
 emit_line
@@ -258,21 +288,25 @@ _f      lda REC,x
         bcc _f
 _fd     lda #48
         jsr ob_tab
-        lda REC+31              ; the date: month/day hour:minute (kept in binary: year - 2000, month, day, hour, minute)
+        lda REC+31              ; the date: month/day/year hour:minute (kept in binary: year - 2000, month, day, hour, minute)
         beq _nw
-        jsr o_2
-        lda #'/'
+        ldx #0
+_dt     stx hw_y
+        ldy dt_o,x              ; (0: the century)
+        bne _dv
+        lda #'2'
         jsr ob_put
-        lda REC+32
+        lda #'0'
+        bne _dp
+_dv     lda REC,y
         jsr o_2
-        lda #' '
-        jsr ob_put
-        lda REC+33
-        jsr o_2
-        lda #':'
-        jsr ob_put
-        lda REC+34
-        jsr o_2
+        ldx hw_y
+        lda dt_s,x
+        beq _nw
+_dp     jsr ob_put
+        ldx hw_y
+        inx
+        bne _dt
 _nw     lda #<AL_3
         ldy #>AL_3
         jmp ob_str
@@ -322,7 +356,7 @@ _n      lda #0
         rts
 
 
-MS3     = 0
+MS3     = 0
 MS_BD  = 0
 MS_PTR  = 0                     ; the parts of mslib.asm this overlay uses (the pointer, lnk_rep, argnum and argmsg)
 MS_LNK  = 0
@@ -333,23 +367,23 @@ msg_flush = o_flush
         .include "mslib.asm"
         .include "msg.inc"
 
-; the four texts come twice, 16 bytes each: the second set (+64) is shown in a file base (the folder of the base is PROF/UDBOARDS/...): sections of the BOARDS and the UDBOARDS module
+; the four texts come twice, 12 bytes each: the second set (+48) is shown in a file base (the folder of the base is PROF/UDBOARDS/...): sections of the BOARDS and the UDBOARDS module
 m_none  #named "BDNONE"
-        .fill 16-(*-m_none), 0
+        .fill 12-(*-m_none), 0
 m_nomsg #named "RDNM"
-        .fill 16-(*-m_nomsg), 0
+        .fill 12-(*-m_nomsg), 0
 m_deld  #named "BDDELD"
-        .fill 16-(*-m_deld), 0
+        .fill 12-(*-m_deld), 0
 m_rest  #named "BDREST"
-        .fill 16-(*-m_rest), 0
+        .fill 12-(*-m_rest), 0
 m_nonef #named "UDNONE"
-        .fill 16-(*-m_nonef), 0
+        .fill 12-(*-m_nonef), 0
 m_nomsgf #named "UDNOMSG"
-        .fill 16-(*-m_nomsgf), 0
+        .fill 12-(*-m_nomsgf), 0
 m_deldf #named "UDDELD"
-        .fill 16-(*-m_deldf), 0
+        .fill 12-(*-m_deldf), 0
 m_restf #named "UDREST"
-        .fill 16-(*-m_restf), 0
+        .fill 12-(*-m_restf), 0
         .include "msgmac.inc"
 m_nobase #named "BDNOBASE"
 ; ob_mf: A/Y = one of the four texts: the file version in a file base
@@ -361,7 +395,7 @@ ob_mf   pha                     ; (the file version in a file base: its sections
         cpx #'D'
         bne _n
         clc
-        adc #64
+        adc #48
         bcc _f
         iny
 _f      ldx #SCR_MUD

@@ -2610,6 +2610,7 @@ AL_1 = MENU_BUF + 48
 AL_2 = MENU_BUF + 96
 AL_D = MENU_BUF + 144
 AL_3 = MENU_BUF + 192
+AL_W = MENU_BUF + 288         ; the section ALW: the column headings the message list adds (From, Date) before the end of the heading bar
 AL_N = MENU_BUF + 240         ; the section ALN: the note when an area has no entries
 MENU_BUF = $A860                ; ($A500-$A85F: the MCI string variables, bi_gstr)
 menu_build:

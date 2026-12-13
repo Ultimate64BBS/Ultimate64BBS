@@ -19,10 +19,11 @@ ED_COLOR = 1               ; ($80 + n: a colour)
         .include "edlib.asm"
 
 ep_entry
+        lda #>(ov_clc-1)        ; the ops end with rts into the core: no return address inside this window (GRID.OVL replaces it at the end)
+        pha
+        lda #<(ov_clc-1)
+        pha
         lda ovl_op
-        jsr ep_main
-        clc
-        rts
 
 ; --- EP: the caller's preferences (the entry XEP: ED.OVL chains here with op 8, see ed_begin) ---
 ; Two items, kept in the spare bytes of the caller's user record: UR_TZ the hours his clock differs from the board's (signed, -12 to
@@ -141,7 +142,13 @@ ep_quit lda #13                 ; (the key that left was not echoed: a new line,
         sta e_len
         jsr ed_flush
         jsr ed_state_out
-        jmp to_prompt           ; (back at the prompt: no grid again; a change of item 3 shows at the next ?)
+        ldx cur
+        lda n_in,x
+        beq _lo
+        lda #4                  ; GRID.OVL op 4: the grid again when EP says Always, then the prompt
+        ldx #OVL_GRID
+        jmp ov_run
+_lo     jmp to_prompt
 
 ; op 9: a key at the table
 ep_key  jsr ed_state_in
@@ -412,17 +419,25 @@ _h      jsr ed_dec
         lda ep_nar              ; (only in the table of EP: the time screen has room for it)
         cmp #2
         bne ep_hrs
-        rts                     ; (two columns: the hours are printed by ep_hrs later)
-ep_hrs  lda ep_nar              ; "  (" and the hours, a sign first (ep_nar 1: EPPARN, a new line and the tab; 2: EPPARX, the tab only)
-        bne _w2
-        lda #<ep_mpl
+        lda ep_hr               ; (two columns: the hours are printed by ep_hrs later; the time is always 24 characters wide: a space after a one-digit hour)
+        cmp #12
+        bcc _lo
+        sbc #12
+_lo     cmp #0
+        beq _np
+        cmp #10
+        bcs _np
+        lda #' '
+        jsr ed_pc
+_np     rts
+ep_hrs  lda #<ep_mpl            ; "  (" and the hours, a sign first (ep_nar 0: EPPAR on the line; 1: EPPARN, a new line and the tab; 2: EPPARX, the tab only)
         ldy #>ep_mpl
-        bne _wd
-_w2     lda #<ep_mpn
+        ldx ep_nar
+        beq _wd
+        lda #<ep_mpn
         ldy #>ep_mpn
-                lda ep_nar
-        cmp #2
-        bne _wd
+        dex
+        beq _wd
         lda #<ep_mpx
         ldy #>ep_mpx
 _wd     jsr ed_msg

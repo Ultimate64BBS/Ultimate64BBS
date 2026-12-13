@@ -340,6 +340,11 @@ class Machine:
         self.keys = bytearray(keys)
         mem = ObservableMemory()
         self.mpu = MPU(memory=mem)
+        if os.environ.get("JUNK"):                      # RAM that is not zero at power-on, as on the real machine: a variable the board forgot to initialise shows up
+            import random
+            rnd = random.Random(int(os.environ["JUNK"]))
+            for i in range(0x0200, 0xD000):
+                mem[i] = rnd.randrange(256)
         data = open(prg, "rb").read()
         addr = data[0] | (data[1] << 8)
         for i, b in enumerate(data[2:]):

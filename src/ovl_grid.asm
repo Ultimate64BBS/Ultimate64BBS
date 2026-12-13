@@ -41,10 +41,12 @@ _c1     stx gr_cf
         cmp #2                  ; op 1: the main menu was entered: the grid unless Never
         bne _dr
         beq _ch
-_o4     cmp #1                  ; op 4: the prompt of the main menu: the grid for Always, else the prompt itself
+_o4     ldx cur                 ; op 4: Enter on an empty line: the grid for Always (at the main menu only), else the prompt itself
+        ldy n_area,x
+        bne _np
+        cmp #1
         beq _dr
-        lda #13                 ; (MAIL.OVL's op: the core does not send the prompt back here)
-        sta ovl_op
+_np
         lda #>(ov_clc-1)        ; (the return goes to the core: the prompt's overlay replaces this one in the window)
         pha
         lda #<(ov_clc-1)

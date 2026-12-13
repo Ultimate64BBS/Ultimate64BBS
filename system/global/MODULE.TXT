@@ -113,7 +113,7 @@ Letters
 [EPL2]
 n1cj 2) cgEditor.13}ch:cj 
 [EPLINE]
-Line editor
+Line editor  
 [EPNOCLK]
 no clock
 [EPNONE]
@@ -123,9 +123,9 @@ Preferences need an account.n1
 [EPPARX]
 cj.15}(
 [EPW3]
-.40}cj 3) cgMain menu.53}ch:cj 
+.6}cj 3) cgMain menuch:cj 
 [EPW4]
-.40}cj 4) cgGrid.53}ch:cj 
+.16}cj 4) cgGrid.29}ch:cj 
 [EPPARN]
 cjn1.15}(
 [EPTIME]
@@ -143,9 +143,9 @@ Visual editor
 [EUASK4]
 n1cgEmailch: cjv115}
 [EUTAB]
-f1cgzhUser Info.99}z0n1co 1) Handle.13}: v108}n1cj 2) cgName.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 4) cgEmail.13}ch:cj v115}n1 5) cgQuestion.13}ch:cj v117}n1 6) cgAnswer.13}ch:cj v118}n1 7) cgBanner.13}ch:cj v113}v116}n1 8) cgPassword.13}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cgzhUser Info.99}z0n1co 1) Handle.12}: v108}n1cj 2) cgName.12}ch:cj v114}n1 3) cgFrom.12}ch:cj v112}n1 4) cgEmail.12}ch:cj v115}n1 5) cgQuestion.12}ch:cj v117}n1 6) cgAnswer.12}ch:cj v118}n1 7) cgBanner.12}ch:cj v113}v116}n1 8) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [EUTAB8]
-f1cgzhUser Info.99}z0n1co 1) Handle.13}: v108}.41}cj 2) cgName.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1 5) cgQuestion.13}ch:cj v117}.41} 6) cgAnswer.54}ch:cj v118}n1 7) cgBanner.13}ch:cj v113}v116}n1 8) cgPassword.13}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cgzhUser Info.99}z0n1co 1) Handle.12}: v108}.41}cj 2) cgName.54}ch:cj v114}n1 3) cgFrom.12}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1 5) cgQuestion.12}ch:cj v117}.41} 6) cgAnswer.54}ch:cj v118}n1 7) cgBanner.12}ch:cj v113}v116}n1 8) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [HELP]
 f1cgzhGlobal Commands.99}z0n2
 [HELPC]

@@ -27,9 +27,10 @@ V119     = bi_gstr + 19 * 32
         jmp ov_entry
 
 ov_entry
-        jsr ov_main
-        clc                     ; carry set means "overlay missing" to the core: the ops may leave any carry
-        rts
+        lda #>(ov_clc-1)        ; the ops end with rts into the core (ov_clc: clc, "carry set means overlay missing"; the ops may leave any carry): no return address
+        pha                     ; inside this window, so that an op can hand over to another overlay (GRID.OVL) and the board never returns into this one
+        lda #<(ov_clc-1)
+        pha
 ov_main lda ovl_op
         cmp #2
         bne _o3
@@ -955,7 +956,9 @@ g_choose
         ldx cur
         lda llen,x
         bne _t0
-        jmp olm_cancel
+        lda #4                  ; (empty: the table is left: GRID.OVL op 4, the grid again when EP says Always, then the prompt)
+        ldx #OVL_GRID
+        jmp ov_run
 _t0     lda n_ea,x
         ora n_eum,x
         bne _t

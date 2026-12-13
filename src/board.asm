@@ -2009,12 +2009,7 @@ start_screen:
         lda n_area,y
         beq _nap0
         jmp area_prompt
-_nap0   lda ovl_op              ; the prompt of the main menu: GRID.OVL op 4 first (the grid when EP says Always; it starts the prompt itself)
-        cmp #13                 ; (op 13: MAIL.OVL is starting the prompt after it)
-        beq _np1
-        lda #4
-        ldx #OVL_GRID
-        jmp ov_run
+_nap0
 _np1    lda which
 _nap    tay                     ; the module this screen belongs to
         ldx cur
@@ -3634,9 +3629,9 @@ do_command:
         ldx cur
         lda llen,x
         bne _t
-        lda #SCR_PROMPT
-        ldx #B_PROMPT
-        jmp start_screen
+        lda #4                  ; Enter on an empty line: GRID.OVL op 4 (the grid again when EP says Always, then the prompt)
+        ldx #OVL_GRID
+        jmp ov_run
 _t      jsr lb_base             ; the line as ASCII, zero ended, in cmd_line
         tax
         ldy #0
@@ -5155,10 +5150,10 @@ _uk3    dex
         lda #SCR_ULDET
         ldx #B_MAIN
         jmp start_screen
-_ukq    jsr dc_nl               ; leave the list: a blank line, the prompt
-        lda #SCR_PROMPT
-        ldx #B_PROMPT
-        jmp start_screen
+_ukq    jsr dc_nl               ; leave the list: a blank line, the prompt (GRID.OVL op 4: the grid again first when EP says Always)
+        lda #4
+        ldx #OVL_GRID
+        jmp ov_run
 _ukx    rts
 
 olm_from    .fill 6, 0              ; per node: the sender + 1 of a waiting message (0: none)

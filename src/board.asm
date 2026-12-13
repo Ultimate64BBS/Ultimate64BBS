@@ -5034,7 +5034,11 @@ _c      ora pg_on,x
         cmp #0
         bne _r
         sta $D020
-        lda #0                  ; the sound stops (volume 0)
+        lda #0                  ; the sound stops: every voice register cleared (gate off, no release), then volume 0
+        ldy #$17                ; (a note that was left sounding came back, fading, with the next disk click's volume)
+_v      sta $D400,y
+        dey
+        bpl _v
         sta $D418
 _r      rts
 pg_on       .fill 6, 0

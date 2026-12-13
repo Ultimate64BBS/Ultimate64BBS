@@ -15,6 +15,7 @@ ROM = os.path.join(ROOT, "build", "u64bbs_kernal.bin")
 
 def assemble():
     tass = os.environ.get("TASS") or "64tass"
+    os.makedirs(os.path.dirname(ROM), exist_ok=True)       # (a fresh checkout has no build folder)
     subprocess.check_call([tass, "-b", "-Wall", "-o", ROM, os.path.join(ROOT, "src", "boot.asm")],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

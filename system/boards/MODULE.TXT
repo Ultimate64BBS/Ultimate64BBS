@@ -11,16 +11,16 @@
 ct
 
 [RDF]
-n1chFrom: cn
+n1ctFrom.4}cs: ci
 
 [RDTO]
-n1chTo: cn
+n1ctTo.4}cs: ci
 
 [RDD]
-n1chOn: cm
+n1ctOn.4}cs: ci
 
 [RDJ]
-n1chSubject: cl
+n1ctSub.4}cs: ci
 
 [RDB]
 n1n1ct

@@ -1,0 +1,67 @@
+# Palette standard (proposal, 2026-12-13)
+
+**Status: proposal, nothing is changed yet.** The roles follow MudBlazor's palette (https://mudblazor.com/customization/palette): a few
+semantic roles, each with an optional Lighten and Darken shade, and three text roles. The board only has 16 colours, so a role is a colour
+number (0-15); there is no alpha and no contrast-text pair.
+
+## How the palette works today
+`PALETTE.TXT` (the board's `LOCAL/PALETTE.TXT`, else `system/PALETTE.TXT`) has a section `[PALETTE]` (ANSI) and `[PALETTEP]` (PETSCII). A line is
+`letter=colour name`, for example `h=6 PHEADER`: the letter is the slot (g-z, 20 slots, `pal_tab` in `src/mci.asm`), the number is the colour, the name is
+a comment. A text uses the slot: `^Ych` sets the colour, `^Yzu` sets the background (bars; `^Yz0` back to black). 16 slots are used, `w x y z` are free.
+
+## The new names (8 characters at most)
+| Name | Long name | Meaning | Shades |
+|---|---|---|---|
+| `PRIMARY` | Primary | main accent: bars, headings | `PRIMARY+` `PRIMARY-` |
+| `SECOND` | Secondary | second accent: places, path | `SECOND+` `SECOND-` |
+| `THIRD` | Tertiary | third accent: key hints, menu numbers | `THIRD+` `THIRD-` |
+| `INFO` | Info | notices, prompts | `INFO+` `INFO-` |
+| `SUCCESS` | Success | done, added, saved (new) | `SUCCESS+` `SUCCESS-` |
+| `WARNING` | Warning | careful, are you sure? (new) | `WARNING+` `WARNING-` |
+| `ERROR` | Error | failed, not allowed | `ERROR+` `ERROR-` |
+| `DARK` | Dark | dim panels, background bars | `DARK+` `DARK-` |
+| `TEXT` | TextPrimary | labels, body text | none |
+| `TEXT2` | TextSecondary | values, names, times, input | none |
+| `DISABLED` | TextDisabled | dimmed, unavailable | none |
+| `LINES` | Lines | colons, separators, borders | none |
+
+12 slots. A shade has no slot of its own: it is worked out when a screen asks for it (ANSI: the normal or the bright colour; PETSCII: a small table of
+the light pairs, red/light red, green/light green, blue/light blue, the three greys; a colour without a pair stays as it is).
+
+## The table: old letter to new name
+Uses are counted in the shipped texts under `system/` (2026-12-13); the core (`src/`) has no colour codes of its own. `z` uses are background codes.
+
+| Old | Old name | Number | Uses | Proposed new name | Note |
+|---|---|---|---|---|---|
+| `k` | PKEY | 7 | 195 | `THIRD` | the key hints and the `1)` numbers of menus; the most used code |
+| `t` | PTEXT | 6 | 146 | `TEXT` | labels and body text |
+| `s` | PSEP | 5 | 119 | `LINES` | colons, separators |
+| `i` | PINPUT | 7 | 116 | `TEXT2` | values, what the caller types |
+| `r` | PERROR | 1 | 41 | `ERROR` | |
+| `o` | PNOTICE | 6 | 39 | `INFO` | notices (merged with `q`) |
+| `n` | PNAME | 6 | 32 | `TEXT2` | a person's name: could stay apart as `TEXT2+` |
+| `h` | PHEADER | 6 | 19 | `PRIMARY+` | heading text, `Item n`; decided: one role for headings and the text on a bar |
+| `p` | PPLACE | 3 | 11 | `SECOND` | the path in the prompt |
+| `m` | PTIME | 5 | 10 | `TEXT2` | dates and times (decide: its own shade?) |
+| `g` | PDIM | 8 | 10 | `DISABLED` | |
+| `q` | PASK | 6 | 8 | `INFO` | prompts that ask (merged with `o`) |
+| `l` | PHILITE | 7 | 4 | `TEXT2+` | a subject or a word that stands out |
+| `u` | PBAR | 5 | 16 (z) | `PRIMARY` | the bar background (`^Yzu`) |
+| `j` | PKEYBG | 0 | 0 | `DARK` | unused |
+| `v` | PKEYFG | 7 | 0 | `THIRD+` | unused |
+| `3 5 6 7` | literal numbers | | 29 | (to a role) | `^Yc3` 4, `^Yc5` 8, `^Yc6` 8, `^Yc7` 9: the old screens that name a colour, not a role |
+
+Not in the old palette, new: `SUCCESS`, `WARNING`, `DARK` as a text colour. They take slots `w`, `x`, `y`.
+
+## Open questions for the owner
+1. ~~`PHEADER` (`h`)~~ **Decided (owner, 2026-12-13): heading text and the text on a bar stay one role**, `PRIMARY+` (a lighter shade of the bar's colour).
+   There is no separate contrast-text role.
+2. `PNAME`, `PTIME`, `PINPUT` and `PHILITE` merge into `TEXT2`; should a name stand out (`TEXT2+`)?
+3. Literal numbers in screens (`^Yc3`..`^Yc7`): convert to a role, or leave them (the sysop cannot restyle them)?
+4. `THIRD` for key hints and menu numbers: as the most used code it decides how the whole board looks.
+
+## Steps
+1. Rename only: `PALETTE.TXT` and `[PALETTEP]` get the new names, the letters stay; no screen changes.
+2. Merge: a script rewrites `^Yc<old>` to `^Yc<new>` in `system/` (checked by `scripts/chkmsg.py`), one old role at a time.
+3. Add `SUCCESS`, `WARNING`, `DARK` in the free slots; the shades (`+`, `-`) are a core change in the code that reads the letter (core headroom: 23 bytes
+   on 2026-12-13, so the lookup goes into an overlay or the MCI part that already holds the palette).

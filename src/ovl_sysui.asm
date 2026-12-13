@@ -18,7 +18,10 @@ OVL_BASE = $E000
 
 su_entry
         lda ovl_op
-        cmp #13
+        cmp #14
+        bne _n14
+        jmp hp_prompt           ; 14: the prompt after a help topic: Help/Topic (MENU.OVL hands over)
+_n14    cmp #13
         bne _n13
         jmp rl_step             ; 13: the F5 reload, a step at a time (the core's reload)
 _n13    cmp #12
@@ -221,6 +224,67 @@ pk_regs pha                     ; the 64 registers of node 0 (the screens' own),
 mp_run:
         jsr mp_fb
         jmp mp_run2
+; hp_prompt (op 14): the text of a help topic is at MENU_BUF (ms_len_lo long: ^Q*0 path} with the path SYSTEM/HELP/<TOPIC>.TXT, or the note "No such topic.");
+; the prompt is put behind it: the sections APO, "Help", APS, the topic, APC like an area's breadcrumb (Help is an area, the topic a folder in it).
+hp_prompt:
+        lda which               ; (mp_fb sets it to the prompt's screen: the help screen goes on after the file with its own)
+        sta hn_w
+        lda ms_len_lo
+        clc
+        adc #<MENU_BUF
+        sta mp_o
+        lda #>MENU_BUF
+        adc #0
+        sta mp_o+1
+        ldy #0
+        sty hn_buf              ; (no topic: the note)
+        lda MENU_BUF
+        cmp #$11
+        bne _nt
+_e      iny
+        lda MENU_BUF,y
+        cmp #'}'
+        bne _e
+        tya
+        sec
+        sbc #4                  ; (the ".TXT" before the })
+        tay
+_b      dey
+        lda MENU_BUF,y
+        cmp #'/'
+        bne _b
+        iny
+        ldx #0
+_c      lda MENU_BUF,y
+        cmp #'.'
+        beq _cd
+        sta hn_buf,x
+        inx
+        iny
+        bne _c
+_cd     lda #0
+        sta hn_buf,x
+_nt     jsr mp_fb
+        ldx #0
+        jsr mp_part
+        lda #<hn_help
+        ldy #>hn_help
+        jsr mp_title
+        lda hn_buf
+        beq _nn
+        ldx #1
+        jsr mp_part
+        lda #<hn_buf
+        ldy #>hn_buf
+        jsr mp_title
+_nn     ldx #2
+        jsr mp_part
+        lda hn_w
+        sta which
+        jmp mp_fin
+hn_w    .byte 0
+hn_help .null "Help"
+hn_buf  .fill 10, 0
 ; mp_fb: the bundle of MAIN's MODULE.TXT into the transient buffer (mp_bn = its length, mp_hb = 1; 0: none)
 mp_fb:
         lda #SCR_PROMPT         ; the parts of the prompt are its sections APO (open), APS (between two areas), APC (close)
@@ -298,7 +362,7 @@ _end    ldx cur
         jsr mp_title
 _nf     ldx #2
         jsr mp_part
-        lda #<MENU_BUF
+mp_fin  lda #<MENU_BUF
         sta ms_lo
         lda #>MENU_BUF
         sta ms_hi

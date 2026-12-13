@@ -1,5 +1,5 @@
 \+
-\f1\cg\zhMUF or MUFFLE{.99}\z0
+\f1\cv\zhMUF or MUFFLE{.99}\z0
 
 \cgSwitches messages and new mail notices off. \cjMUF\cg \cjON\cg and \cjMUF\cg \cjOFF\cg set it; with no argument it switches.
 

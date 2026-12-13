@@ -315,7 +315,7 @@ def help_scenario(prg, fs):
     vfs[b"LOCAL/HELP/PW.TXT"] = b"Sysop pw help\n"
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
     prompts = lambda r: strip(r).count(b"Main: ")
-    helps = lambda r: strip(r).count(b"Help: ")
+    helps = lambda r: len(re.findall(rb"Help(?:/\w+)?: ", strip(r)))
     def send(text):
         return lambda r, mc: r.send(0, 1, text)
     script = [
@@ -1297,8 +1297,8 @@ def bases_scenario(prg, fs):
     d = strip(relay)
     ok = check("finished", done and finished, d[-600:])
     ok &= check("the base's list: threads newest first, replies counted", d.find(b"Third post") < d.find(b"Second post") < d.find(b"First post") and b"(+2)" in d, d[-900:])
-    ok &= check("R 1 reads item one, R goes on to its responses 1/1 and 1/2 (the thread)", b"Item 1\r\n" in d and b"Item 1/1" in d and b"Item 1/2" in d and b"Reply four" in d and b"More responses." in d, d[-900:])
-    ok &= check("R 1/1 reads a response by its number, N reads item three (message five)", n(relay, b"Reply three") >= 2 and b"Item 3" in d and b"Third body" in d, d[-900:])
+    ok &= check("R 1 reads item one, R goes on to its responses 1/1 and 1/2 (the thread)", b"Item: 1\r\n" in d and b"Item: 1/1" in d and b"Item: 1/2" in d and b"Reply four" in d and b"More responses." in d, d[-900:])
+    ok &= check("R 1/1 reads a response by its number, N reads item three (message five)", n(relay, b"Reply three") >= 2 and b"Item: 3" in d and b"Third body" in d, d[-900:])
     ok &= check("the list shows item numbers (3, 2, 1: messages 3 and 4 are responses and have none)", re.search(rb"\n3 +Third post.*\n2 +Second post.*\n1 +First post", d, re.S) is not None, d[-900:])
     ok &= check("R 9 and R 1/5 say there is no such message", n(relay, b"No such message.") >= 2, d[-300:])
     ok &= check("Q leaves the base", n(relay, b"Local boards") >= 2, d[-300:])
@@ -1650,11 +1650,11 @@ def mainmenu_scenario(prg, fs):
     first = d.split(b"global commands? (Y/n)")
     ok = check("finished", done and finished, d[-300:])
     ok &= check("the main commands (UL, EA) come before the question", b"User list" in first[0] and b"Edit acct" in first[0], d[-400:])
-    ok &= check("Y: the global commands and the talking ones follow, then the prompt, no second question", len(first) > 2 and b"Yes" in first[1] and b"Global Commands" in first[1] and b"Password" in first[1] and b"Talking to other callers" in first[1] and b"Who is on" in first[1] and b"Main: " in first[1] and b"other callers? (Y/n)" not in d, d[-700:])
+    ok &= check("Y: the global commands and the talking ones follow, then the prompt, no second question", len(first) > 2 and b"Yes" in first[1] and b"Global Commands" in first[1] and b"Edit info" in first[1] and b"Talking to other callers" in first[1] and b"Who is on" in first[1] and b"Main: " in first[1] and b"other callers? (Y/n)" not in d, d[-700:])
     raw = relay.data_for(1)
-    seg = raw[raw.find(b"Change your question"):raw.find(b"Talking to other callers")]
+    seg = raw[raw.find(b"Local time, editor."):raw.find(b"Talking to other callers")]
     ok &= check("no screen clear between the global and the talking commands, a line break instead", b"\x1b[2J" not in seg and b"\r\n" in seg, str(seg[-80:]))
-    ok &= check("N: back at the prompt without the global list", len(first) > 2 and b"Password" not in first[2].split(b"Are you sure")[0] and b"No" in first[2], d[-300:])
+    ok &= check("N: back at the prompt without the global list", len(first) > 2 and b"Edit info" not in first[2].split(b"Are you sure")[0] and b"No" in first[2], d[-300:])
     ok &= check("O still asks Are you sure", b"Are you sure" in d and b"Goodbye" not in d.split(b"Are you sure")[0], d[-200:])
     return ok
 
@@ -1797,7 +1797,7 @@ def ea_scenario(prg, fs):
             left = [k for k in getattr(uci, "files", {}) if "/USERS/002/" in k]
             ok &= check("the files of the deleted account are gone (profile, question, mail)", not left, left)
         else:
-            ok &= check("level 1: EA says Sorry, you have not been cleared", d.count(b"Sorry, you have not been cleared") == 1 and b"Edit" not in d, d.count(b"Unknown command"))
+            ok &= check("level 1: EA says Sorry, you have not been cleared", d.count(b"Sorry, you have not been cleared") == 1 and b"Edit Account" not in d, d.count(b"Unknown command"))
     return ok
 
 
@@ -2408,7 +2408,7 @@ def main():
         (lambda r: pl(r).count(b"global commands? (Y/n)") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
         (lambda r: pl(r).count(b"Global Commands") == 1 and pl(r).count(b"Main: ") >= 3, lambda r, mc: r.send(0, 1, b"\r\n")),
         (lambda r: pl(r).count(b"Main: ") >= 4, lambda r, mc: r.send(0, 1, b"helx\x7fp\r")),
-        (lambda r: pl(r).count(b"Help: ") >= 1, lambda r, mc: r.send(0, 1, b"\r")),  # plain HELP shows the MENU topic, then the Help: prompt; Enter leaves it
+        (lambda r: len(re.findall(rb"Help(?:/\w+)?: ", pl(r))) >= 1, lambda r, mc: r.send(0, 1, b"\r")),  # plain HELP shows the MENU topic, then the Help: prompt; Enter leaves it
         (lambda r: pl(r).count(b"Main: ") >= 5, lambda r, mc: r.send(0, 1, b"who\r")),
         (lambda r: pl(r).count(b"Main: ") >= 6, lambda r, mc: r.send(0, 1, b"o\r")),
         (lambda r: b"Are you sure" in r.data_for(1), lambda r, mc: (CAP.append(console_text(mc)), r.send(0, 1, b"x"))),

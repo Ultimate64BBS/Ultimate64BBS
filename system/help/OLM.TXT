@@ -1,5 +1,5 @@
 \+
-\f1\cg\zhOLM: one-line messages{.99}\z0
+\f1\cv\zhOLM: one-line messages{.99}\z0
 
 \cjOLM\cg sends a short line to someone who is online. It asks for the port number (see \cjWHO\cg) and the message. The receiver sees it at once.
 

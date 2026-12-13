@@ -62,7 +62,7 @@
 n1cgLet's go through it again.n1
 
 [NEWREVIEW]
-f1cgzhYour account.99}z0n2cgHandle.12}ch:cj v108}n1cgReal name.12}ch:cj v111}n1cgFrom.12}ch:cj v109}n1cgQuestion.12}ch:cj v110}n2cgIs this correct? cj(Y/n/q) 
+f1cvzhYour account.99}z0n2cgHandle.12}ch:cj v108}n1cgReal name.12}ch:cj v111}n1cgFrom.12}ch:cj v109}n1cgQuestion.12}ch:cj v110}n2cgIs this correct? cj(Y/n/q) 
 
 [NEWSHORT]
 n1cnA Password needs 4 characters.n1n1cqChoose a Password (Enter to cancel)n1ch: cj

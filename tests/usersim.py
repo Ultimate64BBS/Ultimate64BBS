@@ -83,12 +83,12 @@ def scenario(prg, fs):
         after(b"Handle", b"AMY\r\n"), after(b"Password", b"NewPw1\r\n"),
         after(b"Welcome, Amy", b""), after(b"Main: ", b"eu\r\n"), after(b"Enter the # of the item", b"5\r\n"),             # SECQ: the question is changed
         after(b"delete it all", b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fPet?\r\n"), after(b"Pet", b""), after(b"Answer", b"Tom\r\n"), after(b"Answer again", b"Tom\r\n"),
-        after(b"Security question saved", b""), after(b"Enter the # of the item", b"\r\n"), after(b"Main: ", b"o!\r"),
+        after(b"Enter the # of the item", b"\r\n"), after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 4 and r.count(3, 1) == 5, lambda r, mc: snap.update(q=bytes(r.uci.files.get("/FLASH/U64BBS/LOCAL/USERS/002/SECQ.SEQ", b"")))),
     ] + connect(5) + [
         after(b"Handle", b"amy\r\n"), after(b"Password", b"newpw1\r\n"),
         after(b"Welcome, Amy", b""), after(b"Main: ", b"eu\r\n"), after(b"Enter the # of the item", b"5\r\n"),
-        after(b"delete it all", b"\x7f\x7f\x7f\x7f\r\n"), after(b"Security question removed", b""), after(b"Enter the # of the item", b"\r\n"), after(b"Main: ", b"o!\r"),    # deleting the shown question (Pet?) removes it
+        after(b"delete it all", b"\x7f\x7f\x7f\x7f\r\n"), after(b"Enter the # of the item", b"\r\n"), after(b"Main: ", b"o!\r"),    # deleting the shown question (Pet?) removes it
         (lambda r: r.count(2, 1) == 5 and r.count(3, 1) == 6, lambda r, mc: None),
     ] + connect(6) + [
         after(b"Handle", b"sysop\r\n"), after(b"Password", b"letmein\r\n"),

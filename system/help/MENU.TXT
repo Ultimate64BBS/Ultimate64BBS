@@ -1,5 +1,5 @@
 \+
-\f1\cg\zhHELP: how it works{.99}\z0
+\f1\cv\zhHELP: how it works{.99}\z0
 
 \cgAt any prompt, \cj?\cg shows the commands you can use. \cjQ\cg or \cjO\cg logs off.
 

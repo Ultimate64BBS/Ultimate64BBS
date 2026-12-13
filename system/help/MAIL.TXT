@@ -1,5 +1,5 @@
 \+
-\f1\cg\zhMS and MR: mail{.99}\z0
+\f1\cv\zhMS and MR: mail{.99}\z0
 
 \cjMS\cg <name or number> writes a message to another user. Without a name it asks who it is for.
 

@@ -1,5 +1,5 @@
 \+
-\f1\cg\zhCC, CONF and J{.99}\z0
+\f1\cv\zhCC, CONF and J{.99}\z0
 
 \cgJoin the conference: talk with the other callers who are online. Messages go to everyone in the room. Type \cjQ\cg to leave.
 

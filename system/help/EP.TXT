@@ -1,5 +1,5 @@
 \+
-\f1\cg\zhEP{.99}\z0
+\f1\cv\zhEP{.99}\z0
 
 \cgEdit your preferences:
  1  the local time: your hours from

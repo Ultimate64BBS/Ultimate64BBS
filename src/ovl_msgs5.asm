@@ -242,8 +242,17 @@ ms5_key jsr p_stin
         cmp #13
         beq rd_next
         cmp #'?'
-        beq rd_help
-        and #$DF
+        bne _nq
+        lda #'H'                ; (? is the help, like H)
+_nq     and #$DF
+        sta m_keys+3            ; the key is said as its word: the section RK<key> (RKA Again, RKL Last, RKP Pass, RKQ Quit, RKR Respond, RKH the help; a section name is letters and digits), none for any other
+        pha
+        lda #<m_keys
+        ldy #>m_keys
+        jsr msg_named
+        pla
+        cmp #'H'
+        beq rd_prompt
         cmp #'P'
         beq rd_pass
         cmp #'Q'
@@ -256,18 +265,12 @@ ms5_key jsr p_stin
         beq rd_last
         clc                     ; (any other key, a line feed after the CR too: nothing happens, the prompt stays)
         rts
-rd_help lda #<m_keys
-        ldy #>m_keys
-        jsr msg_named
-        jmp rd_prompt
 ; ENTER: the next response (a deleted one is passed over); none: the item is done
 rd_next jsr lk_ld
         jsr rd_gcm
         bcs rd_pass
-_l      lda REC+7
-        sta mn
-        lda REC+8
-        sta mn+1
+_l      ldx #7
+      jsr ld_mn
         ora mn
         beq rd_pass
         inc lk                  ; (one link down the chain: the label of the next one is lk + 1)
@@ -285,36 +288,34 @@ rd_again
 ; L: the last response of the item
 rd_last jsr rd_gcm
         bcs rd_pass
-        lda REC+1
-        sta mn
-        lda REC+2
-        sta mn+1
+        ldx #1
+        jsr ld_mn
         jsr rec_get
         bcs rd_pass
-        lda REC+13
-        sta mn
-        lda REC+14
-        sta mn+1
+        ldx #13
+        jsr ld_mn
         ora mn
         beq rd_prompt
         jsr rec_get
         bcs rd_prompt
         jmp rd_show
-; P, Q: the reading is left
-rd_pass lda #0
+ld_mn   lda REC,x               ; (mn = the word of the record REC at offset X; A = its high byte)
+        sta mn
+        lda REC+1,x
+        sta mn+1
+        rts
+rd_clr  lda #0                  ; (the editor page is left)
         sta e_mode
         sta e_ovl
         sta e_len
-        jsr p_stout
+        jmp p_stout
+; P, Q: the reading is left
+rd_pass jsr rd_clr
         jsr rd_ln
         jsr p_flush
         jmp to_prompt
 ; R: a response to the message read last (as the command RES: MSGS2.OVL, the operand "CPR")
-rd_resp lda #0
-        sta e_mode
-        sta e_ovl
-        sta e_len
-        jsr p_stout
+rd_resp jsr rd_clr
         ldx #3
 _c      lda s_cpr,x
         sta TN,x
@@ -339,7 +340,12 @@ show_msg
         beq _g
         lda #0                  ; (ENTER: the record of mn is in REC still)
         sta lsk
-        beq _h
+        lda #'N'                ; (the key was not echoed: the section RKN, a line break, so that the item starts after a blank line; not o_ch: its buffer is the record REC)
+        sta m_keys+3
+        lda #<m_keys
+        ldy #>m_keys
+        jsr msg_named
+        jmp _h
 _g      jsr rec_get
         bcs _x
 _h      jsr lbl_put
@@ -557,20 +563,16 @@ _re     lda mn
         sta lm
         lda mn+1
         sta lm+1
-        lda REC+1
-        sta mn
-        lda REC+2
-        sta mn+1
+        ldx #1
+        jsr ld_mn
         jsr rec_get
         bcs _rs
         lda REC+3
         sta lit
         lda REC+6
         sta lit+1
-_w      lda REC+7
-        sta mn
-        lda REC+8
-        sta mn+1
+_w      ldx #7
+      jsr ld_mn
         ora mn
         beq _rs
         inc lk
@@ -620,7 +622,8 @@ m_r1    #named "RDU1"
 m_rn    #named "RDUN"
 m_more  #named "RDM"
 m_endi  #named "RDE"
-m_keys  #named "RDK"
+m_keys  .byte 1
+        .text "RKH", 0
 rc      .byte 0
 
 msg_flush = o_flush

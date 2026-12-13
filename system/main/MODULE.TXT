@@ -11,7 +11,7 @@
 ch (dir)
 
 [ALH]
-n1cgzh # Title.99}z0n1
+n1cvzh # Title.99}z0n1
 
 [ALN]
 n1ckThere are no entries.cjn1
@@ -20,16 +20,16 @@
 ch: cj
 
 [APN]
-cg(cj
+cq(cr
 
 [APT]
-cg) cg
+cq) cr
 
 [APO]
-n1cg
+n1cr
 
 [APS]
-ch/cg
+cq/cr
 
 [BADLOGIN]
 n1cnInvalid password.n1
@@ -57,7 +57,7 @@
 n1cqEnter your Handle or cjNEWcq to register.n1ch: cj
 
 [MAINMENU]
-f1cgzhv49}.99}z0n2
+f1cvzhv49}.99}z0n2
 
 [MAINMENUQ]
 n1cqShow the global commandsch? cj(Y/n) 
@@ -66,7 +66,7 @@
 n2cqPasswordch: cj
 
 [PROMPT]
-n1cqMainch: cj
+n1crMainch: cj
 
 [ROW]
 cj%3ccg %10nch: :2cj%d:0n1
@@ -232,7 +232,7 @@ ML|Move|Move x to y (ML x y).
 X|Sort|Alphabetize this list.
 
 [ZGKEY]
-cl
+ch
 
 [ZGLABEL]
 cg

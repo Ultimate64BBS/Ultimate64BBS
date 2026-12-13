@@ -1,5 +1,5 @@
 \+
-\f1\cg\zhF or FEEDBACK{.99}\z0
+\f1\cv\zhF or FEEDBACK{.99}\z0
 
 \cgWrite a note to the sysop in the editor. Use it for questions, problems and ideas.
 

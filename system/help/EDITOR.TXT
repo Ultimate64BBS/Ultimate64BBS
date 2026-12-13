@@ -1,5 +1,5 @@
 \+
-\f1\cg\zhThe editors{.99}\z0
+\f1\cv\zhThe editors{.99}\z0
 
 \cgMail and feedback are written in an editor. \cjEP\cg sets which one you get: the line editor, or the visual editor (a full screen editor, for \cjANSI\cg and \cjPETSCII\cg terminals).
 

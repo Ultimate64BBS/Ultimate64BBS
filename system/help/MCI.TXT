@@ -1,5 +1,5 @@
 \+
-\f1\cg\zhMCI: colours and codes{.99}\z0
+\f1\cv\zhMCI: colours and codes{.99}\z0
 
 \cgMessages can carry command codes for colour and cursor control. In the editor \cjCtrl-Y\cg types a backslash and \cjCtrl-Q\cg types a brace.
 

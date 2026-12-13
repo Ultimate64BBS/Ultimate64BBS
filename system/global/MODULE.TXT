@@ -17,13 +17,13 @@
 [EANAME]
 n1cgNew handlech: cjv108}
 [EAOWN]
-f1cgzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgName.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 4) cgEmail.13}ch:cj v115}n1co 5) Level.13}: v109}n1cj 6) cgPassword.13}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgName.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 4) cgEmail.13}ch:cj v115}n1co 5) Level.13}: v109}n1cj 6) cgPassword.13}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [EAOWN8]
-f1cgzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgName.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1co 5) Level.13}: v109}.41}cj 6) cgPassword.54}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgName.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1co 5) Level.13}: v109}.41}cj 6) cgPassword.54}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [EAUSER]
-f1cgzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgName.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 4) cgEmail.13}ch:cj v115}n1 5) cgLevel.13}ch:cj v109}n1 6) cgPassword.13}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgName.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 4) cgEmail.13}ch:cj v115}n1 5) cgLevel.13}ch:cj v109}n1 6) cgPassword.13}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [EAUSER8]
-f1cgzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgName.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1 5) cgLevel.13}ch:cj v109}.41} 6) cgPassword.54}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgName.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1 5) cgLevel.13}ch:cj v109}.41} 6) cgPassword.54}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [EAWHO]
 n1cqEdit Accountch: cqEnter a user handle or number.n1ch: cj
 [EDCLEAR]
@@ -91,7 +91,7 @@ That handle is taken.
 [EPASK]
 n1cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [EPHEAD]
-f1cgzhEdit Preferences.99}z0n1
+f1cvzhEdit Preferences.99}z0n1
 [EPHRS]
 cj hours)
 [EPL1]
@@ -143,13 +143,13 @@ Visual editor
 [EUASK4]
 n1cgEmailch: cjv115}
 [EUTAB]
-f1cgzhUser Info.99}z0n1co 1) Handle.12}: v108}n1cj 2) cgName.12}ch:cj v114}n1 3) cgFrom.12}ch:cj v112}n1 4) cgEmail.12}ch:cj v115}n1 5) cgQuestion.12}ch:cj v117}n1 6) cgAnswer.12}ch:cj v118}n1 7) cgBanner.12}ch:cj v113}v116}n1 8) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhUser Info.99}z0n1co 1) Handle.12}: v108}n1cj 2) cgName.12}ch:cj v114}n1 3) cgFrom.12}ch:cj v112}n1 4) cgEmail.12}ch:cj v115}n1 5) cgQuestion.12}ch:cj v117}n1 6) cgAnswer.12}ch:cj v118}n1 7) cgBanner.12}ch:cj v113}v116}n1 8) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [EUTAB8]
-f1cgzhUser Info.99}z0n1co 1) Handle.12}: v108}.41}cj 2) cgName.54}ch:cj v114}n1 3) cgFrom.12}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1 5) cgQuestion.12}ch:cj v117}.41} 6) cgAnswer.54}ch:cj v118}n1 7) cgBanner.12}ch:cj v113}v116}n1 8) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhUser Info.99}z0n1co 1) Handle.12}: v108}.41}cj 2) cgName.54}ch:cj v114}n1 3) cgFrom.12}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1 5) cgQuestion.12}ch:cj v117}.41} 6) cgAnswer.54}ch:cj v118}n1 7) cgBanner.12}ch:cj v113}v116}n1 8) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 [HELP]
-f1cgzhGlobal Commands.99}z0n2
+f1cvzhGlobal Commands.99}z0n2
 [HELPC]
-n1cgzhTalking to other callers.99}z0n2
+n1cvzhTalking to other callers.99}z0n2
 [HELPCQ]
 q1
 [HELPQ]
@@ -209,7 +209,7 @@ Yesn1
 cjNon1
 
 [OLM]
-n1cgzhPort Handle   .22}Logon.28}Area.99}z0n1cj0.5}cgv108}.22}cjv113}.28}civ118}n1cj1.5}cgv109}.22}cjv114}.28}civ119}n1cj2.5}cgv110}.22}cjv115}.28}civ120}n1cj3.5}cgv111}.22}cjv116}.28}civ121}n1cj4.5}cgv112}.22}cjv117}.28}civ122}n1n1cqSend to portch: cj
+n1cvzhPort Handle   .22}Logon.28}Area.99}z0n1cj0.5}cgv108}.22}cjv113}.28}civ118}n1cj1.5}cgv109}.22}cjv114}.28}civ119}n1cj2.5}cgv110}.22}cjv115}.28}civ120}n1cj3.5}cgv111}.22}cjv116}.28}civ121}n1cj4.5}cgv112}.22}cjv117}.28}civ122}n1n1cqSend to portch: cj
 
 [OLMMSG]
 n1cgSend Toch: cjv117}ch - cgPort cjv116}n1cqMessagech: cj
@@ -254,13 +254,13 @@ Yesn1
 n1cqAre you surech? cj(y/N) 
 
 [ULDET]
-f1cgzhUser details.99}z0n2Number.12}ch:cj v110}n1cgHandle.12}ch:cj v108}n1cgLevel.12}ch:cj v109}n1cgCalls.12}ch:cj v111}n1cgFrom.12}ch:cj v112}n1cgBanner.12}ch:cj v113}v116}n2<cqprev cj>cqnext cj#cquser cjQcquitch: cj
+f1cvzhUser details.99}z0n2Number.12}ch:cj v110}n1cgHandle.12}ch:cj v108}n1cgLevel.12}ch:cj v109}n1cgCalls.12}ch:cj v111}n1cgFrom.12}ch:cj v112}n1cgBanner.12}ch:cj v113}v116}n2<cqprev cj>cqnext cj#cquser cjQcquitch: cj
 
 [ULIST]
-f1cgzhNum Handle           Lv Calls.99}z0n1cjv130}v150}v170}n1v131}v151}v171}n1v132}v152}v172}n1v133}v153}v173}n1v134}v154}v174}n1v135}v155}v175}n1v136}v156}v176}n1v137}v157}v177}n1v138}v158}v178}n1v139}v159}v179}n1v140}v160}v180}n1v141}v161}v181}n1v142}v162}v182}n1v143}v163}v183}n1v144}v164}v184}n1v145}v165}v185}n1v146}v166}v186}n1v147}v167}v187}n1v148}v168}v188}n1v149}v169}v189}n1cqPage cjv90} cqof cjv91}cq  cj<cqprev cj>cqnext cj#cquser cjQcquitch: cj
+f1cvzhNum Handle           Lv Calls.99}z0n1cjv130}v150}v170}n1v131}v151}v171}n1v132}v152}v172}n1v133}v153}v173}n1v134}v154}v174}n1v135}v155}v175}n1v136}v156}v176}n1v137}v157}v177}n1v138}v158}v178}n1v139}v159}v179}n1v140}v160}v180}n1v141}v161}v181}n1v142}v162}v182}n1v143}v163}v183}n1v144}v164}v184}n1v145}v165}v185}n1v146}v166}v186}n1v147}v167}v187}n1v148}v168}v188}n1v149}v169}v189}n1cqPage cjv90} cqof cjv91}cq  cj<cqprev cj>cqnext cj#cquser cjQcquitch: cj
 
 [WHO]
-n1cgzhPort Handle   .22}Logon.28}Area.99}z0n1cj0.5}cgv108}.22}cjv113}.28}civ118}n1cj1.5}cgv109}.22}cjv114}.28}civ119}v100}cjv123}n12.5}cgv110}.22}cjv115}.28}civ120}v101}cjv124}n13.5}cgv111}.22}cjv116}.28}civ121}v102}cjv125}n14.5}cgv112}.22}cjv117}.28}civ122}v103}cjv126}n1q1
+n1cvzhPort Handle   .22}Logon.28}Area.99}z0n1cj0.5}cgv108}.22}cjv113}.28}civ118}n1cj1.5}cgv109}.22}cjv114}.28}civ119}v100}cjv123}n12.5}cgv110}.22}cjv115}.28}civ120}v101}cjv124}n13.5}cgv111}.22}cjv116}.28}civ121}v102}cjv125}n14.5}cgv112}.22}cjv117}.28}civ122}v103}cjv126}n1q1
 
 [YES]
 cjYesn1

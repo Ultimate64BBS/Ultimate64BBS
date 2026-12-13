@@ -49,9 +49,9 @@ def basic(prg, fs):
     ok &= check("a base is entered from the list and shows its threads", b"Third thread" in A[1] and b"Welcome (+2)" in A[1])
     ok &= check("L lists the boards", b"1 General" in A[2] and b"2 Other" in A[2])
     ok &= check("S scans the threads", b"Second thread" in A[3])
-    ok &= check("R 1 reads the thread with its two responses", b"Item 1/1" in A[4] and b"Item 1/2" in A[4] and b"Hello all." in A[4] and b"End of item" in A[4])
+    ok &= check("R 1 reads the thread with its two responses", b"Item: 1/1" in A[4] and b"Item: 1/2" in A[4] and b"Hello all." in A[4] and b"End of item" in A[4])
     ok &= check("R of a number past the last: No such message.", b"No such message." in A[5] and b"No such message." in A[6])
-    ok &= check("N reads the next message", b"Item 2" in A[7] and b"A question about the C64." in A[7])
+    ok &= check("N reads the next message", b"Item: 2" in A[7] and b"A question about the C64." in A[7])
     ok &= check("> goes to the next board (empty)", b"There are no messages." in A[8] and b"(2) Other" in A[8])
     ok &= check("< goes back", b"Third thread" in A[9])
     return ok

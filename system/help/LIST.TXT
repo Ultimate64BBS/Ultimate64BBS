@@ -1,4 +1,4 @@
 \+
-\f1\cg\zhHELP topics: a number, a name, < or >{.99}\z0
+\f1\cv\zhHELP topics: a number, a name, < or >{.99}\z0
 
 \cj 1\cg \cjMENU\cg     help, abort and pause       \cj 2\cg \cjMAIN\cg     the main menu               \cj 3\cg \cjMAIL\cg     \cjMS\cg and \cjMR\cg, mail             \cj 4\cg \cjEDITOR\cg   the message editors         \cj 5\cg \cjMCI\cg      colours and codes in text   \cj 6\cg \cjCHAT\cg     page the sysop (\cjC\cg)          \cj 7\cg \cjCC\cg       join a conference (\cjCC\cg, \cjJ\cg)   \cj 8\cg \cjOLM\cg      one-line messages           \cj 9\cg \cjWHO\cg      who is online               \cj10\cg \cjHIDE\cg     hide yourself from \cjWHO\cg      \cj11\cg \cjMUFFLE\cg   switch messages off (\cjMUF\cg)   \cj12\cg \cjEU\cg       edit your profile           \cj13\cg \cjEP\cg       edit your preferences       \cj14\cg \cjFEEDBACK\cg leave a note for the sysop  \cj15\cg \cjPFILES\cg   games and programs (\cjP\cg)      \cj16\cg \cjOFF\cg      log off (\cjO\cg, \cjQ\cg)

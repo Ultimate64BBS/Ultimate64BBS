@@ -5,7 +5,7 @@
 n1cnYou are not inside a base.cjn1
 
 [RDI]
-n1cgItem 
+n1cgItem.4}ch: cj
 
 [RDIE]
 cg
@@ -29,13 +29,13 @@
 n1cj
 
 [RDT]
-n1ckThere has been 
+ckThere has been 
 
 [RDU1]
- response.n1cj
+ response.n2cj
 
 [RDUN]
- responses.n1cj
+ responses.n2cj
 
 [RDM]
 cqMore responses. Respond, Pass, or ENTER to continue>cj
@@ -43,8 +43,26 @@
 [RDE]
 cqEnd of item. Respond or Pass>cj
 
-[RDK]
-n1ckAgain, Last, Pass, Quit, Respond, ENTER for the next response.cjn1
+[RKH]
+cj ?n2ckAgain, Last, Pass, Quit, Respond, ENTER for the next response.cjn2
+
+[RKA]
+cj Againn1
+
+[RKL]
+cj Lastn1
+
+[RKP]
+cj Pass
+
+[RKQ]
+cj Quit
+
+[RKR]
+cj Respondn2
+
+[RKN]
+n1
 
 [RDNM]
 n1cnNo such message.cjn1

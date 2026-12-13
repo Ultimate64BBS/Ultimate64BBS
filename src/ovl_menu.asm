@@ -44,7 +44,10 @@ _m28    cmp #28
         jmp sd_load             ; 28: the paging tune (INIT.OVL op 6 hands over after the PFiles)
 _mb     jsr hp_try              ; HELP <topic>: the topic's file instead of the command list (C=0: done)
         bcs _mb1
-        rts
+        lda #14                 ; the prompt Help/Topic: is made by SYSUI.OVL op 14 (the sections APO, APS, APC like an area's); a tail jump: no frame of this overlay is left on the stack
+        sta ovl_op
+        lda #OVL_SYSUI
+        jmp ovl_call
 _mb1    lda #0                  ; 80 columns: the rows of a data row list go two to a line (br_two, br_side)
         sta br_side
         sta br_two
@@ -1311,14 +1314,7 @@ _fl     lda MENU_BUF,y
         beq _fd
         iny
         bne _fl
-_fd     ldx #0                  ; the prompt "Help: " after the text
-_hq     lda hp_pr,x
-        sta MENU_BUF,y
-        beq _hd
-        iny
-        inx
-        bne _hq
-_hd     sty ms_len_lo
+_fd     sty ms_len_lo           ; (the prompt follows: SYSUI.OVL op 14)
         lda #0
         sta ms_len_hi
         clc
@@ -1409,7 +1405,6 @@ hp_p1   .null "PROF/HELP/"
 hp_p2   .null "SYSTEM/HELP/"
 hp_ext  .null ".TXT"
 hp_no   .text $19, "n1No such topic.", 0
-hp_pr   .text $19, "n1", $19, "cg", "Help", $19, "ch", ": ", $19, "cj", 0     ; (the look of the main prompt)
 
 ; the boot console's report. Counts are in the core: c_scn (module screens of the system), c_pfs (PFiles of the system folder),
 ; ovr_scr (screens of the board's own), ovr_men (its menu files), c_pfl (its own PFiles), ar_cnt (menu areas)

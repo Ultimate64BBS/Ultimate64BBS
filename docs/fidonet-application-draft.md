@@ -1,6 +1,6 @@
 # FidoNet node application (draft, 2026-12-12)
 
-Nothing here has been sent. Fill the [BRACKETS], read Policy 4 (https://www.fidonet.org/policy4.txt) and ask the coordinator what sender address an applicant should use.
+Nothing here has been sent. Fill the [BRACKETS] and read Policy 4 (https://www.fidonet.org/policy4.txt), section 2.2: it lists what the request must contain and which from-address an applicant uses.
 
 ## Where it goes
 
@@ -24,18 +24,19 @@ Name:           [YOUR NAME]
 System name:    [BBS NAME]
 Location:       Austin, TX
 Sysop handle:   [HANDLE, optional]
-Phone:          -Unpublished-   (internet only)
-Max speed:      [e.g. 300 / "no dial-up"]
-Software:       Ultimate64 BBS on a Commodore 64 Ultimate (own software), binkd for the mailer
-Mailer:         binkd, binkp over TCP/IP, port 24554, reachable at [HOSTNAME OR "outbound only"]
+Voice phone:    [YOUR VOICE NUMBER]   (Policy 4 asks for it; kept confidential by the coordinator)
+System phone:   none, internet only (binkp over TCP/IP)
+Hours:          netmail and BBS: 24 hours a day
+Max speed:      no modem, TCP/IP only
+Software:       Ultimate64 BBS on a Commodore 64 Ultimate (own software); mailer binkd (binkp, port 24554), no modem
+Reachable at:   [HOSTNAME OR "outbound only"]
 Flags:          CM,IBN,INA:[HOSTNAME]   (or: CM,IBN if outbound only)
 Contact:        [EMAIL]
-Hours:          binkd runs 24 hours a day (ZMH is covered)
 Uplink/hub:     [your hub in net 387, or "please assign"]
 
-I have read Policy 4 and will follow it. I understand this request has to reach you as netmail,
-and that you may not be able to answer until the address is listed.
-My mailer address for this request is [SENDER ADDRESS]. Please tell me if you want it different.
+I have read Policy 4 and agree to abide by it and all the current policies of FidoNet.
+This request is sent from 1:387/9999, the applicant address Policy 4 names; please tell me if net 387
+wants a different one, or how you will reach me before my address is listed.
 
 Thank you,
 [YOUR NAME]
@@ -48,7 +49,7 @@ Fields change over the years: if the coordinator wants other lines, follow them.
 ```
 domain fidonet D:\binkd\outbound 1        # zone 1 is the folder without a suffix (the script's -Domain fidonet -DomainZone 1)
 
-address [SENDER ADDRESS]@fidonet           # see the open question below
+address 1:387/9999@fidonet                 # the applicant address of Policy 4, section 2.2 (net/9999)
 sysname "[BBS NAME]"
 location "Austin, TX"
 sysop "[YOUR NAME]"
@@ -61,6 +62,8 @@ After the application is accepted: change `address` to the assigned `1:387/NNN@f
 
 Sync script for this network: `.\ftn-sync.ps1 -Uplink 387/0 ...` is not enough: its `-Uplink` is `zone:net/node`, so `-Uplink 1:387/0 -Domain fidonet -DomainZone 1`.
 
-## Open question: the sender address
+## The sender address (settled by Policy 4)
 
-binkd needs an `address`, and the coordinator needs somewhere to reply. A not-yet-listed applicant has no address. Policy 4 and the coordinator say what to use; ask by email first. Do not invent a node number in net 387: an address you make up may belong to a real system.
+Policy 4 section 2.2: an applicant uses `-1/-1` if the software can, otherwise `net/9999`: for net 387 that is `1:387/9999`. Never the address of an existing system. A node number is a 16-bit field in a packet: `99999` (seen in some advice) cannot be used. Put `1:387/9999` in the F3 Networks page (zone 1, network FIDONET) while the request is open, then the assigned address.
+
+Because 1:387/9999 is not in the nodelist, the coordinator cannot call back to it: the reply comes by email, or when the net's system finds your binkd. Say in the message how to reach you.

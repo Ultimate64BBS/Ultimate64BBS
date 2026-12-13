@@ -6,6 +6,8 @@ Usage: tests/pausesim.py"""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sim import check, ROOT
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import modstrip
 from boardsim import P, login, probed, systext, build, user_rec, users_file, ANSI_REPLY
 from muxsim import run, stop
 
@@ -25,7 +27,7 @@ def waiter(n):
 
 def vfs_for():
     fs = dict(systext())
-    main = open(os.path.join(ROOT, "system", "main", "MODULE.TXT"), "rb").read()
+    main = modstrip.read(os.path.join(ROOT, "system", "main", "MODULE.TXT"))
     i, j = main.index(b"[UNKNOWN]"), main.index(b"[BADUSER]")
     fs[P("MODULE.TXT", "MAIN")] = main[:i] + b"[UNKNOWN]\r\nSTART\r\n" + TEXT + b"END\r\n\r\n" + main[j:]
     fs[b"LOCAL/USERS"] = users_file(user_rec(b"Bob", b"secret"))

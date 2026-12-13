@@ -1,241 +1,322 @@
+; Area list: the first piece of a row, before the entry's title.
 [AL1]
 cj
 
+; Area list: the second piece of a row (a tab to the title column).
 [AL2]
 .5}cg
 
+; Area list: the piece of a row after the title.
 [AL3]
 n1
 
+; Area list: the mark after the name of a folder (" (dir)").
 [ALD]
 ch (dir)
 
+; Area list: the heading bar of a list ("# Title").
 [ALH]
 n1cvzh # Title.99}z0n1
 
+; Area list: shown when the list has no entries.
 [ALN]
 n1ckThere are no entries.cjn1
 
+; Area prompt: the end of the breadcrumb, after the last place: the colon and the colour of what the caller types.
 [APC]
 ch: cj
 
+; Area prompt: opens a numbered title "(n) name" (a numbered entry has the number in brackets).
 [APN]
 cq(cr
 
+; Area prompt: closes a numbered title ") " before the name.
 [APT]
 cq) cr
 
+; Area prompt: the start of the breadcrumb: a new line and the place colour.
 [APO]
 n1cr
 
+; Area prompt: the separator between places in the breadcrumb ("/").
 [APS]
 cq/cr
 
+; Logon: the wrong password was typed.
 [BADLOGIN]
 n1cnInvalid password.n1
 
+; Logon: no such handle.
 [BADUSER]
 n1n1cnInvalid handle.n1
 
+; Chat room: the colours of the four kinds of text, four hex digits (one per kind).
 [CCCOL]
 5666
 
+; The reminder about feedback shown at logon and logoff (empty: nothing is said).
 [FBHINT]
 
 
+; Said when the caller was logged off for being idle.
 [IDLEOUT]
 n1ckYou have been logged off for being idle.n1
 
+; Said after the idle warning time: asks if the caller is there, then the main prompt again.
 [IDLEWARN]
 n1ckAre you still there? You will be logged off soon.n1
 n1cqMainch: cj
 
+; Logon: too many wrong passwords, the account is locked for ten minutes.
 [LOCKED]
 n1ckThis account is locked for ten minutes after too many wrong passwords.n1
 
+; Logon: the first prompt, asking for a handle or NEW.
 [LOGIN]
 n1cqEnter your Handle or cjNEWcq to register.n1ch: cj
 
+; The main menu: the clear screen, the banner bar and the grid area. v49 is the board name.
 [MAINMENU]
 f1cvzhv49}.99}z0n2
 
+; The question after the main grid: show the global commands too? (Y/n).
 [MAINMENUQ]
 n1cqShow the global commandsch? cj(Y/n) 
 
+; Logon: the password prompt.
 [PASSWORD]
 n2cqPasswordch: cj
 
+; The main prompt, said when the caller is in the main area (the area prompt sections APO, APS, APC build it
+; elsewhere).
 [PROMPT]
 n1crMainch: cj
 
+; One row of a data list ("%3c %10n: %d").
 [ROW]
 cj%3ccg %10nch: :2cj%d:0n1
 
+; Said for an entry that is not built yet: "under construction".
 [UNDERCON]
 n1cnThis area is under construction.n1q1
 
+; Said when the typed command is not known.
 [UNKNOWN]
 n1cpUnknown command. Press ? for help.n1q1
 
+; The grid heading for the commands of this place ("Main").
 [ZGHMAIN]
 n1cjMainn2
 
+; The grid heading for the global commands.
 [ZGHGLOB]
 n1cjGlobaln2
 
+; Main grid cell: B (Boards): key and label.
 [ZGB]
 B|Boards|
 
+; Main grid cell: U (UD Boards).
 [ZGU]
 U|UD Boards|
 
+; Main grid cell: N (News).
 [ZGN]
 N|News|
 
+; Main grid cell: V (Voting Booth).
 [ZGV]
 V|Voting Booth|
 
+; Main grid cell: P (P-Files).
 [ZGP]
 P|P-Files|
 
+; Main grid cell: G (G-Files).
 [ZGG]
 G|G-Files|
 
+; Main grid cell: L (BBS List).
 [ZGL]
 L|BBS List|
 
+; Main grid cell: UL (User List).
 [ZGUL]
 UL|User List|
 
+; Main grid cell: J (Join).
 [ZGJ]
 J|Join|
 
+; Area "?" list (A): command, label, help line.
 [ZMA]
 A|Add|Add an entry.
 
+; Area "?" list (AL): add a folder.
 [ZMAL]
 AL|Folder|Add a folder.
 
+; Area "?" list (AT): attributes.
 [ZMAT]
 AT|Attribute|Change attributes.
 
+; Area "?" list (B): a public message base.
 [ZMB]
 B|Base|Public message base.
 
+; Area "?" list (EA): edit an account.
 [ZMEA]
 EA|Edit acct|Edit an account.
 
+; Area "?" list (G): general text files.
 [ZMG]
 G|Gfiles|General text files.
 
+; Area "?" list (J): join the chat.
 [ZMJ]
 J|Join conf|Join the chat.
 
+; Area "?" list (K): kill an entry.
 [ZMK]
 K|Kill|Remove an entry (K n).
 
+; Area "?" list (L) of the BBS list.
 [ZMLIST]
 L|List|List of other BBS's.
 
+; Area "?" list (L): list the entries.
 [ZMLST]
 L|List|List entries.
 
+; Area "?" list (ML): move an entry.
 [ZMML]
 ML|Move|Move x to y (ML x y).
 
+; Area "?" list (N): news.
 [ZMN]
 N|News|System news.
 
+; Area "?" list (P): P-Files, games and programs.
 [ZMP]
 P|P-Files|Games, programs.
 
+; Area "?" list (Q): back one level.
 [ZMQ]
 Q|Quit|Back one (Q! = Main).
 
+; Area "?" list (U): uploads and downloads.
 [ZMU]
 U|Uploads|Upload, download files.
 
+; Area "?" list (UL): the user list.
 [ZMUL]
 UL|User list|List users (UL 2=pg 2).
 
+; Area "?" list (V): voting.
 [ZMV]
 V|Vote|Vote on topics.
 
+; Area "?" list (X): sort the list.
 [ZMX]
 X|Sort|Alphabetize this list.
 
+; Base "?" list (E): edit a message.
 [ZBE]
 E|Edit|Edit a message (E n).
 
+; Base "?" list (L): list the bases.
 [ZBL]
 L|List|List the bases.
 
+; Base "?" list (M): move a message.
 [ZBM]
 M|Move|Move message (M n B).
 
+; Base "?" list (N): read the new messages.
 [ZBN]
 N|New|Read the new messages.
 
+; Base "?" list (P): post a message.
 [ZBP]
 P|Post|Post a new message.
 
+; Base "?" list (R): read a message.
 [ZBR]
 R|Read|Read a message (R n).
 
+; Base "?" list (RB): rebuild the index.
 [ZBRB]
 RB|Rebuild|Rebuild the index.
 
+; Base "?" list (RES): respond to the message read.
 [ZBRES]
 RES|Respond|Reply to message read.
 
+; Base "?" list (S): scan the headers.
 [ZBS]
 S|Scan|Scan the headers.
 
+; Base "?" list (UD): undelete a message.
 [ZBUD]
 UD|Undelete|Restore message (UD n).
 
+; File base "?" list (D): download a file.
 [ZBD]
 D|Download|Download a file (D n).
 
+; File base "?" list (U): upload a file with ZMODEM.
 [ZBU]
 U|Upload|Upload a file (ZMODEM).
 
+; Base "?" list (TAG): the area tag of the base.
 [ZBTAG]
 TAG|Tag|Area tag of the base.
 
+; Base "?" list (NET): the network of the base.
 [ZBNET]
 NET|Network|Network of the base.
 
+; Base "?" list (NM): send netmail.
 [ZBNM]
 NM|Netmail|Send netmail.
 
+; Base "?" list (KL): kill a base or folder.
 [ZBKL]
 KL|Kill|Remove base or folder.
 
 
+; Base "?" list (A): add or adopt.
 [ZBA]
 A|Add|Add or adopt.
 
+; Base "?" list (AL): add a folder.
 [ZBAL]
 AL|Folder|Add a folder.
 
+; Base "?" list (AT): attributes.
 [ZBAT]
 AT|Attribute|Change attributes.
 
+; Base "?" list (K): kill an item.
 [ZBK]
 K|Kill|Kill an item (K n).
 
+; Base "?" list (ML): move an item.
 [ZBML]
 ML|Move|Move x to y (ML x y).
 
+; Base "?" list (X): sort the list.
 [ZBX]
 X|Sort|Alphabetize this list.
 
+; Main grid: the colour of a key (a colour code: SECOND).
 [ZGKEY]
 ch
 
+; Main grid: the colour of a label (PRIMARY).
 [ZGLABEL]
 cg
 
+; Main grid: the colour of a command that is not built (DISABLED).
 [ZGOFF]
 co

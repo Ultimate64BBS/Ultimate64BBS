@@ -1,2 +1,3 @@
+; The goodbye message when a caller logs off (v1 is the handle).
 [BYE]
 n1cgGoodbye, v1}! Come back soon.n2q1

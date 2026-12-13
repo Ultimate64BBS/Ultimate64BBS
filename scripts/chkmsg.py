@@ -4,6 +4,8 @@ The module is the one of the overlay's MSG_DEF (SCR_DENIED: global, SCR_PROMPT: 
 SCR_MPF: pfiles, SCR_MAE: areaed); names starting UD are said from udboards (the file version of a base's message).  Exit 1 on a missing name."""
 import re, glob, os, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import modstrip
 MOD = {'SCR_DENIED': 'global', 'SCR_PROMPT': 'main', 'SCR_MBD': 'boards', 'SCR_MUD': 'udboards', 'SCR_MGF': 'gfiles',
        'SCR_MPF': 'pfiles', 'SCR_MAE': 'areaed'}
 def sections(mod):
@@ -36,8 +38,15 @@ for f in sorted(glob.glob(os.path.join(root, 'src', 'ovl_area*.*')) + [os.path.j
 # SCREEN FILE MISSING; measured 2026-12-13: 8,937 loads, 8,962 does not), so the build stops above 8,940
 for mod in ('main', 'global'):
     p = os.path.join(root, 'system', mod, 'MODULE.TXT')
-    if os.path.exists(p) and os.path.getsize(p) > 8940:
-        print(f"system/{mod}/MODULE.TXT is {os.path.getsize(p)} bytes: more than 8,940 is not loaded"); bad += 1
+    if os.path.exists(p) and len(modstrip.read(p)) > 8940:      # (the comment lines are not shipped)
+        print(f"system/{mod}/MODULE.TXT is {len(modstrip.read(p))} bytes without its comments: more than 8,940 is not loaded"); bad += 1
+# every section has a comment line above it (the description of what it says and where it is used; modstrip.py takes comments out when shipping)
+for p in sorted(glob.glob(os.path.join(root, 'system', '*', 'MODULE.TXT'))):
+    prev = ''
+    for ln in open(p, encoding='latin-1').read().splitlines():
+        if re.match(r'\[[A-Z0-9]+\]$', ln) and not prev.startswith(';'):
+            print(f"{os.path.relpath(p, root)}: {ln} has no comment line above it"); bad += 1
+        prev = ln
 # BDPFn: the digit is patched in the overlay
 print("chkmsg:", "FAIL" if bad else "ok", f"({bad} problems)")
 sys.exit(1 if bad else 0)

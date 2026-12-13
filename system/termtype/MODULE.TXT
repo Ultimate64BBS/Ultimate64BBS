@@ -1,8 +1,11 @@
+; Terminal detection: the notice when an ANSI terminal was found (see tests: this module is fixed there).
 [ANSI]
 n2k1ANSIk0 q0terminal detected!n1
 
+; Terminal detection: the notice for plain ASCII.
 [ASCII]
 n2ASCII terminal detected!n1
 
+; Terminal detection: the notice for a Commodore graphics (PETSCII) terminal.
 [CGFX]
 n2k1Commodorek0q0 Graphics terminal detected!n1

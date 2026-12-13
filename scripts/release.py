@@ -23,6 +23,8 @@ import shutil
 import subprocess
 import re, sys
 import zipfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import modstrip
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REL = os.path.join(ROOT, "release")
@@ -125,7 +127,7 @@ def main():
         add(z, "U64BBS.PRG", open(os.path.join(WORK, "U64BBS.prg"), "rb").read())
         add(z, "roms/u64bbs_kernal.bin", open(kern, "rb").read())
         for path, name in screens():
-            add(z, "U64BBS/" + name, open(path, "rb").read())
+            add(z, "U64BBS/" + name, modstrip.read(path))   # (MODULE.TXT without its comment lines)
         for path, name in ovls:
             add(z, "U64BBS/" + name, open(path, "rb").read())
 

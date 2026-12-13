@@ -1,116 +1,155 @@
+; Area editor prompt: the name.
 [AEQ0]
 Name
 
+; Area editor prompt: the read level.
 [AEQ1]
 Read level 0-3
 
+; Area editor prompt: the title.
 [AEQ2]
 Title
 
+; Area editor prompt: the name of a new area.
 [AEQ3]
 New area name
 
+; Area editor prompt: the item number.
 [AEQ5]
 Item number
 
+; Area editor prompt: the item to move.
 [AEQ8]
 Move item
 
+; Area editor prompt: the number to move it to.
 [AEQ9]
 To number
 
+; Area editor prompt: delete the files too? (y/N).
 [AEQ11]
 Delete files too? (y/N)
 
+; Area editor prompt: the name of a new folder.
 [AEQ12]
 Name of folder
 
+; Area editor prompt: the name of a new base.
 [AEQ13]
 Name of base
 
+; Area editor prompt: are you sure? (y/N).
 [AEQ14]
 Are you sure? (y/N)
 
+; Area editor prompt: the write level.
 [AEQ15]
 Write level 0-3
 
+; Area editor prompt: delete the folder? (y/N).
 [AEQ16]
 Delete folder? (y/N)
 
+; Area editor prompt: delete the base? (y/N).
 [AEQ17]
 Delete base? (y/N)
 
+; A name that is not allowed (A-Z, 0-9, 8 characters).
 [AEBADNM]
 Bad name.
 
+; The editing was cancelled.
 [AECANCEL]
 Cancelled.
 
+; A level that is not 0 to 3.
 [AEBADLV]
 Level 0-3.
 
+; K: the entry was deleted.
 [AEDELD]
 Deleted.
 
+; K: some files were left in place.
 [AESTAY]
 Some files stay.
 
+; AD: there is no folder to take files from.
 [AENOFLD]
 No files in folder.
 
+; AL: there is no folder to add.
 [AENOFL2]
 No folders to add.
 
+; A: there are no new files to adopt.
 [AENONEW]
 No new files.
 
+; A: the number of entries added (the % is the number).
 [AEADDN]
 Added % entries.
 
+; K: the entry was removed, its files stay.
 [AEREMVD]
 Removed %; their files stay.
 
+; The place has no list file.
 [AENOLIST]
 No list.
 
+; A subcommand that is not known.
 [AEUNK]
 Unknown.
 
+; A typed wrong: the usage line.
 [AEUSEA]
 Usage: A name [lv] [title]
 
+; ML typed wrong: the usage line.
 [AEUSEML]
 Usage: ML from to
 
+; The entry has no PFile.
 [AENOMOD]
 No PFile.
 
+; The name is already used in this area.
 [AEUSED]
 Name in use.
 
+; The list is full.
 [AEFULL]
 Full.
 
+; The list is empty.
 [AEEMPTY]
 Empty.
 
+; No item with that number.
 [AENOITEM]
 No item.
 
+; The change failed.
 [AEFAIL]
 Failed.
 
+; The entry was added.
 [AEADDED]
 Added.
 
+; The entry was removed.
 [AEGONE]
 Removed.
 
+; The entry was changed.
 [AECHANGE]
 Changed.
 
+; The entry was moved.
 [AEMOVED]
 Moved.
 
+; The list was sorted.
 [AESORTED]
 Sorted.

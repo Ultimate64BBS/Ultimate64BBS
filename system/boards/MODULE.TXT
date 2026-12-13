@@ -1,188 +1,244 @@
+; A base name was not found (M n BASE, TAG...).
 [BDNOBASE]
 n1cnBase not found.cjn1
 
+; The command works inside a base only.
 [BDNOTIN]
 n1cnYou are not inside a base.cjn1
 
+; Reader: the "Item: n/k" label of the message.
 [RDI]
 n1cgItem.4}ch: cj
 
-[RDIE]
-cg
-
+; Reader: the "From:" label.
 [RDF]
 n1cgFrom.4}ch: cj
 
+; Reader: the "To:" label.
 [RDTO]
 n1cgTo.4}ch: cj
 
+; Reader: the "On:" label (date).
 [RDD]
 n1cgOn.4}ch: cj
 
+; Reader: the "Sub:" label (subject).
 [RDJ]
 n1cgSub.4}ch: cj
 
+; Reader: the colour and spacing before the message body.
 [RDB]
 n1n1cj
 
+; Reader: the colour and spacing after the message body.
 [RDX]
 n1cj
 
+; Reader: the start of "There has been n response(s)".
 [RDT]
 ckThere has been 
 
+; Reader: the end of the notice for exactly one response.
 [RDU1]
  response.n2cj
 
+; Reader: the end of the notice for several responses.
 [RDUN]
  responses.n2cj
 
+; Reader: the key prompt when more responses follow.
 [RDM]
 cqMore responses. Respond, Pass, or ENTER to continue>cj
 
+; Reader: the key prompt at the end of an item.
 [RDE]
 cqEnd of item. Respond or Pass>cj
 
+; Reader: the help line shown for ? (the keys of the prompt).
 [RKH]
 cj ?n2ckAgain, Last, Pass, Quit, Respond, ENTER for the next response.cjn2
 
+; Reader: the echo of the key A (Again).
 [RKA]
 cj Againn1
 
+; Reader: the echo of the key L (Last).
 [RKL]
 cj Lastn1
 
+; Reader: the echo of the key P (Pass).
 [RKP]
 cj Pass
 
+; Reader: the echo of the key Q (Quit).
 [RKQ]
 cj Quit
 
+; Reader: the echo of the key R (Respond).
 [RKR]
 cj Respondn2
 
+; Reader: the line break the ENTER key prints before the next response.
 [RKN]
 n1
 
+; No such message (R n with a number that does not exist).
 [RDNM]
 n1cnNo such message.cjn1
 
+; The new-message scan found nothing.
 [RDNN]
 n1ckNo new messages.cjn1
 
+; End of the thread (nothing follows a response).
 [RDEN]
 n1ckEnd of the thread.cjn1
 
+; The base has no messages.
 [BDNONE]
 n1ckThere are no messages.cjn1
 
+; The prompt asking for the network and area tag (TAG and NET).
 [BDECHO]
 n1ckNetwork and tag: cj
 
+; The echo tag was set.
 [BDECSET]
 n1ckEcho set.cjn1
 
+; The echo tag was cleared.
 [BDECCLR]
 n1ckEcho cleared.cjn1
 
+; The base is not an echo.
 [BDECNO]
 n1ckThis base is not an echo (TAG and NET set it).cjn1
 
-[BDECUSE]
-n1cnUsage: TAG + (asks), TAG - clears.cjn1
-
+; A message was deleted (K).
 [BDDELD]
 n1ckMessage deleted.cjn1
 
+; A message was restored (UD).
 [BDREST]
 n1ckMessage restored.cjn1
 
+; M n BASE: the message was copied to the other base.
 [BDCOPIED]
 n1ckCopied to the other base.cjn1
 
+; M n BASE: the message could not be moved.
 [BDMFAIL]
 n1cnThe message could not be moved.cjn1
 
+; M n BASE typed wrong: the usage line.
 [BDUSAGE]
 n1cnUsage: M n BASEcjn1
 
+; RB: the index was rebuilt; the count follows.
 [BDRB]
 n1ckIndex rebuilt, messages: 
 
+; RB: the end of the line after the count.
 [BDRBE]
 cjn1
 
+; The caller's level may not write in this base.
 [BDNOWR]
 Your level may not write here.
 
+; A response was asked before a message was read.
 [BDFIRST]
 Read a message first (R n).
 
+; Posting: asks for the subject.
 [BDSUBJ]
 Subject: 
 
+; Posting: asks for the To: account (optional).
 [BDTO]
 To (optional): 
 
+; Posting: the To: account does not exist.
 [BDNOUSER]
 n1cnNo such user.cjn1
 
+; Posting: cancelled.
 [BDCANC]
 Cancelled.
 
+; Posting: the start of "Posted as item n".
 [BDPOSTED]
 Posted as item 
 
+; Posting: the end of that line (the full stop).
 [BDPOSTE]
 .n1
 
+; A response was posted.
 [BDRESPD]
 Response posted.n1
 
+; Post not saved. The digit in brackets says which step of saving failed; the code patches the digit, so BDPF1 to
+; BDPF5 are the same line with the number (keep them in step).
 [BDPF0]
 Post not saved. (0)
 
+; Post not saved, error 1 (see BDPF0).
 [BDPF1]
 Post not saved. (1)
 
+; Post not saved, error 2 (see BDPF0).
 [BDPF2]
 Post not saved. (2)
 
+; Post not saved, error 3 (see BDPF0).
 [BDPF3]
 Post not saved. (3)
 
+; Post not saved, error 4 (see BDPF0).
 [BDPF4]
 Post not saved. (4)
 
+; Post not saved, error 5 (see BDPF0).
 [BDPF5]
 Post not saved. (5)
 
+; E n: the editor starts on an existing message.
 [BDED]
 Editing the text. .L lists it, .S saves, .A aborts.n1
 
+; E n: the message was saved.
 [BDEDITED]
 Message edited.
 
+; E n: the message could not be saved.
 [BDEFAIL]
 The message could not be saved.
 
+; M n BASE: the base or board number does not exist.
 [BDNOBOARD]
 n1cnNo such board.cjn1
 
+; NM: asks for the netmail address (zone:net/node).
 [NMADR]
 Send netmail to (zone:net/node): 
 
+; NM: the address typed is not an address.
 [NMBAD]
 Not an address. Send netmail to: 
 
+; NM: asks for the name the netmail goes to.
 [NMNAM]
 To name (ENTER for Sysop): 
 
+; NM: no network is switched on for this board.
 [NMNON]
 No network is on (F3, the board's Networks page).
 
+; NM: the packet could not be written.
 [NMFAIL]
 The packet could not be written.
 
+; NM: the packet was written.
 [NMOK]
 Netmail packet written.n1

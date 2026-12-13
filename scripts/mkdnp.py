@@ -128,6 +128,9 @@ def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "dist", "U64BBS.dnp")
     prg = sys.argv[2] if len(sys.argv) > 2 else os.path.join(root, "dist", "U64BBS.prg")
     sysd = sys.argv[3] if len(sys.argv) > 3 else os.path.join(root, "system")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import modstrip, tempfile                       # (the MODULE.TXT files go to the disk without their comment lines)
+    stg = tempfile.mkdtemp(); modstrip.stage(sysd, stg); sysd = stg
     im = Image()
     items = [(PRG, "U64BBS", open(prg, "rb").read()), (DIR, "SYSTEM", sysd)]
     im.fill_dir((1, 34), items, (1, 1), (0, 0))

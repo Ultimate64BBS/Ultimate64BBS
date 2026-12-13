@@ -1,57 +1,76 @@
+; A file base has no files.
 [UDNONE]
 n1ckThere are no files.cjn1
 
+; No file with that number.
 [UDNOMSG]
 n1cnNo such file.cjn1
 
+; A file was deleted.
 [UDDELD]
 n1ckFile deleted.cjn1
 
+; A file was restored.
 [UDREST]
 n1ckFile restored.cjn1
 
+; A file base was not found.
 [UDNOBASE]
 n1cnBase not found.cjn1
 
+; The command works inside a file base only.
 [UDNOTIN]
 n1cnNot in a base.cjn1
 
+; No file with that name.
 [UDNOFILE]
 n1cnNo such file.cjn1
 
+; The caller's level may not upload here.
 [UDNOWR]
 n1cnYour level may not upload here.cjn1
 
+; ZMODEM download: tells the caller to start the transfer in the terminal.
 [UDGO]
 n1ckStart your ZMODEM download now. ^X aborts.cjn1
 
+; ZMODEM: the transfer finished.
 [UDOK]
 n1ckTransfer complete.cjn1
 
+; ZMODEM: the transfer failed.
 [UDBAD]
 n1cnTransfer failed.cjn1
 
+; ZMODEM: the file could not be opened.
 [UDOPEN]
 n1cnCannot open the file.cjn1
 
+; A: there are no files to add to the base.
 [UDANONE]
 n1ckNo files to add.cjn1
 
+; K: asks to remove the file from the base.
 [UDKQ1]
 n1ckRemove this file from the base? (y/N): cj
 
+; K: asks to delete the file from the disk too.
 [UDKQ2]
 ckDelete this file from disk? (y/N): cj
 
+; K: the word printed for Yes.
 [UDYES]
 ckYescjn1
 
+; K: the word printed for No.
 [UDNO]
 ckNocjn1
 
+; K: the file stays on the disk.
 [UDKEPT]
 ckThe file stays on disk (A adds it back).cjn1
 
+; The command is not available in a message base.
 [UDNOMB]
 n1cnNot available in a message base.cjn1
 

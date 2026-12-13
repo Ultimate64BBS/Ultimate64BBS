@@ -4,6 +4,8 @@ files from system served as the SoftIEC drive."""
 import os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sim import check, ROOT
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import modstrip                  # (comment lines of a MODULE.TXT)
 from muxsim import run, stop
 import sim
 import usersim
@@ -57,7 +59,7 @@ def systext():
         if os.path.isdir(os.path.join(d, mod)):
             for f in os.listdir(os.path.join(d, mod)):
                 if os.path.isfile(os.path.join(d, mod, f)):       # (the shipped PFiles, SYSTEM/<AREA>/<NAME>/, are not screens)
-                    fs[P(f, mod.upper())] = open(os.path.join(d, mod, f), "rb").read()
+                    fs[P(f, mod.upper())] = modstrip.read(os.path.join(d, mod, f))      # (a MODULE.TXT without its comment lines)
     fs[b"SYSTEM/PALETTE.TXT"] = open(os.path.join(d, "PALETTE.TXT"), "rb").read()      # (the board-wide palette)
     fs[P("MODULE.TXT", "TERMTYPE")] = (                  # (a fixed copy: the tests do not depend on how the sysop words these notices)
         b"[ANSI]\r\n\x19n2\x19c6ANSI terminal detected.\x19n1\x19c7Colors and cursor control are on.\x19n2\x19q1\r\n\r\n"

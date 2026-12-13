@@ -1,327 +1,461 @@
+; Chat with the sysop was asked while the sysop is away: the notice and the offer to leave a message.
 [CHATAWAY]
 n1cgThe Sysop is not available for chat right now.n1Leave a message instead (Enter to skip).n1ch: cj
+; Said when the caller cancels the chat request (empty reason).
 [CHATCANC]
 n1ckCancelled.cjn1
+; Asks the caller for the reason to give the sysop when paging.
 [CHATWHY]
 n1cqEnter a reason for wanting to chat.n1ch: cj
+; A command the caller's level does not reach. The line the caller typed shows as "Sorry, ... that command."
 [DENIED]
 n1cnSorry, you have not been cleared to usen1that command.n1q1
+; EA: asks to delete the account shown (v108 = its handle). One key answers.
 [EADEL]
 n1cgDelete v108}ch? cj(y/N) 
+; EA: prompt for the new level (0-3) of the account in v108.
 [EALVL]
 n1cgNew level (0-3)ch: cjv108}
+; EA/EU: the question line of an item being changed: the text in v119 (a note), the label in v108 and the current
+; value in v109.
 [AEQ]
 v119}cgv108}ch: cjv109}
+; EA/EU: a note line (v119) shown above the table, with the handle in v108.
 [EAMSG]
 n1ckv119}cjv108}n1q1
+; EA: prompt for the new handle of the account.
 [EANAME]
 n1cgNew handlech: cjv108}
+; EA table (40 columns) when the account edited is the sysop's (account 1): the level is shown grey, it cannot change.
+; v108-v119 are filled by REG.OVL.
 [EAOWN]
 f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgName.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 4) cgEmail.13}ch:cj v115}n1co 5) Level.13}: v109}n1cj 6) cgPassword.13}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+; Same as EAOWN for callers of 60 columns or more: the items go two to a line.
 [EAOWN8]
 f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgName.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1co 5) Level.13}: v109}.41}cj 6) cgPassword.54}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+; EA table (40 columns) for every other account: all items can change, with Level and Delete.
 [EAUSER]
 f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgName.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 4) cgEmail.13}ch:cj v115}n1 5) cgLevel.13}ch:cj v109}n1 6) cgPassword.13}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+; Same as EAUSER for callers of 60 columns or more (two items to a line).
 [EAUSER8]
 f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgName.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1 5) cgLevel.13}ch:cj v109}.41} 6) cgPassword.54}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+; EA with no account typed: asks for a handle or number.
 [EAWHO]
 n1cqEdit Accountch: cqEnter a user handle or number.n1ch: cj
+; Line editor: .C cleared the text.
 [EDCLEAR]
 Text cleared.n1
+; Line editor: the prompt for a dot command.
 [EDCMD]
 cqCommandch: cj
+; Line editor: a line was deleted.
 [EDDEL]
 Deleted.n1
+; Line editor: the text buffer is full.
 [EDFULL]
 The text is full.n1
+; Line editor: the banner shown when it starts (title and the keys that matter).
 [EDHEAD]
 n1cgEditing.. U64BBS Line Editorn1Type text; .H for help, .S to save.n1ENTER ends a paragraph.cjn1
+; Line editor: the word printed when a question is answered No.
 [EDNO]
 Non1
+; Line editor: .S or .L with no text.
 [EDNONE]
 No text.n1
+; Line editor: .N turned line numbers off.
 [EDNUMOFF]
 Line numbers off.n1
+; Line editor: .N turned line numbers on.
 [EDNUMON]
 Line numbers on.n1
+; Line editor: the text was saved.
 [EDSAVED]
 Saved.n1
+; Line editor: the save failed.
 [EDSFAIL]
 Could not save.n1
+; Line editor: "Are you sure?" before .A (abort) or .C (clear).
 [EDSURE]
 cgAre you surech? cj(y/N) 
+; Line editor: an unknown dot command.
 [EDUNK]
 Unknown: .H helps.n1
+; Line editor: word wrap turned off.
 [EDWRAPOFF]
 Word wrap off.n1
+; Line editor: word wrap turned on.
 [EDWRAPON]
 Word wrap on.n1
+; Line editor: the word printed when a question is answered Yes.
 [EDYES]
 Yesn1
+; EA: the new handle is not allowed (all digits, too long, reserved).
 [ENBAD]
 That handle is not allowed.
+; EA: that account is already deleted.
 [ENDELD]
 That account is deleted.
+; EA: the account was deleted.
 [ENDELOK]
 Account deleted.
+; EA: the level typed is not 0 to 3.
 [ENLVL03]
 The level must be 0 to 3.
+; EA: the sysop account's level cannot change.
 [ENLVL1]
 Its level cannot be changed.
+; EA: the level was changed.
 [ENLVLOK]
 Level changed.
-[ENNAMEOK]
-Handle changed.
+; EA: no account with that handle or number.
 [ENNOACC]
 No such account.
+; EA: D (delete) is refused because the account is logged on now.
 [ENONLINE]
 That account is online.
+; EA/EU: the new password and its repeat do not match.
 [ENPWDIFF]
 The two do not match.
+; EA/EU: the password was changed.
 [ENPWDONE]
 Password changed.
+; EA/EU: the new password is shorter than 4 characters.
 [ENPWSHORT]
 At least 4 characters.
+; EA: the new handle is shorter than 3 characters.
 [ENSHORT3]
 At least 3 characters.
+; EA: D (delete) is refused for an account of level 3, a sysop's: lower its level first.
 [ENSYS]
 Lower its level first.
+; EA/EU: that handle belongs to another account.
 [ENTAKEN]
 That handle is taken.
+; EP/EU/EA tables: the prompt under the table.
 [EPASK]
 n1cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+; EP: the banner bar "Edit Preferences".
 [EPHEAD]
 f1cvzhEdit Preferences.99}z0n1
+; EP: the word after the hours offset: "(+n hours)".
 [EPHRS]
 cj hours)
+; EP: the label "1) Loc Time" (the local time and its hour offset).
 [EPL1]
 cj 1) cgLoc Time.13}ch:cj 
+; EP: the label "4) Grid" (main menu grid preference).
 [EPL4]
 cj 4) cgGrid.13}ch:cj 
+; EP: the value of the grid preference "Entry" (grid shown when the main menu is entered).
 [EPGE]
 Entry
+; EP: the value "Always" (grid shown again whenever the prompt would come back).
 [EPGA]
 Always
+; EP: the value "Never".
 [EPGN]
 Never
+; EP: the label "3) Main menu" (letters or numbers on the main menu grid).
 [EPL3]
 cj 3) cgMain menu.13}ch:cj 
+; EP: the value "Numbered" for the main menu labels.
 [EPNUM]
 Numbered
+; EP: the value "Letters" for the main menu labels.
 [EPCLS]
 Letters
+; EP: the label "2) Editor".
 [EPL2]
 n1cj 2) cgEditor.13}ch:cj 
+; EP: the value "Line editor" (padded to the width of "Visual editor").
 [EPLINE]
 Line editor  
+; EP: shown instead of the time when the board has no clock.
 [EPNOCLK]
 no clock
+; EP: a caller without an account (a guest) cannot save preferences.
 [EPNONE]
 Preferences need an account.n1
+; EP: the opening of "(+n hours)" (40 columns, after the time).
 [EPPAR]
 cj  (
+; EP: the opening of "(+n hours)" when it follows the time on the same line (two columns).
 [EPPARX]
 cj.15}(
+; EP: the right-hand column of the first row (2 columns): "3) Main menu".
 [EPW3]
 .6}cj 3) cgMain menuch:cj 
+; EP: the right-hand column of the second row (2 columns): "4) Grid".
 [EPW4]
 .16}cj 4) cgGrid.29}ch:cj 
+; EP: the opening of "(+n hours)" on its own line (60 columns or more).
 [EPPARN]
 cjn1.15}(
+; EP: the text that explains how to change the hour offset (RETURN, =, -).
 [EPTIME]
 n1n1ckPress RETURN if the time is correct.  Otherwise, press "=" to add an hour, or "-" to subtract an hour until it is correct.n1n1cj
+; EP: the value "Visual editor".
 [EPVIS]
 Visual editor
+; EU: the prompt of an item with a current value: Enter keeps it, - clears it. v108 is the label.
 [EUASK]
 n1cjv108}cq (Enter keeps it, - clears it)ch: cj
+; EU: the prompt of item 3, From (v112 is the current value).
 [EUASK1]
 n1cgFromch: cjv112}
+; EU: the prompt of item 7, Banner (v113, v116 the current value).
 [EUASK2]
 n1cgBannerch: cjv113}v116}
+; EU: the prompt of item 2, Real name (v114).
 [EUASK3]
 n1cgReal namech: cjv114}
+; EU: the prompt of item 4, Email (v115).
 [EUASK4]
 n1cgEmailch: cjv115}
+; EU table (40 columns): "User Info" with Handle, Name, From, Email, Question, Answer, Banner, Password.
 [EUTAB]
 f1cvzhUser Info.99}z0n1co 1) Handle.12}: v108}n1cj 2) cgName.12}ch:cj v114}n1 3) cgFrom.12}ch:cj v112}n1 4) cgEmail.12}ch:cj v115}n1 5) cgQuestion.12}ch:cj v117}n1 6) cgAnswer.12}ch:cj v118}n1 7) cgBanner.12}ch:cj v113}v116}n1 8) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+; Same as EUTAB for callers of 60 columns or more (two items to a line).
 [EUTAB8]
 f1cvzhUser Info.99}z0n1co 1) Handle.12}: v108}.41}cj 2) cgName.54}ch:cj v114}n1 3) cgFrom.12}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1 5) cgQuestion.12}ch:cj v117}.41} 6) cgAnswer.54}ch:cj v118}n1 7) cgBanner.12}ch:cj v113}v116}n1 8) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+; The global command list ("?" then Y) heading.
 [HELP]
 f1cvzhGlobal Commands.99}z0n2
+; The "Talking to other callers" list heading.
 [HELPC]
 n1cvzhTalking to other callers.99}z0n2
+; The question that ends the talking list (empty: nothing is asked).
 [HELPCQ]
 q1
+; The question after the main commands: show the global ones? (Y/n).
 [HELPQ]
 n1cqShow the ways to talk to other callersch? cj(Y/n) 
+; Mail reader: the word printed for Q.
 [MAILBYE]
 Quitn1
 
+; Mail: a letter was cancelled.
 [MAILCANC]
 cgCancelled.cjn1
 
+; Feedback: asks for contact information.
 [MAILCONT]
 n1cgPlease include your name and contact information.n1
 
+; Mail reader: the letter was deleted.
 [MAILDEL]
 n1cgDeleted.cjn1
 
+; Mail reader: no more letters.
 [MAILEND]
 cgNo more mail.cjn1
 
+; Mail: the letter could not be sent.
 [MAILFAIL]
 cnSend failed.cjn1
 
+; Offered at logoff: do you want to leave feedback?
 [MAILFBQ]
 n1cqWant to leave feedbackch? cj(y/N) 
 
+; Mail reader: the letter is gone (deleted since the list was made).
 [MAILGONE]
 cnMessage gone.cjn1
 
+; The idle notice: you have new mail.
 [MAILNEW]
 n1cgYou have new mail. Type MR to read it.cjn1
 
+; Mail: the word printed for No.
 [MAILNO]
 Non1
 
+; Mail reader: there are no letters.
 [MAILNONE]
 n1cgYou have no mail.cjn1
 
+; Mail: no such user (the To: line).
 [MAILNOUSR]
 cnNo such user.cjn1
 
+; Mail reader: the key prompt (Next, Delete, Reply, Quit).
 [MAILRQ]
 n1cq[N]ext [D]elete [R]eply [Q]uitch? cj
 
+; Mail: the letter was sent.
 [MAILSENT]
 cgMail sent.cjn1
 
+; Mail: asks for the Subject.
 [MAILSUBJ]
 cqSubjectch: cj
 
+; Mail: asks for the recipient.
 [MAILTO]
 n1cqTo (account/handle)ch: cj
 
+; Mail: the word printed for Yes.
 [MAILYES]
 Yesn1
 
+; The word printed when a question is answered No (menus, deletes).
 [NO]
 cjNon1
 
+; The online-message list (WHO with the choice of a port): banner bar and the five ports.
 [OLM]
 n1cvzhPort Handle   .22}Logon.28}Area.99}z0n1cj0.5}cgv108}.22}cjv113}.28}civ118}n1cj1.5}cgv109}.22}cjv114}.28}civ119}n1cj2.5}cgv110}.22}cjv115}.28}civ120}n1cj3.5}cgv111}.22}cjv116}.28}civ121}n1cj4.5}cgv112}.22}cjv117}.28}civ122}n1n1cqSend to portch: cj
 
+; OLM: the prompt for the text of the message to the port in v116.
 [OLMMSG]
 n1cgSend Toch: cjv117}ch - cgPort cjv116}n1cqMessagech: cj
 
+; OLM: the port typed is not one that can get a message.
 [OLMNO]
 n1cgThat port is not available.n1
 
+; OLM: the message that arrived: from v123 at v126, the text in v124/v125, Y replies.
 [OLMRX]
 n1cgMessage from cjv123}cg at cjv126}ch:n2cjv124}v125}n2cqPress cjYcq to reply or cjEntercq to continuen1ch: cj
 
+; OLM: confirmation that the message to v123 was sent.
 [OLMSENT]
 n1cgMessage to cjv123}cg at cjv126}ch:n2cjv124}v125}n1
 
+; EU item 8: asks for the new password again.
 [PWAGAIN]
 n1cqAgainch: cj
 
+; EU item 8: the current password typed is wrong.
 [PWBAD]
 cnThat is not your password.cjn1q1
 
+; EU item 8: the two new passwords differ.
 [PWDIFF]
 cnThe two do not match.cjn1q1
 
+; EU item 8: the password was changed.
 [PWDONE]
 ckPassword changed.cjn1q1
 
+; EU item 8: asks for the new password.
 [PWNEW]
 n1cqNew passwordch: cj
 
+; EU item 8: the account has been deleted.
 [PWNONE]
 cnThat account is deleted.cjn1q1
 
+; EU item 8: asks for the current password.
 [PWOLD]
 n1cqCurrent passwordch: cj
 
+; EU item 8: the new password is shorter than 4 characters.
 [PWSHORT]
 cnAt least 4 characters.cjn1q1
 
+; One row of a data list ("%3c %10n: %d"): the columns of a list shown with the generic row printer.
 [ROW]
 cj%3ccg %10nch: :2cj%d:0n1
 
+; The generic "Are you sure? (y/N)" before a log off with O or a delete.
 [SURE]
 n1cqAre you surech? cj(y/N) 
 
+; UL: details of one user: the banner and the fields below it.
 [ULDET]
 f1cvzhUser details.99}z0n2Number.12}ch:cj v110}n1cgHandle.12}ch:cj v108}n1cgLevel.12}ch:cj v109}n1cgCalls.12}ch:cj v111}n1cgFrom.12}ch:cj v112}n1cgBanner.12}ch:cj v113}v116}n2<cqprev cj>cqnext cj#cquser cjQcquitch: cj
 
+; UL: the user list (a page of 20 rows with number, handle, level and calls).
 [ULIST]
 f1cvzhNum Handle           Lv Calls.99}z0n1cjv130}v150}v170}n1v131}v151}v171}n1v132}v152}v172}n1v133}v153}v173}n1v134}v154}v174}n1v135}v155}v175}n1v136}v156}v176}n1v137}v157}v177}n1v138}v158}v178}n1v139}v159}v179}n1v140}v160}v180}n1v141}v161}v181}n1v142}v162}v182}n1v143}v163}v183}n1v144}v164}v184}n1v145}v165}v185}n1v146}v166}v186}n1v147}v167}v187}n1v148}v168}v188}n1v149}v169}v189}n1cqPage cjv90} cqof cjv91}cq  cj<cqprev cj>cqnext cj#cquser cjQcquitch: cj
 
+; WHO: the list of the five ports (banner bar and rows: port, handle, logon time, area).
 [WHO]
 n1cvzhPort Handle   .22}Logon.28}Area.99}z0n1cj0.5}cgv108}.22}cjv113}.28}civ118}n1cj1.5}cgv109}.22}cjv114}.28}civ119}v100}cjv123}n12.5}cgv110}.22}cjv115}.28}civ120}v101}cjv124}n13.5}cgv111}.22}cjv116}.28}civ121}v102}cjv125}n14.5}cgv112}.22}cjv117}.28}civ122}v103}cjv126}n1q1
 
+; The word printed when a question is answered Yes.
 [YES]
 cjYesn1
 
+; Main grid cell for C (Chat Sysop): key, label.
 [ZGC]
 C|Chat Sysop|
 
+; Main grid cell for F (Feedback).
 [ZGF]
 F|Feedback|
 
+; Main grid cell for MR (Mail Read).
 [ZGMR]
 MR|Mail Read|
 
+; Main grid cell for MS (Mail Send).
 [ZGMS]
 MS|Mail Send|
 
+; Main grid cell for EU (Edit Info).
 [ZGEU]
 EU|Edit Info|
 
+; Main grid cell for EP (Prefs).
 [ZGEP]
 EP|Prefs|
 
+; Main grid cell for ? (More Cmds).
 [ZGH]
 ?|More Cmds|
 
+; Main grid cell for O (Log Off).
 [ZGO]
 O|Log Off|
 
+; "?" talking list: C (chat with the sysop): command, label, description.
 [ZCC]
 C|Chat|Chat with the sysop.
 
+; "?" talking list: CC (chat room).
 [ZCCC]
 CC|Chat room|Chat with callers.
 
+; "?" talking list: HI (hide from WHO).
 [ZCHI]
 HI|Hide|Hide from the WHO list.
 
+; "?" talking list: MUF (muffle).
 [ZCMUF]
 MUF|Muffle|Muffle online messages.
 
+; "?" talking list: OLM (online message).
 [ZCOLM]
 OLM|Message|Send an online message.
 
+; "?" talking list: WHO.
 [ZCWHO]
 WHO|Who is on|Who is online.
 
+; "?" global list: EP.
 [ZHEP]
 EP|Prefs|Local time, editor.
 
+; "?" global list: EU.
 [ZHEU]
 EU|Edit info|Edit profile, banner.
 
+; "?" global list: F (feedback).
 [ZHF]
 F|Feedback|Note for the sysop.
 
+; "?" global list: MR.
 [ZHMR]
 MR|Read mail|Read your messages.
 
+; "?" global list: MS.
 [ZHMS]
 MS|Mail send|Write to a user.
 
+; "?" global list: O (log off).
 [ZHO]
 O|Log off|Log off (O! = no ask).
 

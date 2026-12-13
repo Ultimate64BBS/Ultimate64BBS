@@ -328,3 +328,14 @@ Newest first inside each section. Dates are the day the decision was made.
 - The per-board core caches are `ctx_tab` (swapped by `ctx_go`). `bund_ok`/`bund_llo`/`bund_lhi` (the bundle lengths) are in it: before, the last board loaded decided the lengths for all, which only worked while every board's MODULE.TXT had the same size as the shipped one.
 - Nothing that is not a per-board cache may sit inside a `ctx_tab` range: `bd_tab` ($BEF4-$BFFF) is above the compiled menus, whose range ends at $BDFF.
 - The simulator does not catch these: it has one board layout and small files. Check the real board by reading `bund_llo` (build/U64BBS.lab) after a start.
+
+## 2026-12-13: comments in the module files
+
+Every `[NAME]` section of the shipped `system/<module>/MODULE.TXT` has a comment above it: lines that start with `;` say what the section
+is and where it is used (`scripts/chkmsg.py` fails the build for a section without one, and measures the 8,940-byte limit without comments).
+The board does **not** read comments: they are taken out when the files are shipped (`scripts/modstrip.py`: `release.py`, `mkd81.py`,
+`mkdnp.py`, the tests' `systext()` and `modstrip.py put` for an FTP upload to the board). So a name can stay short (A-Z, 0-9, 10 characters at most;
+families such as `ZM*`, `ZB*`, `AP*`, `RK*`, `BDPF0-5` are built in code) and the comment is the human name. A sysop's own `LOCAL`/board
+`MODULE.TXT` must not have `;` lines (the board would print them as text). Upload a shipped module with
+`MSYS_NO_PATHCONV=1 python3 scripts/modstrip.py put system/<module>/MODULE.TXT /SD/U64BBS/SYSTEM/<module>/MODULE.TXT` (Git Bash rewrites `/SD/...` into a Windows path otherwise).
+Three sections nothing used (`RDIE`, `BDECUSE`, `ENNAMEOK`) were removed.

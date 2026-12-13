@@ -1,86 +1,115 @@
+; Forgot password: the security answer typed is wrong.
 [BADANS]
 n1cnInvalid answer.cj
 
+; Logon: offers to answer the security question to set a new password (y/N).
 [FORGOT]
 n1cgForgot your Password? Would you like to answer your security question to set a new one? cj(y/N) 
 
+; Forgot password: asks for the answer to the security question (v108 is the question).
 [FORGOTQ]
 n1cqAnswer your security question (Enter to cancel)n2cjv108}n1ch: cj
 
+; Forgot password offer: the word printed for No.
 [FYNO]
 cjNon1
 
+; Forgot password offer: the word printed when the caller quits.
 [FYQUIT]
 cjQuitn1
 
+; Forgot password offer: the word printed for Yes.
 [FYYES]
 cjYesn1
 
+; Sign-up: asks for the answer to the security question.
 [NEWA]
 n1cqAnswern1ch: cj
 
+; Sign-up: asks for the answer again.
 [NEWAA]
 n1cqAnswer againn1ch: cj
 
+; Sign-up: the two answers differ, asks again.
 [NEWADIFF]
 n1cnThe answers differ.n1n1cqAnswern1ch: cj
 
+; Sign-up: asks for the password again.
 [NEWAGAIN]
 n1cqPassword again (Enter to cancel)n1ch: cj
 
+; Sign-up: the board is closed to new users (the sysop has not set it up).
 [NEWCLOSE]
 n1ckThe sysop has not set up the board yet.n1
 
+; Sign-up: the account was made.
 [NEWDONE]
 n1ckYou are registered.n1
 
+; Sign-up: asks where the caller is from (optional).
 [NEWFROM]
 n1cqWhere are you from? (city, state) Enter skipsn1ch: cj
 
+; Sign-up: the board has no room for another account.
 [NEWFULL]
 n1ckThe board has no room for more users.n1
 
+; Sign-up: asks for a handle.
 [NEWHANDLE]
 n1cqChoose a Handle (Enter to cancel)n1ch: cj
 
+; Sign-up: the two passwords differ, asks for a password again.
 [NEWMISS]
 n1cnThe Passwords differ.n1n1cqChoose a Password (Enter to cancel)n1ch: cj
 
+; Sign-up: the handle is too short, asks again.
 [NEWNAME]
 n1cnA Handle needs 3 or more characters.n1n1cqChoose a Handle (Enter to cancel)n1ch: cj
 
+; Sign-up: asks for a password.
 [NEWPASS]
 n1cqChoose a Password (Enter to cancel)n1ch: cj
 
+; Sign-up: asks for a security question (optional).
 [NEWQ]
 n1cqSecurity question, to reset a forgotten Password (Enter skips)n1ch: cj
 
+; Sign-up: asks for the real name.
 [NEWREAL]
 n1cqYour real name?n1ch: cj
 
+; Sign-up: the caller chose to go through the questions again.
 [NEWREDO]
 n1cgLet's go through it again.n1
 
+; Sign-up: the review of the answers before the account is made.
 [NEWREVIEW]
 f1cvzhYour account.99}z0n2cgHandle.12}ch:cj v108}n1cgReal name.12}ch:cj v111}n1cgFrom.12}ch:cj v109}n1cgQuestion.12}ch:cj v110}n2cgIs this correct? cj(Y/n/q) 
 
+; Sign-up: the password is too short, asks again.
 [NEWSHORT]
 n1cnA Password needs 4 characters.n1n1cqChoose a Password (Enter to cancel)n1ch: cj
 
+; Sign-up: the handle is taken, asks again.
 [NEWTAKEN]
 n1cnThat Handle is taken.n1n1cqChoose a Handle (Enter to cancel)n1ch: cj
 
+; Sign-up: asks for the security question with the current one filled in (v117).
 [SQASK]
 n1cgSecurity question (delete it all to remove it)n1ch: cjv117}
 
+; EU: the same question, shown when an account changes its security question.
 [SQASKU]
 n1cgSecurity question (delete it all to remove it)n1ch: cjv117}
 
+; The security question was saved.
 [SQDONE]
 n1ckSecurity question saved.cjn1q1
 
+; The security question was removed.
 [SQGONE]
 n1ckSecurity question removed.cjn1q1
 
+; The security question was not changed.
 [SQNONE]
 n1cgNo change.cjn1q1

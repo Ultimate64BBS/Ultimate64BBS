@@ -53,6 +53,12 @@ Uses are counted in the shipped texts under `system/` (2026-12-13); the core (`s
 
 Not in the old palette, new: `SUCCESS`, `WARNING`, `DARK` as a text colour. They take slots `w`, `x`, `y`.
 
+## Decisions (owner, 2026-12-13)
+- **The host console is outside the board's theming** (`system/console/MODULE.TXT`, the status line with `^Yc3` .. `^Yc7`): its colours stay fixed, they are not converted to roles.
+- **No host palette** (a palette of its own for the console): not needed, it would cost core bytes and a config file for a screen only the sysop sees.
+- **Literal colours in the board's texts:** the `.TXT` files had only the `Main` and `Global` headings of the main menu (converted to `^Ych`, the header role, on 2026-12-13); `.ASC` files are not touched.
+- Heading text and the text on a bar stay one role (`PRIMARY+`).
+
 ## Open questions for the owner
 1. ~~`PHEADER` (`h`)~~ **Decided (owner, 2026-12-13): heading text and the text on a bar stay one role**, `PRIMARY+` (a lighter shade of the bar's colour).
    There is no separate contrast-text role.

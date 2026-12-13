@@ -200,6 +200,12 @@ D|Download|Download a file (D n).
 [ZBU]
 U|Upload|Upload a file (ZMODEM).
 
+[ZBTAG]
+TAG|Tag|Area tag of the base.
+
+[ZBNET]
+NET|Network|Network of the base.
+
 [ZBKL]
 KL|Kill|Remove base or folder.
 

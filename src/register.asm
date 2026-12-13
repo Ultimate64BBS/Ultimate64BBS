@@ -69,13 +69,7 @@ _e      rts
 
 ; pw_from_lbuf: the typed line into ur_pw, as ASCII in capitals: passwords do not tell capitals from small letters (as on C-Net;
 ; a PETSCII caller types small letters where an ANSI caller types capitals)
-; ascii_from_lbuf: the same, letters as typed (EU's text)
 pw_from_lbuf:
-        lda #1
-        .byte $2C
-ascii_from_lbuf:
-        lda #0
-        sta pw_uc
         jsr lb_base
         tax
         lda #0
@@ -83,8 +77,6 @@ ascii_from_lbuf:
 _l      lda lbuf,x
         beq _e
         jsr to_ascii            ; (keeps X)
-        ldy pw_uc
-        beq _kp
         cmp #'a'
         bcc _kp
         cmp #'z'+1
@@ -99,8 +91,6 @@ _e      ldy ur_t
         lda #0
         sta ur_pw,y
         rts
-
-pw_uc       .byte 0
 
 ; copy_handle: ur_name as the name of node cur's caller
 copy_handle:

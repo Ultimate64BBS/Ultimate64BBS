@@ -47,3 +47,17 @@ A message file may carry more header lines than the reader prints (`MsgID:`, `Re
 
 **Per network, in the tosser and not the board:** tagline and origin line, line length, 8-bit text, `SEEN-BY` and `PATH`. Networks that are not FTN (QWK) would use another tosser that writes the same drop folder.
 
+## F3 board settings: networks (design, owner 2026-12-12; nothing built)
+
+Up to **4 networks per board**, one **origin line per network**. Per network:
+
+| field | example | notes |
+|---|---|---|
+| network | `FIDONET`, `FSXNET` | up to 12 characters; the name `NET` puts on a base; the tosser's domain |
+| address | `1:109/3`, `21:1/100` | zone:net/node[.point] |
+| enabled | on / off | a network can be switched off without losing its line |
+| origin | `The Golden Temple` | the board's name on exported posts (up to 40 characters), per network |
+
+The uplink address, the session password, tagline and packing rules stay in the tosser's config on tardis (no second copy on the board). A base is an echo when it has a `NET.INF` that names one of the board's enabled networks and a `TAG.INF` (the `NET` and `TAG` commands, built 2026-12-12; a typed line is 16 characters, so both names are up to 12).
+
+Built 2026-12-12 as NETS.OVL (slot 53): the board editor (F3, a board) has a **Networks** row that opens a list of the four networks (Enter opens one; Back returns). A network's page edits Network (capitals, 12), Address (21), Enabled (Enter turns it on and off) and the Origin line (38 characters: one console row). Every change is written at once to `<board>/FTN1.CFG` .. `FTN4.CFG` (KEY=value lines `NET`, `ADR`, `ON`, `ORG`, the same store as `BBS.CFG`: not in the core). BEDIT returns ovl_op 9 and the core's `setup_ui` calls NETS, then the editor again. The row is not offered on a board that is not made yet. The importer and exporter (not built) read these files.

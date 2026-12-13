@@ -58,6 +58,21 @@
 [BDNONE]
 n1coThere are no messages.cin1
 
+[BDECHO]
+n1coNetwork and tag: ci
+
+[BDECSET]
+n1coEcho set.cin1
+
+[BDECCLR]
+n1coEcho cleared.cin1
+
+[BDECNO]
+n1coThis base is not an echo (TAG and NET set it).cin1
+
+[BDECUSE]
+n1crUsage: TAG + (asks), TAG - clears.cin1
+
 [BDDELD]
 n1coMessage deleted.cin1
 

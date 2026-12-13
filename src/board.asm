@@ -1674,10 +1674,16 @@ _bl     lda #0                  ; (ovl_op back: 2 done, 3 a board's editor, 4 th
         sec
         sbc #3
         sta ovl_op
-        lda #OVL_BEDIT
+_be     lda #OVL_BEDIT
         jsr ovl_call
         jsr ovl_chk
-        jmp _bl
+        lda ovl_op
+        cmp #9                  ; 9: the editor's Networks row (NETS.OVL, then the editor again)
+        bne _bl
+        lda #OVL_NETS
+        jsr ovl_call
+        jsr ovl_chk
+        jmp _be                 ; (the editor sets ovl_op back to 0 when it starts)
 _ux     rts
 
 ; dir_sum: A = a sum of the board's folder name (cf_dir)
@@ -4580,12 +4586,6 @@ tick_s      .byte 0
 st_row      .byte 0
 st_goto     .byte 0
 st_gcol     .byte 0
-; cur_to_row: cursor to the row below the banner, column 0 (home, then down)
-cur_to_row:
-        lda st_row
-        sta st_goto
-        lda #0
-        sta st_gcol
 ; cur_goto: cursor to row st_goto, column st_gcol (home, down, right)
 cur_goto:
         lda #$13

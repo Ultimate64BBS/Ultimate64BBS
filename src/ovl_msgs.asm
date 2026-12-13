@@ -42,9 +42,15 @@ _lq     lda ms_req
         beq _go
         jsr sub_letter
         cmp #'Z'
-        bne _go
+        bne _g1
         lda #OVL_MSGS4          ; RB: MSGS4.OVL
         jmp ovl_call
+_g1     cmp #'G'
+        beq _tg
+        cmp #'H'
+        bne _go
+_tg     sta tg_l
+        jmp ms_tag              ; TAG and NET: the area tag and the network of the base
 _go     jsr inf_get
         bcc _ok
         lda #<m_nobase
@@ -364,6 +370,163 @@ _n      jsr msg_ob
         sta msg_which
         rts
 m_rep   .null " (+"
+
+; ---- TAG and NET (BOARDS.MEN: entry BASE G and BASE H, sysop): the area tag and the network of the base for FidoNet and the othernets (docs/message-ranges.md). They are
+; the files TAG.INF and NET.INF of <base>/_BBS (capitals, up to 16 characters: a typed line is 16 characters long, the command included). TAG or NET alone shows both,
+; TAG name sets the tag, NET name the network, TAG - (NET -) clears both.
+TG      = PF_SCRATCH + 160      ; the network (up to 20 bytes), the tag from +20
+ms_tag  jsr st_load
+        ldx cur
+        lda n_fold,x
+        cmp #2
+        bcs _in
+        lda #<m_nobase
+        ldy #>m_nobase
+        bne _say
+_in     jsr bbdir
+        lda #<PTH
+        ldy #>PTH
+        jsr pf_cd
+        bcs _no
+        ldy #0
+_s0     lda cmd_arg,y
+        cmp #' '
+        bne _s1
+        iny
+        bne _s0
+_s1     cmp #0
+        beq _show
+        cmp #'-'
+        beq _clr
+        ldx #0                  ; the name, capitals
+_c      lda cmd_arg,y
+        beq _cd
+        cmp #' '
+        beq _cd
+        jsr tg_up
+        sta TG,x
+        inx
+        iny
+        cpx #17
+        bcc _c
+_cd     stx t1
+        jsr tg_nm
+        lda #DA_CREATE
+        jsr dos_open
+        bcs _no
+        lda #<TG
+        ldx #>TG
+        ldy t1
+        jsr wr_buf
+        jsr dos_close
+        lda #<m_tset
+        ldy #>m_tset
+        bne _say
+_clr    lda #<n_tag
+        ldy #>n_tag
+        jsr tg_del
+        lda #<n_net
+        ldy #>n_net
+        jsr tg_del
+        lda #<m_tclr
+        ldy #>m_tclr
+        bne _say
+_show   lda #0
+        sta TG
+        sta TG+20
+        sta t1
+        ldx #<n_net
+        ldy #>n_net
+        lda #0
+        jsr tg_rd               ; (C = 1: not there; the two are collected in t1)
+        rol t1
+        ldx #<n_tag
+        ldy #>n_tag
+        lda #20
+        jsr tg_rd
+        rol t1
+        lda t1
+        cmp #3
+        beq _no                 ; (neither is there)
+        lda #<m_tec
+        ldy #>m_tec
+        jsr msg_ob
+        lda #<TG
+        ldy #>TG
+        jsr ob_str
+        lda #' '
+        jsr ob_put
+        lda #<(TG+20)
+        ldy #>(TG+20)
+        jsr ob_str
+        lda #13
+        jsr ob_put
+        clc
+        rts
+_no     lda #<m_tno
+        ldy #>m_tno
+_say    jsr msg_ob
+        clc
+        rts
+; tg_nm: X/Y = the file of this command (G: TAG.INF, H: NET.INF)
+tg_nm   ldx #<n_tag
+        ldy #>n_tag
+        lda tg_l
+        cmp #'G'
+        beq _r
+        ldx #<n_net
+        ldy #>n_net
+_r      rts
+; tg_del: A/Y = a file of the base's folder is deleted
+tg_del  sta ZP_STR
+        sty ZP_STR+1
+        lda #1
+        sta dos_hdr
+        lda #9
+        sta dos_hdr+1
+        ldx #2
+        jsr dos_str
+        jmp dos_send
+; tg_rd: X/Y = a file, A = where in TG its first line goes (zero ended; the network: 0). C=1: not there
+tg_rd   pha
+        lda #DA_READ
+        jsr dos_open
+        bcs _e
+        lda #17
+        ldx #0
+        jsr dos_read
+        pla
+        tax
+        ldy #0
+_k      cpy uci_resp_len
+        bcs _kd
+        lda uci_resp,y
+        sta TG,x
+        inx
+        iny
+        cpy #17
+        bcc _k
+_kd     lda #0
+        sta TG,x
+        jsr dos_close
+        clc
+        rts
+_e      pla
+        sec
+        rts
+tg_up   cmp #'a'
+        bcc _u
+        cmp #'{'
+        bcs _u
+        and #$DF
+_u      rts
+tg_l    .byte 0
+n_tag   .null "TAG.INF"
+n_net   .null "NET.INF"
+m_tec   #named "BDECHO"
+m_tset  #named "BDECSET"
+m_tclr  #named "BDECCLR"
+m_tno   #named "BDECNO"
 ; o_2: A (0 to 99) as two digits
 o_2     ldx #0
 _l      cmp #10
@@ -389,7 +552,13 @@ to_entry
         cmp #9
         bne to_ask
         jmp to_save
-to_ask  lda #2
+to_ask  jsr ed_ask
+        lda #<m_top
+        ldy #>m_top
+ask_say jsr msg_ob
+        jmp p_flush
+; ed_ask: the caller is in the editor's state with a line to type; the answer comes back to this overlay (op 3)
+ed_ask  lda #2
         sta e_mode
         lda #3
         sta e_step
@@ -402,11 +571,7 @@ to_ask  lda #2
         ldx cur
         lda #B_ED
         sta bstate,x
-        jsr p_stout
-        lda #<m_top
-        ldy #>m_top
-        jsr msg_ob
-        jmp p_flush
+        jmp p_stout
 to_typed
         jsr p_stin
         lda #0

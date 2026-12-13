@@ -12,6 +12,8 @@ M, MOVE  3  entry BASE M
 E, EDIT  3  entry CE
 K, KILL  3  entry BASE D
 RB, REBUILD  3  entry BASE Z
+TAG  3  entry BASE G
+NET  3  entry BASE H
 P, POST  1  entry CP
 RES, RESPOND  1  entry CPR
 A  3  entry AREAED B

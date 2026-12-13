@@ -19,6 +19,7 @@ be_entry
         bne _ed
         jmp bd_add              ; ovl_op 2: a new board (name and folder)
 _ed     lda #0
+        sta ovl_op
         sta e_new
         jmp editor
 
@@ -36,7 +37,7 @@ _show   lda #16
         jsr e_draw
         lda #<ed_rows
         ldy #>ed_rows
-        ldx #7
+        ldx #8
         jsr mn_set
         lda e_auto              ; a new board: the folder is typed first, the system folder is already there
         beq _key
@@ -58,11 +59,19 @@ _key    jsr mn_key
         beq _ka
         cmp #'r'
         beq _kr
+        cmp #'n'
+        beq _knw
         bne _key
 _back   lda #$93
         jsr CHROUT
         clc
         rts
+_knw    lda e_new               ; the networks of the board: NETS.OVL (the core calls it and then this editor again)
+        beq _kn1
+        jmp _show
+_kn1    lda #9
+        sta ovl_op
+        jmp _back
 _sf     lda e_new               ; a new board whose folder has a BBS.CFG: its name, color and relay settings are taken over
         beq _sa
         lda #<e_rec
@@ -358,7 +367,7 @@ _n      lda e_name,x
         bcc _n
 _x      rts
 
-ed_rows .byte 2, '2'|$80, 3, '3'|$80, 4, '5'|$80, 5, '4', 6, 'a'|$80, 10, 'r', 13, 'q'     ; the rows of the editor
+ed_rows .byte 2, '2'|$80, 3, '3'|$80, 4, '5'|$80, 5, '4', 6, 'a'|$80, 7, 'n', 10, 'r', 13, 'q'     ; the rows of the editor
 rl_rows .byte 3, 'e'|$80, 4, 'v', 5, 't'|$80, 6, 'h'|$80, 9, 'q'
 s_back   .text 13, 13, "                 ", $9B, $12, " BACK ", $92, 0
 ; bd_add: ask for a name and a folder, append the board (inactive, new)
@@ -559,6 +568,9 @@ _p4     jsr cf_ps
         lda e_rec+BD_FLG
         and #1
         jsr e_yn
+        lda #<s_lnet
+        ldy #>s_lnet
+        jsr cf_ps
         lda #<s_lfut
         ldy #>s_lfut
         jsr cf_ps
@@ -769,7 +781,8 @@ s_lact  .text 13, $9F, "  Active      : ", $05, 0
 s_l4    .text 13, $9F, "  IP-Relay    : ", $05, 0
 s_enabled .text "Enabled   >", 0
 s_disabled .text "Disabled  >", 0
-s_lfut  .text 13, 13, 13, 13, 0
+s_lnet  .text 13, $9F, "  Networks    : ", $05, "FidoNet and others >", 0
+s_lfut  .text 13, 13, 13, 0
 s_lrem  .text "  Remove this board", 13, 0
 s_ladd  .text "  Add this board", 13, 0
 e_new   .byte 0
@@ -798,7 +811,6 @@ s_hlink .text "on, linked (host)", 0
 s_hdown .text "on, link down (host)", 0
 
 ed_done .byte 0
-kv_m    .byte 0
 bd_x    .byte 0
 e_name  = e_rec              ; the BBS name is the first field of the record (the list shows it)
 e_rel   .byte 'Y', 0

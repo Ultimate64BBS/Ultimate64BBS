@@ -151,3 +151,20 @@ The message could not be saved.
 [BDNOBOARD]
 n1crNo such board.cin1
 
+[NMADR]
+Send netmail to (zone:net/node): 
+
+[NMBAD]
+Not an address. Send netmail to: 
+
+[NMNAM]
+To name (ENTER for Sysop): 
+
+[NMNON]
+No network is on (F3, the board's Networks page).
+
+[NMFAIL]
+The packet could not be written.
+
+[NMOK]
+Netmail packet written.

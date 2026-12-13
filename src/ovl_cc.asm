@@ -48,12 +48,17 @@ cc_join lda cmd_opp             ; entry CP / CPR (BOARDS.MEN): a post or a respo
         beq _rd
         cmp #'N'
         beq _rd
-        cmp #'E'              ; entry CE: E n, the sysop edits a message (MSGS3.OVL)
+        cmp #'M'              ; entry CM: NM, netmail (NMAIL.OVL)
+        bne _e
+        lda #OVL_NMAIL
+        ldx #1
+        bne _ch
+_e      cmp #'E'              ; entry CE: E n, the sysop edits a message (MSGS3.OVL)
         bne cc_jn
         lda #OVL_MSGS3
-        sta ov_chain
-        lda #32
-        sta ov_chain+1
+        ldx #32
+_ch     sta ov_chain
+        stx ov_chain+1
         rts
 _rd     lda #OVL_MSGS5
         sta ov_chain

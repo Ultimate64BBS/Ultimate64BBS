@@ -206,6 +206,9 @@ TAG|Tag|Area tag of the base.
 [ZBNET]
 NET|Network|Network of the base.
 
+[ZBNM]
+NM|Netmail|Send netmail.
+
 [ZBKL]
 KL|Kill|Remove base or folder.
 

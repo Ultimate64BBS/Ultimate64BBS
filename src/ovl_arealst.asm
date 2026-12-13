@@ -1135,9 +1135,15 @@ _pt     lda LW,y
         bne _pt
 _te     lda al_dir
         beq _nodir
-        cpx #11                 ; (dir) only when it fits the cell: the title is 10 characters at most
+        stx al_t
+        ldx cur
+        lda ncols,x
+        cmp #60
+        bcs _okd                ; 80 columns: the cell is 40 wide, (dir) fits after any title (16 characters at most)
+        lda al_t
+        cmp #11                 ; 40 columns: (dir) only when it fits the cell: the title is 10 characters at most
         bcs _nodir
-        lda #<AL_D
+_okd    lda #<AL_D
         ldy #>AL_D
         jsr ob_str
 _nodir  inc al_side

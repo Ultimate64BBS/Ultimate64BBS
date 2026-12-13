@@ -58,6 +58,7 @@ Not in the old palette, new: `SUCCESS`, `WARNING`, `DARK` as a text colour. They
 - **No host palette** (a palette of its own for the console): not needed, it would cost core bytes and a config file for a screen only the sysop sees.
 - **Literal colours in the board's texts:** the `.TXT` files had only the `Main` and `Global` headings of the main menu (converted to `^Ych`, the header role, on 2026-12-13); `.ASC` files are not touched.
 - Heading text and the text on a bar stay one role (`PRIMARY+`).
+- **No legacy names after the migration:** nobody uses the board yet, so the old names (`PHEADER`, `PKEY`, ...) and the old letters are not kept as aliases. `PALETTE.TXT`, `[PALETTEP]`, every `^Yc`/`^Yz` code in `system/` and the docs move to the new names in one go (clean cut, like the layout migrations).
 
 ## Open questions for the owner
 1. ~~`PHEADER` (`h`)~~ **Decided (owner, 2026-12-13): heading text and the text on a bar stay one role**, `PRIMARY+` (a lighter shade of the bar's colour).

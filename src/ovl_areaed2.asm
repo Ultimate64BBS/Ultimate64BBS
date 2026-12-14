@@ -779,13 +779,13 @@ _sm2    ldx cur
 ae_ns     ldx cur
         lda nadd
         bne _sm
+        lda #0
+        sta NM                  ; (no entry name in front of these: it still holds the last name looked at)
         lda #<m_nofl2           ; nothing to offer: no question
         ldy #>m_nofl2
         ldx fmode
         cpx #2
         bne _ms
-        lda #0
-        sta NM                  ; (no entry name in front of these)
         lda #<m_nofold
         ldy #>m_nofold
 _ms     jmp ae_msg

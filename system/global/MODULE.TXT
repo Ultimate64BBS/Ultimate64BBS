@@ -170,10 +170,10 @@ Visual editor
 n1cgEmailch: cjv115}
 ; EU table (40 columns): "User Info" with Handle, Username, From, Question, Answer, Banner, Password.
 [EUTAB]
-f1cvzhUser Info.99}z0n1co 1) Handle.12}: v108}n1cj 2) cgUsername.12}ch:cj v114}n1 3) cgFrom.12}ch:cj v112}n1 5) cgQuestion.12}ch:cj v117}n1 6) cgAnswer.12}ch:cj v118}n1 7) cgBanner.12}ch:cj v113}v116}n1 8) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhUser Info.99}z0n1co    Handle.12}: v108}n1   Username.12}: v114}n1cj 1) cgFrom.12}ch:cj v112}n1 2) cgQuestion.12}ch:cj v117}n1 3) cgAnswer.12}ch:cj v118}n1 4) cgBanner.12}ch:cj v113}v116}n1 5) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 ; Same as EUTAB for callers of 60 columns or more (two items to a line).
 [EUTAB8]
-f1cvzhUser Info.99}z0n1co 1) Handle.12}: v108}.41}cj 2) cgUsername.54}ch:cj v114}n1 3) cgFrom.12}ch:cj v112}.41} n1 5) cgQuestion.12}ch:cj v117}.41} 6) cgAnswer.54}ch:cj v118}n1 7) cgBanner.12}ch:cj v113}v116}n1 8) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhUser Info.99}z0n1co    Handle.12}: v108}.41}   Username.54}: v114}n1cj 1) cgFrom.12}ch:cj v112}n1 2) cgQuestion.12}ch:cj v117}.41} 3) cgAnswer.54}ch:cj v118}n1 4) cgBanner.12}ch:cj v113}v116}n1 5) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 ; The global command list ("?" then Y) heading.
 [HELP]
 f1cvzhGlobal Commands.99}z0n2

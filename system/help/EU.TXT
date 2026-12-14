@@ -1,5 +1,5 @@
 \+
 \f1\cv\zhEU{.99}\z0
 
-\cgEdit your profile: location, banner, your security question and its answer, and your password (item 8; it is wise to change it now and then, and not to use one you use elsewhere). If you forget your password, answering the security question lets you in. Enter the number of the item to change, or press Enter to finish. Your handle and your username (your real name as First.Last) cannot be changed.
+\cgEdit your profile: location, banner, your security question and its answer, and your password (item 5; it is wise to change it now and then, and not to use one you use elsewhere). If you forget your password, answering the security question lets you in. Enter the number of the item to change, or press Enter to finish. Your handle and your username (your real name as First.Last) cannot be changed.
 

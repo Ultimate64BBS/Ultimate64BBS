@@ -50,14 +50,15 @@ def scenario(prg, fs):
         after(b"Handle", b"new\r\n"), after(b"Choose a Handle", b"Sysop\r\n"),
         after(b"That Handle is taken", b""),      # (the handle is asked again: the caller stays in New)
         after(b"Choose a Handle", b"amy\r\n"),
+        after(b"real first and last name", b"\r\n"), after(b"real first and last name", b"Amy\r\n"), after(b"real first and last name", b"Amy Jones\r\n"),      # the username comes before the password
         after(b"Choose a Password", b"secret1\r\n"), after(b"Password again", b"secret2\r\n"),
         after(b"The Passwords differ", b""),
         after(b"Choose a Password", b"secret1\r\n"), after(b"Password again", b"secret1\r\n"),      # the handle stays: only the password is asked again
         after(b"Security question", b"Mother's name?\r\n"), after(b"Mother", b""), after(b"Answer", b"Rex\r\n"), after(b"Answer again", b"Rey\r\n"), after(b"differ", b"Rex\r\n"), after(b"Answer again", b"Rex\r\n"),
-        after(b"Your real name", b"amy jones\r\n"), after(b"Where are you from", b"bonn\r\n"), after(b"Is this correct", b"n"),      # the review: N goes through the question, the answer and where from again
+        after(b"Where are you from", b"bonn\r\n"), after(b"Is this correct", b"n"),      # the review: N goes through the question, the answer and where from again
         after(b"go through it again", b"Mother's name?\r\nRex\r\nRex\r\n"),
-        after(b"Your real name", b"\r\n"), after(b"Your real name", b"Amy\r\n"), after(b"Your real name", b"Amy Jones\r\n"), after(b"Where are you from", b"austin, tx\r\n"), after(b"Is this correct", b"y"),
-        after(b"Main: ", b"eu\r\n"), tbl(b"3\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fRound Rock, TX\r\n"), tbl(b"7\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fHello there from Amy, a banner of 44 chars!\r\n"), tbl(b"2\r\n"), tbl(b"4\r\n"), tbl(b"\r\n"),   # EU: the caller edits his profile
+        after(b"Where are you from", b"austin, tx\r\n"), after(b"Is this correct", b"y"),
+        after(b"Main: ", b"eu\r\n"), tbl(b"1\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fRound Rock, TX\r\n"), tbl(b"4\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7fHello there from Amy, a banner of 44 chars!\r\n"), tbl(b"9\r\n"), tbl(b"0\r\n"), tbl(b"\r\n"),   # EU: the caller edits his profile
         after(b"Main: ", b"eu\r\n"), tbl(b"3\r\n"), prm(b"\r\n"), tbl(b"7\r\n"), prm(b"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f\r\n"), tbl(b"2\r\n"), tbl(b"4\r\n"), tbl(b"\r\n"),   # Enter keeps, an emptied banner is cleared, an emptied email is kept
         after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 1 and r.count(3, 1) == 2, lambda r, mc: None),
@@ -105,7 +106,7 @@ def scenario(prg, fs):
         after(b"Handle", b"sysman\r\n"), after(b"Password", b"3\r\n"),
         (lambda r: r.count(2, 1) == 7 and r.count(3, 1) == 8, lambda r, mc: None),
     ] + connect(8) + [
-        after(b"Handle", b"new\r\n"), after(b"Choose a Handle", b"bob\r\n"),
+        after(b"Handle", b"new\r\n"), after(b"Choose a Handle", b"bob\r\n"), after(b"real first and last name", b"bob smith\r\n"),
         after(b"Choose a Password", b"abc\r\n"), after(b"Choose a Password", b"abc\r\n"),
         after(b"Choose a Password", b"abc\r\n"), after(b"Choose a Password", b"abc\r\n"),
         after(b"Choose a Password", b"abc\r\n"),                       # the fifth try that will not do ends the call
@@ -129,9 +130,9 @@ def scenario(prg, fs):
     ok &= check("where the new user is from is kept in his record in the USERS file (bytes 100; the banner at 127 was emptied by the second EU), and the username (64): a typed space is a dot, the capitals stay as typed", amy_r[100:127].rstrip(b"\0") == b"Round Rock, TX" and amy_r[127:154] == bytes(27) and amy_r[64:100].rstrip(b"\0") == b"Amy.Jones", repr(amy_r[64:154]))
     ok &= check("no PROFILE.TXT is written any more", not any(k.endswith("/PROFILE.TXT") for k in uci.files))
     ok &= check("EA on his own account: the handle changes at once (no note, the table shows it)", b"Handle changed." not in plain and re.search(rb"1\) Handle +: +Sysman", plain) is not None)
-    ok &= check("EA on his own account edits his username (a space is a dot)", sys_r[64:100].rstrip(b"\0") == b"Sys.Op" and re.search(rb"2\) Username +: +Sys\.Op", plain) is not None, repr(sys_r[64:100]))
-    ok &= check("EU: the table shows the current values (Username, From, Banner, no Email), Enter keeps one, an emptied banner is cleared, the username is read only", re.search(rb"3\) From +: +Austin, tx", plain) is not None and re.search(rb"7\) Banner +: +Hello there from Amy, a ba", plain) is not None and b"Email" not in plain and re.search(rb"2\) Username +: +Amy\.Jones", plain) is not None)
-    ok &= check("the account is made after the review: the question, the username and where from come first, then 'You are registered.' and the welcome", plain.find(b"Your real name") < plain.find(b"Where are you from") < plain.find(b"Is this correct") < plain.find(b"You are registered.") < plain.find(b"WELCOMEFILE"))
+    ok &= check("EA on his own account edits his username (a space is a dot)", sys_r[64:100].rstrip(b"\0") == b"Sys.Op" and re.search(rb"Username +: +Sys\.Op", plain) is not None, repr(sys_r[64:100]))
+    ok &= check("EU: the table shows the current values (Username, From, Banner, no Email), Enter keeps one, an emptied banner is cleared, the username is read only", re.search(rb"1\) From +: +Austin, tx", plain) is not None and re.search(rb"4\) Banner +: +Hello there from Amy, a ba", plain) is not None and b"Email" not in plain and re.search(rb"Username +: +Amy\.Jones", plain) is not None)
+    ok &= check("the account is made after the review: the question, the username and where from come first, then 'You are registered.' and the welcome", plain.find(b"real first and last name") < plain.find(b"Choose a Password") < plain.find(b"Where are you from") < plain.find(b"Is this correct") < plain.find(b"You are registered.") < plain.find(b"WELCOMEFILE"))
     q = snap.get("q", b"")
     ok &= check("the security question: the question as typed, its own salt, and a hash of salt + ?ANSWER (not the answer)", len(q) == 64 and q[:4] == b"Pet\x00" and q[4:40] == bytes(36) and q[48:64] == hashlib.sha256(q[40:48] + b"?TOM").digest()[:16] and b"Tom" not in q and b"TOM" not in q, q.hex())
     sq = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/USERS/002/SECQ.SEQ", b""))
@@ -192,10 +193,10 @@ def scenario(prg, fs):
         after(b"Handle", b"new\r\n"), after(b"Choose a Handle", b"SYSOP\r\n"), after(b"That Handle is taken", b""),      # Sysop is nobody's handle
         after(b"Choose a Handle", b"amy.jones\r\n"), after(b"That Handle is taken", b""),                     # a username is taken as a handle too
         after(b"Choose a Handle", b"bobby\r\n"),
+        after(b"real first and last name", b"Bob\r\n"), after(b"real first and last name", b"bob smith2\r\n"), after(b"real first and last name", b"Amy  jones\r\n"),   # one word, a digit, taken (case and spaces do not matter)
+        after(b"real first and last name", b"bob   Smith  \r\n"),
         after(b"Choose a Password", b"secret1\r\n"), after(b"Password again", b"secret1\r\n"),
-        after(b"Security question", b"\r\n"),
-        after(b"Your real name", b"Bob\r\n"), after(b"Your real name", b"bob smith2\r\n"), after(b"Your real name", b"Amy  jones\r\n"),   # one word, a digit, taken (case and spaces do not matter)
-        after(b"Your real name", b"bob   Smith  \r\n"), after(b"Where are you from", b"Ulm\r\n"), after(b"Is this correct", b"y"),
+        after(b"Security question", b"\r\n"), after(b"Where are you from", b"Ulm\r\n"), after(b"Is this correct", b"y"),
         after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 1 and r.count(3, 1) == 2, lambda r, mc: None),
     ] + connect(2) + [
@@ -215,16 +216,17 @@ def scenario(prg, fs):
         (lambda r: r.count(2, 1) == 4 and r.count(3, 1) == 5, lambda r, mc: None),
     ] + connect(5) + [
         after(b"Handle", b"new\r\n"), after(b"Choose a Handle", b"bobby\r\n"),                                    # the handle is free again
+        after(b"real first and last name", b"bob smith\r\n"),
         after(b"Choose a Password", b"secret1\r\n"), after(b"Password again", b"secret1\r\n"),
-        after(b"Security question", b"\r\n"), after(b"Your real name", b"bob smith\r\n"), after(b"Where are you from", b"Ulm\r\n"),
+        after(b"Security question", b"\r\n"), after(b"Where are you from", b"Ulm\r\n"),
         after(b"Is this correct", b"y"), after(b"You are registered", b""), after(b"You are registered", b""), (lambda r: True, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=fs5, steps=int(os.environ.get("STEPS", 400_000_000)))
     plain = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
     f = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/USERLIST.BIN", b""))
-    ok &= check("the script ran: Sysop and a taken username are refused as handles; one word, a digit and a taken username are asked again", done and plain.count(b"That Handle is taken") == 2 and plain.count(b"Your real name") >= 5, plain[-300:])
+    ok &= check("the script ran: Sysop and a taken username are refused as handles; one word, a digit and a taken username are asked again", done and plain.count(b"That Handle is taken") == 2 and plain.count(b"real first and last name") >= 5, plain[-300:])
     ok &= check("Bob registered with spaces, runs of spaces and the ends cleaned, logs on by username and by userid; after the hard delete the same names register again (new account 4)", b"Welcome, Bobby" in plain and len(f) >= 8 + 1024 and f[8 + 768 + 64:8 + 768 + 100].rstrip(b"\0") == b"bob.smith" and f[8 + 768 + 100:8 + 768 + 127].rstrip(b"\0") == b"Ulm" and f[8 + 768 + 2:8 + 768 + 18].rstrip(b"\0") == b"Bobby", repr(f[8 + 768:8 + 768 + 130]))
-    ok &= check("a deleted account keeps its names until the second delete: then the handle is free again", b"Account deleted" in plain and b"Names freed" in plain and plain.count(b"That Handle is taken") == 2 and plain.count(b"Your real name") >= 5, plain[-300:])
+    ok &= check("a deleted account keeps its names until the second delete: then the handle is free again", b"Account deleted" in plain and b"Names freed" in plain and plain.count(b"That Handle is taken") == 2 and plain.count(b"real first and last name") >= 5, plain[-300:])
     ok &= check("the hard delete cleared handle and username of account 3 (the number stays)", len(f) >= 8 + 768 and f[8 + 512 + 2:8 + 512 + 18] == bytes(16) and f[8 + 512 + 64:8 + 512 + 100] == bytes(36) and f[8 + 512] & 4 == 4)
 
 

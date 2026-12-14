@@ -1046,7 +1046,16 @@ _wo     ldx cur
 _t      jsr lb_base
         tax
         lda lbuf,x
-        cmp #'1'
+        ldx cur
+        ldy n_eum,x
+        beq _eak                ; EU: 1 from, 2 question, 3 answer, 4 banner, 5 password (handle and username are only shown)
+        sec
+        sbc #'1'
+        cmp #5
+        bcs _bad
+        tay
+        lda eu_keys,y
+_eak    cmp #'1'
         bne _n1x
         ldx cur
         ldy n_eum,x
@@ -1120,6 +1129,7 @@ _qd     ldx cur
         rts
 _bad    jmp g_after             ; anything else: the table is shown again, without a note
 gf_map  .byte 3, 1, 4, 2
+eu_keys .byte '3', '5', '6', '7', '8'
 _f1     ldx cur
         lda #B_EAN
         sta n_ean,x

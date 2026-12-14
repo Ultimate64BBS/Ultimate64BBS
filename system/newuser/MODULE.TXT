@@ -68,7 +68,7 @@
 
 ; Sign-up: asks for a password.
 [NEWPASS]
-n1cqChoose a Password (Enter to cancel)n1ch: cj
+n1cnYour FidoNet username will be 'v111}'.n1n1cqChoose a Password (Enter to cancel)n1ch: cj
 
 ; Sign-up: asks for a security question (optional).
 [NEWQ]
@@ -76,7 +76,7 @@
 
 ; Sign-up: asks for the real name.
 [NEWREAL]
-n1cqYour real name (first and last)?n1ch: cj
+n1cqEnter your real first and last namen1ch: cj
 
 ; Sign-up: the caller chose to go through the questions again.
 [NEWREDO]

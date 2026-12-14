@@ -84,8 +84,22 @@ _c      lda lbuf,x
         iny
         cpy #17
         bcc _c
-        lda #SCR_NEWPASS
-        ldx #B_RPS
+        jsr ky_zero             ; the pending page starts here: the handle, then the username, then the password
+        jsr lb_base
+        tax
+        ldy #0
+_c2     lda rg_name,x
+        sta ED_ST + PG_NAME,y
+        inx
+        iny
+        cpy #17
+        bcc _c2
+        jsr pg_put
+        ldx cur
+        lda #5
+        sta n_wel,x
+        lda #SCR_NEWREAL        ; the username next (before the password)
+        ldx #B_RDS
         jmp start_screen
 _bad    lda #SCR_NEWNAME
         jmp reg_nfail
@@ -158,7 +172,7 @@ _c      lda ur_pw,y
         iny
         cpy #17
         bcc _c
-        jsr ky_zero             ; a clean pending page: the name and the password wait there (REU), the account is made
+        jsr pg_get              ; the pending page (handle, username): the password joins it (REU), the account is made
         jsr lb_base             ; when he has answered "Is this correct?" with Y (rv_commit)
         tax
         ldy #0
@@ -503,7 +517,7 @@ un_taken:
         sta ur_dmask
         rts
 
-; reg_un (OP_REGUN): the username typed at registration (omsg): checked, kept in the pending page; "Where are you from?" is next
+; reg_un (OP_REGUN): the username typed at registration (omsg): checked, kept in the pending page; the password is next
 reg_un:
         ldx cur
         lda llen,x
@@ -520,11 +534,15 @@ _c      lda ur_name,x
         dex
         bpl _c
         jsr pg_put
-        ldx cur
-        lda #3
-        sta n_wel,x
-        lda #SCR_NEWFROM
-        ldx #B_RDS
+        ldx #30                 ; (v111: the username, shown by "Your FidoNet username will be")
+_v      lda ur_name,x
+        sta bi_gstr + 11 * 32,x
+        dex
+        bpl _v
+        lda #0
+        sta bi_gstr + 11 * 32 + 31
+        lda #SCR_NEWPASS        ; the password is next
+        ldx #B_RPS
         jmp start_screen
 _again  lda #SCR_NEWREAL
         ldx #B_RDS
@@ -1248,9 +1266,9 @@ _eu     pla                     ; EU: the table again (it shows the new question
 _reg    pla
 sq_next:
         ldx cur
-        lda #5
+        lda #3
         sta n_wel,x
-        lda #SCR_NEWREAL
+        lda #SCR_NEWFROM
         ldx #B_RDS
         jmp start_screen
 

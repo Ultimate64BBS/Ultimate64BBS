@@ -70,6 +70,7 @@ Commands are typed at the menu prompt. Every command has a minimum access level:
 | `B`, `U` | 0 | the Boards area (message bases) and the UD Boards area (file bases) |
 | `EU` | 0 | edit your own profile, password and security question |
 | `EP` | 0 | edit your preferences (see *Preferences*) |
+| `TERM` | 0 | choose the terminal type (ANSI, ASCII or PETSCII) and the columns (40 or 80) for this call; nothing is saved in the account |
 | `GRID` | 0 | show the main menu grid again |
 | `HI`, `MUF` | 1 | hide yourself from WHO, or muffle messages |
 | `MS`, `MR` | 1 | write and read mail |

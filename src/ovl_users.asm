@@ -1048,13 +1048,19 @@ _t      jsr lb_base
         lda lbuf,x
         ldx cur
         ldy n_eum,x
-        beq _eak                ; EU: 1 handle and 2 username (read only), 3 from, 4 banner, 5 question, 6 answer, 7 password
+        beq _ea4                ; EU: 1 handle and 2 username (read only), 3 from, 4 banner, 5 question, 6 answer, 7 password
         sec
         sbc #'1'
         cmp #7
         bcs _bad
         tay
         lda eu_keys,y
+        bne _eak
+_ea4    cmp #'7'                ; EA: 4 is the banner (7 is nothing any more)
+        beq _bad
+        cmp #'4'
+        bne _eak
+        lda #'7'
 _eak    cmp #'1'
         bne _n1x
         ldx cur

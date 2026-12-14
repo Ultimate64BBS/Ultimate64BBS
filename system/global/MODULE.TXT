@@ -29,16 +29,16 @@
 ; EA table (40 columns) when the account edited is the sysop's (account 1): the level is shown grey, it cannot change.
 ; v108-v119 are filled by REG.OVL.
 [EAOWN]
-f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgUsername.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1co 5) Level.13}: v109}n1cj 6) cgPassword.13}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgUsername.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 4) cgBanner.13}ch:cj v113}v116}n1co 5) Level.13}: v109}n1cj 6) cgPassword.13}ch:cj ********n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 ; Same as EAOWN for callers of 60 columns or more: the items go two to a line.
 [EAOWN8]
-f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgUsername.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} n1co 5) Level.13}: v109}.41}cj 6) cgPassword.54}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgUsername.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} 4) cgBanner.54}ch:cj v113}v116}n1co 5) Level.13}: v109}.41}cj 6) cgPassword.54}ch:cj ********n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 ; EA table (40 columns) for every other account: all items can change, with Level and Delete.
 [EAUSER]
-f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgUsername.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 5) cgLevel.13}ch:cj v109}n1 6) cgPassword.13}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgUsername.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 4) cgBanner.13}ch:cj v113}v116}n1 5) cgLevel.13}ch:cj v109}n1 6) cgPassword.13}ch:cj ********n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 ; Same as EAUSER for callers of 60 columns or more (two items to a line).
 [EAUSER8]
-f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgUsername.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} n1 5) cgLevel.13}ch:cj v109}.41} 6) cgPassword.54}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgUsername.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} 4) cgBanner.54}ch:cj v113}v116}n1 5) cgLevel.13}ch:cj v109}.41} 6) cgPassword.54}ch:cj ********n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 ; EA with no account typed: asks for a handle or number.
 [EAWHO]
 n1cqEdit Accountch: cqEnter a user handle or number.n1ch: cj
@@ -87,6 +87,14 @@ Lower its level first.
 ; EA/EU: that handle belongs to another account.
 [ENTAKEN]
 That handle is taken.
+; TERM: asks for the terminal type of this call (a single key).
+[TERMASK]
+n1cqTerminal for this call: (A)NSI, A(S)CII or (P)ETSCII? cj
+
+; TERM: asks for the columns (a single key).
+[TERMCOL]
+n1cqColumns: (4) 40 or (8) 80? cj
+
 ; EP/EU/EA tables: the prompt under the table.
 [EPASK]
 n1cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj

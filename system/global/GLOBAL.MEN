@@ -9,6 +9,7 @@ MS           1  entry WRITEMAIL
 CC, CONF     1  entry CONF
 EU           0  entry INFO
 EP           0  entry XEP
+TERM         0  entry XEPT
 HI, HIDE     1  entry HIDE
 MUF, MUFFLE  1  entry QUIET
 OLM          1  entry OLM

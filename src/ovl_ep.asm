@@ -37,6 +37,10 @@ ep_main cmp #9
         beq ep_key
         cmp #10
         beq ep_tkey
+        cmp #11
+        beq tm_type
+        cmp #12
+        beq tm_cols
         ; op 8: begin
         jsr ed_state_in
         ldx #0
@@ -48,7 +52,77 @@ _z      sta ED_ST,x
         ldx cur
         lda #B_ED
         sta bstate,x
-        jmp ep_show
+        lda cmd_opp             ; the command TERM is "entry XEPT": the same entry, with a T behind it
+        sta ZP_STR
+        lda cmd_opp+1
+        sta ZP_STR+1
+        ldy #3
+        lda (ZP_STR),y
+        cmp #'T'
+        bne _ep
+        lda #<tm_ma             ; TERM: the terminal type for this call (nothing is saved): A, S or P as a single key (op 11)
+        ldy #>tm_ma
+        jsr ed_msg
+        lda #3
+        sta e_mode
+        lda #11
+        jmp ep_set
+_ep     jmp ep_show
+
+; tm_type (op 11): the key for the type: A ANSI, S ASCII, P PETSCII; Enter, Esc or Q leaves it as it is
+tm_type jsr ed_state_in
+        lda lc
+        cmp #13
+        beq _q
+        cmp #$1B
+        beq _q
+        and #$5F
+        cmp #'Q'
+        beq _q
+        ldx #TERM_ANSI
+        cmp #'A'
+        beq _s
+        ldx #TERM_ASCII
+        cmp #'S'
+        beq _s
+        ldx #TERM_PET
+        cmp #'P'
+        beq _s
+        jmp ep_keep
+_q      jmp ep_quit
+_s      stx ED_ST + $D2         ; (kept in the state page until the columns are known)
+        lda #<tm_mc
+        ldy #>tm_mc
+        jsr ed_msg
+        lda #3
+        sta e_mode
+        lda #12
+        jmp ep_set
+
+; tm_cols (op 12): the key for the columns: 4 or 8; then the node has its new terminal
+tm_cols jsr ed_state_in
+        lda lc
+        cmp #13
+        beq _q
+        cmp #$1B
+        beq _q
+        and #$5F
+        cmp #'Q'
+        beq _q
+        ldy #39
+        lda lc
+        cmp #'4'
+        beq _a
+        ldy #79
+        cmp #'8'
+        beq _a
+        jmp ep_keep
+_a      ldx cur
+        lda ED_ST + $D2
+        sta nterm,x
+        tya
+        sta ncols,x
+_q      jmp ep_quit
 
 ; ep_load: the caller's record into ur_rec. C=1: he has no account (the console)
 ep_load ldx cur
@@ -571,6 +645,8 @@ ep_ap   .byte 0
 ep_dm   .byte 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
 ep_wdn  .text "SunMonTueWedThuFriSat"
 ep_mon  .text "JanFebMarAprMayJunJulAugSepOctNovDec"
+tm_ma   #named "TERMASK"
+tm_mc   #named "TERMCOL"
 ep_mh   #named "EPHEAD"
 ep_m1   #named "EPL1"
 ep_m2   #named "EPL2"

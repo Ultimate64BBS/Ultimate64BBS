@@ -20,9 +20,9 @@ REC     = PF_SCRATCH            ; the index record (64 bytes)
 PTH     = PF_SCRATCH + 64       ; a folder (64 bytes)
 NMB     = PF_SCRATCH + 128      ; a file name (32 bytes)
 OUT     = PF_SCRATCH
-NM_TAB  = PF_SCRATCH + 160      ; the networks' names, 13 bytes each
-ZN_TAB  = PF_SCRATCH + 212      ; their zones
-ON_TAB  = PF_SCRATCH + 216      ; Y: the network is on
+ZN_TAB  = PF_SCRATCH + 160      ; the zones of the eight networks (the name is read from the network's file when it is needed: ld_name)
+ON_TAB  = PF_SCRATCH + 168      ; Y: the network is on
+nf_last = PF_SCRATCH + 230      ; the network whose name is in F_NETN ($FF: none)
 ft_op   = PF_SCRATCH + 220      ; FTNIN's state between its calls (FTNW.OVL takes the window in between)
 ft_n    = PF_SCRATCH + 221
 ft_s    = PF_SCRATCH + 222
@@ -248,6 +248,8 @@ mk_dirs lda #<n_ftn
 ; ld_nets: FTN1.CFG .. FTN8.CFG of the board: name, zone, on
 ld_nets lda #0
         sta nk
+        lda #$FF
+        sta nf_last
 _k      lda nk
         clc
         adc #'1'
@@ -256,10 +258,6 @@ _k      lda nk
         lda #0
         sta ON_TAB,x
         sta ZN_TAB,x
-        lda nm_ofs,x
-        tax
-        lda #0
-        sta NM_TAB,x
         lda #<n_prof
         ldy #>n_prof
         jsr dos_dir
@@ -268,13 +266,11 @@ _k      lda nk
         ldy #>n_f
         jsr kv_load
         bcs _nx
-        ldx nk
-        lda nm_ofs,x
-        clc
-        adc #<NM_TAB
+        lda #0
+        sta F_FROM
+        lda #<F_FROM
         sta ZP_PTR
-        lda #>NM_TAB
-        adc #0
+        lda #>F_FROM
         sta ZP_PTR+1
         lda #<k_net
         sta ZP_STR
@@ -283,6 +279,8 @@ _k      lda nk
         lda #12
         sta kv_m
         jsr kv_get
+        lda F_FROM
+        sta nhas
         lda #0
         sta F_FROM
         lda #<F_FROM
@@ -340,10 +338,7 @@ _zd     ldx nk
         lda F_FROM
         cmp #'Y'
         bne _nx
-        ldx nk
-        lda nm_ofs,x
-        tax
-        lda NM_TAB,x
+        lda nhas
         beq _nx                 ; (a network without a name is not on)
         ldx nk
         lda #'Y'
@@ -351,7 +346,7 @@ _zd     ldx nk
         inc nets_on
 _nx     inc nk
         lda nk
-        cmp #4
+        cmp #8
         bcc _k
         rts
 
@@ -365,7 +360,7 @@ _l      lda ON_TAB,x
         cmp pz
         beq _y
 _n      inx
-        cpx #4
+        cpx #8
         bcc _l
         lda nets_on
         cmp #1
@@ -377,19 +372,42 @@ _o      lda ON_TAB,x
         inx
         bne _o
 _y      stx ft_net
-        lda nm_ofs,x
-        tax
-        ldy #0
-_c      lda NM_TAB,x
-        sta F_NETN,y
-        beq _d
-        inx
-        iny
-        bne _c
+        cpx nf_last
+        beq _d                  ; (its name is in F_NETN already)
+        stx nf_last
+        jsr ld_name
 _d      clc
         rts
 _no     sec
         rts
+
+; ld_name: the name of network ft_net (the NET line of its file) -> F_NETN
+ld_name lda ft_net
+        clc
+        adc #'1'
+        sta n_f+3
+        lda #0
+        sta F_NETN
+        lda #<n_prof
+        ldy #>n_prof
+        jsr dos_dir
+        bcs _x
+        lda #<n_f
+        ldy #>n_f
+        jsr kv_load
+        bcs _x
+        lda #<F_NETN
+        sta ZP_PTR
+        lda #>F_NETN
+        sta ZP_PTR+1
+        lda #<k_net
+        sta ZP_STR
+        lda #>k_net
+        sta ZP_STR+1
+        lda #12
+        sta kv_m
+        jsr kv_get
+_x      rts
 
 ; ---- the folder of packets
 ; find_pkt: the first *.PKT of PROF/FTN/IN -> F_NB. C=1: none
@@ -934,7 +952,7 @@ s_imp   .null "Imported "
 s_skp   .null ", skipped "
 m_nonet .null "No network is on (F3)."
 m_nopkt .null "No packets."
-nm_ofs  .byte 0, 13, 26, 39
+nhas    .byte 0
 
 nk      .byte 0
 ll_len  .byte 0

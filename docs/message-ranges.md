@@ -49,7 +49,7 @@ A message file may carry more header lines than the reader prints (`MsgID:`, `Re
 
 ## F3 board settings: networks (design of 2026-12-12; built as NETS.OVL, see below)
 
-Up to **8 networks per board** (the importer reads the first four: see below), one **origin line per network**. Per network:
+Up to **8 networks per board**, one **origin line per network**. Per network:
 
 | field | example | notes |
 |---|---|---|

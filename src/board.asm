@@ -3813,7 +3813,23 @@ ea_table:                       ; the table of fields, then "Field:"
         sta n_ean,x
         lda n_eum,x
         beq _ea
-        ldy #SCR_EUTAB80        ; EU: the caller's own items
+        ldx #3                  ; EU: v120 and v121 are the numbers "1) " and "2) " of the two read only rows (blank without colour)
+_nn     lda s_eun,x
+        sta bi_gstr + 20 * 32,x
+        lda s_eun + 4,x
+        sta bi_gstr + 21 * 32,x
+        dex
+        bpl _nn
+        ldx cur
+        lda nterm,x
+        bne _nk                 ; (ASCII: nothing tells a grey row from the others)
+        lda #' '
+        ldx #1
+_nb     sta bi_gstr + 20 * 32,x
+        sta bi_gstr + 21 * 32,x
+        dex
+        bpl _nb
+_nk     ldy #SCR_EUTAB80        ; EU: the caller's own items
         lda #SCR_EUTAB
         bne _w
 _ea     ldx cur
@@ -5552,6 +5568,7 @@ s_down      .null "Down"
 m_online    = s_busy + 1        ; (the same words without the CR)
 m_wait      = s_wait + 1
 s_area      .text "Main Menu", 0
+s_eun       .text "1) ", 0, "2) ", 0
 s_guest     .text "Guest", 0
 ; detection prompts use capitals only: they read the same on ASCII and on
 ; Commodore terminals. ESC[6n shows as junk on a Commodore terminal, so the

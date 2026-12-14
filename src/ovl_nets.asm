@@ -297,7 +297,7 @@ nt_fn   lda nt_k
         ldy #>n_f
         rts
 
-; nt_load: the four networks from the board's folder
+; nt_load: the eight networks from the board's folder
 nt_load lda #0
         sta nt_k
 _z      lda #0

@@ -1,7 +1,7 @@
 ; ovl_ftnin.asm - FTNIN.OVL: the FidoNet importer (docs/message-ranges.md, "FidoNet and othernets")
 ;
 ; Reads the packets (type 2+, *.PKT) a tosser or mailer left in <board>/FTN/IN: for every message the network (the packet's destination zone against the
-; zones of FTN1.CFG .. FTN4.CFG, NETS.OVL) and the base that has this network and the echo's area tag (NET.INF and TAG.INF of the bases of BOARDS) are found.
+; zones of FTN1.CFG .. FTN8.CFG, NETS.OVL) and the base that has this network and the echo's area tag (NET.INF and TAG.INF of the bases of BOARDS) are found.
 ; A message without an AREA: line is netmail: it goes to the base tagged NETMAIL. A message nobody wants is skipped; a packet is deleted when it has been read.
 ; The message is then written by FTNW.OVL: this overlay returns ovl_op 20 (the core calls FTNW, then FTNIN again with ovl_op 21), so the two never need to be
 ; in the window together. What they share is in fixed RAM (PF_SCRATCH and $EE00).
@@ -245,7 +245,7 @@ mk_dirs lda #<n_ftn
         ldy #>n_out
         jmp dos_mkdir
 
-; ld_nets: FTN1.CFG .. FTN4.CFG of the board: name, zone, on
+; ld_nets: FTN1.CFG .. FTN8.CFG of the board: name, zone, on
 ld_nets lda #0
         sta nk
 _k      lda nk

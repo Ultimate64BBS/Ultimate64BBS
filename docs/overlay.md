@@ -82,7 +82,7 @@ of the board, an overlay included, can therefore hash a password at any time wit
 | 50 | `SYSUI.OVL` | `OVL_SYSUI` | the paging sound, the F1 peek, the area prompt |
 | 51 | `XFER.OVL` | `OVL_XFER` | `DL` and `U` in a file base |
 | 52 | `STATUS.OVL` | `OVL_STATUS` | the console status screen, the file screens, the F2 View |
-| 53 | `NETS.OVL` | `OVL_NETS` | F3: the networks of a board (`FTN1.CFG`..`FTN4.CFG`) |
+| 53 | `NETS.OVL` | `OVL_NETS` | F3: the networks of a board (`FTN1.CFG`..`FTN8.CFG`) |
 | 54 | `FTNIN.OVL` | `OVL_FTNIN` | the FidoNet importer: `FTNIN` and the nightly run |
 | 55 | `FTNW.OVL` | `OVL_FTNW` | writes one imported message (called by the core between two FTNIN ops) |
 | 56 | `NMAIL.OVL` | `OVL_NMAIL` | `NM`: netmail out |

@@ -38,7 +38,7 @@ A message file may carry more header lines than the reader prints (`MsgID:`, `Re
 **Several boards, several networks.** Each board has one address per network it is in (Red: `1:109/3` on FidoNet, `21:1/100@fsxnet` on an othernet; Yellow: `1:109/4`). binkd takes one `address` per node and one `domain` (outbound folder, zone) per network; the tosser takes one AKA per address. An echo tag belongs to one network: `GENERAL` on FidoNet and on FsxNet are different areas. An echo that two boards subscribe to arrives once for each.
 
 **What the board needs (to build later)**
-- (Built differently: the addresses are in `<board>/FTN1.CFG`..`FTN4.CFG`, one file per network, edited in F3; there is no `FTN=` line in `BBS.CFG`.)
+- (Built differently: the addresses are in `<board>/FTN1.CFG`..`FTN8.CFG`, one file per network, edited in F3; there is no `FTN=` line in `BBS.CFG`.)
 - Per base: the network and the area tag, built as `NET.INF` and `TAG.INF` in the base's `_BBS` folder (the `NET` and `TAG` commands). A base with no tag is local only.
 - A drop folder pair per board (`<board>/FTN/IN`, `<board>/FTN/OUT`): the tosser unpacks into IN in our header format (`From:`, `To:`, `Date:`, `Subj:`, `MsgID:`, `Reply:`, `Area:`); the board's import step numbers the files, links replies by `MsgID`, fills the record (hash in bytes 37-40) and indexes them. Local posts to an echo base are written to OUT (flag bit 3 to bit 4 as they go); the tosser packs them.
 - A local post's `MsgID:` is `<address> <serial>` with the address of the base's network (the serial from a per-network counter), so two boards or two networks never collide. The hash lets a board recognise its own post when it comes back from the uplink and drop it.
@@ -49,7 +49,7 @@ A message file may carry more header lines than the reader prints (`MsgID:`, `Re
 
 ## F3 board settings: networks (design of 2026-12-12; built as NETS.OVL, see below)
 
-Up to **4 networks per board**, one **origin line per network**. Per network:
+Up to **8 networks per board** (the importer reads the first four: see below), one **origin line per network**. Per network:
 
 | field | example | notes |
 |---|---|---|
@@ -60,7 +60,7 @@ Up to **4 networks per board**, one **origin line per network**. Per network:
 
 The uplink address, the session password, tagline and packing rules stay in the tosser's config on tardis (no second copy on the board). A base is an echo when it has a `NET.INF` that names one of the board's enabled networks and a `TAG.INF` (the `NET` and `TAG` commands, built 2026-12-12; a typed line is 16 characters, so both names are up to 12).
 
-Built 2026-12-12 as NETS.OVL (slot 53): the board editor (F3, a board) has a **Networks** row that opens a list of the four networks (Enter opens one; Back returns). A network's page edits Network (capitals, 12), Address (21), Enabled (Enter turns it on and off) and the Origin line (38 characters: one console row). Every change is written at once to `<board>/FTN1.CFG` .. `FTN4.CFG` (KEY=value lines `NET`, `ADR`, `ON`, `ORG`, the same store as `BBS.CFG`: not in the core). BEDIT returns ovl_op 9 and the core's `setup_ui` calls NETS, then the editor again. The row is not offered on a board that is not made yet. The importer and exporter (not built) read these files.
+Built 2026-12-12 as NETS.OVL (slot 53): the board editor (F3, a board) has a **Networks** row that opens a list of the eight networks (Enter or 1-8 opens one; Back returns). A network's page edits Network (capitals, 12), Address (21), Enabled (Enter turns it on and off) and the Origin line (38 characters: one console row); **D** deletes the network (its file; eight networks and D: 2026-12-13). Every change is written at once to `<board>/FTN1.CFG` .. `FTN8.CFG` (KEY=value lines `NET`, `ADR`, `ON`, `ORG`, the same store as `BBS.CFG`: not in the core). BEDIT returns ovl_op 9 and the core's `setup_ui` calls NETS, then the editor again. The row is not offered on a board that is not made yet. The importer and exporter (not built) read these files.
 
 ## FidoNet importer (built 2026-12-12: FTNIN.OVL slot 54 and FTNW.OVL slot 55)
 

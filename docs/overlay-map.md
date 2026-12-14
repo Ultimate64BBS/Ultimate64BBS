@@ -50,7 +50,7 @@ Command tables are `system/<area>/<AREA>.MEN`; `entry X` runs the routine named 
 | the main menu grid, the `GRID` command (`SHOWGRID`) | GRID, then MAIL op 13 (the new-mail notice) | |
 | F3 | BOARDS, BEDIT | F1-F8 on the console are core |
 | the console status screen, F2 View, `{*n f}` file screens | STATUS ops 1, 2, 3, 9, 4-6 | split from SETUP 2026-12-12 |
-| F3 board editor, Networks row: the four networks of a board (`FTN1.CFG`..`FTN4.CFG`) | NETS (BEDIT returns ovl_op 9, `setup_ui` calls NETS then BEDIT) | 2026-12-12 |
+| F3 board editor, Networks row: the eight networks of a board (`FTN1.CFG`..`FTN8.CFG`, D deletes) | NETS (BEDIT returns ovl_op 9, `setup_ui` calls NETS then BEDIT) | 2026-12-12 |
 | the settings files, the REU check | SETUP ops 8, 7 | |
 | the Help prompt (`Help:`, chained) | HELP (slot 42; also ops 2 terminal detection, 3 user table) | |
 | start, F5 | INIT | |

@@ -86,3 +86,4 @@ Counts are records in `full_Dec_26.txt`. The platform is from the software's own
 - Owner 2026-12-14: Lost Caverns BBS and MadWorld BBS are `C128` too (8 in all).
 - Owner 2026-12-14: `C64U` (the C64 Ultimate) is a computer value of its own; assigned to The Golden Temple (C64 Ultimate Board, `bbs.iswix.com:6502`). Values: `C64`, `C128`, `C64U`, `Amiga`.
 - Software name: the guide's `UltimateBoard` is listed as `Ultimate64BBS` (owner 2026-12-14; `SW_NAME` in the import script).
+- The C64U record is named plain `THE GOLDEN TEMPLE` (owner 2026-12-14).

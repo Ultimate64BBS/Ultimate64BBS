@@ -26,6 +26,7 @@ C128_HOSTS = {'call.rofbbs.com:8502',         # Reign of Fire III (owner, 2026-1
               'www.madworldbbs.com:52146'}    # MadWorld BBS (owner)
 C64U_HOSTS = {'bbs.iswix.com:6502'}      # The Golden Temple, the C64 Ultimate Board (owner, 2026-12-14)
 SW_NAME = {'ultimateboard': 'Ultimate64BBS'}   # the software is called Ultimate64BBS (owner, 2026-12-14)
+NAME_FIX = {'bbs.iswix.com:6502': 'THE GOLDEN TEMPLE'}   # plain name (owner, 2026-12-14); the computer column says C64U
 def host_of(r):
     t = re.search(r'Telnet:[ \t]*(\S+)', r)
     return t.group(1) if t else ''
@@ -62,11 +63,13 @@ def main():
         name = clean_name(asc(lines[0]))
         tel = fld(r, 'Telnet').split()
         host = tel[0] if tel else ''
+        name = NAME_FIX.get(host if ':' in host else host + ':23', name)
         if host and ':' not in host: host += ':23'
         nodes = (re.search(r'Total Nodes:[ \t]*(\d*)', sline) or [None, ''])[1]
         login = re.sub(r'Total Nodes.*', '', fld(r, 'Login'))
         body = r.split('Login:', 1)[1].split('\n', 1)[1] if 'Login:' in r else ''
-        note = asc(body)[:78]
+        body = re.sub(r'\[/?caption[^\]]*\]|<[^>]+>', ' ', body)     # markup left over from the guide's web page
+        note = asc(body)                                         # the whole description (the longest is about 1,900 characters)
         out.append('|'.join([name, host, clean_loc(asc(fld(r, 'Location'))), SW_NAME.get(key, asc(sw)), plat, nodes,
                              asc(fld(r, 'SSH')), asc(fld(r, 'WEB')), '', asc(login), note]))
     out.sort(key=str.upper)

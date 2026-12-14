@@ -51,9 +51,9 @@ def scenario(prg, fs):
         after(b"That Handle is taken", b""),      # (the handle is asked again: the caller stays in New)
         after(b"Choose a Handle", b"amy\r\n"),
         after(b"real first and last name", b"\r\n"), after(b"real first and last name", b"Amy\r\n"), after(b"real first and last name", b"Amy Jones\r\n"),      # the username comes before the password
-        after(b"Choose a Password", b"secret1\r\n"), after(b"Password again", b"secret2\r\n"),
+        after(b"Choose a Password", b"secret12\r\n"), after(b"Password again", b"secret22\r\n"),
         after(b"The Passwords differ", b""),
-        after(b"Choose a Password", b"secret1\r\n"), after(b"Password again", b"secret1\r\n"),      # the handle stays: only the password is asked again
+        after(b"Choose a Password", b"secret12\r\n"), after(b"Password again", b"secret12\r\n"),      # the handle stays: only the password is asked again
         after(b"Security question", b"Mother's name?\r\n"), after(b"Mother", b""), after(b"Answer", b"Rex\r\n"), after(b"Answer again", b"Rey\r\n"), after(b"differ", b"Rex\r\n"), after(b"Answer again", b"Rex\r\n"),
         after(b"Where are you from", b"bonn\r\n"), after(b"Is this correct", b"n"),      # the review: N goes through the question, the answer and where from again
         after(b"go through it again", b"Mother's name?\r\nRex\r\nRex\r\n"),
@@ -75,7 +75,7 @@ def scenario(prg, fs):
         after(b"Handle", b"amy\r\n"), after(b"Password", b"wrong\r\n"),         # the third wrong try: the offer
         after(b"Forgot your Password", b"y"), after(b"Enter to cancel", b"cat\r\n"),        # a wrong answer: the question again
         after(b"Enter to cancel", b"rex\r\n"),                                  # the right answer (capitals do not matter): a new password
-        after(b"New password", b"newpw1\r\n"), after(b"Again", b"newpw1\r\n"),
+        after(b"New password", b"newpw123\r\n"), after(b"Again", b"newpw123\r\n"),
         after(b"Welcome, Amy", b""), after(b"Main: ", b"o!\r"),                  # (and he is logged on)
         (lambda r: r.count(2, 1) == 3 and r.count(3, 1) == 4, lambda r, mc: None),
     ] + connect(4) + [
@@ -87,7 +87,7 @@ def scenario(prg, fs):
         after(b"Enter the # of the item", b"\r\n"), after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 4 and r.count(3, 1) == 5, lambda r, mc: snap.update(q=bytes(r.uci.files.get("/FLASH/U64BBS/LOCAL/USERS/002/SECQ.SEQ", b"")))),
     ] + connect(5) + [
-        after(b"Handle", b"amy\r\n"), after(b"Password", b"newpw1\r\n"),
+        after(b"Handle", b"amy\r\n"), after(b"Password", b"newpw123\r\n"),
         after(b"Welcome, Amy", b""), after(b"Main: ", b"eu\r\n"), after(b"Enter the # of the item", b"5\r\n"),
         after(b"delete it all", b"\x7f\x7f\x7f\x7f\r\n"), after(b"Enter the # of the item", b"\r\n"), after(b"Main: ", b"o!\r"),    # deleting the shown question (Pet?) removes it
         (lambda r: r.count(2, 1) == 5 and r.count(3, 1) == 6, lambda r, mc: None),
@@ -143,7 +143,7 @@ def scenario(prg, fs):
         salt = amy[18:26]
         ok &= check("Amy: active, level 0 (new, not validated), name, salted SHA-256 of salt + password (the new one: set after the security question), four calls", amy[0] == 1 and amy[1] == 0 and amy[2:18].rstrip(b"\0") == b"Amy" and amy[26:58] == hashlib.sha256(salt + b"NEWPW1").digest() and amy[58] == 4, amy.hex())
         ok &= check("the salt is not the zero or a copy of the sysop's", salt != bytes(8) and salt != sysop_salt)
-        ok &= check("the password is nowhere in the file", b"secret1" not in f and b"letmein" not in f)
+        ok &= check("the password is nowhere in the file", b"secret12" not in f and b"letmein" not in f)
         sy = f[8:72]
         orig = rec(b"Sysop", b"letmein", sysop_salt, 3, 3)
         ok &= check("the sysop's record is unchanged but for the call count and the capitals of his handle (EA on himself: Sysop itself is reserved, so he is renamed)", sy[:2] + sy[18:58] == orig[:2] + orig[18:58] and sy[2:18].rstrip(b"\0") == b"Sysman" and sy[58] == 1)
@@ -161,7 +161,7 @@ def scenario(prg, fs):
 
     print("scenario I2: EA sets a blank password with a minus, and the account then logs on with Enter alone")
     fs4 = dict(fs)
-    fs4[b"LOCAL/USERS"] = b"U64U" + bytes([2, 0, 2, 0]) + rec(b"Sysop", b"letmein", sysop_salt, 3, 3) + rec(b"Amy", b"secret1", bytes(range(11, 19)), 1, 1)
+    fs4[b"LOCAL/USERS"] = b"U64U" + bytes([2, 0, 2, 0]) + rec(b"Sysop", b"letmein", sysop_salt, 3, 3) + rec(b"Amy", b"secret12", bytes(range(11, 19)), 1, 1)
     seen_n.clear()
     script = connect(1) + [
         after(b"Handle", b"sysop\r\n"), after(b"Password", b"letmein\r\n"),
@@ -175,7 +175,7 @@ def scenario(prg, fs):
         after(b"Welcome, Amy", b""), after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 2 and r.count(3, 1) == 3, lambda r, mc: None),
     ] + connect(3) + [
-        after(b"Handle", b"amy\r\n"), after(b"Password", b"secret1\r\n"),
+        after(b"Handle", b"amy\r\n"), after(b"Password", b"secret12\r\n"),
         after(b"Invalid ", b""),
         (lambda r: True, stop),
     ]
@@ -187,24 +187,24 @@ def scenario(prg, fs):
     print("scenario I3: usernames: the rules, a taken one, Sysop reserved, logon by username, a hard delete frees the names")
     fs5 = dict(fs)
     fs5[b"SYSTEM/LOGON/WELCOME.ASC"] = b"WELCOMEFILE Welcome, \x11v1}!\r\n"
-    fs5[b"LOCAL/USERS"] = b"U64U" + bytes([2, 0, 2, 0]) + rec(b"Boss", b"letmein", sysop_salt, 3, 3, 0, b"Boss.Man") + rec(b"Amy", b"secret1", bytes(range(11, 19)), 1, 1, 1, b"Amy.Jones")
+    fs5[b"LOCAL/USERS"] = b"U64U" + bytes([2, 0, 2, 0]) + rec(b"Boss", b"letmein", sysop_salt, 3, 3, 0, b"Boss.Man") + rec(b"Amy", b"secret12", bytes(range(11, 19)), 1, 1, 1, b"Amy.Jones")
     seen_n.clear()
     script = connect(1) + [
         after(b"Handle", b"new\r\n"), after(b"Choose a Handle", b"SYSOP\r\n"), after(b"That Handle is taken", b""),      # Sysop is nobody's handle
         after(b"Choose a Handle", b"amy.jones\r\n"), after(b"That Handle is taken", b""),                     # a username is taken as a handle too
         after(b"Choose a Handle", b"bobby\r\n"),
-        after(b"real first and last name", b"Bob\r\n"), after(b"real first and last name", b"bob smith2\r\n"), after(b"real first and last name", b"Amy  jones\r\n"),   # one word, a digit, taken (case and spaces do not matter)
+        after(b"real first and last name", b"Bob\r\n"), after(b"real first and last name", b"bob smith2\r\n"), after(b"real first and last name", b"Amy  jones\r\n"), after(b"already taken", b""),   # one word, a digit, taken (case and spaces do not matter)
         after(b"real first and last name", b"bob   Smith  \r\n"),
-        after(b"Choose a Password", b"secret1\r\n"), after(b"Password again", b"secret1\r\n"),
+        after(b"Choose a Password", b"secret12\r\n"), after(b"Password again", b"secret12\r\n"),
         after(b"Security question", b"\r\n"), after(b"Where are you from", b"Ulm\r\n"), after(b"Is this correct", b"y"),
         after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 1 and r.count(3, 1) == 2, lambda r, mc: None),
     ] + connect(2) + [
-        after(b"Handle", b"BOB SMITH\r\n"), after(b"Password", b"secret1\r\n"),                                 # the username, typed with a space
+        after(b"Handle", b"BOB SMITH\r\n"), after(b"Password", b"secret12\r\n"),                                 # the username, typed with a space
         after(b"Welcome, Bobby", b""), after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 2 and r.count(3, 1) == 3, lambda r, mc: None),
     ] + connect(3) + [
-        after(b"Handle", b"3\r\n"), after(b"Password", b"secret1\r\n"),                                          # the userid
+        after(b"Handle", b"3\r\n"), after(b"Password", b"secret12\r\n"),                                          # the userid
         after(b"Welcome, Bobby", b""), after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 3 and r.count(3, 1) == 4, lambda r, mc: None),
     ] + connect(4) + [
@@ -217,7 +217,7 @@ def scenario(prg, fs):
     ] + connect(5) + [
         after(b"Handle", b"new\r\n"), after(b"Choose a Handle", b"bobby\r\n"),                                    # the handle is free again
         after(b"real first and last name", b"bob smith\r\n"),
-        after(b"Choose a Password", b"secret1\r\n"), after(b"Password again", b"secret1\r\n"),
+        after(b"Choose a Password", b"secret12\r\n"), after(b"Password again", b"secret12\r\n"),
         after(b"Security question", b"\r\n"), after(b"Where are you from", b"Ulm\r\n"),
         after(b"Is this correct", b"y"), after(b"You are registered", b""), after(b"You are registered", b""), (lambda r: True, stop),
     ]

@@ -2017,17 +2017,36 @@ _bstr   stx ZP_RG               ; table + node * 17
         bcc _b1
         inc ZP_RG+1
 _b1     ldy #0
-_nl     lda (ZP_RG),y
-        beq _x
+        jmp mc_glob._gv         ; (the loop of mc_glob: the names end in a zero byte, 16 characters at most)
+
+; mc_vfit: ZP_RG + Y = the text of a variable about to be shown: it moves to the next line when it would not fit on this one
+; (the word wrap counts the text only: a variable is one word that it does not see). Y is kept.
+mc_vfit:
         tya
-        pha                     ; mc_char/mc_look use tmp2 and ZP_RG is kept
-        lda (ZP_RG),y
-        jsr mc_char
-        pla
-        tay
+        pha
+        sty tmp
+        ldx cn
+        lda mc_flags,x
+        and #2
+        bne _vx                 ; {@2}: no wrap
+        lda mc_col,x
+        beq _vx                 ; at the start of a line
+_vl     lda (ZP_RG),y
+        beq _ve
         iny
-        cpy #16
-        bcc _nl
+        cpy #32
+        bcc _vl
+_ve     tya
+        sec
+        sbc tmp
+        clc
+        adc mc_col,x
+        cmp mc_width,x
+        bcc _vx
+        beq _vx
+        jsr mc_wrapnl
+_vx     pla
+        tay
         rts
 
 mc_putnum:                  ; argv (16 bit) in decimal, no leading zeros
@@ -2118,6 +2137,7 @@ _gm     asl ZP_RG
         adc #>bi_gstr
         sta ZP_RG+1
         ldy gp_off,x
+_gv     jsr mc_vfit
 _gl     lda (ZP_RG),y
         beq _gx
         tya

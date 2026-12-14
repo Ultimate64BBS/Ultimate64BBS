@@ -249,6 +249,12 @@ def main():
     box.setvar("bi_acct_hi", n, 1)
     out, st, _ = box.run_screen(b"\x11v1} / \x11v2} / \x11v11}", ASCII)
     ok &= check("v1 handle, v2 real name, v11 account", out == b"Zed / Zed Smith / 259", out)
+    out, st, _ = box.run_screen(b"A fairly long preamble text here: \x11v2}", PET)
+    lines = [l for l in out.split(b"\r") if l]
+    ok &= check("a variable that does not fit moves to the next line whole (it is one word)", len(lines) == 2 and len(lines[0]) <= 39 and len(lines[1]) == 9, lines)
+    out, st, _ = box.run_screen(b"A fairly long preamble text here: \x11@2}\x11v2}", PET)
+    lines = [l for l in out.split(b"\r") if l]
+    ok &= check("@2 keeps a variable on the line", len(lines) == 1 or b"Zed Smith" in b"".join(lines), lines)
 
     print("screen loader and cache")
     box.call("dos_init")

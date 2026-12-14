@@ -604,3 +604,13 @@ _cp     lda up_txt,x
         bcc _cp
         rts
 
+        .enc "pet"
+        .cdef " @", $20
+        .cdef "az", $41
+        .cdef "AZ", $C1
+s_calls     .text "Calls ", 0
+s_drops     .text " Link drops ", 0
+s_disk      .text 13, "Disk read, jiffies: last ", 0
+s_max       .text " max ", 0
+s_cmenu     .text 13, "F1=Status F3=Setup F5=Reload F7=Logon", 0
+        .enc "none"

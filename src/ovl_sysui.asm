@@ -756,4 +756,5 @@ s_rlall     .text "All boards reloaded", 13, 0
 s_rlthis    .text "This board reloaded", 13, 0
 s_rllive    .text "Callers online. PFiles reloaded.", 13, 0
 s_rlbad     .text "A PFile did not load: restart!", 13, 0
+s_reload    .text "Reloading systext...", 0
         .enc "none"

@@ -84,6 +84,7 @@ OP_QSET     = 23            ; the question was typed (B_RQ)
 OP_ASET     = 24            ; its answer was typed (B_RA)
 OP_FANS     = 25            ; the answer to the question at a failed logon (B_FQ)
 OP_REGUN    = 27            ; the username typed at registration (B_RREAL)
+OP_REGBAN   = 28            ; the banner of New: v110 = the BBS name, then NEWUSER.ASC
 OP_KEY      = 26            ; a key while a Y/N question of REG is open (the editor hands it over)
 OP_EACHOOSE = 8             ; USERS ops of the EA glue (2..7 are the account ops themselves)
 OP_EAAPPLY  = 9

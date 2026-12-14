@@ -68,7 +68,11 @@
 
 ; Sign-up: asks for a password.
 [NEWPASS]
-n1cnYour FidoNet username will be 'v111}'.n1n1cqChoose a Password (Enter to cancel)n1ch: cj
+n1cjYour FidoNet username will be v111}.n1cjn1cqChoose a Password (Enter to cancel)n1ch: cj
+
+; Sign-up: the username is taken, asks again.
+[NEWUTAKEN]
+n1cnThat username is already taken. You may add to it to make it unique.n1n1cqEnter your real first and last namen1ch: cj
 
 ; Sign-up: asks for a security question (optional).
 [NEWQ]
@@ -88,7 +92,7 @@
 
 ; Sign-up: the password is too short, asks again.
 [NEWSHORT]
-n1cnA Password needs 4 characters.n1n1cqChoose a Password (Enter to cancel)n1ch: cj
+n1cnA Password needs 8 characters.n1n1cqChoose a Password (Enter to cancel)n1ch: cj
 
 ; Sign-up: the handle is taken, asks again.
 [NEWTAKEN]

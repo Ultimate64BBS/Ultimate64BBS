@@ -58,6 +58,7 @@ the same numbers mapped to the C64 palette.
 | `v2` | the caller's real name (the first 16 characters) |
 | `v11` | the caller's account number |
 | `v48`, `v49` | the number of the area the caller is in, and the board's name |
+| `v110` | on the New account screen (`NEWUSER.ASC`): the board's BBS name (`NAME=` of its `BBS.CFG`) |
 | `v81` | the number of the item the caller is on |
 | `v60`-`v69` | numeric registers, `v70`-`v74` string registers (per caller) |
 | `v90`-`v95` | status-screen numbers: calls, link drops, last and longest disk read, nodes, build number |

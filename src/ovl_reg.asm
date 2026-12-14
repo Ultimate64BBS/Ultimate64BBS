@@ -22,6 +22,7 @@ OP_ASET     = 24            ; its answer was typed (B_RA)
 OP_FANS     = 25
 OP_KEY      = 26            ; a key while a Y/N question is open (the editor hands it over: mode 3)
 OP_REGUN    = 27            ; the username typed at registration
+OP_REGBAN   = 28            ; the banner of New: v110 = the BBS name, then NEWUSER.ASC
 ED_ST       = $EE00
 ED_BANK     = 12
 e_mode      = ED_ST+0
@@ -53,7 +54,7 @@ _go     lda ovl_op
         lda reg_tab,x
         pha
         rts                     ; (jumps to the routine: the table holds address - 1)
-reg_tab .word reg_name-1, reg_pass-1, reg_again-1, pw_old-1, pw_new-1, pw_again-1, reg_from-1, eu_ask-1, eu_save-1, ea_prof-1, ea_real-1, rg_badpw-1, rg_sqstart-1, rg_qset-1, rg_aset-1, rg_fans-1, rg_key-1, reg_un-1
+reg_tab .word reg_name-1, reg_pass-1, reg_again-1, pw_old-1, pw_new-1, pw_again-1, reg_from-1, eu_ask-1, eu_save-1, ea_prof-1, ea_real-1, rg_badpw-1, rg_sqstart-1, rg_qset-1, rg_aset-1, rg_fans-1, rg_key-1, reg_un-1, reg_ban-1
 
 ; The name typed after New
 reg_name:
@@ -136,7 +137,7 @@ reg_pass:
         ldx cur
         lda llen,x
         beq reg_end             ; Enter alone: goodbye
-        cmp #4
+        cmp #8
         bcc _short
         jsr pw_from_lbuf
         jsr lb_base
@@ -227,7 +228,7 @@ _bad    lda #<s_pwbad
 pw_new:
         ldx cur
         lda llen,x
-        cmp #4
+        cmp #8
         bcs _ok
         lda #<s_pwshort
         ldy #>s_pwshort
@@ -517,6 +518,21 @@ un_taken:
         sta ur_dmask
         rts
 
+; reg_ban (OP_REGBAN): v110 = the BBS name of this board (cf_name), then the banner of New
+reg_ban:
+        ldx #0
+_n      lda cf_name,x
+        beq _ne
+        sta bi_gstr + 10 * 32,x
+        inx
+        cpx #24
+        bcc _n
+_ne     lda #0
+        sta bi_gstr + 10 * 32,x
+        lda #SCR_NEWBAN
+        ldx #B_RDS
+        jmp start_screen
+
 ; reg_un (OP_REGUN): the username typed at registration (omsg): checked, kept in the pending page; the password is next
 reg_un:
         ldx cur
@@ -526,25 +542,22 @@ reg_un:
         jsr un_norm
         bcs _again
         jsr un_taken
-        bcc _again              ; taken
+        bcc _utaken             ; taken
         jsr pg_get
         ldx #35
 _c      lda ur_name,x
         sta ED_ST + PG_UN,x
+        sta bi_gstr + 11 * 32,x ; (and v111, shown by "Your FidoNet username will be": a variable stops after 32 characters)
         dex
         bpl _c
         jsr pg_put
-        ldx #30                 ; (v111: the username, shown by "Your FidoNet username will be")
-_v      lda ur_name,x
-        sta bi_gstr + 11 * 32,x
-        dex
-        bpl _v
-        lda #0
-        sta bi_gstr + 11 * 32 + 31
         lda #SCR_NEWPASS        ; the password is next
         ldx #B_RPS
         jmp start_screen
+_utaken lda #SCR_NEWUTAKEN        ; ("already taken: add to it", then the prompt again)
+        bne _go2
 _again  lda #SCR_NEWREAL
+_go2
         ldx #B_RDS
         jmp start_screen
 

@@ -75,9 +75,9 @@ The two do not match.
 ; EA/EU: the password was changed.
 [ENPWDONE]
 Password changed.
-; EA/EU: the new password is shorter than 4 characters.
+; EA/EU: the new password is shorter than 8 characters.
 [ENPWSHORT]
-At least 4 characters.
+At least 8 characters.
 ; EA: the new handle is shorter than 3 characters.
 [ENSHORT3]
 At least 3 characters.
@@ -306,9 +306,9 @@ Yesn1
 [PWOLD]
 n1cqCurrent passwordch: cj
 
-; EU item 8: the new password is shorter than 4 characters.
+; EU item 8: the new password is shorter than 8 characters.
 [PWSHORT]
-cnAt least 4 characters.cjn1q1
+cnAt least 8 characters.cjn1q1
 
 ; One row of a data list ("%3c %10n: %d"): the columns of a list shown with the generic row printer.
 [ROW]

@@ -2335,21 +2335,23 @@ _no     sec
         rts
 
 ; The override and .ASC screens are kept in the REU (bank RB_OVR): a table of 8 byte entries, one for each
-; screen and variant (screen * 4 + variant, so 256 entries = $0800 bytes), then the files one after the other.
+; screen and variant (screen * 4 + variant, 384 entries = $0C00 bytes), then the files one after the other.
 ; Entry: +0 state (0 not asked yet, 1 no such file, 2 kept), +1/+2 length, +3/+4 place in the bank.
 RB_OVR  = 11
-OV_DATA = $0800                 ; the first file goes here
+OV_DATA = $0C00                 ; the first file goes here (room for 384 entries)
 
 ; ov_get: A = variant (VAR_*), which = the screen. C=0: ms_ is the file (in the transient buffer); C=1: none
 ov_get:
         sta var
-        lda which
-        asl a
-        asl a
-        ora var
-        sta ov_ea
         lda #0
         sta ov_ea+1
+        lda which               ; screen * 4 + variant: 16 bit (the screens past 63 did share the entries of the first ones)
+        asl a
+        rol ov_ea+1
+        asl a
+        rol ov_ea+1
+        ora var
+        sta ov_ea
         ldx #3
 _m      asl ov_ea               ; * 8
         rol ov_ea+1
@@ -3362,9 +3364,10 @@ _newok  ldx cur
         lda #4                  ; the banner of New (NEWUSER.ASC in NEWUSER) first, then the handle is asked (welcome_next)
         sta n_wel,x
         jsr dc_nl               ; the typed New ends its line (B_LUSER is not echoed), the screen starts with ^Yn1
-        lda #SCR_NEWBAN
-        ldx #B_RDS
-        jmp start_screen
+        lda #OP_REGBAN          ; (REG.OVL puts the BBS name in v110, then shows NEWUSER.ASC)
+        sta ovl_op
+        lda #OVL_REG
+        jmp ovl_call
 _closed lda #SCR_NEWCLOSE
         ldx #B_RES
         jmp start_screen
@@ -5528,14 +5531,8 @@ s_pk        .text "Press a key.", 13, 0
 s_nouci     .text "UCI off: enable it.",13,0
 s_fail      .text "Mux open failed err $", 0
 s_noclk     .text "Clock not available    ", 0
-s_calls     .text "Calls ", 0
-s_drops     .text " Link drops ", 0
-s_disk      .text 13, "Disk read, jiffies: last ", 0
-s_max       .text " max ", 0
-s_cmenu     .text 13, "F1=Status F3=Setup F5=Reload F7=Logon", 0
 s_busy      .text 13, "Callers online: no setup/reload", 0
 s_wait      .text 13, "Callers online: reload waits", 0
-s_reload    .text "Reloading systext...", 0
         .enc "none"
 st_asc      .text "Down    ", "--      ", "Call    "
 mod_names   .text "Logon", 0, 0, 0     ; the modules, 8 bytes each (node_where indexes them)
@@ -5544,7 +5541,7 @@ mod_names   .text "Logon", 0, 0, 0     ; the modules, 8 bytes each (node_where i
             .text "Welcome", 0              ; (the WELCOME screen: WHO shows it as Welcome)
 mod_short   .text "Logn", "Main", "Bye ", "Welc"      ; the status screen: 4 characters each
 node_where  .fill 6, 0                  ; the module each node is in
-scr_where   .byte 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 0, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1   ; the module of each screen
+scr_where   .byte 0, 0, 0, 1, 1, 1, 2, 1, 1, 1, 0, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0   ; the module of each screen
             .cerror * - scr_where != SCR_COUNT, "scr_where needs one entry per screen"
 ; logon_t: 30 bytes at $F9E2, see bss.inc  HH:MM, zero terminated, per port
 s_nolog     .null "--:--"
@@ -5572,7 +5569,7 @@ m_nofile    .text 13, "(SCREEN FILE MISSING)", 13, 0
 scrname .macro
         .text \1, 0
 .endm
-mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 5, 5, 1, 1, 5, 5, 5, 6, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 4, 1, 1, 1, 1, 5, 5, 5, 5, 1, 5, 5, 5, 5, 5, 5, 6, 4, 5, 5, 5, 5, 1, 5, 5, 1, 5, 4, 4, 5, 5, 5, 5, 5, 5, 5, 7, 8, 9, 10, 11   ; module of each screen (4: NEWUSER, 5: GLOBAL, 6: LOGON, no bundle) (the last five: the stand-ins SCR_MBD .. SCR_MAE of the modules of the areas, for msg_which)
+mod_tab     .byte 0, 0, 0, 1, 1, 1, 2, 3, 5, 5, 1, 1, 5, 5, 5, 6, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 1, 4, 1, 1, 1, 1, 5, 5, 5, 5, 1, 5, 5, 5, 5, 5, 5, 6, 4, 5, 5, 5, 5, 1, 5, 5, 1, 5, 4, 4, 5, 5, 5, 5, 5, 5, 5, 4, 7, 8, 9, 10, 11   ; module of each screen (4: NEWUSER, 5: GLOBAL, 6: LOGON, no bundle) (the last five: the stand-ins SCR_MBD .. SCR_MAE of the modules of the areas, for msg_which)
             .cerror * - mod_tab != SCR_COUNT + 5, "mod_tab needs one entry per screen"
 mod_first   .byte 0, 3, 6, 7, 21, 39, SCR_LOGON, SCR_MBD, SCR_MUD, SCR_MGF, SCR_MPF, SCR_MAE   ; the first screen of each module (the last five: the stand-ins of the area modules)
 n_bundle    .text "MODULE.TXT"
@@ -5644,6 +5641,7 @@ scr_names
         #scrname "HIDEOFF"
         #scrname "MUFFLEON"
         #scrname "MUFFLEOFF"
+        #scrname "NEWUTAKEN"
 
 ; module folders (SYSTEXT/<module>), 9 bytes each: length, name, padded; in the order of mod_tab
 scrdir  .macro

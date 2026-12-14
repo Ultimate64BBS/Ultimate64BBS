@@ -1940,23 +1940,23 @@ def pw_scenario(prg, fs):
         (pr(2, 3), snd(2, b"eu\r")),
         (seen(2, b"Enter the # of the item", 3), snd(2, b"8\r")),
         (seen(2, b"Current password: ", 3), snd(2, b"secret\r")),
-        (seen(2, b"New password: ", 2), snd(2, b"newpw1\r")),
+        (seen(2, b"New password: ", 2), snd(2, b"newpw123\r")),
         (seen(2, b"Again: "), snd(2, b"newpw2\r")),
         (seen(2, b"The two do not match."), snd(2, b"\r")),
         (pr(2, 4), snd(2, b"eu\r")),
         (seen(2, b"Enter the # of the item", 4), snd(2, b"8\r")),
         (seen(2, b"Current password: ", 4), snd(2, b"secret\r")),
-        (seen(2, b"New password: ", 3), snd(2, b"newpw1\r")),
-        (seen(2, b"Again: ", 2), snd(2, b"newpw1\r")),
+        (seen(2, b"New password: ", 3), snd(2, b"newpw123\r")),
+        (seen(2, b"Again: ", 2), snd(2, b"newpw123\r")),
         (seen(2, b"Password changed."), snd(2, b"\r")),
         (pr(2, 5), snd(2, b"eu\r")),
         (seen(2, b"Enter the # of the item", 5), snd(2, b"8\r")),
-        (seen(2, b"Current password: ", 5), snd(2, b"newpw1\r")),
+        (seen(2, b"Current password: ", 5), snd(2, b"newpw123\r")),
         (seen(2, b"New password: ", 4), snd(2, b"\r")),
         (pr(2, 6), snd(1, b"ea 2\r")),
         (cont(1, 1), snd(1, b"6\r")),
-        (seen(1, b"New password: "), snd(1, b"zork99\r")),
-        (seen(1, b"Again: "), snd(1, b"zork99\r")),
+        (seen(1, b"New password: "), snd(1, b"zork9999\r")),
+        (seen(1, b"Again: "), snd(1, b"zork9999\r")),
         (seen(1, b"Password changed."), snd(1, b"\r")),
         (cont(1, 2), snd(1, b"\r")),
         (pr(1, 2), snd(2, b"o!\r")),
@@ -1964,9 +1964,9 @@ def pw_scenario(prg, fs):
         (lambda r: r.count(3, 2) == 2, lambda r, mc: None),
         (lambda r: probed(2)(r) and r.data_for(2).count(b"\x1b[6n") >= 2, snd(2, ANSI_REPLY)),
         (lambda r: st(r, 2).count(b"your Handle or") >= 2, snd(2, b"bob\r\n")),
-        (lambda r: st(r, 2).count(b"Password: ") >= 2, snd(2, b"newpw1\r\n")),
+        (lambda r: st(r, 2).count(b"Password: ") >= 2, snd(2, b"newpw123\r\n")),
         (lambda r: st(r, 2).count(b"your Handle or") >= 3, snd(2, b"bob\r\n")),
-        (lambda r: st(r, 2).count(b"Password: ") >= 3, snd(2, b"zork99\r\n")),
+        (lambda r: st(r, 2).count(b"Password: ") >= 3, snd(2, b"zork9999\r\n")),
         (lambda r: st(r, 2).count(b"Welcome, Bob!") >= 2, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, steps=250_000_000, vfs=vfs)
@@ -1976,7 +1976,7 @@ def pw_scenario(prg, fs):
     ok &= check("a short new password is refused", b"At least 4 characters." in d2)
     ok &= check("two different new passwords are refused", b"The two do not match." in d2)
     ok &= check("a good change is accepted and the new password is then the current one", b"Password changed." in d2 and d2.count(b"New password: ") >= 4)
-    ok &= check("the passwords show as stars", b"newpw1" not in d2 and b"zork99" not in d2 and b"secret" not in d2)
+    ok &= check("the passwords show as stars", b"newpw123" not in d2 and b"zork9999" not in d2 and b"secret" not in d2)
     ok &= check("EA 3 sets the password of another account", b"Password changed." in st(relay, 1))
     ok &= check("Bob logs on with the password the sysop set, not with the old one", d2.count(b"Welcome, Bob!") >= 2 and d2.count(b"your Handle or") >= 3, d2[-300:])
     return ok

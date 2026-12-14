@@ -72,7 +72,7 @@ If MAIL.OVL cannot be freed enough, the test moves to the core's `MS` command en
 
 ## Not part of this plan (but needed to use it)
 
-- **Transport between the C64U and binkd on Tardis.** The board writes and reads packets on its SD card; binkd works in `D:\binkd`. A
+- **Transport between the C64U and binkd on Tardis: `scripts/ftn-sync.ps1` (older script, extended 2026-12-13 to several networks, see decisions.md).** Original text of this item: The board writes and reads packets on its SD card; binkd works in `D:\binkd`. A
   small script (on Tardis, over FTP) must move `FTN/OUT/*.PKT` to binkd's outbound (`outbound/<domain>/<net><node>.out`, zone folder rules)
   and binkd's inbound packets to `FTN/IN`, unpacking bundles (`.mo1`..`.su7` are ZIP) first. Own plan, own commit.
 - Echomail export, MSGID/REPLY threading, duplicate detection: still not built (CLAUDE.md).

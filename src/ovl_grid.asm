@@ -20,7 +20,24 @@ gr_entry:
         cmp #2
         bne _g1
         jmp gr_unk              ; op 2: an unknown command at the main menu: a number?
-_g1     ldx #0                  ; gr_cf: the screen is cleared before the grid when no art of the main menu came before it: the GRID command and the
+_g1     lda ovl_op              ; op 3 with the operand SHOWBBS (L, BBSLIST): BBSL.OVL, the BBS list (op 8)
+        cmp #3
+        bne _g2
+        lda cmd_opp
+        sta ZP_STR
+        lda cmd_opp+1
+        sta ZP_STR+1
+        ldy #4
+        lda (ZP_STR),y
+        cmp #'B'
+        bne _g2
+        lda #OVL_BBSL
+        sta ov_chain
+        lda #8
+        sta ov_chain+1
+        clc
+        rts
+_g2     ldx #0                  ; gr_cf: the screen is cleared before the grid when no art of the main menu came before it: the GRID command and the
         lda scr_mm              ; prompt (ops 3 and 4), or the MAIN screen was missing (the core noted it in scr_mm)
         cmp #2
         bne _c0

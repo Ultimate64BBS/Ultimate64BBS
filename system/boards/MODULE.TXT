@@ -246,3 +246,67 @@ The packet could not be written.
 ; NM: the packet was written.
 [NMOK]
 Netmail packet written.n1
+
+; BBS list: the banner bar (the screen is cleared).
+[BBLHEAD]
+f1cvzhBBS List.99}z0n1
+
+; BBS list: the banner of an entry.
+[BBLDHEAD]
+f1cvzhBBS List.99}z0n1cj
+
+; BBS list: the computer shown.
+[BBLCOMP]
+cg Computer: cj
+
+; BBS list: the search text shown after the computer.
+[BBLSRCH]
+cg   Search: cj
+
+; BBS list: nothing found.
+[BBLNONE]
+cm No BBS matches.n1cj
+
+; BBS list: the keys under a page.
+[BBLKEYS]
+n1cq1-8 open  N next  P back  C computer  S search  A add  Q quitch: cj
+
+; BBS list: after an entry.
+[BBLPRESS]
+cq(Press a key)ch: cj
+
+; BBS list: the question of the search.
+[BBLSASK]
+n1cqSearch for (Enter shows all)ch: cj
+
+; BBS list: adding needs an account.
+[BBLDENY]
+n1cmOnly callers with an account can add a BBS.n1cj
+
+; BBS list: add, the name.
+[BBLANAME]
+n1cqName of the BBS (Enter cancels)ch: cj
+
+; BBS list: add, the address.
+[BBLAHOST]
+n1cqTelnet address, host:portch: cj
+
+; BBS list: add, the place.
+[BBLALOC]
+n1cqCity, State, Countrych: cj
+
+; BBS list: add, the software.
+[BBLASW]
+n1cqBBS softwarech: cj
+
+; BBS list: add, the computer (a single key).
+[BBLACOMP]
+n1cqComputer: 1 C64, 2 C128, 3 C64U, 4 Amigach: cj
+
+; BBS list: add, the description.
+[BBLANOTE]
+n1cqA short descriptionch: cj
+
+; BBS list: the entry was added.
+[BBLADDED]
+n1clAdded to the list.n1cj

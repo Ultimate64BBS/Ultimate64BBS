@@ -7,7 +7,7 @@ N, NEWS      0  screen UNDERCON
 V, VOTE      0  screen UNDERCON
 P, PFILES  0  area PFILES
 G, GFILES    0  area GFILES
-LIST, L      0  screen UNDERCON
+LIST, L      0  entry SHOWBBS
 UL           0  entry UL
 J            1  entry CONF
 EA           3  entry EA

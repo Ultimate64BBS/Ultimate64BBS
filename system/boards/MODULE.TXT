@@ -249,7 +249,7 @@ Netmail packet written.n1
 
 ; BBS list: the banner bar (the screen is cleared).
 [BBLHEAD]
-f1cvzhBBS List.99}z0n1
+f1cvzhNum BBS                     Comp  Loc.99}z0n1cj
 
 ; BBS list: the banner of an entry.
 [BBLDHEAD]
@@ -269,7 +269,7 @@ Netmail packet written.n1
 
 ; BBS list: the keys under a page.
 [BBLKEYS]
-n1cq1-8 open  N next  P back  C computer  S search  A add  Q quitch: cj
+  cj<cqprev cj>cqnext cj#cqbbs  cjAcqdd cjScqearch cjQcquitch: cj
 
 ; BBS list: after an entry.
 [BBLPRESS]
@@ -310,3 +310,15 @@ Netmail packet written.n1
 ; BBS list: the entry was added.
 [BBLADDED]
 n1clAdded to the list.n1cj
+
+; BBS list: "Page " before the number of the page.
+[BBLPG1]
+cqPage cj
+
+; BBS list: " of " between the page and the pages.
+[BBLPG2]
+cq of cj
+
+; BBS list: the question after the # key.
+[BBLNUM]
+n1cqBBS numberch: cj

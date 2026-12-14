@@ -31,6 +31,8 @@ bl_vw    = ED_ST + $12          ; 1: a detail page is shown
 bl_wc    = ED_ST + $13          ; the rows on the page
 bl_mo    = ED_ST + $14          ; 1: there is a next page
 bl_sr    = ED_ST + $15          ; the search text (20 characters and a zero)
+bl_tot   = ED_ST + $26          ; the entries that match (set when a page is made)
+bl_pgs   = ED_ST + $27          ; the pages
 
 ; working variables of one pass (PF_SCRATCH is only valid during one event)
 bp      = PF_SCRATCH + 0        ; the read position in uci_resp
@@ -81,7 +83,10 @@ _n9     cmp #10
         jmp bl_sline
 _n10    cmp #11
         bcc bl_begin
-        jmp bl_add
+        cmp #17
+        bne _n17
+        jmp bl_nline
+_n17    jmp bl_add
 
 ; op 8: begin
 bl_begin
@@ -99,10 +104,13 @@ _z      sta ED_ST,x
 
 ; ---------------------------------------------------------------- the list
 bl_list jsr bl_wd
-        lda #<bl_mh             ; the screen is cleared by the section
+        lda #<bl_mh             ; the heading bar (the screen is cleared by the section)
         ldy #>bl_mh
         jsr ed_msg
-        lda #<bl_mf             ; "Computer: "
+        lda bl_cf
+        ora bl_sr
+        beq _nf
+        lda #<bl_mf             ; a computer or a search is set: "Computer: C64   Search: ..."
         ldy #>bl_mf
         jsr ed_msg
         lda bl_cf
@@ -110,7 +118,7 @@ bl_list jsr bl_wd
         jsr bl_putzay
         lda bl_sr
         beq _ns
-        lda #<bl_ms             ; "  Search: "
+        lda #<bl_ms
         ldy #>bl_ms
         jsr ed_msg
         lda #<bl_sr
@@ -118,18 +126,19 @@ bl_list jsr bl_wd
         jsr bl_putzay
 _ns     lda #13
         jsr ed_pc
-        lda #13
-        jsr ed_pc
-        jsr bl_open
-        lda bl_pg
+_nf     jsr bl_open
+        lda bl_pg               ; wo = 20 * the page
         asl a
         asl a
+        sta t1
         asl a
+        asl a
+        clc
+        adc t1
         sta wo
         lda #0
         sta oo
         sta bl_wc
-        sta bl_mo
 _nx     jsr bl_rec
         bcs _done
         jsr bl_match
@@ -138,24 +147,49 @@ _nx     jsr bl_rec
         cmp wo
         bcc _skip
         ldx bl_wc
-        cpx #8
-        bcs _more
+        cpx #20
+        bcs _skip
         jsr bl_row
         inc bl_wc
 _skip   inc oo
-        bne _nx
-        beq _done               ; (more than 255 entries: the rest is not shown)
-_more   lda #1
-        sta bl_mo
+        bne _nx                 ; (more than 255 entries: the rest is not counted)
 _done   jsr bl_close
+        lda oo
+        sta bl_tot
+        ldx #0                  ; the pages: (entries + 19) / 20, at least 1
+        clc
+        adc #19
+        bcc _pc
+        lda #255
+_pc     cmp #20
+        bcc _pe
+        sbc #20
+        inx
+        bne _pc
+_pe     cpx #0
+        bne _pk
+        inx
+_pk     stx bl_pgs
         lda bl_wc
         bne _any
         lda #<bl_mn             ; "No BBS matches."
         ldy #>bl_mn
         jsr ed_msg
-_any    lda #13
-        jsr ed_pc
-        lda #<bl_mk             ; the keys
+_any    lda #<bl_mg1            ; "Page n of m  <prev >next #bbs  Add Search Quit: "
+        ldy #>bl_mg1
+        jsr ed_msg
+        lda bl_pg
+        clc
+        adc #1
+        ldx #0
+        jsr bl_dec
+        lda #<bl_mg2
+        ldy #>bl_mg2
+        jsr ed_msg
+        lda bl_pgs
+        ldx #0
+        jsr bl_dec
+        lda #<bl_mk
         ldy #>bl_mk
 bl_ask  jsr ed_msg              ; a key is asked for (mode 3, op 9)
         lda #3
@@ -172,12 +206,11 @@ bl_set  sta e_step
         jmp ed_state_out
 
 ; bl_row: one line of the list: the key, the name, the computer and (80 columns) the place
-bl_row  lda bl_wc
+bl_row  lda oo
         clc
-        adc #'1'
-        jsr ed_pc
-        lda #')'
-        jsr ed_pc
+        adc #1
+        ldx #1
+        jsr bl_dec
         lda #' '
         jsr ed_pc
         lda #<R_NAME
@@ -256,6 +289,51 @@ bl_cname
         ldy #>bl_cn
         rts
 
+; bl_dec: A = 0-255 printed; X = 1: blanks in front to make three characters
+bl_dec  sta t1
+        stx t2
+        ldx #0
+_h      lda t1
+        cmp #100
+        bcc _hd
+        sbc #100
+        sta t1
+        inx
+        bne _h
+_hd     txa
+        beq _h0
+        ora #'0'
+        jsr ed_pc
+        ldy #1                  ; a digit was printed: the tens are printed even when they are 0
+        bne _t
+_h0     ldy #0
+        lda t2
+        beq _t
+        lda #' '
+        jsr ed_pc
+_t      ldx #0
+_tl     lda t1
+        cmp #10
+        bcc _td
+        sbc #10
+        sta t1
+        inx
+        bne _tl
+_td     txa
+        bne _tp
+        cpy #0
+        bne _tp
+        lda t2
+        beq _o
+        lda #' '
+        jsr ed_pc
+        jmp _o
+_tp     ora #'0'
+        jsr ed_pc
+_o      lda t1
+        ora #'0'
+        jmp ed_pc
+
 bl_wd   ldx cur
         lda mc_width,x
         sta pw
@@ -274,25 +352,24 @@ _lk     lda lc
         beq bl_quit
         cmp #$1B
         beq bl_quit
-        cmp #'1'
-        bcc _nd
-        cmp #'9'
-        bcs _nd
-        sec
-        sbc #'1'
-        cmp bl_wc
-        bcs _same
-        jmp bl_detail
-_nd     cmp #' '
+        cmp #'>'
         beq _nx
+        cmp #'.'
+        beq _nx
+        cmp #' '
+        beq _nx
+        cmp #'<'
+        beq _pv
+        cmp #','
+        beq _pv
+        cmp #'#'
+        beq _nm
         and #$5F
         cmp #'Q'
         beq bl_quit
         cmp #'N'
         beq _nx
         cmp #'P'
-        beq _pv
-        cmp #'B'
         beq _pv
         cmp #'C'
         beq _cc
@@ -301,14 +378,21 @@ _nd     cmp #' '
         cmp #'A'
         beq _ad
 _same   jmp bl_keep             ; any other key: asked again
-_nx     lda bl_mo
-        beq _same
+_nx     lda bl_pg
+        clc
+        adc #1
+        cmp bl_pgs
+        bcs _same
         inc bl_pg
         jmp bl_list
 _pv     lda bl_pg
         beq _same
         dec bl_pg
         jmp bl_list
+_nm     lda #<bl_mnb            ; "BBS number: "
+        ldy #>bl_mnb
+        ldx #17
+        jmp bl_line
 _cc     lda #0
         sta bl_pg
         ldx bl_cf
@@ -395,23 +479,57 @@ _e      lda #0
         sta e_len
         jmp bl_list
 
+; op 17: the number of a BBS was typed
+bl_nline
+        jsr ed_state_in
+        lda #0
+        sta e_mode
+        sta t1
+        tax
+_d      cpx e_len
+        bcs _e
+        lda e_line,x
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _e
+        sta t2                  ; t1 = t1 * 10 + digit (255 at most)
+        lda t1
+        asl a
+        bcs _big
+        asl a
+        bcs _big
+        adc t1
+        bcs _big
+        asl a
+        bcs _big
+        adc t2
+        bcs _big
+        sta t1
+        inx
+        bne _d
+_big    lda #255
+        sta t1
+_e      ldx #0
+        stx e_len
+        lda t1
+        beq _no
+        cmp bl_tot
+        beq _ok
+        bcs _no
+_ok     sec
+        sbc #1
+        jmp bl_detail
+_no     jmp bl_list
+
 ; ---------------------------------------------------------------- a detail page
-; bl_detail: A = the row (0-7) -> the entry is read again with all its fields and shown
+; bl_detail: A = the entry (0 on, among those that match) -> it is read again with all its fields and shown
 bl_detail
         pha
         lda #<bl_mh2            ; the cleared screen (before the entry is read: ed_msg uses the buffer)
         ldy #>bl_mh2
         jsr ed_msg
         pla
-        pha
-        lda bl_pg
-        asl a
-        asl a
-        asl a
-        sta wo
-        pla
-        clc
-        adc wo
         sta wo
         jsr bl_open
         lda #0
@@ -594,6 +712,7 @@ _nf     ldx fw
         sta dos_pos+2
         sta dos_pos+3
         jsr dos_seek
+        jmp _rd
 _end    sec
         rts
 
@@ -1116,6 +1235,9 @@ bl_mf   #named "BBLCOMP"
 bl_ms   #named "BBLSRCH"
 bl_mn   #named "BBLNONE"
 bl_mk   #named "BBLKEYS"
+bl_mg1  #named "BBLPG1"
+bl_mg2  #named "BBLPG2"
+bl_mnb  #named "BBLNUM"
 bl_mp   #named "BBLPRESS"
 bl_mq   #named "BBLSASK"
 bl_md   #named "BBLDENY"

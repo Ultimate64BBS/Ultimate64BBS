@@ -189,6 +189,7 @@ _z      sta PF_STATE,y
         sta n_mufs,x            ; (api_muf: put back when the PFile ends)
         lda #0
         sta pf_tm,x             ; (no timer of an earlier caller)
+        sta pf_fast,x
         sta pf_game,x           ; (not in a game yet)
         sta llen,x
         lda #PF_ENTER
@@ -365,7 +366,7 @@ pf_api_img:
         jmp pa_clock            ; 9 api_clock   out: AY = "2026/12/02 00:30:12" (19 characters, not zero ended), C=1 no clock
         jmp pa_none             ; 10 api_nodes
         jmp pa_none             ; 11 api_msg
-        jmp pa_mode             ; 12 api_mode   A = 0 lines, 1 single keys
+        jmp pa_mode             ; 12 api_mode   A = 0 lines, 1 single keys, 2 single keys that do not wait for a timer
         jmp pa_none             ; 13 api_cls
         jmp pa_part             ; 14 api_part   A = part 1..7, X = function, Y = a byte -> A / carry from the part; C=1 no such part
         jmp pa_term             ; 15 api_term   A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns
@@ -490,11 +491,11 @@ pf_tick:
         ldx cur
         lda pt_m
         cmp pf_tmh,x
-        bcc _wait
+        bcc _nd
         bne _due
         lda pt_n
         cmp pf_tml,x
-        bcc _wait
+        bcc _nd
 _due    lda #0
         sta pf_tm,x
         lda bstate,x
@@ -506,8 +507,12 @@ _due    lda #0
         jsr pf_event
 _wait   sec
         rts
+_nd     lda pf_fast,x           ; not due yet: a mode 2 PFile still gets its keys
+        cmp #2
+        bne _wait
 _no     clc
         rts
+pf_fast .fill 6
 pf_tm   .fill 6
 pf_tml  .fill 6
 pf_tmh  .fill 6
@@ -540,6 +545,7 @@ pa_flush ldx cur
 pa_none sec                     ; a service that does not exist yet says so
         rts
 pa_mode ldx cur
+        sta pf_fast,x           ; 2: keys are read while a timer is pending (a real time game)
         cmp #0
         beq _l
         lda #B_PFK

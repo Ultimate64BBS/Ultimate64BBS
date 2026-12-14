@@ -23,6 +23,8 @@ OUT     = PF_SCRATCH
 ZN_TAB  = PF_SCRATCH + 160      ; the zones of the eight networks (the name is read from the network's file when it is needed: ld_name)
 ON_TAB  = PF_SCRATCH + 168      ; Y: the network is on
 nf_last = PF_SCRATCH + 230      ; the network whose name is in F_NETN ($FF: none)
+ft_acct = PF_SCRATCH + 231      ; netmail for a caller (wr_on 2): the account that gets it
+ft_fb   = PF_SCRATCH + 232      ; 1: the name is not a caller's, the sysop gets it
 ft_op   = PF_SCRATCH + 220      ; FTNIN's state between its calls (FTNW.OVL takes the window in between)
 ft_n    = PF_SCRATCH + 221
 ft_s    = PF_SCRATCH + 222
@@ -142,14 +144,43 @@ ft_msg  jsr rd_msg
         sta wr_on
         jsr net_find
         bcs _go
-        jsr find_base
+        lda nm
+        beq _ec
+        jsr find_acct           ; netmail: the mail of the caller it is to (else the sysop's)
+        lda #2
+        bne _w
+_ec     jsr find_base
         bcs _go
         lda #1
-        sta wr_on
+_w      sta wr_on
 _go     lda #20
         sta ovl_op
         clc
         rts
+; find_acct: the account of the name in F_TO (ft_acct); a name nobody has: account 1, the sysop (ft_fb = 1)
+find_acct
+        ldx #0
+_c      lda F_TO,x
+        sta ur_name,x
+        beq _e
+        inx
+        cpx #16
+        bcc _c
+        lda #0
+        sta ur_name,x
+_e      stx ft_fb
+        jsr ur_find
+        bcs _f
+        lda ur_idx
+        sta ft_acct
+        lda #0
+        sta ft_fb
+        rts
+_f      lda #1
+        sta ft_acct
+        sta ft_fb
+        rts
+
 ; pk_start: the packet F_NB: its header is checked, pz = its zone, tp = the first message. C=1: not a packet
 pk_start
         lda #0

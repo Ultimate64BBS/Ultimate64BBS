@@ -19,6 +19,8 @@ OUT     = PF_SCRATCH
 ZN_TAB  = PF_SCRATCH + 160      ; the zones of the eight networks (the name is read from the network's file when it is needed: ld_name)
 ON_TAB  = PF_SCRATCH + 168      ; Y: the network is on
 nf_last = PF_SCRATCH + 230      ; the network whose name is in F_NETN ($FF: none)
+ft_acct = PF_SCRATCH + 231      ; netmail for a caller (wr_on 2): the account that gets it
+ft_fb   = PF_SCRATCH + 232      ; 1: the name is not a caller's, the sysop gets it
 ft_op   = PF_SCRATCH + 220      ; FTNIN's state between its calls (FTNW.OVL takes the window in between)
 ft_n    = PF_SCRATCH + 221
 ft_s    = PF_SCRATCH + 222
@@ -54,7 +56,19 @@ fw_entry
         sta res
         lda wr_on
         beq _cp
-        jsr inf_get
+        cmp #2
+        bne _bs
+        jsr ml_dir              ; netmail to a caller: his mail folder, the number from NEXT
+        bcs _no
+        jsr ml_seq
+        jsr mk_hdr
+        jsr ml_stand
+        lda nn
+        sta mn
+        lda nn+1
+        sta mn+1
+        jmp _wh
+_bs     jsr inf_get
         lda nx
         sta nn
         lda nx+1
@@ -69,7 +83,7 @@ fw_entry
         jsr sh_dir
         jsr ensure
         bcs _no
-        jsr mname
+_wh     jsr mname
         lda #DA_CREATE
         ldx #<NMB
         ldy #>NMB
@@ -90,8 +104,10 @@ _no     lda #0
 _cp     jsr copy
         lda wr_on
         beq _x
+        cmp #2
+        beq _r1                 ; (mail has no index record)
         jsr finish
-        lda #1
+_r1     lda #1
         sta res
 _x      clc
         rts
@@ -125,6 +141,9 @@ mk_hdr  lda #<OBF
         ldy #>F_FROM
         jsr ob_str
         jsr ob_cr
+        lda wr_on
+        cmp #2
+        beq _nt                 ; (mail has no To: line)
         lda F_TO
         beq _nt
         lda #<s_to
@@ -156,6 +175,12 @@ _nt     lda #<s_date
         rts
 ob_cr   lda #13
         jmp ob_put
+
+; to_dir: the DOS target is the folder the message file is in
+to_dir  lda wr_on
+        cmp #2
+        bne sh_dir
+        jmp ml_dir
 
 ; sh_dir: PTH = the folder of the shard of message mn (the posts), the DOS target is there
 sh_dir  lda mn
@@ -272,7 +297,7 @@ _ok     lda nn
         sta mn
         lda nn+1
         sta mn+1
-        jsr sh_dir
+        jsr to_dir
         lda #DA_RW
         ldx #<NMB
         ldy #>NMB
@@ -373,6 +398,134 @@ _l      cpy fpn
         iny
         bne _l
 _d      rts
+
+; ---- netmail to a caller's mail (wr_on = 2): PROF/USERS/<account>/MAIL/M<number>.TXT, the number from NEXT (as MAIL.OVL does)
+; ml_dir: the folder of account ft_acct (made when it is not there), the DOS target is there. C=1: failed
+ml_dir  ldx #0
+_a      lda s_ml,x
+        sta PTH,x
+        beq _b
+        inx
+        bne _a
+_b      lda ft_acct
+        ldx #'0'-1
+_h      inx
+        sec
+        sbc #100
+        bcs _h
+        adc #100
+        stx PTH+11
+        ldx #'0'-1
+_t      inx
+        sec
+        sbc #10
+        bcs _t
+        adc #10+'0'
+        stx PTH+12
+        sta PTH+13
+        jmp ensure
+
+; ml_seq: nn = the number in NEXT (1 when there is none); NEXT = nn + 1
+ml_seq  lda #1
+        sta nn
+        lda #0
+        sta nn+1
+        lda #DA_READ
+        ldx #<s_next
+        ldy #>s_next
+        jsr dos_open
+        bcs _w
+        lda #5
+        ldx #0
+        jsr dos_read
+        lda uci_resp_len
+        cmp #5
+        bcc _cl
+        lda #0
+        sta nn
+        ldy #1
+_d      lda uci_resp,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcc _g
+        sbc #7
+_g      ldx #4
+_s      asl nn
+        rol nn+1
+        dex
+        bne _s
+        ora nn
+        sta nn
+        iny
+        cpy #5
+        bcc _d
+_cl     jsr dos_close
+_w      lda nn
+        clc
+        adc #1
+        sta mn
+        lda nn+1
+        adc #0
+        sta mn+1
+        lda #DA_CREATE
+        ldx #<s_next
+        ldy #>s_next
+        jsr dos_open
+        bcs _r
+        lda #'0'
+        sta OBF
+        lda mn+1
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        jsr hexd
+        sta OBF+1
+        lda mn+1
+        and #15
+        jsr hexd
+        sta OBF+2
+        lda mn
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        jsr hexd
+        sta OBF+3
+        lda mn
+        and #15
+        jsr hexd
+        sta OBF+4
+        lda #13
+        sta OBF+5
+        lda #<OBF
+        ldx #>OBF
+        ldy #6
+        jsr wr_buf
+        jmp dos_close
+_r      rts
+
+; ml_stand: a message for a name the board does not know goes to the sysop: its text starts with "(netmail for NAME)"
+ml_stand
+        lda ft_fb
+        beq _r
+        lda F_TO
+        beq _r
+        lda #<s_for
+        ldy #>s_for
+        jsr ob_str
+        lda #<F_TO
+        ldy #>F_TO
+        jsr ob_str
+        lda #')'
+        jsr ob_put
+        jsr ob_cr
+        lda $F7
+        sec
+        sbc #<OBF
+        sta wl
+_r      rts
 
 ; ---- the index record and the lists
 ; finish: the message was written: its index record, ITEMS and BASE.INF
@@ -497,6 +650,9 @@ n_in    .text "PROF/FTN/IN", 0
 s_bb    .text "PROF/BOARDS/", 0
 s_seen  .text "SEEN-BY:"
 s_mon   .text "janfebmaraprmayjunjulaugsepoctnovdec"
+s_ml    .null "PROF/USERS/000/MAIL"
+s_next  .null "NEXT"
+s_for   .null "(netmail for "
 s_from  .null "From: "
 s_to    .null "To: "
 s_date  .null "Date: "

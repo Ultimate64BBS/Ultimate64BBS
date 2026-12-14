@@ -36,7 +36,19 @@ _b      cmp #3
         bne _c
         jmp nm_nam
 _c      cmp #2
+        bne _d
+        jmp nm_adr
+_d      cmp #5
         bne nm_start
+        jsr p_stin              ; 5: MS got an address (MAIL.OVL): the copy of the netmail will go to the sender's own mail (e_to)
+        lda #4
+        sta e_pur
+        lda #OVL_NMAIL
+        sta e_ovl
+        ldx cur
+        lda n_uidx,x
+        sta e_to
+        jsr p_stout
         jmp nm_adr
 
 nm_start
@@ -192,13 +204,17 @@ _ok     jsr mk_note             ; the copy gets a line that says where the packe
         lda #<m_ok
         ldy #>m_ok
         jsr msg_ob
-        lda #2                  ; (the copy is an ordinary post)
-        sta e_pur
+        lda #OVL_MSGS           ; (the copy is an ordinary post)
+        ldy #2
+        ldx e_to
+        beq _cp
+        lda #OVL_MAIL           ; (from MS: the copy is mail to the sender)
+        ldy #1
+_cp     sta ov_chain
+        sty e_pur
         jsr p_stout
         lda #0                  ; (no To: account: the copy has none)
         sta e_ta
-        lda #OVL_MSGS
-        sta ov_chain
         lda #9
         sta ov_chain+1
         clc

@@ -103,7 +103,7 @@ by the level numbers in the `.MEN` files.
 
 ## Mail and messages
 
-Mail is private, from one account to another, written in the editor (`MS`) and read with `MR`. A caller
+Mail is private, from one account to another, written in the editor (`MS`) and read with `MR`. `MS` also takes a FidoNet-style address (`MS 64:500/1`): the board asks for the name and the subject, and the message leaves as netmail through the network whose zone matches (see F3, Networks); a copy stays in your mail. Netmail that arrives for a caller's name appears in `MR`; netmail for a name the board does not know goes to the sysop. A caller
 gets a notice at the prompt when mail arrives while they are online. Mail is never deleted by the board.
 
 ### The two editors

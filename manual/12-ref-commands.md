@@ -17,7 +17,7 @@ area you are in (P-Files, G-Files, Boards, UD Boards); see *Customising* to rena
 | `F`, `FEEDBACK` | 0 | send feedback to the sysop |
 | `HI`, `HIDE` | 1 | hide yourself from WHO |
 | `MR` | 1 | read mail |
-| `MS` | 1 | write mail (takes a name or number) |
+| `MS` | 1 | write mail (takes a name, a number or a netmail address `zone:net/node`) |
 | `MUF`, `MUFFLE` | 1 | muffle messages |
 | `O`, `OFF`, `Q` | 0 | log off (`O!` logs off without asking) |
 | `OLM` | 1 | send a one-line message to someone online |

@@ -230,6 +230,8 @@ ml_ask  jsr m_msg
         jmp m_stout
 m_mode  .byte 0
 m_step  .byte 0
+m_msgl  jsr m_msg                ; (a message, then the prompt: 9 places jump here)
+        jmp ml_leave
 
 ; --- W: who to ---
 ml_write
@@ -261,14 +263,13 @@ _ask    lda #2
         ldy #>m_to
         jmp ml_ask
 
-; 2: the line typed: an account number or a handle
+; 2: the line typed: an account number, a handle or (with a slash) a netmail address
 ml_to   jsr m_stin
         lda e_len
         bne _t
         lda #<m_canc
         ldy #>m_canc
-        jsr m_msg
-        jmp ml_leave
+        jmp m_msgl
 _t      ldx #0                  ; a copy for ur_find
         stx m_num
         stx m_dig
@@ -278,20 +279,27 @@ _c      cpx e_len
         bcs _e
         lda e_line,x
         sta ur_name,x
-        cmp #'0'
+        cmp #'/'
+        bne _ns
+        sta m_dig               ; a slash: a netmail address
+_ns     cmp #'0'
         bcc _nd
         cmp #':'
-        bcs _nd
-        lda #1
-        sta m_dig
-        jmp _nx
+        bcc _nx
 _nd     lda #2
         sta m_dig+1
 _nx     inx
         bne _c
 _e      lda #0
         sta ur_name,x
-        lda e_len
+        lda m_dig
+        beq _lc
+        lda #OVL_NMAIL          ; zone:net/node: netmail, NMAIL.OVL takes the typed address (op 5)
+        sta ov_chain
+        lda #5
+        sta ov_chain+1
+        rts
+_lc     lda e_len
         cmp #4
         bcs _nm
         lda m_dig+1             ; all digits: the account number
@@ -338,8 +346,7 @@ _have   sta e_to
         jmp ml_ask
 _bad    lda #<m_nouser
         ldy #>m_nouser
-        jsr m_msg
-        jmp ml_leave
+        jmp m_msgl
 m_num   .byte 0
 m_t     .byte 0
 m_dig   .byte 0,0
@@ -416,8 +423,7 @@ _ed     jsr m_flush
         rts
 _no     lda #<m_no
         ldy #>m_no
-        jsr m_msg
-        jmp ml_leave
+        jmp m_msgl
 
 ; --- 9: deliver: NEXT gives the number, the file is written ---
 ml_deliver
@@ -475,12 +481,10 @@ _nt     lda m_hl
         jsr m_flag              ; whoever is online is told at the next prompt
         lda #<m_sent
         ldy #>m_sent
-        jsr m_msg
-        jmp ml_leave
+        jmp m_msgl
 _fail   lda #<m_sfail
         ldy #>m_sfail
-        jsr m_msg
-        jmp ml_leave
+        jmp m_msgl
 m_dst   .byte 0
 m_seq   .byte 0,0,0
 m_hl    .byte 0
@@ -944,8 +948,7 @@ m_scan  .byte 0
 ml_notice
         lda #<m_newm
         ldy #>m_newm
-        jsr m_msg
-        jmp ml_leave
+        jmp m_msgl
 ; m_flag: the nodes that are logged on as the recipient get n_newm; feedback to the sysop makes the border flash
 m_flag  ldx cur
         jsr mf_bd
@@ -1158,8 +1161,7 @@ _none   lda m_scan
         bne _nonew
         lda #<m_nomail
         ldy #>m_nomail
-        jsr m_msg
-        jmp ml_leave
+        jmp m_msgl
 
 ; m_gt: C=0 when m_seq is more than m_ptr
 m_gt    lda m_ptr
@@ -1392,8 +1394,7 @@ ml_rkey jsr m_stin
         bne _r
         lda #<m_bye
         ldy #>m_bye
-        jsr m_msg
-        jmp ml_leave
+        jmp m_msgl
 _r      rts
 _del    lda e_cur
         jsr m_getseq
@@ -1420,8 +1421,7 @@ m_next1 inc e_cur
         jmp m_show
 _end    lda #<m_nomore
         ldy #>m_nomore
-        jsr m_msg
-        jmp ml_leave
+        jmp m_msgl
 
 ; R: answer the sender: "Re: <subject>"
 m_reply lda e_cur

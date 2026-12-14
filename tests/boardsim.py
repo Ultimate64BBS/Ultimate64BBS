@@ -183,6 +183,91 @@ def ul_scenario(prg, fs):
     return ok
 
 
+def netmail_scenario(prg, fs):
+    """MS to an address (zone:net/node): the packet goes to FTN/OUT, the copy is mail to the sender"""
+    print("scenario NETMAIL: MS to an address")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"W 1 entry WRITEMAIL\r\n"
+    vfs[b"LOCAL/FTN1.CFG"] = b"NET=FIDONET\r\nADR=1:387/9999\r\nON=Y\r\nORG=Test\r\n"
+    vfs[b"LOCAL/FTN2.CFG"] = b"NET=COMMODORENET\r\nADR=64:500/87\r\nON=Y\r\nORG=Test\r\n"
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ")
+    send = lambda t: (lambda r, mc: r.send(0, 1, t))
+    seen = lambda t, n=1: (lambda r: strip(r).count(t) >= n)
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"bob") + [
+        (lambda r: prompts(r) >= 1, send(b"w\r")),
+        (seen(b"To (account"), send(b"64:500/1\r")),
+        (seen(b"To name"), send(b"Gary\r")),
+        (seen(b"Subject:"), send(b"Hello ROF\r")),
+        (seen(b"Line Editor"), send(b"hi gary\r.s\r")),
+        (seen(b"Mail sent."), None),
+        (lambda r: prompts(r) >= 2, stop),
+    ]
+    script = [(a, b if b else (lambda r, mc: None)) for a, b in script]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-600:])
+    files = getattr(uci, "files", {})
+    pk = [k for k in files if "/FTN/OUT/" in k and k.endswith(".PKT")]
+    ok &= check("a packet is in FTN/OUT", len(pk) == 1, sorted(files))
+    data = bytes(files[pk[0]]) if pk else b""
+    ok &= check("the packet is for 64:500/1 and has the text and the CommodoreNet sender 64:500/87", b"hi gary" in data and b"Gary" in data and data[0:4] == bytes([87, 0, 1, 0]) and data[34:36] == bytes([64, 0]), data[:60].hex())
+    cp = [k for k in files if "/USERS/" in k and "/MAIL/M" in k]
+    mine = b"".join(bytes(files[k]) for k in cp)
+    ok &= check("the copy is in the sender's mail with the subject and the text", b"Subj: Hello ROF" in mine and b"hi gary" in mine, str(sorted(cp)))
+    return ok
+
+
+def ftn_packet(msgs, zone=64):
+    """a type 2+ packet 64:500/1 -> 64:500/87 with netmails: msgs = [(to, from, subject, text)]"""
+    import struct
+    h = bytearray(58)
+    struct.pack_into("<HHHHHHHHHH", h, 0, 1, 87, 2026, 11, 13, 22, 17, 0, 0, 2)     # nodes, date, baud, type 2
+    struct.pack_into("<HH", h, 20, 500, 500)
+    struct.pack_into("<HH", h, 34, zone, zone)
+    struct.pack_into("<HH", h, 46, zone, zone)
+    out = bytes(h)
+    for to, frm, subj, text in msgs:
+        out += struct.pack("<HHHHHHH", 2, 1, 87, 500, 500, 1, 0) + b"13 Dec 26  22:17:25\0"
+        out += to + b"\0" + frm + b"\0" + subj + b"\0" + b"\x01INTL 64:500/87 64:500/1\r" + text + b"\0"
+    return out + b"\0\0"
+
+
+def ftnin_scenario(prg, fs):
+    """FTNIN: a netmail to a caller's name goes into his mail; a name nobody has goes to the sysop's mail"""
+    print("scenario FTNIN: netmail into the mail of the caller (unknown names: the sysop)")
+    vfs = dict(fs)
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Amy", b"secret"), user_rec(b"Bob", b"secret"))
+    vfs[b"LOCAL/FTN1.CFG"] = b"NET=COMMODORENET\r\nADR=64:500/87\r\nON=Y\r\nORG=Test\r\n"
+    vfs[b"LOCAL/FTN/IN/00000001.PKT"] = ftn_packet([(b"amy", b"Gary McCulloch", b"Welcome", b"hello amy\r"),
+                                                    (b"Nobody", b"Gary McCulloch", b"Lost", b"who is this\r")])
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ")
+    send = lambda t: (lambda r, mc: r.send(0, 1, t))
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"boss") + [
+        (lambda r: prompts(r) >= 1, send(b"ftnin\r")),
+        (lambda r: prompts(r) >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-500:])
+    ok &= check("two messages imported", b"Imported 2" in d, d[-300:])
+    files = getattr(uci, "files", {})
+    amy = bytes(files.get("/FLASH/U64BBS/LOCAL/USERS/002/MAIL/M00001.TXT", b""))
+    ok &= check("Amy's mail: From, Subj and the text", amy.startswith(b"From: Gary McCulloch\r") and b"Subj: Welcome\r" in amy and b"hello amy" in amy and b"To:" not in amy, str(amy))
+    boss = bytes(files.get("/FLASH/U64BBS/LOCAL/USERS/001/MAIL/M00001.TXT", b""))
+    ok &= check("the sysop gets the message for Nobody, marked", b"(netmail for Nobody)" in boss and b"who is this" in boss, str(boss))
+    nx = bytes(files.get("/FLASH/U64BBS/LOCAL/USERS/002/MAIL/NEXT", b""))
+    ok &= check("NEXT is 2 in Amy's mail", nx == b"00002\r", str(nx))
+    return ok
+
+
 def mailread_scenario(prg, fs):
     """R: the first new message is shown, N moves on, R answers it (Re: subject), D deletes it; the pointer file keeps what was read"""
     print("scenario MAILREAD: read, reply, delete")
@@ -2631,6 +2716,8 @@ def main():
     ok &= ep_scenario(prg, fs)
     ok &= vised_scenario(prg, fs)
     ok &= mail_scenario(prg, fs)
+    ok &= netmail_scenario(prg, fs)
+    ok &= ftnin_scenario(prg, fs)
     ok &= mailread_scenario(prg, fs)
     ok &= ea_scenario(prg, fs)
     ok &= pw_scenario(prg, fs)

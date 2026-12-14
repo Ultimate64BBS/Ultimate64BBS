@@ -69,7 +69,7 @@ _z      sta ED_ST,x
         jmp ep_set
 _ep     jmp ep_show
 
-; tm_type (op 11): the key for the type: A ANSI, S ASCII, P PETSCII; Enter, Esc or Q leaves it as it is
+; tm_type (op 11): the key for the type: A ANSI, S ASCII (both 80 columns), P PETSCII (then 40 or 80); Enter, Esc or Q leaves it as it is
 tm_type jsr ed_state_in
         lda lc
         cmp #13
@@ -91,7 +91,11 @@ tm_type jsr ed_state_in
         jmp ep_keep
 _q      jmp ep_quit
 _s      stx ED_ST + $D2         ; (kept in the state page until the columns are known)
-        lda #<tm_mc
+        cpx #TERM_PET
+        beq _c                  ; only PETSCII asks: 40 or 80 (ANSI and ASCII callers are taken to have 80)
+        ldy #79
+        bne tm_set
+_c      lda #<tm_mc
         ldy #>tm_mc
         jsr ed_msg
         lda #3
@@ -117,12 +121,14 @@ tm_cols jsr ed_state_in
         cmp #'8'
         beq _a
         jmp ep_keep
-_a      ldx cur
+_a      jmp tm_set
+_q      jmp ep_quit
+tm_set  ldx cur                 ; Y = the width - 1
         lda ED_ST + $D2
         sta nterm,x
         tya
         sta ncols,x
-_q      jmp ep_quit
+        jmp ep_quit
 
 ; ep_load: the caller's record into ur_rec. C=1: he has no account (the console)
 ep_load ldx cur

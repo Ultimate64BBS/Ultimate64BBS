@@ -44,10 +44,16 @@ tmv     = PF_SCRATCH + 7        ; the character that ended the field
 t1      = PF_SCRATCH + 9
 t2      = PF_SCRATCH + 10
 pw      = PF_SCRATCH + 11       ; the line width
-rn      = PF_SCRATCH + 12       ; (2) the length of the note
+rn      = PF_SCRATCH + 12       ; (2) the length of the note (PF_SCRATCH + 12, 13)
 t3      = PF_SCRATCH + 14
 t4      = PF_SCRATCH + 15
 
+FP      = ZP_PTR                ; ($FB is the UCI's and the output's scratch: every dos_read and every ed_pc may change it, so a pointer is kept in np/pp/fb and put back before each use)
+np      = PF_SCRATCH + 16       ; (2) the note, the text being wrapped
+pp      = PF_SCRATCH + 18       ; (2) the text being printed
+fb      = PF_SCRATCH + 20       ; (2) where the field being read goes
+pi      = PF_SCRATCH + 22
+pn      = PF_SCRATCH + 23
 RB      = TR_BASE               ; the entry being read (ed_msg reads a module into TR_BASE: no text is said while an entry is in it): name 40, host 40, place 48, software 24, computer 8
 R_NAME  = RB
 R_HOST  = RB + 40
@@ -101,7 +107,7 @@ bl_list jsr bl_wd
         jsr ed_msg
         lda bl_cf
         jsr bl_cname
-        jsr bl_putz
+        jsr bl_putzay
         lda bl_sr
         beq _ns
         lda #<bl_ms             ; "  Search: "
@@ -196,40 +202,48 @@ bl_row  lda bl_wc
 _e      lda #13
         jmp ed_pc
 
-; bl_pad: AY = text, X = the width: the text cut or filled up with blanks
-bl_pad  sta ZP_STR
-        sty ZP_STR+1
-        stx t1
-        ldy #0
-_l      cpy t1
+; bl_pad: AY = text, X = the width: the text cut or filled up with blanks (the pointer is put back before each character: ed_pc may use the zero page)
+bl_pad  stx pn
+        sta pp
+        sty pp+1
+        lda #0
+        sta pi
+_l      ldx pi
+        cpx pn
         bcs _r
+        lda pp
+        sta ZP_STR
+        lda pp+1
+        sta ZP_STR+1
+        ldy pi
         lda (ZP_STR),y
         beq _f
-        sty t2
         jsr ed_pc
-        ldy t2
-        iny
+        inc pi
         bne _l
 _f      lda #' '
-        sty t2
         jsr ed_pc
-        ldy t2
-        iny
-        cpy t1
+        inc pi
+        ldx pi
+        cpx pn
         bcc _f
 _r      rts
 
-; bl_putz: ZP_STR = a text, zero ended
+; bl_putzay: AY = a text, zero ended
 bl_putzay
+        sta pp
+        sty pp+1
+        lda #0
+        sta pi
+_l      lda pp
         sta ZP_STR
-        sty ZP_STR+1
-bl_putz ldy #0
-_l      lda (ZP_STR),y
+        lda pp+1
+        sta ZP_STR+1
+        ldy pi
+        lda (ZP_STR),y
         beq _r
-        sty t2
         jsr ed_pc
-        ldy t2
-        iny
+        inc pi
         bne _l
 _r      rts
 
@@ -239,10 +253,7 @@ bl_cname
         lda bl_co,x
         clc
         adc #<bl_cn
-        sta ZP_STR
-        lda #>bl_cn
-        adc #0
-        sta ZP_STR+1
+        ldy #>bl_cn
         rts
 
 bl_wd   ldx cur
@@ -446,48 +457,48 @@ _ln     stx t3                  ; the lines: a label, then the text
 ; bl_dline: the line number in X: label, then the text of the field; nothing when the field is empty
 bl_dline
         lda bl_fl,x
-        sta ZP_PTR
+        sta FP
         lda bl_fh,x
-        sta ZP_PTR+1
+        sta FP+1
         ldy #0
-        lda (ZP_PTR),y
+        lda (FP),y
         beq _r
         lda bl_ll,x
-        sta ZP_STR
-        lda bl_lh,x
-        sta ZP_STR+1
-        jsr bl_putz
-        lda ZP_PTR
-        ldy ZP_PTR+1
+        ldy bl_lh,x
+        jsr bl_putzay
+        ldx t3
+        lda bl_fl,x
+        ldy bl_fh,x
         jsr bl_putzay
         lda #13
-        jsr ed_pc
+        jmp ed_pc
 _r      rts
 
-; bl_wrap: the note, broken at the last blank that fits the line
+; bl_wrap: the note, broken at the last blank that fits the line (np = the text left; no ed_pc between a pointer's use and its reload)
 bl_wrap lda pw
         sec
         sbc #1
         sta t1                  ; the width of a line
         lda #<R_NOTE
-        sta ZP_PTR
+        sta np
         lda #>R_NOTE
-        sta ZP_PTR+1
-_ln     ldy #0
-        lda (ZP_PTR),y
+        sta np+1
+_ln     jsr bl_ldn
+        ldy #0
+        lda (FP),y
         beq _r
-_a      lda (ZP_PTR),y
+_a      lda (FP),y
         beq _last               ; the rest fits
         iny
         cpy t1
         bcc _a
-        lda (ZP_PTR),y          ; y = the width: what comes next?
+        lda (FP),y              ; y = the width: what comes next?
         beq _last
         cmp #' '
         beq _brk
 _bk     dey
         beq _hard
-        lda (ZP_PTR),y
+        lda (FP),y
         cmp #' '
         bne _bk
 _brk    jsr _out                ; y characters, then the blank is skipped too
@@ -497,26 +508,34 @@ _hard   ldy t1                  ; no blank in the line: it breaks at the width
         jsr _out
         clc
 _adv    lda t2
-        adc ZP_PTR
-        sta ZP_PTR
+        adc np
+        sta np
         bcc _ln
-        inc ZP_PTR+1
+        inc np+1
         bne _ln
 _last   jsr _out
 _r      rts
 _out    sty t2                  ; Y characters of the text and a new line
-        ldy #0
-_p      cpy t2
+        lda #0
+        sta pi
+_p      lda pi
+        cmp t2
         bcs _nl
-        lda (ZP_PTR),y
-        sty t4
+        jsr bl_ldn
+        ldy pi
+        lda (FP),y
         jsr ed_pc
-        ldy t4
-        iny
+        inc pi
         bne _p
 _nl     lda #13
         jsr ed_pc
         ldy t2
+        rts
+
+bl_ldn  lda np                  ; FP = the text again
+        sta FP
+        lda np+1
+        sta FP+1
         rts
 
 ; ---------------------------------------------------------------- reading the list
@@ -589,12 +608,20 @@ _d      jsr dos_dir
         jmp dos_open
 _r      rts
 
-; rf: ZP_PTR = where, X = room (with the zero): one field up to | or the end of the line. tmv = what ended it (0: the end of the file)
+; rf: FP = where, X = room (with the zero): one field up to | or the end of the line. tmv = what ended it (0: the end of the file)
 rf      dex
         stx rm
         ldy #0
 _l      sty t2
         jsr gb
+        php
+        pha
+        lda fb                  ; (gb reads the file: the pointer is put back)
+        sta FP
+        lda fb+1
+        sta FP+1
+        pla
+        plp
         ldy t2
         bcs _e
         cmp #'|'
@@ -605,21 +632,23 @@ _l      sty t2
         beq _l
         cpy rm
         bcs _l
-        sta (ZP_PTR),y
+        sta (FP),y
         iny
         bne _l
 _t      sta tmv
         lda #0
-        sta (ZP_PTR),y
+        sta (FP),y
         rts
 _e      lda #0
         sta tmv
-        sta (ZP_PTR),y
+        sta (FP),y
         rts
 
 ; bl_f: A/Y = where, X = the room: rf
-bl_f    sta ZP_PTR
-        sty ZP_PTR+1
+bl_f    sta fb
+        sty fb+1
+        sta FP
+        sty FP+1
         jmp rf
 
 ; bl_rec: the next entry: the five fields. C=1: no more. It stops behind the computer: bl_skip or bl_rest go on
@@ -733,9 +762,9 @@ bl_rest lda #0
         cmp #'|'
         bne _r
         lda #<R_NOTE
-        sta ZP_PTR
+        sta np
         lda #>R_NOTE
-        sta ZP_PTR+1
+        sta np+1
         jmp bl_note             ; (longer than 255: its own loop)
 _r      rts
 
@@ -752,18 +781,22 @@ _l      jsr gb
         ldx rn+1
         cpx #>NOTE_MAX
         bcs _l
+        pha
+        jsr bl_ldn
+        pla
         ldy #0
-        sta (ZP_PTR),y
-        inc ZP_PTR
+        sta (FP),y
+        inc np
         bne _n
-        inc ZP_PTR+1
+        inc np+1
 _n      inc rn
         bne _l
         inc rn+1
         bne _l
-_e      ldy #0
+_e      jsr bl_ldn
+        ldy #0
         lda #0
-        sta (ZP_PTR),y
+        sta (FP),y
         rts
 
 ; bl_match: the entry in RB against the computer and the search text. C=1: it is shown
@@ -878,13 +911,13 @@ bl_put  sta t4
         lda #<TR_BASE
         clc
         adc e_tl
-        sta ZP_PTR
+        sta FP
         lda #>TR_BASE
         adc e_tl+1
-        sta ZP_PTR+1
+        sta FP+1
         ldy #0
         lda t4
-        sta (ZP_PTR),y
+        sta (FP),y
         inc e_tl
         bne _r
         inc e_tl+1

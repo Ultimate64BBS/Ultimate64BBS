@@ -183,11 +183,11 @@ def ul_scenario(prg, fs):
     return ok
 
 
-def netmail_scenario(prg, fs):
-    """MS to an address (zone:net/node): the packet goes to FTN/OUT, the copy is mail to the sender"""
-    print("scenario NETMAIL: MS to an address")
+def netmail_scenario(prg, fs, visual=False):
+    """MS to an address (zone:net/node): the packet goes to FTN/OUT, the copy is mail to the sender (visual: written in the visual editor, which keeps its cursor in the state page)"""
+    print("scenario NETMAIL: MS to an address" + (" (visual editor)" if visual else ""))
     vfs = dict(fs)
-    vfs[P("MAIN.MEN", "MAIN")] = b"W 1 entry WRITEMAIL\r\n"
+    vfs[P("MAIN.MEN", "MAIN")] = b"W 1 entry WRITEMAIL\r\nEP 1 entry XEP\r\n"
     vfs[b"LOCAL/FTN1.CFG"] = b"NET=FIDONET\r\nADR=1:387/9999\r\nON=Y\r\nORG=Test\r\n"
     vfs[b"LOCAL/FTN2.CFG"] = b"NET=COMMODORENET\r\nADR=64:500/87\r\nON=Y\r\nORG=Test\r\n"
     strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
@@ -197,14 +197,23 @@ def netmail_scenario(prg, fs):
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
-    ] + login(1, b"bob") + [
+    ] + login(1, b"bob") + ([
+        (lambda r: prompts(r) >= 1, send(b"ep\r")),
+        (seen(b"to continue."), send(b"2")),
+        (seen(b"Visual editor"), send(b"\r")),
+        (lambda r: prompts(r) >= 2, send(b"w\r")),
+    ] if visual else [
         (lambda r: prompts(r) >= 1, send(b"w\r")),
-        (seen(b"To (account"), send(b"64:500/1\r")),
-        (seen(b"To name"), send(b"Gary\r")),
-        (seen(b"Subject:"), send(b"Hello ROF\r")),
+    ]) + [
+        (seen(b"To (account"), send(b"enlightener@64:500/1\r")),  # longer than 16 characters: the slash is past the name copy
+        (seen(b"Subject:"), send(b"Hello ROF\r")),   # the name came with the address: no "To name" question
+    ] + ([
+        (seen(b"Ultimate64BBS Visual Editor"), send(b"hi gary\x18s")),
+    ] if visual else [
         (seen(b"Line Editor"), send(b"hi gary\r.s\r")),
+    ]) + [
         (seen(b"Mail sent."), None),
-        (lambda r: prompts(r) >= 2, stop),
+        (lambda r: prompts(r) >= (3 if visual else 2), stop),
     ]
     script = [(a, b if b else (lambda r, mc: None)) for a, b in script]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
@@ -214,10 +223,11 @@ def netmail_scenario(prg, fs):
     pk = [k for k in files if "/FTN/OUT/" in k and k.endswith(".PKT")]
     ok &= check("a packet is in FTN/OUT", len(pk) == 1, sorted(files))
     data = bytes(files[pk[0]]) if pk else b""
-    ok &= check("the packet is for 64:500/1 and has the text and the CommodoreNet sender 64:500/87", b"hi gary" in data and b"Gary" in data and data[0:4] == bytes([87, 0, 1, 0]) and data[34:36] == bytes([64, 0]), data[:60].hex())
+    ok &= check("the packet is for 64:500/1 and has the text and the CommodoreNet sender 64:500/87", b"hi gary" in data and b"enlightener" in data and data[0:4] == bytes([87, 0, 1, 0]) and data[34:36] == bytes([64, 0]), data[:60].hex())
     cp = [k for k in files if "/USERS/" in k and "/MAIL/M" in k]
     mine = b"".join(bytes(files[k]) for k in cp)
     ok &= check("the copy is in the sender's mail with the subject and the text", b"Subj: Hello ROF" in mine and b"hi gary" in mine, str(sorted(cp)))
+    ok &= check("the copy says who and where: Netmail to enlightener at 64:500/1", b"Netmail to enlightener at 64:500/1" in mine, repr(mine[-120:]))
     return ok
 
 
@@ -2728,6 +2738,7 @@ def main():
     ok &= vised_scenario(prg, fs)
     ok &= mail_scenario(prg, fs)
     ok &= netmail_scenario(prg, fs)
+    ok &= netmail_scenario(prg, fs, visual=True)
     ok &= ftnin_scenario(prg, fs)
     ok &= mailread_scenario(prg, fs)
     ok &= ea_scenario(prg, fs)

@@ -22,6 +22,7 @@ V       = PF_SCRATCH + 160      ; the sender (zone, net, node, point: 4 words) a
 pv      = V + 16                ; an address that was read
 tadr    = V + 24                ; the address of the network looked at (24 bytes)
 sadr    = V + 48                ; the one chosen (24 bytes)
+nm_ad   = ED_ST + $D6           ; the address typed (17 characters, zero ended): the visual editor keeps its cursor in ED_ST+$D0..$D5, ED2.OVL the search texts in e_s1/e_s2
 cbuf    = $EF00                 ; a configuration file (63 bytes of it: ADR= and ON= come early)
 
 nm_entry
@@ -98,7 +99,45 @@ nm_adr  jsr p_stin
         lda #<e_s1
         ldy #>e_s1
         jsr cp_l
-        lda #<e_s1
+        lda #0
+        sta e_s2                ; a name before an @ ("Gary @ 64:500/1") goes to e_s2, the address moves to the front of e_s1
+        ldy #0
+_f      lda e_s1,y
+        beq _na
+        cmp #'@'
+        beq _at
+        iny
+        bne _f
+_at     sty cl
+        ldx #0
+_nn     cpx cl
+        bcs _tr
+        lda e_s1,x
+        sta e_s2,x
+        inx
+        bne _nn
+_tr     cpx #0                  ; no spaces at the end of the name
+        beq _tz
+        lda e_s2-1,x
+        cmp #' '
+        bne _tz
+        dex
+        bne _tr
+_tz     lda #0
+        sta e_s2,x
+        ldy cl
+_sk     iny
+        lda e_s1,y
+        cmp #' '
+        beq _sk
+        ldx #0
+_mv     lda e_s1,y
+        sta e_s1,x
+        beq _na
+        inx
+        iny
+        bne _mv
+_na     lda #<e_s1
         sta ZP_STR
         lda #>e_s1
         sta ZP_STR+1
@@ -108,7 +147,26 @@ nm_adr  jsr p_stin
         lda #<m_bad
         ldy #>m_bad
         jmp nm_ask
-_ok     ldx #3
+_ok     ldx #0                  ; keep the address where the editors do not write (nm_ad is 6 bytes above e_s1: copied from the end)
+_kl     lda e_s1,x
+        beq _kz
+        inx
+        cpx #17
+        bcc _kl
+_kz     lda #0
+        sta nm_ad,x             ; (past the end of the source)
+_ky     dex
+        bmi _kd
+        lda e_s1,x
+        sta nm_ad,x
+        bne _ky
+_kd     lda e_s2                ; the name came with the address: on to the subject
+        beq _nq
+        ldx #4
+        lda #<m_subjp
+        ldy #>m_subjp
+        jmp nm_ask
+_nq     ldx #3
         lda #<m_nam
         ldy #>m_nam
         jmp nm_ask
@@ -168,12 +226,16 @@ _go     jsr p_stout
 
 ; ---- the editor saved: the packet
 nm_save jsr p_stin
-        lda #<e_s1
+        lda #<nm_ad
         sta ZP_STR
-        lda #>e_s1
+        lda #>nm_ad
         sta ZP_STR+1
         jsr pa_addr
-        ldx #7
+        bcc _gd
+        lda #<m_bad             ; (never: nm_adr checked it; but a packet with no destination must not go out)
+        ldy #>m_bad
+        bne _sy
+_gd     ldx #7
 _d      lda pv,x
         sta V+8,x
         dex
@@ -234,8 +296,8 @@ mk_note lda #<TR_BASE
         lda #<s_at
         ldy #>s_at
         jsr ws
-        lda #<e_s1
-        ldy #>e_s1
+        lda #<nm_ad
+        ldy #>nm_ad
         jsr ws
         lda #13
         jsr wb

@@ -273,25 +273,29 @@ ml_to   jsr m_stin
 _t      ldx #0                  ; a copy for ur_find
         stx m_num
         stx m_dig
-_c      cpx e_len
-        bcs _e
-        cpx #16
+_c      cpx e_len               ; the whole line is looked at (an address is longer than a name) ...
         bcs _e
         lda e_line,x
-        sta ur_name,x
         cmp #'/'
         bne _ns
         sta m_dig               ; a slash: a netmail address
 _ns     cmp #'0'
         bcc _nd
         cmp #':'
-        bcc _nx
-_nd     lda #2
-        sta m_dig+1
+        bcc _cp
+_nd     ldy #2
+        sty m_dig+1
+_cp     cpx #16                 ; ... but only 16 characters are copied for ur_find
+        bcs _nx
+        sta ur_name,x
 _nx     inx
         bne _c
 _e      lda #0
-        sta ur_name,x
+        ldx e_len
+        cpx #17
+        bcc _z
+        ldx #16
+_z      sta ur_name,x
         lda m_dig
         beq _lc
         lda #OVL_NMAIL          ; zone:net/node: netmail, NMAIL.OVL takes the typed address (op 5)

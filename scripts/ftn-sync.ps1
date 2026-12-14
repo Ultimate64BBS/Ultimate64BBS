@@ -8,6 +8,7 @@
  delivers it and the hub routes it. Arcmail bundles (.mo1, .tu0 ... ZIP files) in the inbound folder are opened: their packets go to FTN/IN and the bundle is deleted (only the inbound folder; the packets are tossed by the board's FTNIN).
 
  Usage (on the machine that runs binkd):
+   .\ftn-sync.ps1                               the five networks of the Golden Temple (see the default of -Networks)
    .\ftn-sync.ps1 -Networks 'fidonet,1,1:387/0','commodorenet,64,64:500/0,D:\binkd\password.txt'
    .\ftn-sync.ps1 -Networks ... -Every 60        repeat every 60 seconds (Ctrl+C stops it)
    (the networks of one board: the list is the same as the domain and node lines of binkd.cfg; the packet's destination zone picks the uplink)
@@ -29,7 +30,9 @@ param(
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 if (-not $Networks -and $Uplink) { $Networks = @("$Domain,$DomainZone,$Uplink") }
-if (-not $Networks) { throw "Give -Networks 'fidonet,1,1:387/0','commodorenet,64,64:500/0' (domain, default zone, uplink)" }
+if (-not $Networks) {      # no list given: the Golden Temple's five networks (domain, default zone, uplink); give -Networks to use others
+    $Networks = @("fidonet,1,1:387/0", "commodorenet,64,64:500/0", "disciplenet,12,12:316/0", "pinet,314,314:413/0", "retronet,80,80:774/0")
+}
 $nets = @()
 foreach ($t in $Networks) {
     $f = $t -split ','

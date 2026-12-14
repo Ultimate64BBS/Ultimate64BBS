@@ -103,7 +103,7 @@ Registers: A, X, Y as listed; all registers are free to be changed unless stated
 | 8 | `api_rand` | | A = 0..255 | a random byte |
 | 9 | `api_clock` | | AY = `YYYY/MM/DD HH:MM:SS` (19 characters, not zero ended); C=1 no clock | the Ultimate's clock; copy what you keep |
 | 10-11 | `api_nodes`, `api_msg` | | | not built yet |
-| 12 | `api_mode` | A = 0 line, 1 single keys | | line editing or every byte at once |
+| 12 | `api_mode` | A = 0 line, 1 single keys, 2 single keys that do not wait for the timer | | line editing or every byte at once. With 1, this caller's keys wait while an `api_after` timer is pending; with 2 they are read meanwhile (a real time game: Pac-Man). Pair 2 with `api_flush` after each key, so a held key does not queue up |
 | 13 | `api_cls` | | | not built yet |
 | 14 | `api_part` | A = part 1..7, X = function, Y = a byte | A and carry as the part returned; C=1, A=0: no such part | run a part of this PFile (see "Parts") |
 | 15 | `api_term` | | A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns | the caller's terminal |

@@ -24,7 +24,7 @@ api_rand        = PF_API + 24   ; out: A = a random byte
 api_clock       = PF_API + 27   ; out: AY = the Ultimate's clock as text "2026/12/02 00:30:12" (19 characters, not zero ended; read it before the next service call), C=1: no clock
 api_nodes       = PF_API + 30   ; (not built yet)
 api_msg         = PF_API + 33   ; (not built yet)
-api_mode        = PF_API + 36   ; A = 0 lines (the board edits the line), 1 single keys (every byte arrives at once)
+api_mode        = PF_API + 36   ; A = 0 lines (the board edits the line), 1 single keys (every byte arrives at once; keys wait while an api_after timer is pending), 2 single keys that are read while a timer is pending (real time games)
 api_cls         = PF_API + 39   ; (not built yet)
 api_part        = PF_API + 42   ; A = part 1..7 (NAME1.PF ..), X = function, Y = a byte: runs the part's pf_enter with A = X; out: A / carry as the part returned, C=1 A=0 no such part
 api_flush       = PF_API + 48   ; drops the keys that arrived and wait (an arrow key held down: only the last move counts)

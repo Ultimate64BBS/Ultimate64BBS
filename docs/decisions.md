@@ -355,6 +355,6 @@ Left in code on purpose: the command names the editor echoes after a dot (`Abort
 
 ## 2026-12-13: eight networks in F3, D deletes one
 
-NETS.OVL lists eight networks (`FTN1.CFG`..`FTN8.CFG`; Enter or 1-8 opens one) and a network's page has **D**: it deletes the file (DOS command `$09`, as `del_pkt` does) and empties the slot, with no question. NMAIL's `find_org` reads all eight.
+NETS.OVL lists eight networks (`FTN1.CFG`..`FTN8.CFG`; Enter or 1-8 opens one) and a network's page has **D**: it deletes the file (DOS command `$09`, as `del_pkt` does) and empties the slot, with no question. NMAIL's `find_org` reads all eight. The page also has **R** (Names: handle or real name, `RN=Y/N` in the file, `NT_REC` 78): stored only, the packet writer does not read it yet (docs/netmail-mail-plan.md).
 FTNIN.OVL reads all eight too (same day): the 256-byte PFile scratch page had no room for eight names, so it keeps only the zones (`ZN_TAB`, `PF_SCRATCH + 160`) and the on flags (`ON_TAB`, +168); the name of the network a message belongs to is read from its `FTNn.CFG` (`ld_name`) when it changes (`nf_last`, +230, caches it). Untested on a real packet: no simulator covers FTNIN.
 binkd lesson (the mailer on tardis, `D:\binkd\binkd.cfg`): a node's host is `host:port` (a comma separates hosts), a node address must be one the remote announces (ROF's Mystic hub announces `/0`, port 24556; its Amiga mailer on 24554 does not), and a domain's other name is its own line `domain cnet alias-for commodorenet`, not a trailing word.

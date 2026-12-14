@@ -3,7 +3,7 @@
 ; Called by the core's setup_ui when the board editor (BEDIT.OVL) returns with ovl_op 9 (its Networks row); the editor comes up
 ; again when this one ends. The board is bd_sel. Up to eight networks; each one is the file FTN1.CFG .. FTN8.CFG in the board's
 ; folder, KEY=value lines: NET (the network, up to 12 characters, capitals: the name the NET command puts on a base), ADR (the
-; address, zone:net/node[.point][@domain], up to 21), ON (Y or N), ORG (the origin line, up to 38). The uplink, the password and the
+; address, zone:net/node[.point][@domain], up to 21), ON (Y or N), ORG (the origin line, up to 38), RN (Y: netmail goes out under the caller's real name, else the handle). The uplink, the password and the
 ; packing rules stay in the tosser's own configuration.
 ; The list shows the eight networks (Enter opens one); a network's page edits its four fields, every change is written at once; D deletes the network (its file).
 
@@ -14,7 +14,7 @@ OVL_BASE = $E000
         .word BUILD
         jmp nt_entry
 
-NT_REC  = 76                    ; a network in memory: NET 13 bytes, ADR 22 (from 13), ON 2 (from 35), ORG 39 (from 37)
+NT_REC  = 78                    ; a network in memory: NET 13 bytes, ADR 22 (from 13), ON 2 (from 35), ORG 39 (from 37), RN 2 (from 76)
 
 nt_entry
         jsr nt_load
@@ -129,6 +129,21 @@ ne_show lda #$93
         lda #35
         jsr nt_at
         jsr nt_yn
+        lda #<s_e5
+        ldy #>s_e5
+        jsr cf_ps
+        lda #76
+        jsr nt_at
+        ldy #0
+        lda (ZP_PTR),y
+        cmp #'Y'
+        bne _h
+        lda #<s_real
+        ldy #>s_real
+        bne _hp
+_h      lda #<s_hand
+        ldy #>s_hand
+_hp     jsr cf_ps
         lda #<s_e4
         ldy #>s_e4
         jsr cf_ps
@@ -143,7 +158,7 @@ ne_show lda #$93
         jsr cf_ps
         lda #<ne_rows
         ldy #>ne_rows
-        ldx #6
+        ldx #7
         jsr mn_set
 _key    jsr mn_key
         cmp #'q'
@@ -159,9 +174,16 @@ _key    jsr mn_key
         beq _ed
         cmp #'d'
         beq _del
+        cmp #'r'
+        beq _tr
         cmp #'e'
         bne _key
+        ldx #2
         lda #35                 ; enabled: Enter turns it on and off
+        bne _tg
+_tr     ldx #4                  ; names: R turns real name and handle over
+        lda #76
+_tg     stx nt_f
         jsr nt_at
         ldy #0
         lda (ZP_PTR),y
@@ -174,7 +196,7 @@ _st     sta (ZP_PTR),y
         iny
         lda #0
         sta (ZP_PTR),y
-        lda #2
+        lda nt_f
         jsr nt_sv
         jmp ne_show
 _ed     stx nt_f
@@ -332,7 +354,7 @@ _f      stx nt_f
         jsr kv_get
         ldx nt_f
         inx
-        cpx #4
+        cpx #5
         bcc _f
 _nx     inc nt_k
         lda nt_k
@@ -372,13 +394,14 @@ k_net   .text "NET", 0
 k_adr   .text "ADR", 0
 k_on    .text "ON", 0
 k_org   .text "ORG", 0
-nk_lo   .byte <k_net, <k_adr, <k_on, <k_org
-nk_hi   .byte >k_net, >k_adr, >k_on, >k_org
-nk_off  .byte 0, 13, 35, 37
-nk_mx   .byte 12, 21, 1, 38
-nk_ec   .byte 13, 13, 13, 2     ; the column where each field's text starts
+k_rn    .text "RN", 0
+nk_lo   .byte <k_net, <k_adr, <k_on, <k_org, <k_rn
+nk_hi   .byte >k_net, >k_adr, >k_on, >k_org, >k_rn
+nk_off  .byte 0, 13, 35, 37, 76
+nk_mx   .byte 12, 21, 1, 38, 1
+nk_ec   .byte 13, 13, 13, 2, 13 ; the column where each field's text starts
 nl_rows .byte 2, '1', 3, '2', 4, '3', 5, '4', 6, '5', 7, '6', 8, '7', 9, '8', 11, 'q'
-ne_rows .byte 2, 'n'|$80, 3, 'a'|$80, 4, 'e', 7, 'o'|$80, 9, 'q', 11, 'd'
+ne_rows .byte 2, 'n'|$80, 3, 'a'|$80, 4, 'e', 5, 'r', 8, 'o'|$80, 10, 'q', 12, 'd'
 nr_lo   .for i = 0, i < 8, i += 1
         .byte <(nt_rec+i*NT_REC)
         .next
@@ -395,6 +418,9 @@ s_nh    .text $9E, "NETWORK ", 0
 s_e1    .text 13, 13, $9F, "  Network  : ", $05, 0
 s_e2    .text 13, $9F, "  Address  : ", $05, 0
 s_e3    .text 13, $9F, "  Enabled  : ", $05, 0
+s_e5    .text 13, $9F, "  Names    : ", $05, 0
+s_real  .text "real name", 0
+s_hand  .text "handle", 0
 s_e4    .text 13, 13, $9F, "  Origin line:", 13, $05, "  ", 0
 s_back  .text 13, 13, "                 ", $9B, $12, " BACK ", $92, 0
 s_del   .text 13, 13, "                 ", $9B, $12, " DELETE ", $92, 0

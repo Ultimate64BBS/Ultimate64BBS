@@ -1,11 +1,11 @@
 ; ovl_nets.asm - NETS.OVL: F3, the networks of one board (FidoNet and the othernets; docs/message-ranges.md, "F3 board settings")
 ;
 ; Called by the core's setup_ui when the board editor (BEDIT.OVL) returns with ovl_op 9 (its Networks row); the editor comes up
-; again when this one ends. The board is bd_sel. Up to four networks; each one is the file FTN1.CFG .. FTN4.CFG in the board's
+; again when this one ends. The board is bd_sel. Up to eight networks; each one is the file FTN1.CFG .. FTN8.CFG in the board's
 ; folder, KEY=value lines: NET (the network, up to 12 characters, capitals: the name the NET command puts on a base), ADR (the
 ; address, zone:net/node[.point][@domain], up to 21), ON (Y or N), ORG (the origin line, up to 38). The uplink, the password and the
 ; packing rules stay in the tosser's own configuration.
-; The list shows the four networks (Enter opens one); a network's page edits its four fields, every change is written at once.
+; The list shows the eight networks (Enter opens one); a network's page edits its four fields, every change is written at once; D deletes the network (its file).
 
         .enc "none"
 OVL_BASE = $E000
@@ -72,21 +72,21 @@ _r      lda #13
         jsr nt_yn
         inc nt_k
         lda nt_k
-        cmp #4
+        cmp #8
         bcc _r
         lda #<s_back
         ldy #>s_back
         jsr cf_ps
         lda #<nl_rows
         ldy #>nl_rows
-        ldx #5
+        ldx #9
         jsr mn_set
         jsr mn_key
         cmp #'q'
         beq _out
         sec
         sbc #'1'
-        cmp #4
+        cmp #8
         bcs nt_list
         sta nt_k
         jsr net_edit
@@ -138,9 +138,12 @@ ne_show lda #$93
         lda #<s_back
         ldy #>s_back
         jsr cf_ps
+        lda #<s_del
+        ldy #>s_del
+        jsr cf_ps
         lda #<ne_rows
         ldy #>ne_rows
-        ldx #5
+        ldx #6
         jsr mn_set
 _key    jsr mn_key
         cmp #'q'
@@ -154,6 +157,8 @@ _key    jsr mn_key
         ldx #3
         cmp #'o'
         beq _ed
+        cmp #'d'
+        beq _del
         cmp #'e'
         bne _key
         lda #35                 ; enabled: Enter turns it on and off
@@ -199,6 +204,26 @@ _sv     lda nt_f
         jsr nt_sv
 _again  jmp ne_show
 _back   rts
+_del    jsr nt_cd               ; delete: the network's file goes, its entry is empty again
+        bcs _dz
+        jsr nt_fn
+        sta ZP_STR
+        sty ZP_STR+1
+        lda #$01
+        sta dos_hdr
+        lda #$09
+        sta dos_hdr+1
+        ldx #2
+        jsr dos_str
+        jsr dos_send
+_dz     lda #0
+        jsr nt_at
+        ldy #NT_REC-1
+        lda #0
+_dl     sta (ZP_PTR),y
+        dey
+        bpl _dl
+        rts
 
 ; ---- helpers
 ; nt_at: A = an offset in network nt_k -> ZP_PTR
@@ -284,7 +309,7 @@ _zz     sta (ZP_PTR),y
         bpl _zz
         inc nt_k
         lda nt_k
-        cmp #4
+        cmp #8
         bcc _z
         jsr nt_cd
         bcs _x
@@ -311,7 +336,7 @@ _f      stx nt_f
         bcc _f
 _nx     inc nt_k
         lda nt_k
-        cmp #4
+        cmp #8
         bcc _n
 _x      rts
 
@@ -352,10 +377,14 @@ nk_hi   .byte >k_net, >k_adr, >k_on, >k_org
 nk_off  .byte 0, 13, 35, 37
 nk_mx   .byte 12, 21, 1, 38
 nk_ec   .byte 13, 13, 13, 2     ; the column where each field's text starts
-nl_rows .byte 2, '1', 3, '2', 4, '3', 5, '4', 7, 'q'
-ne_rows .byte 2, 'n'|$80, 3, 'a'|$80, 4, 'e', 7, 'o'|$80, 9, 'q'
-nr_lo   .byte <nt_rec, <(nt_rec+NT_REC), <(nt_rec+2*NT_REC), <(nt_rec+3*NT_REC)
-nr_hi   .byte >nt_rec, >(nt_rec+NT_REC), >(nt_rec+2*NT_REC), >(nt_rec+3*NT_REC)
+nl_rows .byte 2, '1', 3, '2', 4, '3', 5, '4', 6, '5', 7, '6', 8, '7', 9, '8', 11, 'q'
+ne_rows .byte 2, 'n'|$80, 3, 'a'|$80, 4, 'e', 7, 'o'|$80, 9, 'q', 11, 'd'
+nr_lo   .for i = 0, i < 8, i += 1
+        .byte <(nt_rec+i*NT_REC)
+        .next
+nr_hi   .for i = 0, i < 8, i += 1
+        .byte >(nt_rec+i*NT_REC)
+        .next
 n_f     .text "FTN1.CFG", 0
 
 s_head  .text $9E, "NETWORKS  BOARD ", 0
@@ -368,6 +397,7 @@ s_e2    .text 13, $9F, "  Address  : ", $05, 0
 s_e3    .text 13, $9F, "  Enabled  : ", $05, 0
 s_e4    .text 13, 13, $9F, "  Origin line:", 13, $05, "  ", 0
 s_back  .text 13, 13, "                 ", $9B, $12, " BACK ", $92, 0
+s_del   .text 13, 13, "                 ", $9B, $12, " DELETE ", $92, 0
 s_yes   .text "yes", 0
 s_no    .text "no", 0
 s_wr    .text 13, $1C, "Write failed. Press a key.", 13, $9B, 0
@@ -376,4 +406,4 @@ nt_k    .byte 0
 nt_f    .byte 0
 pf_w    .byte 0
 pf_y    .byte 0
-nt_rec  .fill 4 * NT_REC
+nt_rec  .fill 8 * NT_REC

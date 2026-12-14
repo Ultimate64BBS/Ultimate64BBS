@@ -2,7 +2,7 @@
 ;
 ; The sysop asks for the address (zone:net/node[.point]), the name and the subject, writes the text in the line editor; the text becomes a type 2+ packet with one
 ; private message in <board>/FTN/OUT (the mailer or tosser picks it up), and a copy is posted in the base the sysop is in (the NETMAIL base: a line at the end
-; of the text says where it went). The network is the first one that is on in FTN1.CFG .. FTN4.CFG with the zone of the address, else the first one that is on;
+; of the text says where it went). The network is the first one that is on in FTN1.CFG .. FTN8.CFG with the zone of the address, else the first one that is on;
 ; its ADR= is the sender. The text is in the editor's state in the REU (as MSGS2.OVL's posts).
 ; ovl_op 1: NM typed. 2: the address is typed. 3: the name. 4: the subject (then the editor starts). 9: the editor saved (the editor goes to e_ovl, this overlay).
 
@@ -607,7 +607,7 @@ _ck     lda fo
         sta fo
 _nx     inc n_cfg+3
         lda n_cfg+3
-        cmp #'5'
+        cmp #'9'
         bcc _n
         lda fo
         beq _no

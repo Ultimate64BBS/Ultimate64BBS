@@ -231,6 +231,10 @@ Not an address. Send netmail to:
 [NMNAM]
 To name (ENTER for Sysop): 
 
+; NM: after the address: the name the netmail goes out under (v108: the username or the handle) and this board's address (v109).
+[NMSEND]
+cjSending as v108} at v109}n1
+
 ; NM: no network is switched on for this board.
 [NMNON]
 No network is on (F3, the board's Networks page).

@@ -162,6 +162,7 @@ _ky     dex
         bne _ky
 _kd     lda e_s2                ; the name came with the address: on to the subject
         beq _nq
+        jsr nm_show
         ldx #4
         lda #<m_subjp
         ldy #>m_subjp
@@ -199,10 +200,54 @@ _s      lda s_sysop,x
         beq _k
         inx
         bne _s
-_k      ldx #4
+_k      jsr nm_show
+        ldx #4
         lda #<m_subjp
         ldy #>m_subjp
         jmp nm_ask
+
+; nm_show: before the subject: "Sending as NAME at ADDRESS" (the name the packet will carry and the address of the network it goes out on)
+nm_show lda #<nm_ad
+        sta ZP_STR
+        lda #>nm_ad
+        sta ZP_STR+1
+        jsr pa_addr
+        bcs _r
+        ldx #7
+_d      lda pv,x
+        sta V+8,x
+        dex
+        bpl _d
+        jsr find_org
+        bcs _r                  ; (no network is on: nm_save says so)
+        ldx cur
+        lda n_uidx,x
+        jsr ur_get
+        jsr rn_name
+        sta ZP_STR
+        sty ZP_STR+1
+        ldy #0
+_n      lda (ZP_STR),y
+        beq _nz
+        sta bi_gstr + 8 * 32,y
+        iny
+        cpy #31
+        bcc _n
+_nz     lda #0
+        sta bi_gstr + 8 * 32,y
+        ldy #0
+_a      lda sadr,y
+        beq _az
+        sta bi_gstr + 9 * 32,y
+        iny
+        cpy #23
+        bcc _a
+_az     lda #0
+        sta bi_gstr + 9 * 32,y
+        lda #<m_send
+        ldy #>m_send
+        jmp msg_ob
+_r      rts
 
 nm_sub  jsr p_stin
         ldx #47
@@ -1098,6 +1143,7 @@ m_canc  #named "BDCANC"
 m_adr   #named "NMADR"
 m_bad   #named "NMBAD"
 m_nam   #named "NMNAM"
+m_send  #named "NMSEND"
 m_nonet #named "NMNON"
 m_fail  #named "NMFAIL"
 m_ok    #named "NMOK"

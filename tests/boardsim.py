@@ -1929,28 +1929,28 @@ def pw_scenario(prg, fs):
         (lambda r: probed(1)(r) and probed(2)(r), lambda r, mc: (r.send(0, 1, ANSI_REPLY), r.send(0, 2, ANSI_REPLY))),
     ] + login(1, b"boss") + login(2, b"bob") + [
         (lambda r: pr(1, 1)(r) and pr(2, 1)(r), snd(2, b"eu\r")),
-        (seen(2, b"Enter the # of the item", 1), snd(2, b"8\r")),
+        (seen(2, b"Enter the # of the item", 1), snd(2, b"7\r")),
         (seen(2, b"Current password: "), snd(2, b"wrong\r")),
         (seen(2, b"That is not your password."), snd(2, b"\r")),
         (pr(2, 2), snd(2, b"eu\r")),
-        (seen(2, b"Enter the # of the item", 2), snd(2, b"8\r")),
+        (seen(2, b"Enter the # of the item", 2), snd(2, b"7\r")),
         (seen(2, b"Current password: ", 2), snd(2, b"secret\r")),
         (seen(2, b"New password: "), snd(2, b"abc\r")),
-        (seen(2, b"At least 4 characters."), snd(2, b"\r")),
+        (seen(2, b"At least 8 characters."), snd(2, b"\r")),
         (pr(2, 3), snd(2, b"eu\r")),
-        (seen(2, b"Enter the # of the item", 3), snd(2, b"8\r")),
+        (seen(2, b"Enter the # of the item", 3), snd(2, b"7\r")),
         (seen(2, b"Current password: ", 3), snd(2, b"secret\r")),
         (seen(2, b"New password: ", 2), snd(2, b"newpw123\r")),
         (seen(2, b"Again: "), snd(2, b"newpw2\r")),
         (seen(2, b"The two do not match."), snd(2, b"\r")),
         (pr(2, 4), snd(2, b"eu\r")),
-        (seen(2, b"Enter the # of the item", 4), snd(2, b"8\r")),
+        (seen(2, b"Enter the # of the item", 4), snd(2, b"7\r")),
         (seen(2, b"Current password: ", 4), snd(2, b"secret\r")),
         (seen(2, b"New password: ", 3), snd(2, b"newpw123\r")),
         (seen(2, b"Again: ", 2), snd(2, b"newpw123\r")),
         (seen(2, b"Password changed."), snd(2, b"\r")),
         (pr(2, 5), snd(2, b"eu\r")),
-        (seen(2, b"Enter the # of the item", 5), snd(2, b"8\r")),
+        (seen(2, b"Enter the # of the item", 5), snd(2, b"7\r")),
         (seen(2, b"Current password: ", 5), snd(2, b"newpw123\r")),
         (seen(2, b"New password: ", 4), snd(2, b"\r")),
         (pr(2, 6), snd(1, b"ea 2\r")),
@@ -1973,7 +1973,7 @@ def pw_scenario(prg, fs):
     d2 = st(relay, 2)
     ok = check("PW finished", done and finished, d2[-400:])
     ok &= check("the wrong current password is refused", b"That is not your password." in d2)
-    ok &= check("a short new password is refused", b"At least 4 characters." in d2)
+    ok &= check("a short new password is refused", b"At least 8 characters." in d2)
     ok &= check("two different new passwords are refused", b"The two do not match." in d2)
     ok &= check("a good change is accepted and the new password is then the current one", b"Password changed." in d2 and d2.count(b"New password: ") >= 4)
     ok &= check("the passwords show as stars", b"newpw123" not in d2 and b"zork9999" not in d2 and b"secret" not in d2)

@@ -23,6 +23,7 @@ rl_rq        = $BEC1
 rl_bi        = $BEC2
 rl_any       = $BEC3
 rl_ref       = $BEC4
+ur_name      = $BEC5       ;  36 bytes (users.asm: the typed name; the handle or the username)
 ovl_lhi      = $BE80       ;  64 bytes ($BEC0-$BEC4: the F5 reload's state; $BEC5-$BEF3 free; bd_tab is at $BEF4)
 
         .section init

@@ -89,7 +89,7 @@ keys are echoed back to them. F3 locks their keyboard if you need to, and F7 the
 
 ## Accounts
 
-`EA` opens the account editor. Search by handle or number, then pick the item to change. The items are 1 handle, 2 real name, 3 location, 4 email, 5 level, 6 password, 7 banner and D delete this account; the real name, location and email must not be empty.
+`EA` opens the account editor. Search by handle or number, then pick the item to change. The items are 1 handle, 2 username, 3 location, 5 level, 6 password, 7 banner and D delete this account (there is no email any more). The username is the caller's real name as first.last (letters and dots; a typed space is a dot, capitals are kept as typed, at most 35 characters); only the sysop can change it or the handle, and no two accounts may share a handle or a username (`Sysop` is nobody's). `D` on an account that is already deleted asks again and then frees its handle and username for good; the account number stays unused.
 Changes take effect at once and are saved to the account's own folder under `BOARD/USERS`.
 
 Access levels: 0 new (waiting for the sysop), 1 user, 2 assistant sysop, 3 sysop. What each level may do is set

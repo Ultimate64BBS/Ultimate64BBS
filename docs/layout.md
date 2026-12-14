@@ -29,7 +29,7 @@ U64BBS/
       <BASE>/<shard>/M*.TXT     the posts (the content), and in a file base the uploaded files directly in <BASE>/ under their own names
     <NAME>/<NAME>.PF          a PFile named in MAIN.MEN (the main menu is the one area with no folder of its own): its program and saved records (NAME.BIN)
     USERLIST.BIN                 the accounts
-    USERS/<NNN>/              one folder for each account: PROFILE.TXT, SECQ.SEQ, MAIL/, the *.PTR files
+    USERS/<NNN>/              one folder for each account: SECQ.SEQ, MAIL/, the *.PTR files
     SOUNDS/PAGE/PAGE.SEQ      the paging tune
     LOG/YYYYMMDD.TXT          the daily log
     MAINT.CFG                 the nightly maintenance settings, made by the sysop; optional
@@ -97,7 +97,7 @@ BOARD/PFILES/                  the P-Files area            BOARD/GFILES/ and BOA
 
 ## Profiles
 
-`BOARD/USERS/NNN/PROFILE.TXT` (NNN = the account number, three digits) holds four CRLF lines: where he is from, his banner, his real name, his email. The REG overlay reads and writes them (MENU.OVL also reads line 2 for WHO), so they cost no RAM while a caller is online. **The banner is 26 characters at most**: typing stops there (`line_key`), the save cuts it (`eu_enter`), and WHO shows it on the line under the handle (v123-v126, with the line end and indent in v100-v103). `EU` edits all four for the caller himself; `EA n` shows the four of any account (rows 4-7) and the sysop edits them there. v2 (real name) of a logged-on caller is the first 16 characters of his real name, his handle when there is none (loaded at logon, refreshed when he changes it with `EU`).
+The profile of an account is in its 256 byte record (REU bank 1 and `PROF/USERLIST.BIN`, version 2; `docs/userlist-plan.md`): bytes 0-63 the login record, 64-99 the **username** (the real name as `First.Last`, 35 characters, letters and dots), 100-126 where he is from, 127-153 the banner. No email. The REG overlay reads and writes them (`pr_load`/`pr_save`/`pr_set`; MENU.OVL fetches the banner for WHO), so they cost no RAM while a caller is online. **The banner is 26 characters at most**: typing stops there (`line_key`), the save cuts it (`eu_enter`), and WHO shows it on the line under the handle (v123-v126, with the line end and indent in v100-v103). `EU` edits from and banner for the caller himself (handle and username are read only); `EA n` shows them for any account and the sysop edits them there. v2 (real name) of a logged-on caller is the first 16 characters of his username, his handle when there is none (loaded at logon).
 
 ## Edit screens
 

@@ -3,12 +3,13 @@
 
 usage: migrate_cnet.py bbs.udata4 OUTDIR
 
-Writes OUTDIR/USERLIST.BIN (put it in LOCAL/DATA) and OUTDIR/USERS/NNN/PROFILE.TXT (LOCAL/DATA/USERS). The first record becomes the
+Writes OUTDIR/USERLIST.BIN (version 2: 256 byte records, put it in LOCAL/DATA; the username is the real name with its spaces turned into
+dots, A-Z a-z and . only; from and banner are in the record, there is no email any more). The first record becomes the
 sysop (level 3), the others level 1. Passwords are taken as stored (C-Net keeps them in clear text) and saved as salted
 SHA-256 of the capitals (C-Net did not tell capitals from small letters, nor does the board).
 Record layout used (offsets in the 672 byte record): 4 handle (21), 25 real name (26), 82 city and state (31), 164 email (35),
 149 password (15), 494 plan line (shown as the banner unless it is C-Net's default)."""
-import hashlib, os, sys
+import hashlib, os, re, sys
 
 R = 672
 DEFAULT_PLAN = "Be nice to me, I'm new! :)"
@@ -37,18 +38,18 @@ def main(src, out):
         level, flags = (3, 3) if n == 1 else (1, 1)
         rec = bytes([flags, level]) + name.encode().ljust(16, b"\0") + salt + hashlib.sha256(salt + pw).digest() + bytes(2) + bytes(4)
         assert len(rec) == 64
-        recs.append(rec)
-        email = field(r, 164, 199)
         plan = field(r, 494, 541)
         if plan == DEFAULT_PLAN:
             plan = ""
-        lines = [field(r, 82, 113)[:31], plan[:47], field(r, 25, 51)[:47], email[:47]]
-        profiles.append((n, lines))
+        real = re.sub(r"[^A-Za-z.]+", ".", field(r, 25, 51)).strip(".")[:35]
+        if "." not in real:
+            real = ""                      # not first and last: the sysop sets it (EA)
+        rec += real.encode().ljust(36, b"\0") + field(r, 82, 113)[:26].encode("latin1").ljust(27, b"\0") + plan[:26].encode("latin1").ljust(27, b"\0") + bytes(102)
+        assert len(rec) == 256
+        recs.append(rec)
+        profiles.append((n, [real, rec[100:127].rstrip(b"\0").decode("latin1"), rec[127:154].rstrip(b"\0").decode("latin1")]))
     os.makedirs(out, exist_ok=True)
-    open(os.path.join(out, "USERLIST.BIN"), "wb").write(b"U64U" + bytes([1, 64, len(recs), 0]) + b"".join(recs))
-    for n, lines in profiles:
-        os.makedirs(os.path.join(out, "USERS", "%03d" % n), exist_ok=True)
-        open(os.path.join(out, "USERS", "%03d" % n, "PROFILE.TXT"), "wb").write("".join(l + "\r\n" for l in lines).encode("latin1"))
+    open(os.path.join(out, "USERLIST.BIN"), "wb").write(b"U64U" + bytes([2, 0, len(recs), 0]) + b"".join(recs))
     for n, lines in profiles:
         print(n, recs[n - 1][2:18].rstrip(b"\0").decode(), lines)
 

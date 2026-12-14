@@ -27,15 +27,17 @@ def P(name, module=None):
 CFG = b"NAME=Test\r\nSYSOP=Sysop\r\nHOST=192.168.1.2\r\nPORT=6400\r\n"
 
 
-def user_rec(name, pw, flags=1, level=1, calls=0):
-    """one 64 byte record of the USERS file (see src/users.asm): salted SHA-256 of salt + password"""
+def user_rec(name, pw, flags=1, level=1, calls=0, username=b"", frm=b"", banner=b""):
+    """one 256 byte record of the USERS file (see src/users.asm, version 2): the 64 byte login record (salted SHA-256 of salt + password),
+    then the username (64), from (100) and banner (127)"""
     import hashlib
     salt = bytes((7 * i + len(name)) & 255 for i in range(1, 9))
-    return bytes([flags, level]) + name.ljust(16, b"\0") + salt + hashlib.sha256(salt + pw.upper()).digest() + bytes([calls & 255, calls >> 8]) + b"\0" * 4
+    rec = bytes([flags, level]) + name.ljust(16, b"\0") + salt + hashlib.sha256(salt + pw.upper()).digest() + bytes([calls & 255, calls >> 8]) + b"\0" * 4
+    return rec + username.ljust(36, b"\0") + frm.ljust(27, b"\0") + banner.ljust(27, b"\0") + b"\0" * 102
 
 
 def users_file(*recs):
-    return b"U64U" + bytes([1, 64, len(recs), 0]) + b"".join(recs)
+    return b"U64U" + bytes([2, 0, len(recs), 0]) + b"".join(recs)
 
 
 def screen_ram(mc, rows=25):

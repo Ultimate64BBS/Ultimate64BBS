@@ -29,16 +29,16 @@
 ; EA table (40 columns) when the account edited is the sysop's (account 1): the level is shown grey, it cannot change.
 ; v108-v119 are filled by REG.OVL.
 [EAOWN]
-f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgName.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 4) cgEmail.13}ch:cj v115}n1co 5) Level.13}: v109}n1cj 6) cgPassword.13}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgUsername.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1co 5) Level.13}: v109}n1cj 6) cgPassword.13}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 ; Same as EAOWN for callers of 60 columns or more: the items go two to a line.
 [EAOWN8]
-f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgName.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1co 5) Level.13}: v109}.41}cj 6) cgPassword.54}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgUsername.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} n1co 5) Level.13}: v109}.41}cj 6) cgPassword.54}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 ; EA table (40 columns) for every other account: all items can change, with Level and Delete.
 [EAUSER]
-f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgName.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 4) cgEmail.13}ch:cj v115}n1 5) cgLevel.13}ch:cj v109}n1 6) cgPassword.13}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}n1 2) cgUsername.13}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}n1 5) cgLevel.13}ch:cj v109}n1 6) cgPassword.13}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 ; Same as EAUSER for callers of 60 columns or more (two items to a line).
 [EAUSER8]
-f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgName.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1 5) cgLevel.13}ch:cj v109}.41} 6) cgPassword.54}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhEdit Account v110}.99}z0n1cj 1) cgHandle.13}ch:cj v108}.41} 2) cgUsername.54}ch:cj v114}n1 3) cgFrom.13}ch:cj v112}.41} n1 5) cgLevel.13}ch:cj v109}.41} 6) cgPassword.54}ch:cj ********n1 7) cgBanner.13}ch:cj v113}v116}n1n1 D) cgDelete this accountn1n1ckv119}cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 ; EA with no account typed: asks for a handle or number.
 [EAWHO]
 n1cqEdit Accountch: cqEnter a user handle or number.n1ch: cj
@@ -51,6 +51,9 @@ That account is deleted.
 ; EA: the account was deleted.
 [ENDELOK]
 Account deleted.
+; EA: a deleted account was deleted for good: its handle and username are free again.
+[ENHARDOK]
+Names freed.
 ; EA: the level typed is not 0 to 3.
 [ENLVL03]
 The level must be 0 to 3.
@@ -161,16 +164,16 @@ Visual editor
 n1cgBannerch: cjv113}v116}
 ; EU: the prompt of item 2, Real name (v114).
 [EUASK3]
-n1cgReal namech: cjv114}
+n1cgUsernamech: cjv114}
 ; EU: the prompt of item 4, Email (v115).
 [EUASK4]
 n1cgEmailch: cjv115}
-; EU table (40 columns): "User Info" with Handle, Name, From, Email, Question, Answer, Banner, Password.
+; EU table (40 columns): "User Info" with Handle, Username, From, Question, Answer, Banner, Password.
 [EUTAB]
-f1cvzhUser Info.99}z0n1co 1) Handle.12}: v108}n1cj 2) cgName.12}ch:cj v114}n1 3) cgFrom.12}ch:cj v112}n1 4) cgEmail.12}ch:cj v115}n1 5) cgQuestion.12}ch:cj v117}n1 6) cgAnswer.12}ch:cj v118}n1 7) cgBanner.12}ch:cj v113}v116}n1 8) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhUser Info.99}z0n1co 1) Handle.12}: v108}n1cj 2) cgUsername.12}ch:cj v114}n1 3) cgFrom.12}ch:cj v112}n1 5) cgQuestion.12}ch:cj v117}n1 6) cgAnswer.12}ch:cj v118}n1 7) cgBanner.12}ch:cj v113}v116}n1 8) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 ; Same as EUTAB for callers of 60 columns or more (two items to a line).
 [EUTAB8]
-f1cvzhUser Info.99}z0n1co 1) Handle.12}: v108}.41}cj 2) cgName.54}ch:cj v114}n1 3) cgFrom.12}ch:cj v112}.41} 4) cgEmail.54}ch:cj v115}n1 5) cgQuestion.12}ch:cj v117}.41} 6) cgAnswer.54}ch:cj v118}n1 7) cgBanner.12}ch:cj v113}v116}n1 8) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
+f1cvzhUser Info.99}z0n1co 1) Handle.12}: v108}.41}cj 2) cgUsername.54}ch:cj v114}n1 3) cgFrom.12}ch:cj v112}.41} n1 5) cgQuestion.12}ch:cj v117}.41} 6) cgAnswer.54}ch:cj v118}n1 7) cgBanner.12}ch:cj v113}v116}n1 8) cgPassword.12}ch:cj ********n1n1cnv111}cqEnter the # of the item to change, or press ENTER to continue.n1ch: cj
 ; The global command list ("?" then Y) heading.
 [HELP]
 f1cvzhGlobal Commands.99}z0n2

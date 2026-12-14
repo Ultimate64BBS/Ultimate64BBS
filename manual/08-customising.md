@@ -150,7 +150,7 @@ is `docs/pfile-sdk.md` in the repository, and the chapter *Advanced: the P-File 
 ## The user list
 
 At the user list prompt: `>` (or Enter, space) next page, `<` the page before, `Q` leaves, a number and Enter shows that
-user (number, handle, level, calls, From and Banner; never the real name or email). The page layout is the section
+user (number, handle, level, calls, From and Banner; never the username). The page layout is the section
 `[ULIST]`, which draws each of the twenty rows from three parts so that each can have its own colour.
 
 ## The security question

@@ -285,16 +285,16 @@ _ns     cmp #'0'
         bcc _cp
 _nd     ldy #2
         sty m_dig+1
-_cp     cpx #16                 ; ... but only 16 characters are copied for ur_find
+_cp     cpx #35                 ; ... but only 35 characters are copied for ur_find (a handle or a username)
         bcs _nx
         sta ur_name,x
 _nx     inx
         bne _c
 _e      lda #0
         ldx e_len
-        cpx #17
+        cpx #36
         bcc _z
-        ldx #16
+        ldx #35
 _z      sta ur_name,x
         lda m_dig
         beq _lc

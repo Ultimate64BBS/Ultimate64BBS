@@ -1033,7 +1033,7 @@ _nx     ldx tmp_a
 _end    jmp fb_run
 
 ; --- the banners of WHO: v123-v126 the banner (26 characters at most) of the callers on port 1-4; v100-v103 hold the line end and indent that go before it ---
-; The banner is line 2 of LOCAL/USERS/NNN/PROFILE.TXT, read from the disk now: nothing of it stays in RAM. A caller
+; The banner is in the account's record in the REU (offset 127): nothing of it stays in RAM. A caller
 ; who is hidden, not logged on yet, or has none gets an empty variable.
 fb_run:
         lda #1
@@ -1093,82 +1093,33 @@ fb_mp:
         adc #0
         sta ZP_RG+1
         rts
-; fb_read: A = the account number: its profile into uci_resp, the second line into the port's variable
+; fb_read: A = the account number: its banner (26 characters and a zero, at 127 in its record) is fetched into the port's variable
 fb_read:
-        ldx #0
-_d      sec
-        sbc #100
-        bcc _d1
-        inx
-        bcs _d
-_d1     adc #100
-        pha
-        txa
-        clc
-        adc #'0'
-        sta fb_dir+11
-        pla
-        ldx #0
-_d2     sec
-        sbc #10
-        bcc _d3
-        inx
-        bcs _d2
-_d3     adc #10
-        pha
-        txa
-        clc
-        adc #'0'
-        sta fb_dir+12
-        pla
-        clc
-        adc #'0'
-        sta fb_dir+13
-        lda #<fb_dir
-        ldy #>fb_dir
-        jsr dos_dir
-        lda #DA_READ
-        ldx #<fb_pf
-        ldy #>fb_pf
-        jsr dos_open
-        bcs _x
-        lda #200
-        ldx #0
-        jsr dos_read            ; (the bytes are in uci_resp)
-        ldx #0
-_s1     cpx uci_resp_len        ; past the first line (From)
-        bcs _cl
-        lda uci_resp,x
-        inx
-        cmp #10
-        bne _s1
-        cpx uci_resp_len        ; no banner (an empty line): the variable stays empty
-        bcs _cl
-        lda uci_resp,x
-        cmp #13
-        beq _cl
-        cmp #10
-        beq _cl
-        jsr fb_ptr              ; the variable: the banner, 26 characters at most (its line end and indent are in the marker)
-        lda #1
+        sta reu_off+1
+        jsr fb_ptr
+        lda ZP_RG
+        sta reu_c64
+        lda ZP_RG+1
+        sta reu_c64+1
+        lda #127
+        sta reu_off
+        lda #RB_USERS
+        sta reu_bank
+        lda #27
+        sta reu_len
+        lda #0
+        sta reu_len+1
+        lda #RC_FETCH
+        jsr reu_do
+        ldy #26
+        lda #0
+        sta (ZP_RG),y
         sta fb_has
-        ldy #0
-_cp     cpx uci_resp_len
-        bcs _ez
-        lda uci_resp,x
-        inx
-        cmp #13
-        beq _ez
-        cmp #10
-        beq _ez
-        sta (ZP_RG),y
-        iny
-        cpy #26
-        bcc _cp
-_ez     lda #0
-        sta (ZP_RG),y
-_cl     jsr dos_close
-        lda fb_has              ; a banner: its marker is a line end (CR) and five spaces (the handle's column)
+        tay
+        lda (ZP_RG),y
+        beq _cl
+        inc fb_has
+_cl        lda fb_has              ; a banner: its marker is a line end (CR) and five spaces (the handle's column)
         beq _x
         jsr fb_mp
         ldy #0
@@ -1191,8 +1142,6 @@ _cl     jsr dos_close
 _x      rts
 fb_p    .byte 0
 fb_has  .byte 0
-fb_dir  .null "PROF/USERS/000"
-fb_pf   .null "PROFILE.TXT"
 
 ; who_copy: the zero terminated string at (ZP_STR) to (ZP_RG), at most 31 characters
 who_copy:

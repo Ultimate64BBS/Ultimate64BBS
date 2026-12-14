@@ -448,8 +448,7 @@ _t      stx q0
         ldx cur
         lda n_uidx,x
         jsr ur_get
-        lda #<(ur_rec+UR_NAME)
-        ldy #>(ur_rec+UR_NAME)
+        jsr rn_name             ; the username (a space for each dot) when the network says RN=Y, else the handle
         jsr ws
         lda #0
         jsr wb
@@ -693,7 +692,9 @@ _nx     inc n_cfg+3
         rts
 _no     sec
         rts
-cp_s    ldy #23
+cp_s    lda n_cfg+3             ; (the network chosen: its file is read again for RN=)
+        sta sel_n
+        ldy #23
 _c      lda tadr,y
         sta sadr,y
         dey
@@ -942,6 +943,86 @@ mp      .word 0
 cl      .byte 0
 hi      .byte 0
 fo      .byte 0
+sel_n   .byte 0
+rn_y    .byte 0
+k_rn    .null "RN="
+
+; rn_name: -> A/Y = the name the netmail goes out under (the caller is in ur_rec): the username with spaces when RN=Y is in the file
+; of the network chosen and he has one, else his handle
+rn_name lda sel_n
+        sta n_cfg+3
+        lda #<n_prof
+        ldy #>n_prof
+        jsr dos_dir
+        bcs _h
+        lda #DA_READ
+        ldx #<n_cfg
+        ldy #>n_cfg
+        jsr dos_open
+        bcs _h
+        lda #250
+        ldx #0
+        jsr dos_read
+        lda #0
+        sta rn_y
+        ldx #0
+_s      lda uci_resp,x          ; "RN=" and a Y
+        cmp #'R'
+        bne _n
+        lda uci_resp+1,x
+        cmp #'N'
+        bne _n
+        lda uci_resp+2,x
+        cmp #'='
+        bne _n
+        lda uci_resp+3,x
+        and #$DF
+        cmp #'Y'
+        bne _n
+        inc rn_y
+        bne _e
+_n      inx
+        cpx uci_resp_len
+        bcc _s
+_e      jsr dos_close
+        lda rn_y
+        bne _y
+_h      lda #<(ur_rec+UR_NAME)
+        ldy #>(ur_rec+UR_NAME)
+        rts
+_y      ldx cur
+        lda n_uidx,x
+        sta reu_off+1
+        lda #64
+        sta reu_off
+        lda #<cbuf
+        sta reu_c64
+        lda #>cbuf
+        sta reu_c64+1
+        lda #RB_USERS
+        sta reu_bank
+        lda #36
+        sta reu_len
+        lda #0
+        sta reu_len+1
+        lda #RC_FETCH
+        jsr reu_do
+        lda cbuf
+        beq _h
+        ldx #0
+_d      lda cbuf,x
+        cmp #'.'
+        bne _k
+        lda #' '
+        sta cbuf,x
+_k      inx
+        cpx #35
+        bcc _d
+        lda #0
+        sta cbuf+35
+        lda #<cbuf
+        ldy #>cbuf
+        rts
 px      .byte 0
 nd      .byte 0
 nz      .byte 0

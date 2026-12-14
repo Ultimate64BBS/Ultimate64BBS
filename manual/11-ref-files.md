@@ -23,7 +23,7 @@ The program and the shipped files live in the system folder; the machine file is
     <BASE>/_BBS/                 the meta of a message base (BASE.INF, ITEMS, the index); its posts are <BASE>/<shard>/M*.TXT, the files of a
                                  file base are directly in <BASE>/
   USERLIST.BIN                   the accounts
-  USERS/<NNN>/                   one folder per account: PROFILE.TXT, SECQ.SEQ, MAIL/
+  USERS/<NNN>/                   one folder per account: SECQ.SEQ, MAIL/
   SOUNDS/PAGE/PAGE.SEQ           the paging tune (each board has its own; a board without one plays a short bell)
   LOG/YYYYMMDD.TXT               the daily log
   MAINT.CFG                      nightly maintenance settings (optional, made by you)
@@ -79,6 +79,6 @@ The board keeps its rarely used code in overlay files in `SYSTEM/OVERLAYS` (`SET
 
 ## Account files
 
-`PROFILE.TXT` has four lines: where the caller is from, their banner, their real name, their email. `SECQ.SEQ` holds the
+A caller's username, where they are from and their banner are in their 256 byte record of `USERLIST.BIN`, not in a file. `SECQ.SEQ` holds the
 security question and the salted hash of the answer; delete it and the account has no question. Deleting an account with
 `EA` removes its folder's files; the account number is never reused.

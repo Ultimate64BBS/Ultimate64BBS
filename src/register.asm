@@ -51,7 +51,7 @@ _no     clc
 _yes    sec
         rts
 
-; ur_from_lbuf: the typed line into ur_name
+; ur_from_lbuf: the typed line into ur_name (35 characters at most)
 ur_from_lbuf:
         jsr lb_base
         tax
@@ -61,7 +61,7 @@ _c      lda lbuf,x
         beq _e
         inx
         iny
-        cpy #16
+        cpy #UR_UNLEN-1         ; (35: a username; a handle is cut to 16 where it is stored)
         bcc _c
         lda #0
         sta ur_name,y

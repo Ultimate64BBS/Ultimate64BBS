@@ -302,8 +302,7 @@ _m      lda ur_hdr,x
         lda ur_hdr+4
         cmp #UR_VERSION
         bne _bad
-        lda ur_hdr+5
-        cmp #UR_SIZE
+        lda ur_hdr+5            ; the record size: 0 is 256 (version 2)
         bne _bad
         lda ur_hdr+6
         sta ur_t                ; the number of users in the file
@@ -312,7 +311,9 @@ _m      lda ur_hdr,x
 _u      lda ur_t
         cmp ur_i
         bcc _all
-        lda #UR_SIZE
+        lda #0                  ; the record in four pieces of 64 bytes, each into the REU at record * 256 + piece * 64
+        sta ur_s
+_p      lda #UR_SIZE
         ldx #0
         jsr dos_read            ; (the length tells if it worked)
         lda uci_resp_len
@@ -324,7 +325,26 @@ _r      lda uci_resp,x
         dex
         bpl _r
         lda ur_i
-        jsr ur_put
+        sta reu_off+1
+        lda ur_s
+        sta reu_off
+        lda #<ur_rec
+        sta reu_c64
+        lda #>ur_rec
+        sta reu_c64+1
+        lda #RB_USERS
+        sta reu_bank
+        lda #UR_SIZE
+        sta reu_len
+        lda #0
+        sta reu_len+1
+        lda #RC_STASH
+        jsr reu_do
+        lda ur_s
+        clc
+        adc #UR_SIZE
+        sta ur_s
+        bne _p
         inc ur_i
         bne _u
 _all    lda ur_t

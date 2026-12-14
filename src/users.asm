@@ -11,7 +11,15 @@
 ; A later version can grow the records (UR_SIZE) or the table: the version and the
 ; record size say how to read an older file.
 ;
-; A record (64 bytes):
+; Version 2 (2026-12-14, docs/userlist-plan.md): every account is a 256 byte record in the REU (bank 1, record n at n * 256, so the
+; table is exactly one bank) and in the file (8 header bytes, then 256 bytes per account). The first 64 bytes are the login record below
+; (ur_rec holds only those); the rest is the profile of the account, read and written by the overlays:
+;   64-99    username   35 characters and a zero: first and last name as `Chris.Peters`: letters and dots only (UR_UN)
+;   100-126  from       26 characters and a zero (not used yet: still PROFILE.TXT)
+;   127-153  banner     26 characters and a zero (not used yet: still PROFILE.TXT)
+;   154-255  spare
+;
+; The login record (64 bytes):
 ;   0       flags       bit 0 in use, bit 1 sysop
 ;   1       level       access level, 0-3 (UL_NEW waiting for validation, UL_USER, UL_ASSIST, UL_SYSOP)
 ;   2-17    name        ASCII, padded with zeros (16 characters at most)
@@ -35,7 +43,9 @@
 
 UR_SIZE    = 64
 UR_MAX     = 255
-UR_VERSION = 1
+UR_VERSION = 2
+UR_UN      = 64         ; the username in the 256 byte record
+UR_UNLEN   = 36
 UR_FLAGS   = 0
 UR_LEVEL   = 1
 UL_NEW     = 0          ; registered, not validated yet
@@ -52,7 +62,6 @@ UF_DELETED = 4          ; deleted by the sysop (EA): the record stays so account
 
 ; ur_rec: 64 bytes at $C433, see bss.inc
 ; ur_hdr: 64 bytes at $F9A2, see bss.inc
-ur_name    .fill 17
 ur_pw      .fill 17
 ur_n       .byte 0              ; users in the table
 ur_idx     .byte 0
@@ -62,20 +71,10 @@ n_usr      .text "USERLIST.BIN", 0
 n_sysdata  .text "PROF", 0
 ur_s       .byte 0
 
-; ur_seek: A = record number -> the transfer registers for ur_rec
+; ur_seek: A = record number -> the transfer registers for ur_rec (record n is at n * 256: the table is one bank)
 ur_seek:
-        pha
-        lsr a
-        lsr a
         sta reu_off+1
-        pla
-        and #3
-        asl a
-        asl a
-        asl a
-        asl a
-        asl a
-        asl a
+        lda #0
         sta reu_off
         lda #RB_USERS
         sta reu_bank
@@ -106,7 +105,7 @@ _m      lda _magic,x
         bpl _m
         lda #UR_VERSION
         sta ur_hdr+4
-        lda #UR_SIZE
+        lda #0                  ; (the record size: 0 is 256)
         sta ur_hdr+5
         lda ur_n
         sta ur_hdr+6
@@ -129,7 +128,8 @@ _m      lda _magic,x
         jmp reu_do
 _magic  .text "U64U"
 
-; ur_find: ur_name -> C=0 found
+; ur_find: ur_name -> C=0 found, by the handle or by the username (a typed space is a dot: `chris peters` is `Chris.Peters`).
+; A deleted account is not found (its names stay reserved: the registration checks for that itself).
 ur_find:
         lda #1
         sta ur_i
@@ -138,30 +138,73 @@ _lp     lda ur_n
         bcc _no                 ; ran past the last user
         lda ur_i
         jsr ur_get
-        ldy #0
-_c      cpy #16
-        beq _hit
-        lda ur_name,y
-        and #$DF                ; no difference between upper and lower case
-        sta ur_t
-        lda ur_rec+UR_NAME,y
-        and #$DF
-        cmp ur_t
+        lda ur_rec+UR_FLAGS
+        and ur_dmask
         bne _nx
-        lda ur_name,y
-        beq _hit
-        iny
-        bne _c
+        lda #<(ur_rec+UR_NAME)
+        ldx #>(ur_rec+UR_NAME)
+        ldy #16
+        jsr ur_cmp
+        bcc _hit
+        lda ur_i                ; the username: 36 bytes of the record into ur_hdr
+        sta reu_off+1
+        lda #UR_UN
+        sta reu_off
+        lda #<ur_hdr
+        sta reu_c64
+        lda #>ur_hdr
+        sta reu_c64+1
+        lda #UR_UNLEN
+        sta reu_len
+        lda #0
+        sta reu_len+1
+        lda #RC_FETCH
+        jsr reu_do
+        lda ur_hdr              ; (no username: nothing to compare)
+        beq _nx
+        lda #<ur_hdr
+        ldx #>ur_hdr
+        ldy #UR_UNLEN-1
+        jsr ur_cmp
+        bcc _hit
 _nx     inc ur_i
         bne _lp
 _no     sec
         rts
-_hit    lda ur_rec+UR_FLAGS     ; a deleted account is not found (its name is free again)
-        and #UF_DELETED
-        bne _nx
-        lda ur_i
+_hit    lda ur_i
         sta ur_idx
         clc
+        rts
+
+; ur_cmp: ur_name against the text at XA (Y characters at most, a zero ends it): C=0 when they are the same. No difference between
+; capitals and small letters, and a space is the same as a dot (on both sides).
+ur_dmask .byte UF_DELETED       ; ur_find skips deleted accounts; the registration sets this to 0 (their names stay taken)
+ur_cmp:
+        sta _cm+1
+        stx _cm+2
+        sty ur_s
+        ldy #0
+_c      lda ur_name,y
+        jsr ur_fold
+        sta ur_t
+_cm     lda $FFFF,y
+        jsr ur_fold
+        cmp ur_t
+        bne _no
+        lda ur_name,y
+        beq _same
+        iny
+        cpy ur_s
+        bcc _c
+_same   clc
+        rts
+_no     sec
+        rts
+ur_fold:
+        cmp #' '
+        bne _f
+        lda #'.'
+_f      and #$DF
         rts
 
 ; ur_hash: SHA-256 of the salt in ur_rec and ur_pw -> sh_out
@@ -304,7 +347,7 @@ ur_enter:
         jmp dos_dir
 
 ; ur_save_rec: user A (0 = just the header) is written into the file, where it is:
-; the header at 0, record n at 8 + (n - 1) * 64. ur_rec holds the record.
+; the header at 0, record n at 8 + (n - 1) * 256. ur_rec holds its first 64 bytes, the rest comes from the REU (through ur_hdr).
 ur_save_rec:
         sta ur_s
         jsr ur_hput             ; fills ur_hdr too
@@ -336,24 +379,10 @@ _ok     lda #0
         beq _done
         sec
         sbc #1
-        pha
-        lsr a
-        lsr a
         sta dos_pos+1
-        pla
-        and #3
-        asl a
-        asl a
-        asl a
-        asl a
-        asl a
-        asl a
-        clc
-        adc #8
+        lda #8
         sta dos_pos
-        bcc _p
-        inc dos_pos+1
-_p      jsr dos_seek
+        jsr dos_seek
         lda #<ur_rec
         sta dos_dp
         lda #>ur_rec
@@ -363,6 +392,36 @@ _p      jsr dos_seek
         lda #0
         sta dos_dn+1
         jsr dos_write
+        lda #<ur_hdr            ; the other 192 bytes, 64 at a time
+        sta reu_c64
+        sta dos_dp
+        lda #>ur_hdr
+        sta reu_c64+1
+        sta dos_dp+1
+        lda #UR_SIZE
+        sta reu_len
+        sta dos_dn
+        lda #0
+        sta reu_len+1
+        sta dos_dn+1
+        lda #RB_USERS
+        sta reu_bank
+        lda ur_s
+        sta reu_off+1
+        lda #UR_SIZE
+        sta ur_t
+_x      lda ur_t
+        sta reu_off
+        lda #RC_FETCH
+        jsr reu_do
+        lda #UR_SIZE            ; (dos_send counts dos_dn down to 0)
+        sta dos_dn
+        jsr dos_write
+        lda ur_t
+        clc
+        adc #UR_SIZE
+        sta ur_t
+        bne _x
 _done   jsr dos_close
         clc
         rts

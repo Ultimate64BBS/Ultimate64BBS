@@ -3098,6 +3098,8 @@ _n0     cmp #$0D
         bcc _ch
         cmp #$A0
         bcc _r
+        bne _ch
+        lda #$20                ; a shifted space ($A0: PETSCII with Shift held, or a non-breaking space) is a space
 _ch     ldx cur
         ldy nterm,x             ; a PETSCII terminal sends a shifted letter as $61-$7A (SyncTERM): the same capital as $C1-$DA
         cpy #TERM_PET
@@ -3116,8 +3118,6 @@ _c0     sta lc
         cmp #B_RNAME
         beq _cap
         cmp #B_RFROM
-        beq _cap
-        cmp #B_RREAL
         beq _cap
         cmp #B_EAN
         bne _nc
@@ -3163,8 +3163,6 @@ _lt     cmp lg_st,y
         beq _star
         cpy #B_RPASS
         beq _star
-        cpy #B_RREAL            ; the real name shows as typed (it is above B_RA too)
-        beq _e
         cpy #B_RA               ; (the security answers are the highest states: stars)
         bcs _star
         cpy #B_PF               ; a PFile line shows as typed
@@ -3494,32 +3492,12 @@ _pr     lda #0
         ldx #OVL_GRID
         jmp ov_run
 
-; real_enter: the real name typed by a new user (one character at least): it waits in rg_pw (free until the password is
-; asked again at PW), the REG overlay writes it into his profile when the account is made. "Where are you from" is next.
+; real_enter: the name typed by a new user (his username, first and last name): REG.OVL checks it and keeps it in the pending page
 real_enter:
-        ldx cur
-        lda llen,x
-        bne _ok                 ; at least one character is required: Enter alone asks again
-        lda #SCR_NEWREAL
-        ldx #B_RDS
-        jmp start_screen
-_ok     jsr norm_name
-        jsr ur_from_lbuf
-        jsr lb_base
-        tax
-        ldy #0
-_c      lda ur_name,y
-        sta rg_pw,x
-        inx
-        iny
-        cpy #17
-        bcc _c
-        ldx cur
-        lda #3
-        sta n_wel,x
-        lda #SCR_NEWFROM
-        ldx #B_RDS
-        jmp start_screen
+        lda #OP_REGUN
+        sta ovl_op
+        lda #OVL_REG
+        jmp ovl_call
 ; rn_ptr: ZP_STR = the real name of a new user (rg_pw of this node); rn_show: and it is copied to v111 (the review)
 rn_ptr:
         jsr lb_base
@@ -3530,15 +3508,6 @@ rn_ptr:
         adc #0
         sta ZP_STR+1
         rts
-rn_show:
-        jsr rn_ptr
-        ldy #16
-_r      lda (ZP_STR),y
-        sta bi_gstr + 11 * 32,y
-        dey
-        bpl _r
-        rts
-
 ; from_enter: the real name typed by a new user (it may be empty): the REG overlay writes his profile file, then
 ; the registration goes on: he is logged on now
 from_enter:
@@ -4007,7 +3976,7 @@ pw_start:
         ldx #B_EAS
         jmp start_screen
 
-lg_st   .byte B_OLMM, B_EUB, B_PGR, B_CC, B_RQ, B_AEI, B_HLP     ; (the lines of up to 47 characters)
+lg_st   .byte B_OLMM, B_EUB, B_PGR, B_CC, B_RQ, B_AEI, B_HLP, B_RREAL     ; (the lines of up to 47 characters)
 lg_n = * - lg_st
 
 ; the typing states whose line goes to REG.OVL, and the op of each (a new one costs two bytes here)

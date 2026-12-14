@@ -76,7 +76,7 @@
 
 ; Sign-up: asks for the real name.
 [NEWREAL]
-n1cqYour real name?n1ch: cj
+n1cqYour real name (first and last)?n1ch: cj
 
 ; Sign-up: the caller chose to go through the questions again.
 [NEWREDO]
@@ -84,7 +84,7 @@
 
 ; Sign-up: the review of the answers before the account is made.
 [NEWREVIEW]
-f1cvzhYour account.99}z0n2cgHandle.12}ch:cj v108}n1cgReal name.12}ch:cj v111}n1cgFrom.12}ch:cj v109}n1cgQuestion.12}ch:cj v110}n2cgIs this correct? cj(Y/n/q) 
+f1cvzhYour account.99}z0n2cgHandle.12}ch:cj v108}n1cgUsername.12}ch:cj v111}n1cgFrom.12}ch:cj v109}n1cgQuestion.12}ch:cj v110}n2cgIs this correct? cj(Y/n/q) 
 
 ; Sign-up: the password is too short, asks again.
 [NEWSHORT]

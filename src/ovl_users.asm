@@ -531,6 +531,8 @@ ea_fill lda ea_num
         lda ur_rec+UR_FLAGS
         and #UF_DELETED
         beq _live
+        lda ur_rec+UR_NAME      ; a deleted account still shows (D on it frees its names for good); one whose names are gone does not
+        bne _live
         lda #<ea_md
         ldy #>ea_md
         jmp ea_msg
@@ -682,11 +684,23 @@ _l3     jsr norm_name           ; first letter a capital
         jsr all_digits          ; a number is how a handle is not told from an account number
         bcs _bad
         jsr ur_from_lbuf
+        lda #<es_sysop          ; Sysop is nobody's handle
+        ldx #>es_sysop
+        ldy #6
+        jsr ur_cmp
+        bcc _tk
+        lda #0                  ; (deleted accounts keep their names too)
+        sta ur_dmask
         jsr ur_find
+        php
+        lda #UF_DELETED
+        sta ur_dmask
+        plp
         bcs _free
         lda ur_idx
         cmp ea_num
         beq _free               ; the same account (a change of capitals)
+_tk
         lda #<ea_mtaken
         ldy #>ea_mtaken
         jmp ea_msg
@@ -752,7 +766,17 @@ _h      lda ur_rec+UR_NAME,y
         bcc _h
         lda #0
         sta V108,y
-_hd     lda #0
+_hd     lda ur_rec+UR_FLAGS     ; a deleted account: deleting it again frees its names (the question says so)
+        and #UF_DELETED
+        beq _hz
+        ldx #0
+_ap     lda s_hard,x
+        sta V108,y
+        inx
+        iny
+        cmp #0
+        bne _ap
+_hz     lda #0
         sta ea_res
         clc
         rts
@@ -760,6 +784,36 @@ _hd     lda #0
 ; ea_delete (op 6): the delete was confirmed: the record stays, flagged, at level 0; the files of the account are deleted
 ea_delete
         lda ea_num
+        jsr ur_get
+        lda ur_rec+UR_FLAGS
+        and #UF_DELETED
+        beq _soft
+        lda #0                  ; the second delete: the handle and the username are cleared, the number stays a hole
+        ldy #15
+_hc     sta ur_rec+UR_NAME,y
+        dey
+        bpl _hc
+        lda ea_num
+        sta reu_off+1
+        lda #UR_UN
+        sta reu_off
+        lda #<ea_zero
+        sta reu_c64
+        lda #>ea_zero
+        sta reu_c64+1
+        lda #RB_USERS
+        sta reu_bank
+        lda #UR_UNLEN
+        sta reu_len
+        lda #0
+        sta reu_len+1
+        lda #RC_STASH
+        jsr reu_do
+        jsr ea_store
+        lda #<ea_mhard
+        ldy #>ea_mhard
+        jmp ea_msgok
+_soft   lda ea_num
         jsr ud_wipe
         lda ea_num
         jsr ur_get
@@ -874,6 +928,7 @@ ud_del  lda #1
         jmp dos_send
 ud_dir  .null "PROF/USERS/000/MAIL"
 ud_usr  .null "PROF/USERS"
+es_sysop .null "Sysop"
 ud_pf   .null "PROFILE.TXT"
 ud_sf   .null "SECQ.SEQ"
 ud_ml   .null "MAIL"
@@ -885,6 +940,9 @@ ea_ml    .null "ENLVL03"
 ea_md    .null "ENDELD"
 ea_dl    .null "ENLVLOK"
 ea_mdel  .null "ENDELOK"
+ea_mhard .null "ENHARDOK"
+s_hard   .null " (frees its names)"
+ea_zero  .fill UR_UNLEN, 0
 ea_mshort .null "ENSHORT3"
 ea_mtaken .null "ENTAKEN"
 ea_mbad  .null "ENBAD"
@@ -1020,7 +1078,15 @@ _map    sec
         sbc #'2'
         tay
         lda gf_map,y
-        jmp eu_edit
+        cmp #4                  ; (no email any more)
+        beq _bad
+        cmp #3                  ; the username: the sysop's (EA) alone
+        bne _me
+        ldx cur
+        ldy n_eum,x
+        bne _bad
+        lda #3
+_me     jmp eu_edit
 _ed     ldx cur                 ; D deletes (EA only)
         ldy n_eum,x
         bne _bad

@@ -21,6 +21,7 @@ OP_QSET     = 23            ; the question was typed (B_RQ)
 OP_ASET     = 24            ; its answer was typed (B_RA)
 OP_FANS     = 25
 OP_KEY      = 26            ; a key while a Y/N question is open (the editor hands it over: mode 3)
+OP_REGUN    = 27            ; the username typed at registration
 ED_ST       = $EE00
 ED_BANK     = 12
 e_mode      = ED_ST+0
@@ -29,6 +30,7 @@ e_ovl       = ED_ST+$95
 PG_SQ       = $40           ; the pending sign-up in the state page: the question record (64 bytes),
 PG_NAME     = $A0           ; the handle (17),
 PG_PW       = $B1           ; the password (17),
+PG_UN       = $D3           ; his username (36)
 PG_FROM     = $C2           ; where he is from (17)            ; the answer to the question at a failed logon (B_FQ)
         .include "states.asm"
 OVL_BASE = $E000
@@ -51,7 +53,7 @@ _go     lda ovl_op
         lda reg_tab,x
         pha
         rts                     ; (jumps to the routine: the table holds address - 1)
-reg_tab .word reg_name-1, reg_pass-1, reg_again-1, pw_old-1, pw_new-1, pw_again-1, reg_from-1, eu_ask-1, eu_save-1, ea_prof-1, ea_real-1, rg_badpw-1, rg_sqstart-1, rg_qset-1, rg_aset-1, rg_fans-1, rg_key-1
+reg_tab .word reg_name-1, reg_pass-1, reg_again-1, pw_old-1, pw_new-1, pw_again-1, reg_from-1, eu_ask-1, eu_save-1, ea_prof-1, ea_real-1, rg_badpw-1, rg_sqstart-1, rg_qset-1, rg_aset-1, rg_fans-1, rg_key-1, reg_un-1
 
 ; The name typed after New
 reg_name:
@@ -66,7 +68,12 @@ reg_name:
         jsr all_digits          ; a number is an account number at logon, not a name
         bcs _bad
         jsr ur_from_lbuf
-        jsr ur_find
+        jsr un_taken            ; a handle or username of an account (a deleted one too) can not be taken again
+        bcc _taken
+        lda #<s_sysop           ; and Sysop is nobody's handle
+        ldx #>s_sysop
+        ldy #6
+        jsr ur_cmp
         bcc _taken
         jsr lb_base
         tax
@@ -285,27 +292,24 @@ _w      sta rg_pw,x
         rts
 
 
-; ---- the profile of a user: LOCAL/USERS/NNN/PROFILE.TXT (NNN = the account number, three digits) ----
-; Plain text, four lines in this order: where he is from (city, state: the "From" column of WHO), his banner (one line
-; shown under his name in WHO), his real name, his email. Written when the user registers (only "from" is asked for) and
-; when he changes it with EU; read only when something shows it, so none of it stays in RAM. Disk space is not a
-; concern, RAM is. pr_l holds the four lines while the overlay works (48 bytes each, zero ended); it lives in the overlay
-; window, which every other overlay shares.
+; ---- the profile of a user: the last 192 bytes of his 256 byte record in the REU (bank RB_USERS, record n at n * 256) ----
+; pr_l is those bytes (record offsets 64-255): 0-35 username (35 characters and a zero), 36-62 from, 63-89 banner (26 characters and a
+; zero each), the rest spare. Written when the user registers (only "from" is asked for) and when he changes it with EU; the
+; file of the account (USERLIST.BIN) is written too. LOCAL/USERS/NNN only keeps the mail and the security question now.
 n_usr       .null "PROF/USERS"
 n_udir      .null "PROF/USERS/000"
-n_pfile     .null "PROFILE.TXT"
 n_sfile     .null "SECQ.SEQ"
-pr_off      .byte 0, 48, 96, 144
-pr_ls       .byte 0
-pr_c        .byte 0
-pr_n        .byte 0
+pr_off      .byte 36, 63, 0, 150            ; the lines: from, banner, username, (email: gone, an empty line)
+pr_lim      .byte 26, 26, 35, 0
 pr_ln       .byte 0
 pr_acc      .byte 0
 pr_sp       .word 0
+pr_c        .byte 0
+pr_n        .byte 0
 s_lfrom     .null "From"
 s_lbanner   .null "Banner"
-s_lname     .null "Real name"
-s_lemail    .null "Email"
+s_lname     .null "Username"
+s_lemail    .null ""
 lab_lo      .byte <s_lfrom, <s_lbanner, <s_lname, <s_lemail
 lab_hi      .byte >s_lfrom, >s_lbanner, >s_lname, >s_lemail
 
@@ -345,113 +349,39 @@ ud_enter:
         ldy #>n_udir
         jmp dos_dir
 
-; pr_load: A = the account number -> pr_l, the four lines (empty when there is no file)
-pr_load:
-        pha
-        ldx #191
+; pr_rest: A = the account number, X = RC_FETCH or RC_STASH: pr_l and the record's bytes 64-255
+pr_rest:
+        sta reu_off+1
+        lda #64
+        sta reu_off
+        lda #RB_USERS
+        sta reu_bank
+        lda #<pr_l
+        sta reu_c64
+        lda #>pr_l
+        sta reu_c64+1
+        lda #192
+        sta reu_len
         lda #0
-_z      sta pr_l,x
-        dex
-        cpx #255
-        bne _z
-        pla
-        jsr ud_enter
-        bcs _r
-        lda #DA_READ
-        ldx #<n_pfile
-        ldy #>n_pfile
-        jsr dos_open
-        bcs _r
-        lda #200
-        ldx #0
-        jsr dos_read            ; (the bytes are in uci_resp)
-        lda #0
-        sta pr_ls
-        sta pr_c
-        ldy #0
-_p      cpy uci_resp_len
-        bcs _end
-        lda uci_resp,y
-        iny
-        cmp #10
-        beq _nl
-        cmp #13
-        beq _p
-        ldx pr_c
-        cpx #47
-        bcs _p                  ; (a longer line is cut)
-        pha
+        sta reu_len+1
         txa
-        clc
-        adc pr_ls
-        tax
-        pla
-        sta pr_l,x
-        inc pr_c
-        bne _p
-_nl     lda pr_ls
-        clc
-        adc #48
-        sta pr_ls
-        cmp #192
-        bcs _end
-        lda #0
-        sta pr_c
-        beq _p
-_end    jmp dos_close
-_r      rts
+        jmp reu_do
+pr_load ldx #RC_FETCH
+        bne pr_rest
+; pr_save: A = the account number: pr_l into the record, and the file of the account
+pr_save sta pr_acc
+        ldx #RC_STASH
+        jsr pr_rest
+        lda pr_acc
+        jsr ur_get              ; (the file is written from ur_rec and the REU)
+        lda pr_acc
+        jmp ur_save_rec
 
-; pr_save: A = the account number: pr_l is written as the file (the four lines, each ended by CR LF)
-pr_save:
-        pha
-        lda #0
-        sta pr_ls
-        tay
-_line   ldx pr_ls
-_ch     lda pr_l,x
-        beq _eol
-        sta pr_out,y
-        iny
-        inx
-        bne _ch
-_eol    lda #13
-        sta pr_out,y
-        iny
-        lda #10
-        sta pr_out,y
-        iny
-        lda pr_ls
-        clc
-        adc #48
-        sta pr_ls
-        cmp #192
-        bcc _line
-        sty pr_n
-        pla
-        jsr ud_enter
-        bcs _r
-        lda #DA_CREATE
-        ldx #<n_pfile
-        ldy #>n_pfile
-        jsr dos_open
-        bcs _r
-        lda #<pr_out
-        sta dos_dp
-        lda #>pr_out
-        sta dos_dp+1
-        lda pr_n
-        sta dos_dn
-        lda #0
-        sta dos_dn+1
-        jsr dos_write
-        jmp dos_close
-_r      rts
-
-; pr_set: A = the account number, X = the line (0-3), ZP_STR = the new text (zero ended, 47 characters at most)
+; pr_set: A = the account number, X = the line (0 from, 1 banner, 2 username), ZP_STR = the new text (zero ended)
 pr_set:
         stx pr_ln
         sta pr_acc
-        lda ZP_STR              ; (the file calls below use ZP_STR too)
+        lda ZP_STR              ; (the calls below use ZP_STR too)
         sta pr_sp
         lda ZP_STR+1
         sta pr_sp+1
@@ -462,6 +392,17 @@ pr_set:
         lda pr_sp+1
         sta ZP_STR+1
         ldx pr_ln
+        lda pr_lim,x
+        sta pr_n
+        tay
+        lda pr_off,x
+        tax
+        lda #0
+_z      sta pr_l,x              ; the whole field is cleared first (a shorter text must not leave the end of the old one)
+        inx
+        dey
+        bpl _z
+        ldx pr_ln
         lda pr_off,x
         tax
         ldy #0
@@ -470,12 +411,124 @@ _c      lda (ZP_STR),y
         beq _d
         inx
         iny
-        cpy #47
+        cpy pr_n
         bcc _c
         lda #0
         sta pr_l,x
 _d      lda pr_acc
         jmp pr_save
+
+; om_ptr: ZP_STR = the line typed in omsg of node cur, zero ended (the states that type into omsg: llen characters)
+om_ptr:
+        ldx cur
+        jsr om_base
+        clc
+        adc #<omsg
+        sta ZP_STR
+        lda #>omsg
+        adc #0
+        sta ZP_STR+1
+        ldy llen,x
+        lda #0
+        sta (ZP_STR),y
+        rts
+
+; un_norm: the line at ZP_STR (ASCII) is a username: letters and dots only, a typed space is a dot, runs of dots are one, none at
+; either end, one dot at least, 35 characters at most. -> ur_name (zero ended, as typed: capitals stay capitals). C=1: it will not do.
+un_norm:
+        lda #0
+        sta un_o
+        tay
+        lda #1
+        sta un_d                ; (1: the last one is a dot, or nothing yet)
+_l      lda (ZP_STR),y
+        beq _end
+        iny
+        cmp #' '
+        beq _dot
+        cmp #'.'
+        beq _dot
+        pha
+        and #$DF
+        sec
+        sbc #'A'
+        cmp #26
+        pla
+        bcs _bad
+        ldx un_o
+        cpx #35
+        bcs _bad
+        sta ur_name,x
+        inc un_o
+        lda #0
+        sta un_d
+        beq _l
+_dot    lda un_d
+        bne _l
+        inc un_d
+        ldx un_o
+        lda #'.'
+        sta ur_name,x
+        inc un_o
+        bne _l
+_end    ldx un_o
+        beq _bad
+        dex
+        lda ur_name,x           ; a dot at the end goes
+        cmp #'.'
+        beq _t
+        inx
+_t      lda #0
+        sta ur_name,x
+        ldy #0                  ; one dot at least
+_s      lda ur_name,y
+        beq _bad
+        iny
+        cmp #'.'
+        bne _s
+        clc
+        rts
+_bad    sec
+        rts
+s_sysop .null "Sysop"
+un_o    .byte 0
+un_d    .byte 0
+
+; un_taken: ur_name is a handle or username of an account, a deleted one too? C=0: yes (ur_idx is it)
+un_taken:
+        lda #0
+        sta ur_dmask
+        jsr ur_find
+        lda #UF_DELETED
+        sta ur_dmask
+        rts
+
+; reg_un (OP_REGUN): the username typed at registration (omsg): checked, kept in the pending page; "Where are you from?" is next
+reg_un:
+        ldx cur
+        lda llen,x
+        beq _again              ; Enter alone: asks again
+        jsr om_ptr
+        jsr un_norm
+        bcs _again
+        jsr un_taken
+        bcc _again              ; taken
+        jsr pg_get
+        ldx #35
+_c      lda ur_name,x
+        sta ED_ST + PG_UN,x
+        dex
+        bpl _c
+        jsr pg_put
+        ldx cur
+        lda #3
+        sta n_wel,x
+        lda #SCR_NEWFROM
+        ldx #B_RDS
+        jmp start_screen
+_again  lda #SCR_NEWREAL
+        ldx #B_RDS
+        jmp start_screen
 
 ; reg_from: the line typed (where he is from, may be empty) waits in the pending page, then the review
 reg_from:
@@ -488,6 +541,8 @@ _c      lda ur_name,x
         sta ED_ST + PG_FROM,x
         dex
         bpl _c
+        lda #0
+        sta ED_ST + PG_FROM + 16
         jsr pg_put
         ; (rv_show follows)
 
@@ -502,7 +557,13 @@ _h      lda ED_ST + PG_NAME,x
         sta bi_gstr + 9 * 32,x
         dex
         bpl _h
-        jsr rn_show             ; his real name (v111)
+        ldx #30                 ; his username (v111; 31 characters of it)
+_u      lda ED_ST + PG_UN,x
+        sta bi_gstr + 11 * 32,x
+        dex
+        bpl _u
+        lda #0
+        sta bi_gstr + 11 * 32 + 31
         lda #0
         jsr sq_load             ; (the pending question)
         jsr sq_q
@@ -617,21 +678,30 @@ _c      lda ED_ST + PG_NAME,x
         ldx cur
         lda n_uidx,x
         jsr sq_save
-_nq     lda ED_ST + PG_FROM
-        beq _nf
-        lda #<(ED_ST + PG_FROM)
-        sta ZP_STR
-        lda #>(ED_ST + PG_FROM)
-        sta ZP_STR+1
-        ldx cur
+_nq     ldx cur                 ; the rest of his record: username and where he is from (the other bytes are zero)
         lda n_uidx,x
+        pha
+        ldx #191
+        lda #0
+_z      sta pr_l,x
+        dex
+        cpx #255
+        bne _z
+        ldx #35
+_un     lda ED_ST + PG_UN,x
+        sta pr_l,x
+        dex
+        bpl _un
         ldx #0
-        jsr pr_set
-_nf     jsr rn_ptr              ; his real name (typed before "from", kept in rg_pw): ZP_STR
-        ldx cur
-        lda n_uidx,x
-        ldx #2
-        jsr pr_set
+_fr     lda ED_ST + PG_FROM,x
+        sta pr_l + 36,x
+        beq _fd
+        inx
+        cpx #16
+        bcc _fr
+_fd
+        pla
+        jsr pr_save
         jsr ky_clr
         ldx cur
         lda #0
@@ -803,7 +873,7 @@ _c      sta pr_cap
         cmp #4
         bcc _a
         ldy #0                  ; the banner's characters 31 to 46 go to v116
-_b      lda pr_l + 48 + 31,y
+_b      lda pr_l + 63 + 31,y
         sta bi_gstr + 16 * 32,y
         beq _e
         iny
@@ -853,9 +923,9 @@ ea_real:
         jsr lb_base
         tax
         ldy #0
-        lda pr_l + 96
+        lda pr_l
         beq _h
-_n      lda pr_l + 96,y
+_n      lda pr_l,y
         sta bi_real,x
         beq _r
         inx
@@ -873,16 +943,35 @@ _hc     lda bi_handle,x
         bne _hc
         rts
 
-; eu_save: EU: the value typed for field n_ea (in omsg, ASCII, the text he edited in place). Empty clears the banner; the other lines are required: an empty line keeps them.
+; eu_save: EU: the value typed for field n_ea (in omsg, ASCII). Empty clears the banner; the other lines are required (kept).
 eu_save:
-        jsr om_base             ; the line: omsg, zero ended
-        clc
-        adc #<omsg
+        jsr om_ptr              ; the line: ZP_STR
+        ldx cur
+        lda n_ea,x
+        cmp #3
+        bne _nr
+        jsr un_norm             ; the username (EA only): letters and dots, one dot at least, and nobody else has it
+        bcs _keep
+        jsr un_taken
+        bcs _free
+        ldx cur
+        lda ur_idx
+        cmp n_eup,x
+        bne _keep
+_free   lda #<ur_name
         sta ZP_STR
-        lda #>omsg
-        adc #0
+        lda #>ur_name
         sta ZP_STR+1
-        ldy #0
+        ldx cur
+        lda n_eup,x
+        ldx #2
+        jsr pr_set
+        ldx cur
+        lda n_eup,x
+        cmp n_uidx,x
+        bne _keep
+        jmp ea_real             ; (his own: v2 is shown at once)
+_nr     ldy #0
         lda (ZP_STR),y
         bne _set
         ldx cur                 ; an empty line: the banner is cleared, the other lines are required (kept)
@@ -894,11 +983,6 @@ eu_save:
         lda #>s_empty
         sta ZP_STR+1
 _set    ldx cur
-        lda n_ea,x
-        sec
-        sbc #1
-        tax
-        ldx cur
         ldy n_ea,x
         dey
         tya
@@ -906,18 +990,9 @@ _set    ldx cur
         ldy cur
         lda n_eup,y
         jsr pr_set
-        ldx cur
-        lda n_ea,x
-        cmp #3
-        bne _keep               ; (his own real name is v2: shown at once)
-        lda n_eup,x
-        cmp n_uidx,x
-        bne _keep
-        jmp ea_real
 _keep   rts
 s_empty     .byte 0
 pr_l        .fill 192, 0
-pr_out      .fill 200, 0
 
 ; ---- the security question: LOCAL/USERS/NNN/SECQ.SEQ (NNN = the account number), 64 bytes ----
 ; 0-39 the question (zero ended, 31 characters at most), 40-47 its own salt, 48-63 the first 16 bytes of

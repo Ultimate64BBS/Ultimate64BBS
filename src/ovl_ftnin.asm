@@ -157,14 +157,14 @@ _go     lda #20
         sta ovl_op
         clc
         rts
-; find_acct: the account of the name in F_TO (ft_acct); a name nobody has: account 1, the sysop (ft_fb = 1)
+; find_acct: the account of the name in F_TO (ft_acct): its handle or its username (ur_find); a name nobody has: account 1, the sysop (ft_fb = 1)
 find_acct
         ldx #0
 _c      lda F_TO,x
         sta ur_name,x
         beq _e
         inx
-        cpx #16
+        cpx #35                 ; (the username: up to 35 characters, a space is a dot)
         bcc _c
         lda #0
         sta ur_name,x

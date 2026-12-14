@@ -563,8 +563,7 @@ gb      ldx bp
         beq _nf
 _rd     lda #200
         ldx #0
-        jsr dos_read
-        bcs _eof
+        jsr dos_read            ; (the answer is judged by the length: a read can come back with C=1 and a status that is not 0 and still hold the bytes)
         lda uci_resp_len
         beq _eof
         sta bl
@@ -589,7 +588,12 @@ _nf     ldx fw
         bcs _nf                 ; (not there: the next one)
         lda #1
         sta fo
-        bne _rd
+        lda #0                  ; from the start of the file (as the packet reader does)
+        sta dos_pos
+        sta dos_pos+1
+        sta dos_pos+2
+        sta dos_pos+3
+        jsr dos_seek
 _end    sec
         rts
 
@@ -970,12 +974,16 @@ _sw     ldx #22
         ldy #>bl_mcp
         ldx #15
         stx e_step
+        sta t3                  ; (A and Y hold the text: the state is set first)
+        sty t4
         lda #3
         sta e_mode
         lda #0
         sta e_len
         lda #OVL_BBSL
         sta e_ovl
+        lda t3
+        ldy t4
         jsr ed_msg
         jsr ed_flush
         jmp ed_state_out

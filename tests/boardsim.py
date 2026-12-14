@@ -1103,6 +1103,17 @@ def parts_scenario(prg, fs):
     return ok
 
 
+def settled(cond, n=2000):
+    """cond must hold for n looks in a row (every 64 instructions): a key sent the moment a prompt shows can arrive before the board
+    is waiting for it (a PFile's prompt is printed first, then the board goes to its key state) and land in the line buffer instead"""
+    st = {"k": 0}
+
+    def f(r):
+        st["k"] = st["k"] + 1 if cond(r) else 0
+        return st["k"] >= n
+    return f
+
+
 def showown_scenario(prg, fs):
     """examples/showown.asm: reads ANSI.LST from the PFile's own folder (api_read_own), shows each picture once before any
     repeats (api_show), Y shows another, N leaves; a PETSCII caller is not shown anything"""
@@ -1127,10 +1138,10 @@ def showown_scenario(prg, fs):
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
     ] + login(1, b"Boss") + [
         (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"ri\r")),
-        (lambda r: asks(r) >= 1, lambda r, mc: r.send(0, 1, b"y")),
-        (lambda r: asks(r) >= 2, lambda r, mc: r.send(0, 1, b"\r")),
-        (lambda r: asks(r) >= 3, lambda r, mc: r.send(0, 1, b"x")),
-        (lambda r: asks(r) >= 3, lambda r, mc: r.send(0, 1, b"n")),
+        (settled(lambda r: asks(r) >= 1), lambda r, mc: r.send(0, 1, b"y")),
+        (settled(lambda r: asks(r) >= 2), lambda r, mc: r.send(0, 1, b"\r")),
+        (settled(lambda r: asks(r) >= 3), lambda r, mc: r.send(0, 1, b"x")),
+        (settled(lambda r: asks(r) >= 3), lambda r, mc: r.send(0, 1, b"n")),
         (lambda r: prompts(r) >= 2, stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)

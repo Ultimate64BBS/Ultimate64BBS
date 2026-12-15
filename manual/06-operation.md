@@ -135,6 +135,15 @@ On a 40-column (PETSCII) terminal the scan leaves out the author and the date. T
 
 `U` at the main menu opens UD Boards, the file bases. They list and read like message bases, and in a file base `D n` downloads a file, `U` uploads one (ZMODEM) and the sysop's `K` removes a file.
 
+## Voting
+
+`V` at the main menu goes straight into the Voting Booth, one message base in the area `VOTING` (the prompt is `[Voting Booth]:`). A topic is a message; the votes are kept in a small file per topic. In the booth:
+`L` lists the topics, a number (or `R n`, `V n`) shows topic n, `N` makes a new topic and `Q` or `/` goes back to the main menu. `?` lists the keys.
+
+A new topic asks for the **Voting Topic**, then the text that frames it in the line editor (`.S` saves), then two to eight choices (an empty line ends them) and a last "Are you sure?". A topic shows its text and the possible answers; a number casts the vote, and voting again changes it (a green `*` marks your choice). ENTER shows the results: the share of accounts that voted and each choice with its count and percent. Callers without an account, and everyone once a topic is closed, see the results only. After the logon, a caller who has not voted on the newest open topic is offered it.
+
+The caller who made a topic, and the sysop, also get **Edit**, **Delete** and **Close** (a closed topic says so and the key becomes **Open**). Edit opens a menu: **T** changes the name (the old one is shown to change or accept), **M** edits the text in the line editor, and **O** edits the options: `A` adds one (eight at most), `D n` deletes one (two must stay) and `C n` changes its text. Votes are kept; only the votes for a deleted option are lost. Delete turns the topic into an ordinary message; the sysop's `K n` removes the message itself. The texts are the `VOT*` sections of the BOARDS `MODULE.TXT`; that file may not grow past 5,120 bytes once its comment lines are stripped, or the last sections are lost (`docs/voting-plan.md`).
+
 ## P-Files (games and programs)
 
 A P-File is a program written for the board (see the PFile SDK in the repository, `docs/pfile-sdk.md`). Install one

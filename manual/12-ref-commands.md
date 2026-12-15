@@ -38,7 +38,8 @@ area you are in (P-Files, G-Files, Boards, UD Boards); see *Customising* to rena
 | `UL` | 0 | the user list (`UL 2` shows page 2; at the prompt `>` `<` `Q` and a number for details) |
 | `EA` | 3 | the account editor (`EA n` opens account n; `D` deletes) |
 | `J` | 1 | join a conference |
-| `N`, `NEWS`; `V`, `VOTE`; `L`, `LIST` | 0 | shown as "under construction" in this release |
+| `V`, `VOTE` | 0 | the Voting Booth (see "Voting" in the operation chapter) |
+| `N`, `NEWS`; `L`, `LIST` | 0 | shown as "under construction" in this release |
 
 ## In every area (its `_BBS/INDEX.MEN`)
 

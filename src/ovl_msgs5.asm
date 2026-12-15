@@ -160,6 +160,11 @@ _pp     jsr msg_named
 ; rd_prompt: the state of the editor page is set for a key and the prompt is written
 rd_prompt
         jsr rd_rec
+        lda PTH+5               ; (PROF/NEWS/...: the news has no responses, no key is asked: the reading is over)
+        cmp #'N'
+        bne _np
+        jmp rd_pass
+_np
         ldx #0
         txa
 _z      sta ED_ST,x

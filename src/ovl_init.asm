@@ -929,8 +929,9 @@ _ce     lda #0
         bcc _skip               ; loaded already (the same PFile under another word)
         lda pf_count
         cmp pf_pn
+        beq _lastsl             ; (the last free slot is a PFile's too: parts find no slot then, see _pp)
         bcs _skip
-        lda #0
+_lastsl lda #0
         sta pf_dig
         lda pf_count
         sta pf_sl
@@ -1136,6 +1137,8 @@ _fin    inc pf_count
         ldx #'1'                ; the parts of this PFile: NAME1.PF .. NAME7.PF
 _pp     stx pf_dig
         lda pf_pn
+        cmp pf_count            ; (a part never takes the slot of a PFile: the slots below the count are theirs)
+        bcc _pd
         sta pf_sl
         jsr pf_rd2
         lda pf_ok

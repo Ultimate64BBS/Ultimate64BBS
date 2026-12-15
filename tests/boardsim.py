@@ -1562,6 +1562,7 @@ def news_scenario(prg, fs):
     ok = check("finished", done and finished, d[-1200:])
     ok &= check("the notice counts the unread items, y goes in, the art is shown", b"News: 2 unread. Read now? (y/N)" in d and b"what is going on" in d, d[-1500:])
     ok &= check("? lists List, New, Read item; Post is for the sysop only", b"List news." in d and b"Read item." in d and b"Post news." not in d, d[-1500:])
+    ok &= check("the news has no responses: no Respond or Pass prompt after an item", b"Respond" not in d and b"End of item" not in d, d[-800:])
     ok &= check("N at the main menu goes in again", d.count(b"Open Monday") >= 2, d[-800:])
     return ok
 

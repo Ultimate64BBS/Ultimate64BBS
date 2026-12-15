@@ -152,7 +152,7 @@ Read a message first (R n).
 
 ; Posting: asks for the subject.
 [BDSUBJ]
-Subject: 
+n1Subject: 
 
 ; Posting: asks for the To: account (optional).
 [BDTO]

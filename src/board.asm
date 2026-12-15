@@ -3647,6 +3647,8 @@ _nq     cmp #'H'
         beq dl_start            ; DL n: download item n of a file base (MSGS4.OVL op 32 finds the file, then ZSEND.OVL sends it)
         cmp #'G'
         beq ft_cmd              ; GETFTN: the FidoNet importer now (FTNIN.OVL)
+        cmp #'P'
+        beq pr_cmd              ; PFREL (REL n in the P-Files area): the PFile n is loaded again, or unloaded when its file is gone (pfile.asm)
         cmp #'O'
         bne _unk
         lda cmd_alen
@@ -4133,38 +4135,8 @@ _up     inc ar_art
 
 ; a number typed in an area: its n-th entry (an area or a PFile)
 area_select:
-        lda cmd_alen
-        beq area_unk
-        lda #0
-        sta al_n
-        tay
-_d      lda cmd_arg,y
-        beq _dn
-        sec
-        sbc #'0'
-        cmp #10
+        jsr as_get
         bcs area_unk
-        sta al_h
-        lda al_n
-        asl a
-        asl a
-        clc
-        adc al_n
-        asl a
-        clc
-        adc al_h
-        sta al_n
-        iny
-        bne _d
-_dn     lda al_n
-        beq area_unk
-        sta al_y
-        lda #0
-        sta al_h
-        lda #25                 ; the n-th entry of the list text (AREALST.OVL): it_nm and its kind in al_h
-        sta ovl_op
-        lda #OVL_AREALST
-        jsr ovl_call
         lda al_h
         cmp #CA_ITEM | CA_AREA
         bne _np
@@ -4182,11 +4154,54 @@ _nfo
         beq area_file           ; a file of the area: NAME.ANS, .P80, .P40 or .ASC, shown like the area's art
         cmp #CA_ITEM | CA_PFILE
         bne area_unk
-        lda #<it_nm
+        jsr as_opp
+        jmp pf_start
+
+; as_opp: the name of the entry that as_get found is the operand of the command (pf_start, pf_reload)
+as_opp  lda #<it_nm
         sta cmd_opp
         lda #>it_nm
         sta cmd_opp+1
-        jmp pf_start
+        rts
+
+; as_get: the number typed (cmd_arg) -> the n-th entry of the list (AREALST.OVL op 25): its name in it_nm and its kind in al_h. C=1: no number, or no such entry
+as_get:
+        lda cmd_alen
+        beq _bad
+        lda #0
+        sta al_n
+        tay
+_d      lda cmd_arg,y
+        beq _dn
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _bad
+        sta al_h
+        lda al_n
+        asl a
+        asl a
+        clc
+        adc al_n
+        asl a
+        clc
+        adc al_h
+        sta al_n
+        iny
+        bne _d
+_dn     lda al_n
+        beq _bad
+        sta al_y
+        lda #0
+        sta al_h
+        lda #25                 ; the n-th entry of the list text (AREALST.OVL): it_nm and its kind in al_h
+        sta ovl_op
+        lda #OVL_AREALST
+        jsr ovl_call
+        clc
+        rts
+_bad    sec
+        rts
 
 ; area_show: the art of the area (NAME.ASC, if there is one), the list of its entries, then its prompt
 ar_art  .byte 0

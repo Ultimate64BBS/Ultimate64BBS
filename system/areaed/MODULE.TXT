@@ -153,3 +153,15 @@ Moved.
 ; The list was sorted.
 [AESORTED]
 Sorted.
+
+; REL n (P-Files): the PFile was read from the card again.
+[PFRL]
+Reloaded.
+
+; REL n: the PFile is not loaded now (it was dropped, and its file is not there).
+[PFUL]
+Not loaded.
+
+; REL n: a caller is in that PFile.
+[PFIU]
+In use, try again later.

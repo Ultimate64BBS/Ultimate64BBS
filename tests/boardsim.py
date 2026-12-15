@@ -2195,7 +2195,7 @@ def manypf_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
     a0 = b"LOCAL/"
-    vfs[a0 + b"PFILES/_BBS/INDEX.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, S 0 entry BASE E\r\n# 0 select\r\n"
+    vfs[a0 + b"PFILES/_BBS/INDEX.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, S 0 entry BASE E\r\n# 0 select\r\nREL 3 entry PFREL\r\n"
     vfs[a0 + b"PFILES/_BBS/INDEX.LST"] = b"ITEM 0 folder GAMES Games\r\n"
     lst = b"TITLE 9 title Games\r\n"
     for i in range(1, 41):
@@ -2217,6 +2217,11 @@ def manypf_scenario(prg, fs):
         path = u.ROOT + "/LOCAL/PFILES/GAMES/_BBS/INDEX.LST"
         u.files[path] = bytearray(bytes(u.files[path]) + b"ITEM 0 pfile ZZZ Late one\r\n")
         r.send(0, 1, b"pf\r")
+    def gone(r, mc):
+        u = mc.uci
+        for k in [k for k in u.files if "/PFILES/GAMES/P05/" in k]:
+            del u.files[k]
+        r.send(0, 1, b"rel 5\r")
     script = [(lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")), (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY))] + login(1, b"Boss") + [
         (lambda r: n(r, b"Main: ") >= 1, late),
         (lambda r: n(r, b"Games") >= 1, send(b"1\r")),
@@ -2227,11 +2232,22 @@ def manypf_scenario(prg, fs):
         (lambda r: n(r, b"P01") >= 3, send(b"20\r")),
         (lambda r: n(r, H) >= 3, send(b"q\r")),
         (lambda r: n(r, b"P01") >= 4, send(b"41\r")),
-        (lambda r: n(r, H) >= 4 or n(r, b"Unknown command") >= 1, stop)]
+        (lambda r: n(r, H) >= 4 or n(r, b"Unknown command") >= 1, send(b"q\r")),
+        (lambda r: n(r, b"P01") >= 5, send(b"rel 41\r")),                # REL: a loaded PFile is read again (it was the last image)
+        (lambda r: n(r, b"Reloaded.") >= 1, send(b"41\r")),
+        (lambda r: n(r, H) >= 5, send(b"q\r")),
+        (lambda r: n(r, b"P01") >= 6, send(b"rel 3\r")),                 # one in the middle: its images stay as dead space, the new ones go to the end
+        (lambda r: n(r, b"Reloaded.") >= 2, send(b"3\r")),
+        (lambda r: n(r, H) >= 6, send(b"q\r")),
+        (lambda r: n(r, b"P01") >= 7, gone),                             # its file is gone: REL drops it
+        (lambda r: n(r, b"Not loaded.") >= 1, send(b"5\r")),
+        (lambda r: n(r, b"Unknown command") >= 1, stop)]
     mc, done, relay, uci, fin = run(prg, script, vfs=vfs, steps=400_000_000)
     d = strip(relay)
     ok = check("PFiles 1, 40 and 20 of 40 run (70 images in the REU)", d.count(H) >= 3, str(d.count(H)))
-    ok &= check("the PFile no list named at start is loaded when it is picked", d.count(H) == 4 and b"Unknown command" not in d, str(d.count(H)))
+    ok &= check("the PFile no list named at start is loaded when it is picked", d.count(H) >= 4, str(d.count(H)))
+    ok &= check("REL n loads a PFile again (the last one, and one in the middle), both run afterwards", d.count(b"Reloaded.") == 2 and d.count(H) == 6, str((d.count(b"Reloaded."), d.count(H))))
+    ok &= check("REL n of a PFile whose file is gone drops it: Not loaded, then Unknown command", d.count(b"Not loaded.") == 1 and d.count(b"Unknown command") == 1, str((d.count(b"Not loaded."), d.count(b"Unknown command"))))
     return ok
 
 

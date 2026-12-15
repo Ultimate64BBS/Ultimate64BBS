@@ -394,6 +394,62 @@ pf_fetch:
         sta ovl_cur
         rts
 
+; pr_cmd (REL n in the P-Files area, entry PFREL, level 3): the PFile n of the list is read from the card again. One that is loaded is dropped first (its record loses its
+; name); when it was the last image of the board its images are free again, else they stay as dead space until a reload (F5). A PFile whose file is gone stays unloaded.
+; Refused while a caller is in it.
+pr_cmd  jsr as_get
+        bcs _unk
+        lda al_h
+        cmp #CA_ITEM | CA_PFILE
+        bne _unk
+        jsr as_opp
+        lda cmd_opp
+        ldy cmd_opp+1
+        jsr pf_find
+        bcs _ld                 ; not loaded: it is loaded now
+        sta pf_slot
+        ldy #0
+_n      lda bstate,y
+        cmp #B_PF
+        bcc _nx
+        cmp #B_PFK+1
+        bcs _nx
+        lda pf_nslot,y
+        cmp pf_slot
+        beq _use
+_nx     iny
+        cpy #6
+        bne _n
+        lda #0                  ; the record loses its name
+        sta pf_rec
+        lda pf_slot
+        jsr pf_rw
+        sec                     ; the last images of the board: free again
+        lda pf_slot
+        adc pf_rec+R_NPART
+        cmp pf_count
+        bne _ld
+        lda pf_slot
+        sta pf_count
+_ld     jsr pf_demand
+        lda cmd_opp
+        ldy cmd_opp+1
+        jsr pf_find
+        lda #<s_pfrl
+        ldy #>s_pfrl
+        bcc _say
+        lda #<s_pful
+        ldy #>s_pful
+        bne _say
+_use    lda #<s_pfiu
+        ldy #>s_pfiu
+_say    jsr put_ae              ; (sections of the AREAED module)
+        jmp ea_show_msg
+_unk    jmp area_unk
+s_pfrl  .null "PFRL"
+s_pful  .null "PFUL"
+s_pfiu  .null "PFIU"
+
 ; pf_demand: the PFile of cmd_opp is not loaded: INIT.OVL op 5 looks for it in the area of this node (its folders too) and loads it with its parts
 pf_demand:
         lda #5

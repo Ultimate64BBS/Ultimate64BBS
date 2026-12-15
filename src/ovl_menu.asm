@@ -57,7 +57,7 @@ _mb1    lda #0                  ; 80 columns: the rows of a data row list go two
         bcc _nw
         lda #2                  ; (80 columns: two columns, or the number in the section COLS)
         sta br_two
-_nw     lda ms_lo
+_nw      lda ms_lo
         sta bm_bl
         lda ms_hi
         sta bm_bh
@@ -139,7 +139,14 @@ _m      ldy #'M'                ; (in an area, a base too, the sections are ZB<n
         bne _mm
         ldy #'N'
         bne _mm
-_nv     cmp #'V'
+_nv     cmp #'P'                ; (the area PFILES: the sections are ZB<name> too, but ZPL for L; bit 7 of the prefix marks it)
+        bne _nwv
+        lda sc_dir+1
+        cmp #'F'
+        bne _mm
+        ldy #'B'+$80
+        bne _mm
+_nwv     cmp #'V'
         bne _mm
         lda sc_dir+1
         cmp #'O'
@@ -180,6 +187,7 @@ _show   ldy #2
         lda #'Z'
         sta sc_name
         lda bm_pfx
+        and #$7f
         sta sc_name+1
         ldx #0
 _cn     cpx bm_nl
@@ -192,7 +200,17 @@ _cn     cpx bm_nl
         sta sc_name+2,x
         inx
         bne _cn
-_nd     lda bm_nl
+_nd     lda bm_pfx
+        bpl _nb
+        lda sc_name+2
+        cmp #'L'
+        bne _nb
+        lda bm_nl
+        cmp #1
+        bne _nb
+        lda #'P'
+        sta sc_name+1
+_nb     lda bm_nl
         clc
         adc #2
         sta sc_nlen

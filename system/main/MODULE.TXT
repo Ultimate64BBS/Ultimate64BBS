@@ -230,7 +230,11 @@ E|Edit|Edit a message (E n).
 
 ; Base "?" list (L): list the bases.
 [ZBL]
-L|List|List the bases (or the topics).
+L|List|List bases or topics.
+
+; P-Files "?" list (L): list the entries.
+[ZPL]
+L|List|List entries.
 
 ; Voting booth "?" list (L): list the topics.
 [ZVL]
@@ -336,6 +340,10 @@ K|Kill|Kill an item (K n).
 ; Base "?" list (ML): move an item.
 [ZBML]
 ML|Move|Move x to y (ML x y).
+
+; Base "?" list (REL): read a PFile again (P-Files).
+[ZBREL]
+REL|Reload|Reload a PFile (REL n).
 
 ; Base "?" list (X): sort the list.
 [ZBX]

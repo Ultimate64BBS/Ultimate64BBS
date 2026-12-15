@@ -111,9 +111,12 @@ Other per-board core variables: `bctx` (the board whose caches are in the core),
 | 10 | the paging tune | yes (bank 10 + the board's offset: 26, 42, 58) |
 | 11 | the override screens | yes |
 | 12 | PFile state blocks (`STATE_BANK`); the editor's text store (`ED_BANK`) is bank 12 too | yes |
-| 13 | PFile stores (`STORE_BANK`) and the folder of each PFile | yes |
-| 14 | PFile parts (slots 16-31) | yes |
+| 13 | free (the PFile stores moved, 2026-12-15) | yes |
+| 14 | free: overlay slots 16-31 (the PFile parts moved, 2026-12-15) | yes |
 | 15 | the overlays | no (shared) |
+| 128-191 | PFile images (`PF_IBANK`): image n of a board at bank 128 + `bk_off` + n / 16, offset (n mod 16) * 4096; the length (2 bytes), then the image (4,094 bytes at most) | by `bk_off` in the address (no shift in reu_do) |
+| 192 | the PFile directory (`PF_DBANK`): 32 byte records, the board's 8 KB at `bk_off` * 512 | by `bk_off` in the address |
+| 200-231 | PFile stores (`PF_SBANK`): 2 KB each, bank 200 + `bk_off` / 2 + n / 32 | by `bk_off` in the address |
 | 120 | the MCI string variables v100-v126 of a node that waits for a key (864 bytes at node x 1 KB; `sw_st`/`sw_fe`) | no (the node numbers are the machine's) |
 | 64 | the overlays of the slots 32-47 | no (shared) |
 | 65 | the overlays of the slots 48-63 (AREADEL, BOARDRT, SYSUI, XFER, STATUS, NETS, FTNIN, FTNW, NMAIL: slots 48-56) | no (shared) |

@@ -4412,17 +4412,11 @@ who_area:
         lda bstate,x
         cmp #B_PF
         bne _ar
-        lda pf_nslot,x          ; the PFile: pf_names + slot * 9
-        asl a
-        asl a
-        asl a
-        clc
-        adc pf_nslot,x
-        clc
-        adc #<pf_names
+        lda pf_nslot,x          ; the PFile: its record in pf_rec, the name is the first thing in it
+        jsr pf_rr
+        lda #<pf_rec
         sta ZP_STR
-        lda #>pf_names
-        adc #0
+        lda #>pf_rec
         sta ZP_STR+1
         jmp _cp
 _ar     lda n_area,x

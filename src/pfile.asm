@@ -4,7 +4,7 @@
 ; A PFile is a native overlay (assembled for the window $E000, header "PF") that the board runs as an event
 ; handler: pf_enter when a caller types its command, pf_input for every line he sends after that. The command is
 ; a line of MAIN.MEN:  G, GAME  1  pfile HELLO   and the code is LOCAL/PFILES/HELLO/HELLO.PF. The INIT overlay
-; reads the file at start-up into the REU (bank 14, slot 16+n of the overlay loader) and installs the
+; reads the file at start-up into the REU (image n: see the layout below; one is also loaded when a caller picks it, INIT.OVL op 5) and installs the
 ; service table at PF_API; here is what runs while a caller is in a PFile.
 ; ---------------------------------------------------------------------------
 
@@ -12,19 +12,31 @@ PF_API      = $FC00             ; the service table (3 byte jmp entries, never m
 PF_ABI      = 1
 PF_ENTER    = 8                 ; the offset of the pf_enter jmp in the header
 PF_INPUT    = 11                ; the offset of the pf_input jmp
-PF_MAX      = 16                ; PFiles (parts) a board holds
+PF_MAX      = 250               ; images (the PFiles and their parts) a board holds: the directory records and the image slots in the REU (see below)
 PF_NAMELEN  = 9                 ; 8 characters and the zero
 PF_STATE    = $CB00             ; this node's state block while an event runs (256 bytes, copied in and out of the REU)
 PF_SCRATCH  = $B500             ; 256 bytes of scratch, only valid during one event
 STATE_BANK  = 12                ; REU bank of the state blocks: node n at n * 256
-STORE_BANK  = 13                ; REU bank of the stores: PFile n at n * 2048, 64 records of 32 bytes
+; The REU layout of the PFiles (2026-12-15; before it the images were the overlay slots 16-31 and the tables were in the core, 16 PFiles at most). Index n is
+; the number of an image: a PFile, then its parts (part k is n + k). Banks of 128 and up have no board shift in reu_do: every board counts bk_off in itself
+; (bk_off = 16 * the board's position).
+;   images   bank PF_IBANK + bk_off + n / 16, offset (n mod 16) * 4096: the length (2 bytes), then the image (4094 bytes at most)
+;   records  bank PF_DBANK, offset bk_off * 512 + n * 32 (bk_off * 512 = the board's 8 KB): the directory, 32 bytes (R_ below), read into pf_rec
+;   stores   bank PF_SBANK + bk_off / 2 + n / 32, offset (n mod 32) * 2048: 64 records of 32 bytes
+PF_IBANK    = 128
+PF_DBANK    = 192
+PF_SBANK    = 200
+R_NAME      = 0                 ; the name, zero ended (9 bytes); a part has none (its first byte is 0)
+R_AREA      = 9                 ; the index of the area whose list names the PFile
+R_NPART     = 10                ; how many parts it has (part k is the image n + k)
+R_FOLD      = 16                ; the folder of the area that holds it, zero ended (9 bytes; none: 0)
 TR_BUF      = TR_BASE           ; the transient buffer, free between screens (chunks of a store file)
 
 pf_path     = PF_SCRATCH + 192  ; 40 bytes: the argument of a PFile, and the path pa_modok checks (in the scratch page: only valid during one event)
         .virtual $B400
 pf_nslot    .fill 6             ; the PFile each node is in
-pf_names    .fill PF_MAX * PF_NAMELEN
-pf_sok      .fill PF_MAX        ; 1: the store of that PFile exists (in the REU)
+pf_rec      .fill 32            ; a directory record (pf_rr, pf_rw)
+pf_il       .word ?             ; the length of an image (the first two bytes of it in the REU)
 pf_count    .byte ?
 pf_bad      .byte ?             ; PFiles that the lists name but that did not load (INIT counts them; the F5 report shows it)
 pf_slot     .byte ?
@@ -37,10 +49,7 @@ ps_buf      .word ?
 pf_tmpnm    .fill PF_NAMELEN    ; the name of the PFile while the tables are rebuilt
 pf_rl       .byte ?             ; 1: the area lists were changed, rebuild them after this event
 pf_argp     .word ?             ; where pf_enter finds its argument
-pf_ar       .fill PF_MAX        ; per PFile: the index of the area whose list names it (its folder is AREAS/<area>/<name>; area 0, MAIN: AREAS/<name>)
-pf_pfirst   .fill PF_MAX        ; per PFile: the slot index of its part 1 (parts 2 and 3 follow downwards), 0 none
-pf_pn       .byte ?             ; the next free slot index for a part (counts down from 15; the INIT overlay sets it)
-pf_cur      .byte ?             ; the slot index in the window while a PFile (or a part) runs
+pf_cur      .byte ?             ; the image index in the window while a PFile (or a part) runs
 pp_a        .byte ?             ; api_part: what the part returned
 pp_c        .byte ?
 pp_f        .byte ?             ; the function
@@ -48,7 +57,7 @@ pp_y        .byte ?
 pp_i        .byte ?             ; the slot index of the part
         .endv
 
-; pf_find: AY = a name (zero ended) -> C=0, A = the slot of the PFile of that name; C=1 none
+; pf_find: AY = a name (zero ended, or ended by a space) -> C=0, A = the index of the PFile of that name (its record is in pf_rec); C=1 none
 pf_find:
         sta ZP_STR
         sty ZP_STR+1
@@ -57,21 +66,16 @@ pf_find:
 _s      lda pf_slot
         cmp pf_count
         bcs _nf
-        asl a                   ; * 9
-        asl a
-        asl a
-        adc pf_slot
-        tax
+        jsr pf_rr
         ldy #0
 _c      lda (ZP_STR),y
         cmp #' '                ; (an operand: the name, then more text)
         bne _c2
         lda #0
-_c2     cmp pf_names,x
+_c2     cmp pf_rec,y
         bne _nx
         cmp #0
         beq _hit
-        inx
         iny
         cpy #PF_NAMELEN
         bcc _c
@@ -81,6 +85,82 @@ _hit    lda pf_slot
         clc
         rts
 _nf     sec
+        rts
+
+; pf_dsel: A = an index -> the REU address of its directory record (reu_bank, reu_off)
+pf_dsel pha
+        asl a                   ; (n * 32) mod 256
+        asl a
+        asl a
+        asl a
+        asl a
+        sta reu_off
+        pla
+        lsr a                   ; n / 8 pages, and the board's 8 KB: bk_off * 2 pages
+        lsr a
+        lsr a
+        clc
+        adc bk_off
+        adc bk_off
+        sta reu_off+1
+        lda #PF_DBANK
+        sta reu_bank
+        rts
+; pf_rr / pf_rw: the record of index A -> pf_rec / pf_rec -> the record
+pf_rw   ldy #RC_STASH
+        .byte $2C
+pf_rr   ldy #RC_FETCH
+        jsr pf_dsel
+        lda #<pf_rec
+        sta reu_c64
+        lda #>pf_rec
+        sta reu_c64+1
+        lda #32
+        sta reu_len
+        lda #0
+        sta reu_len+1
+        tya
+        jmp reu_do
+; pf_isel: A = an index -> the REU address of its image (reu_bank, reu_off = 0 or 2: the length comes first)
+pf_isel pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        clc
+        adc bk_off
+        adc #PF_IBANK
+        sta reu_bank
+        pla
+        asl a                   ; (n mod 16) * 4096
+        asl a
+        asl a
+        asl a
+        sta reu_off+1
+        lda #0
+        sta reu_off
+        rts
+; pf_ssel: A = an index -> the REU address of its store (reu_bank, reu_off)
+pf_ssel pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta pf_t
+        lda bk_off
+        lsr a
+        clc
+        adc pf_t
+        adc #PF_SBANK
+        sta reu_bank
+        pla
+        asl a                   ; (n mod 32) * 2048
+        asl a
+        asl a
+        sta reu_off+1
+        lda #0
+        sta reu_off
         rts
 
 ; the node's state block in and out of PF_STATE (REU bank STATE_BANK, node * 256)
@@ -114,13 +194,15 @@ pf_start:
         ldy cmd_opp+1
         jsr pf_find
         bcc _go
+        jsr pf_demand           ; not loaded: a PFile the lists name since the start, or one that was put on the card (INIT.OVL op 5 reads it)
+        lda cmd_opp
+        ldy cmd_opp+1
+        jsr pf_find
+        bcc _go
         lda #SCR_UNK            ; (named in MAIN.MEN but not loaded)
         ldx #B_UNK
         jmp start_screen
 _go     sta pf_ns
-        clc
-        adc #16
-        sta ovl_want
         sta pf_cur
         jsr pf_fetch            ; the image comes into the window (a PFile that allows one player at a time asks api_door itself)
 _go2    ldx cur
@@ -214,9 +296,6 @@ pf_run:
         sta pf_ent
         ldx cur
         lda pf_nslot,x
-        clc
-        adc #16
-        sta ovl_want
         sta pf_cur
         jsr pf_fetch
         lda pf_ent
@@ -285,18 +364,44 @@ _lv0    lda n_area,x
 _lv     jmp main_top            ; back at the main menu: the MAIN screen, then the prompt
 _jmp    jmp (pf_vec)
 
-; pf_fetch: the image of slot ovl_want from the REU into the window (the window holds a PFile now, not an overlay)
+; pf_fetch: the image pf_cur from the REU into the window (the window holds a PFile now, not an overlay): its length first, then the image
 pf_fetch:
-        jsr ovl_reuset
-        ldx ovl_want
-        lda ovl_llo,x
+        lda pf_cur
+        jsr pf_isel
+        lda #<pf_il
+        sta reu_c64
+        lda #>pf_il
+        sta reu_c64+1
+        lda #2
         sta reu_len
-        lda ovl_lhi,x
+        lda #0
+        sta reu_len+1
+        lda #RC_FETCH
+        jsr reu_do
+        lda #2                  ; (reu_off is 0 here)
+        sta reu_off
+        lda #<OVL_BASE
+        sta reu_c64
+        lda #>OVL_BASE
+        sta reu_c64+1
+        lda pf_il
+        sta reu_len
+        lda pf_il+1
         sta reu_len+1
         lda #RC_FETCH
         jsr reu_do
         lda #$FF
         sta ovl_cur
+        rts
+
+; pf_demand: the PFile of cmd_opp is not loaded: INIT.OVL op 5 looks for it in the area of this node (its folders too) and loads it with its parts
+pf_demand:
+        lda #5
+        sta ovl_op
+        lda #OVL_INIT
+        jsr ovl_call
+        lda #0
+        sta ovl_op
         rts
 
 ; pa_part: A = part 1..7 of this PFile (WOF1.PF ...), X = the function, Y = a byte for the part. The window gets the part,
@@ -312,23 +417,18 @@ pa_part:
         bcc _pnone
         ldx cur
         lda pf_nslot,x
+        pha
+        jsr pf_rr               ; how many parts it has
+        pla
+        ldx pp_i
+        cpx pf_rec+R_NPART
+        beq _pok
+        bcs _pnone              ; (that part is not there)
+_pok    clc
+        adc pp_i                ; the part k is the image n + k
         tax
-        lda pf_pfirst,x
-        beq _pnone
-        sec
-        sbc pp_i                ; first - (part - 1)
-        clc
-        adc #1
-        sta pp_i
-        clc
-        adc #16
-        tax
-        lda ovl_llo,x
-        ora ovl_lhi,x
-        beq _pnone              ; (that part is not there)
         lda pf_cur              ; the caller's image: back after the call
         pha
-        stx ovl_want
         stx pf_cur
         jsr pf_fetch
         lda pp_f
@@ -340,7 +440,6 @@ pa_part:
         sta pp_c
         pla
         sta pf_cur
-        sta ovl_want
         jsr pf_fetch
         lda pp_c
         pha
@@ -683,10 +782,7 @@ ps_setup:
         sta reu_c64+1
         ldx cur
         lda pf_nslot,x
-        asl a                   ; slot * 2048 = slot * 8 pages
-        asl a
-        asl a
-        sta reu_off+1
+        jsr pf_ssel
         lda ps_key
         lsr a                   ; key * 32: 8 records to a page
         lsr a
@@ -702,8 +798,6 @@ ps_setup:
         asl a
         asl a
         sta reu_off
-        lda #STORE_BANK
-        sta reu_bank
         lda #32
         sta reu_len
         lda #0
@@ -711,10 +805,6 @@ ps_setup:
         rts
 
 pa_sget jsr ps_setup
-        ldx cur
-        ldy pf_nslot,x
-        lda pf_sok,y
-        beq _empty              ; never written
         lda #RC_FETCH
         jsr reu_do
         lda ps_buf
@@ -732,16 +822,7 @@ _empty  sec
 pa_sput pha
         stx ps_buf
         sty ps_buf+1
-        ldx cur
-        ldy pf_nslot,x
-        lda pf_sok,y
-        bne _have
-        sty pf_slot             ; the first record: the store starts out empty (2048 zero bytes)
-        jsr ps_clear
-        ldy pf_slot
-        lda #1
-        sta pf_sok,y
-_have   pla
+        pla
         ldx ps_buf
         ldy ps_buf+1
         jsr ps_setup
@@ -751,8 +832,9 @@ _have   pla
         clc
         rts
 
-; ps_clear: the store of slot pf_slot in the REU becomes 2048 zero bytes
+; ps_clear: A = an index: its store in the REU becomes 2048 zero bytes (INIT.OVL does it for a PFile that has no .BIN file)
 ps_clear:
+        pha
         ldy #0
         tya
 _z      sta TR_BUF,y
@@ -769,15 +851,8 @@ _z      sta TR_BUF,y
         sta reu_c64
         lda #>TR_BUF
         sta reu_c64+1
-        lda pf_slot
-        asl a
-        asl a
-        asl a
-        sta reu_off+1
-        lda #0
-        sta reu_off
-        lda #STORE_BANK
-        sta reu_bank
+        pla
+        jsr pf_ssel
         lda #0
         sta reu_len
         lda #8
@@ -791,13 +866,10 @@ ps_save:
         ldx cur
         lda pf_nslot,x
         sta pf_slot
-        asl a
-        asl a
-        asl a
-        adc pf_slot
-        tax                     ; the name
+        jsr pf_rr
+        ldx #0                  ; the name
         ldy #0
-_n      lda pf_names,x          ; <name>.BIN
+_n      lda pf_rec,x            ; <name>.BIN
         beq _nd
         sta sc_name,y
         inx
@@ -806,8 +878,7 @@ _n      lda pf_names,x          ; <name>.BIN
 _nd     lda #0
         sta sc_name,y
         sty ps_ny
-        lda pf_slot             ; the folder of the store is the folder of the program: <area>/[<folder>/]<name>
-        jsr pf_pre
+        jsr pf_pr2              ; the folder of the store is the folder of the program: <area>/[<folder>/]<name>
         ldx #0
 _dn     lda sc_name,x
         sta sc_dir,y
@@ -871,19 +942,12 @@ _ch     lda #<TR_BUF
         lda #>TR_BUF
         sta reu_c64+1
         lda pf_slot
-        asl a
-        asl a
-        asl a
-        sta reu_off+1
+        jsr pf_ssel
         lda ps_chunk
         asl a
         clc
         adc reu_off+1
         sta reu_off+1
-        lda #0
-        sta reu_off
-        lda #STORE_BANK
-        sta reu_bank
         lda #0
         sta reu_len
         lda #2
@@ -1250,18 +1314,11 @@ _cmd    sta dos_hdr+1
 ; pf_own: sc_dir = the name of the PFile this node is in
 pf_own  ldx cur
         lda pf_nslot,x
-        jsr pf_pre              ; sc_dir = <area>/[<folder>/]FILES/
+        jsr pf_pre              ; sc_dir = <area>/[<folder>/]FILES/ (its record is in pf_rec)
         sty pf_t
-        ldx cur
-        lda pf_nslot,x
-        asl a
-        asl a
-        asl a
-        clc
-        adc pf_nslot,x
-        tax
+        ldx #0
         ldy pf_t
-_o      lda pf_names,x
+_o      lda pf_rec,x
         beq _od
         sta sc_dir,y
         inx
@@ -1281,55 +1338,30 @@ _ix     lda pf_pfx,x
         bcc _ix
 _ox     sty sc_dlen2
         rts
-; pf_pre: A = a PFile slot -> sc_dir = <area>/[<folder>/] and Y = its length (area 0, MAIN: nothing, the PFile is directly in the board's folder).
-; The folder (a list of the area that names the PFile) is in the REU, 16 bytes for each slot at $8000 of STORE_BANK (INIT.OVL writes it).
-pf_pre  sta pf_ps
-        tax
-        lda #<sc_dir
+; pf_pre: A = a PFile index -> sc_dir = <area>/[<folder>/] and Y = its length (area 0, MAIN: nothing, the PFile is directly in the board's folder).
+; pf_pr2: the same for the record that is in pf_rec already (INIT.OVL builds it there). The area and the folder are in the record.
+pf_pre  jsr pf_rr
+pf_pr2  lda #<sc_dir
         sta pf_ast+1
         lda #>sc_dir
         sta pf_ast+2
-        lda pf_ar,x
+        lda pf_rec+R_AREA
         jsr pf_adir             ; Y = the length of "AREA/"
         tya
         beq _r
-        sty pf_py
-        clc
-        adc #<sc_dir
-        sta reu_c64
-        lda #>sc_dir
-        adc #0
-        sta reu_c64+1
-        lda pf_ps
-        asl a
-        asl a
-        asl a
-        asl a
-        sta reu_off
-        lda #$80
-        sta reu_off+1
-        lda #STORE_BANK
-        sta reu_bank
-        lda #9
-        sta reu_len
+        lda pf_rec+R_FOLD       ; the folder's name, if the PFile is in one
+        beq _r
         ldx #0
-        stx reu_len+1
-        lda #RC_FETCH
-        jsr reu_do
-        ldy pf_py
-        lda sc_dir,y            ; the folder's name, if the PFile is in one
-        beq _s
-_n      lda sc_dir,y
+_n      lda pf_rec+R_FOLD,x
         beq _sl
+        sta sc_dir,y
+        inx
         iny
         bne _n
 _sl     lda #'/'
         sta sc_dir,y
         iny
-_s
 _r      rts
-pf_ps   .byte 0
-pf_py   .byte 0
 pf_sub  .byte 0                 ; the length of the prefix (0: none)
 pf_t    .byte 0
 pf_pfx  .fill 8
@@ -1628,16 +1660,10 @@ pf_rebuild:
         sta pf_rl
         ldx cur                 ; this node's PFile, by its name
         lda pf_nslot,x
-        sta pf_slot
-        asl a
-        asl a
-        asl a
-        adc pf_slot
-        tax
+        jsr pf_rr
         ldy #0
-_k      lda pf_names,x
+_k      lda pf_rec,y
         sta pf_tmpnm,y
-        inx
         iny
         cpy #PF_NAMELEN
         bcc _k

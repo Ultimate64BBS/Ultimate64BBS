@@ -2185,6 +2185,56 @@ def keywait_scenario(prg, fs):
     return ok
 
 
+def manypf_scenario(prg, fs):
+    """40 PFiles (the first ten with three parts: 70 images, the old limit was 16) in a folder, and one that no list named at start: the
+    list gets its line later (the caller entering the folder reads it) and the board loads that PFile when it is picked (INIT.OVL op 5)"""
+    print("scenario MANYPF: 40 PFiles, then one loaded on demand")
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-o", "build/HELLO.PF", "examples/hello.asm"], stdout=subprocess.DEVNULL)
+    pf = open("build/HELLO.PF", "rb").read()
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
+    a0 = b"LOCAL/"
+    vfs[a0 + b"PFILES/_BBS/INDEX.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, S 0 entry BASE E\r\n# 0 select\r\n"
+    vfs[a0 + b"PFILES/_BBS/INDEX.LST"] = b"ITEM 0 folder GAMES Games\r\n"
+    lst = b"TITLE 9 title Games\r\n"
+    for i in range(1, 41):
+        nme = b"P%02d" % i
+        lst += b"ITEM 0 pfile " + nme + b" " + nme + b"\r\n"
+        vfs[a0 + b"PFILES/GAMES/" + nme + b"/" + nme + b".PF"] = pf
+        if i <= 10:
+            for k in range(1, 4):
+                vfs[a0 + b"PFILES/GAMES/" + nme + b"/" + nme + b"%d.PF" % k] = pf
+    vfs[a0 + b"PFILES/GAMES/ZZZ/ZZZ.PF"] = pf
+    vfs[a0 + b"PFILES/GAMES/_BBS/INDEX.LST"] = lst
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, t: strip(r).count(t)
+    send = lambda t: (lambda r, mc: r.send(0, 1, t))
+    H = b"Hello from a PFile"
+
+    def late(r, mc):
+        u = mc.uci
+        path = u.ROOT + "/LOCAL/PFILES/GAMES/_BBS/INDEX.LST"
+        u.files[path] = bytearray(bytes(u.files[path]) + b"ITEM 0 pfile ZZZ Late one\r\n")
+        r.send(0, 1, b"pf\r")
+    script = [(lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")), (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY))] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, late),
+        (lambda r: n(r, b"Games") >= 1, send(b"1\r")),
+        (lambda r: n(r, b"P01") >= 1, send(b"1\r")),
+        (lambda r: n(r, H) >= 1, send(b"q\r")),
+        (lambda r: n(r, b"P01") >= 2, send(b"40\r")),
+        (lambda r: n(r, H) >= 2, send(b"q\r")),
+        (lambda r: n(r, b"P01") >= 3, send(b"20\r")),
+        (lambda r: n(r, H) >= 3, send(b"q\r")),
+        (lambda r: n(r, b"P01") >= 4, send(b"41\r")),
+        (lambda r: n(r, H) >= 4 or n(r, b"Unknown command") >= 1, stop)]
+    mc, done, relay, uci, fin = run(prg, script, vfs=vfs, steps=400_000_000)
+    d = strip(relay)
+    ok = check("PFiles 1, 40 and 20 of 40 run (70 images in the REU)", d.count(H) >= 3, str(d.count(H)))
+    ok &= check("the PFile no list named at start is loaded when it is picked", d.count(H) == 4 and b"Unknown command" not in d, str(d.count(H)))
+    return ok
+
+
 def runpf_scenario(prg, fs):
     """{#0 NAME} in WELCOME.ASC: after G and a Y the PFile runs, and the screen goes on when it leaves (or at once when
     there is no such PFile)"""
@@ -2924,6 +2974,7 @@ def main():
     ok &= textform_scenario(prg, fs)
     ok &= keywait_scenario(prg, fs)
     ok &= runpf_scenario(prg, fs)
+    ok &= manypf_scenario(prg, fs)
     ok &= showown_scenario(prg, fs)
     ok &= parts_scenario(prg, fs)
     ok &= files_scenario(prg, fs)

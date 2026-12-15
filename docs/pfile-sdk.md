@@ -36,8 +36,7 @@ One folder, `BOARD/<AREA>/<NAME>/` (`AREA` is the area that lists the PFile, or 
 
 Install: copy the folder to `BOARD/<AREA>/` (or the folder of the area that lists it) and add an `ITEM` line to that place's list, `_BBS/INDEX.LST` (the area editor's `A` writes it; see `areas.md`):
 `ITEM  1  pfile NAME Description`. A PFile can also be started directly by a command line of a `.MEN`
-(`G, GAME  1  pfile NAME`). At start (and on F5) the board loads every PFile that is named, into REU bank 14
-(one 4 KB slot each, 16 in all). The PFile's own screens can come from its own folder.
+(`G, GAME  1  pfile NAME`). At start (and on F5) the board loads every PFile that is named, with its parts, into the REU (one 4 KB image each, 250 images in all: `pfile.asm` has the layout), and a PFile that is not loaded yet (a list gained its line after the start, or the file was put on the card) is loaded when a caller picks it (INIT.OVL op 5): the board stops for about 75 ms for each image then. An image is 4,094 bytes at most. The PFile's own screens can come from its own folder.
 
 ## Header (16 bytes at `$E000`)
 

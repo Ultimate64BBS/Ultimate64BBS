@@ -11,7 +11,7 @@ asking the core (`ov_chain`: overlay, op) to load another one next. An overlay n
 
 ## Slots: 63 is free
 
-42 overlay files (`SHA.OVL` is resident at `$F000`, not in a slot). Slots 0-15 (bank 15) are all taken; 16-31 are the PFile parts (bank 14); 32-47 (bank 64) are taken; 48-56 (bank 65) are taken: 48 AREADEL, 49 BOARDRT, 50 SYSUI, 51 XFER, 52 STATUS, 53 NETS, 54 FTNIN, 55 FTNW, 56 NMAIL, 57 BBSL, 58 BBSM, 59 VOTE, 60 VOTEV, 61 NEWS, 62 LOGON (the user name and the password of a logon, op 1 and 2; line_key calls it); **63 (bank 65) is free** (`OVL_SLOTS` is 64; `ovl_inreu`, `ovl_llo` and `ovl_lhi` are 64 bytes each at `$BE00-$BEBF`, `src/bss.inc`). The full slot table with sizes is in `overlay.md`. A new overlay: the next free `OVL_` number in
+42 overlay files (`SHA.OVL` is resident at `$F000`, not in a slot). Slots 0-15 (bank 15) are all taken; 16-31 are free since 2026-12-15 (bank 14; the PFile images have their own banks); 32-47 (bank 64) are taken; 48-56 (bank 65) are taken: 48 AREADEL, 49 BOARDRT, 50 SYSUI, 51 XFER, 52 STATUS, 53 NETS, 54 FTNIN, 55 FTNW, 56 NMAIL, 57 BBSL, 58 BBSM, 59 VOTE, 60 VOTEV, 61 NEWS, 62 LOGON (the user name and the password of a logon, op 1 and 2; line_key calls it); **63 (bank 65) is free** (`OVL_SLOTS` is 64; `ovl_inreu`, `ovl_llo` and `ovl_lhi` are 64 bytes each at `$BE00-$BEBF`, `src/bss.inc`). The full slot table with sizes is in `overlay.md`. A new overlay: the next free `OVL_` number in
 `src/ovl.asm`, the name in `pl_tab` (the file is `NN-NAME.OVL`, NN = the slot: `scripts/ovlnames.py`), the overlay lists in `build.sh` and
 `scripts/release.py`. Past 64 the tables need more room ($BEC0-$BEF3 is the last of it; `bd_tab` is at `$BEF4`).
 

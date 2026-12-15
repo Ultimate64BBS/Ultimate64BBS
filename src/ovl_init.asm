@@ -24,7 +24,17 @@ init_entry:
 _n2     cmp #4                  ; 4: the PFiles only (F5 with callers online)
         bne _n4
         jmp pf_load
-_n4     cmp #6                  ; 6: the PFiles of a board at start-up, then the paging sound
+_n4     cmp #5                  ; 5: one PFile that is not loaded: its name is cmd_opp, the area is the one this node is in (pf_start, 2026-12-15)
+        bne _n5
+        lda cmd_opp
+        sta pf_op
+        lda cmd_opp+1
+        sta pf_op+1
+        ldx cur
+        lda n_area,x
+        sta pf_j
+        jmp pf_one
+_n5     cmp #6                  ; 6: the PFiles of a board at start-up, then the paging sound
         bne _n6
         jsr pf_load
         lda #28                 ; (MENU.OVL op 28: the paging tune)
@@ -827,10 +837,12 @@ n_globcmd   .null "GLOBAL.MEN"
 
 ; --- PFiles (see pfile.asm and docs/pfile-sdk.md) ---
 PF_NAMELEN = 9
-PF_MAX     = 16
+PF_MAX     = 250                ; images (PFiles and their parts) a board holds (pfile.asm)
 PF_ABI     = 1
 PF_API     = $FC00
-STORE_BANK = 13
+R_AREA     = 9                  ; the directory record (pfile.asm): the name is its first 9 bytes
+R_NPART    = 10
+R_FOLD     = 16
 
 ; pf_load: install the service table, then read DATA/<NAME>/<NAME>.PF (and STORE.BIN) for every
 ; "pfile NAME" command of MAIN.MEN
@@ -841,16 +853,6 @@ pf_load:
         lda #0
         sta pf_count
         sta pf_bad
-        ldx #PF_MAX-1
-_k      sta pf_pfirst,x         ; (no parts yet)
-        ldy ovl_op
-        cpy #4
-        beq _k2                 ; (4: the stores in the REU are live, they stay)
-        sta pf_sok,x
-_k2     dex
-        bpl _k
-        lda #PF_MAX-1
-        sta pf_pn               ; parts take the slots from the top (16-31 are all PFile parts since VISED moved to slot 33), PFiles from the bottom
 _keep   ldx #0
 _ai     lda pf_api_img,x        ; the service table
         sta PF_API,x
@@ -928,14 +930,22 @@ _ce     lda #0
         jsr pf_find
         bcc _skip               ; loaded already (the same PFile under another word)
         lda pf_count
-        cmp pf_pn
-        beq _lastsl             ; (the last free slot is a PFile's too: parts find no slot then, see _pp)
+        cmp #PF_MAX
         bcs _skip
-_lastsl lda #0
-        sta pf_dig
-        lda pf_count
-        sta pf_sl
         sta pf_n0
+        lda #0
+        sta pf_dig
+        ldx #31                 ; its record, made here (pf_rec) while the PFile and its parts are read; written at the end
+_z      sta pf_rec,x
+        dex
+        bpl _z
+        ldx #8
+_nm     lda pf_nm,x
+        sta pf_rec,x
+        dex
+        bpl _nm
+        lda pf_j
+        sta pf_rec+R_AREA
         jsr pf_rd2
         lda pf_count
         cmp pf_n0               ; (a PFile that is in raises the count; pf_sl is changed by its parts)
@@ -955,44 +965,22 @@ pf_get: lda pf_gm
         rts
 pf_gm   .byte 2
 
-; pf_read: LOCAL/PFILES/<pf_nm>/<pf_nm>.PF (or SYSTEM/PFILES/<pf_nm>/, for the ones that ship) into the REU (slot 16 + pf_count of the overlay loader), and its LOCAL/PFILES/<pf_nm>/<pf_nm>.BIN
+; pf_rd2: LOCAL/PFILES/<pf_nm>/<pf_nm>.PF (or SYSTEM/PFILES/<pf_nm>/, for the ones that ship) into the REU (the image pf_count: pfile.asm tells where), and its LOCAL/PFILES/<pf_nm>/<pf_nm>.BIN
+; (the store). The record of the PFile is in pf_rec (pf_one made it); a part (pf_dig) is in the folder the record names. Parts are the images after the PFile.
 pf_rd2:
         lda #0
         sta pf_ok
-        lda pf_dig              ; a part: the folder of its PFile (the slot before the count) is known
-        beq _m0
-        ldx pf_count
-        dex
-        txa
-        jmp _pre
+        lda pf_dig              ; a part: the folder of its PFile (in pf_rec) is known
+        bne _pre
 _m0     sta pf_ci               ; the PFile itself: in <area>/FILES, or in <area>/<folder>/FILES of a folder of the area (tried in turn)
-        sta reu_len+1
-        ldx pf_count
-        lda pf_j
-        sta pf_ar,x
 _cand   jsr pf_cand
         bcs _out
-; (the folder's name goes into the REU for the slot: the core builds the path from it)
-        lda #<ai_nm
-        sta reu_c64
-        lda #>ai_nm
-        sta reu_c64+1
-        lda pf_count
-        asl a
-        asl a
-        asl a
-        asl a
-        sta reu_off
-        lda #$80
-        sta reu_off+1
-        lda #STORE_BANK
-        sta reu_bank
-        lda #9
-        sta reu_len
-        lda #RC_STASH
-        jsr reu_do
-        lda pf_count
-_pre    jsr pf_pre              ; sc_dir = <area>/[<folder>/]FILES/ (area 0, MAIN: nothing: directly in the board's folder)
+        ldx #8                  ; (the folder's name goes into the record: the core builds the path from it)
+_f      lda ai_nm,x
+        sta pf_rec+R_FOLD,x
+        dex
+        bpl _f
+_pre    jsr pf_pr2              ; sc_dir = <area>/[<folder>/]FILES/ (area 0, MAIN: nothing: directly in the board's folder)
         ldx #0
 _n      lda pf_nm,x
         sta sc_name,x
@@ -1005,7 +993,7 @@ _nd     sty sc_dlen2
         stx pf_nl
         txa
         tay
-        lda pf_dig              ; a part: NAME1.PF .. NAME3.PF in the folder of NAME
+        lda pf_dig              ; a part: NAME1.PF .. NAME7.PF in the folder of NAME
         beq _e0
         sta sc_name,y
         iny
@@ -1045,29 +1033,32 @@ _got    lda ms_lo
         lda (ZP_CT),y
         cmp #PF_ABI+1
         bcs _out
-        lda ms_len_hi           ; a part is never 4096 bytes or more (the window): not loaded
+        lda ms_len_hi           ; an image is 4094 bytes at most (the two bytes of its length come first in its 4096)
         cmp #$10
         bcs _out
-_sz     lda pf_dig
-        bne _rd                 ; (a part has no name)
-        lda pf_count            ; the name, in the table
-        asl a
-        asl a
-        asl a
-        adc pf_count
-        tax
-        ldy #0
-_r      lda pf_nm,y
-        sta pf_names,x
-        beq _rd
-        inx
-        iny
-        bne _r
-_rd     lda pf_sl
-        clc
-        adc #16
-        sta ovl_want
-        jsr ovl_reuset
+        cmp #$0F
+        bne _rd
+        lda ms_len_lo
+        cmp #$FF
+        bcs _out
+_rd     lda ms_len_lo
+        sta pf_il
+        lda ms_len_hi
+        sta pf_il+1
+        lda pf_count
+        jsr pf_isel
+        lda #<pf_il
+        sta reu_c64
+        lda #>pf_il
+        sta reu_c64+1
+        lda #2
+        sta reu_len
+        lda #0
+        sta reu_len+1
+        lda #RC_STASH
+        jsr reu_do
+        lda #2
+        sta reu_off
         lda ms_lo
         sta reu_c64
         lda ms_hi
@@ -1076,11 +1067,6 @@ _rd     lda pf_sl
         sta reu_len
         lda ms_len_hi
         sta reu_len+1
-        ldx ovl_want
-        lda ms_len_lo
-        sta ovl_llo,x
-        lda ms_len_hi
-        sta ovl_lhi,x
         lda #RC_STASH
         jsr reu_do
         lda pf_dig
@@ -1101,62 +1087,62 @@ _ca     inc c_pfl
 _cs     inc c_pfs
 _cd     lda ovl_op
         cmp #4
-        bne _st
-        jmp _fin                ; (4: never read the store file over the live one)
-_st                             ; the store of the PFile, if it has one: LOCAL/PFILES/<name>/<name>.BIN
-        jsr pf_sd
-        bcs _fin
+        beq _fin                ; (4: never read the store file over the live one)
+        jsr pf_sd               ; the store of the PFile, if it has one: LOCAL/PFILES/<name>/<name>.BIN
+        bcs _ns
         lda ms_len_hi           ; exactly 2048 bytes
         cmp #8
-        bne _fin
+        bne _ns
         lda ms_len_lo
-        bne _fin
+        bne _ns
+        lda pf_count
+        jsr pf_ssel
         lda ms_lo
         sta reu_c64
         lda ms_hi
         sta reu_c64+1
-        lda pf_count
-        asl a
-        asl a
-        asl a
-        sta reu_off+1
-        lda #0
-        sta reu_off
-        lda #STORE_BANK
-        sta reu_bank
         lda #0
         sta reu_len
         lda #8
         sta reu_len+1
         lda #RC_STASH
         jsr reu_do
-        ldx pf_count
-        lda #1
-        sta pf_sok,x
+        jmp _fin
+_ns     lda pf_count            ; no store file: it starts out empty
+        jsr ps_clear
 _fin    inc pf_count
-        ldx #'1'                ; the parts of this PFile: NAME1.PF .. NAME7.PF
+        ldx #'1'                ; the parts of this PFile: NAME1.PF .. NAME7.PF, the images that follow it
 _pp     stx pf_dig
-        lda pf_pn
-        cmp pf_count            ; (a part never takes the slot of a PFile: the slots below the count are theirs)
-        bcc _pd
-        sta pf_sl
+        lda pf_count
+        cmp #PF_MAX
+        bcs _pd
         jsr pf_rd2
         lda pf_ok
         beq _pd
-        ldy pf_count            ; (the PFile is the one before the count)
-        dey
-        lda pf_pfirst,y
-        bne _hp
-        lda pf_pn
-        sta pf_pfirst,y         ; part 1: where it is; the next ones follow downwards
-_hp     dec pf_pn
+        lda pf_count            ; the record of a part: no name (its first byte is 0)
+        jsr pf_dsel
+        lda #<pf_zero
+        sta reu_c64
+        lda #>pf_zero
+        sta reu_c64+1
+        lda #1
+        sta reu_len
+        lda #0
+        sta reu_len+1
+        lda #RC_STASH
+        jsr reu_do
+        inc pf_count
+        inc pf_rec+R_NPART
         ldx pf_dig
         inx
         cpx #'8'
         bcc _pp
 _pd     lda #0
         sta pf_dig
+        lda pf_n0               ; the record of the PFile, with the number of its parts
+        jsr pf_rw
 _out    rts
+pf_zero .byte 0
 ; pf_sd: the store <pf_nm>.BIN next to the program (sc_dir = <area>/<name>, place 3 is the board's folder), read by pf_get. C=1: not there
 pf_sd   ldy pf_nl
         ldx #0
@@ -1203,7 +1189,6 @@ _no     sec
 pf_ci       .byte 0
 pf_nl       .byte 0
 pf_dig      .byte 0             ; 0 the PFile itself, else the digit of the part
-pf_sl       .byte 0             ; the slot index it is read into
 pf_n0       .byte 0
 pf_ok       .byte 0
 

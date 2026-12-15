@@ -246,3 +246,14 @@ What is in the code now (CC.OVL 3,164 bytes; core `cc_room`, 6 bytes, headroom 4
 - What the others see is still the old notice text in the code: `*** Name joined.` / `*** Name left.` (a notice made for the others goes into their REU inbox as bytes, so it cannot be a section yet). The mover sees C-Net's `---- Name has entered (2026/12/15 14:04).`;
   the time is the board's clock format, not C-Net's `15-Dec-2026  2:04p` (polish later).
 - Test: `boardsim.py`, scenario `CONF` (two callers: the room line and welcome, `/L`, `/R 1`, the old room told, a line that stays in its room, `/R 1` again, `/R 9`, `/zap`, `/R`, lines flow again).
+
+## Step (b) built (2026-12-15): the one-line forms, `/WH`, `/OLM`
+CC.OVL now includes `edmin.asm` instead of `edlib.asm` (it only needs the output part): 2,433 bytes before step (b), 3,239 after, so no second overlay yet.
+- `-name text` a whisper (only that caller of the room hears it: `Bob whispers: text`), `+name text` said to the room to a caller (`Bob (to Amy): text`), `!text` a yell (`Bob yells: text`, notice colour),
+  `=text` an action (`*** Bob text`). The sender sees what they typed (as for any line). A name is a port digit or the start of a handle (case ignored), of a caller in the room; a missing one says
+  `No caller of that name or port is available.`, no text `There is nothing to send.` (sections `CCNOBODY`, `CCNOTEXT`). A line to everyone goes to the nodes of the room; `cc_only` narrows it to one for a whisper.
+- `/WH` shows the board's WHO screen from the conference (`start_screen` SCR_WHO with the conference as the state to return to, then `run_sync`); `/W` is still who is in the room.
+- `/OLM name text` sends an online message the way the OLM command does (the same checks: a caller at a prompt, not muffled or hidden, no message waiting, same board). **Only to callers who are not in the
+  conference**: the OLM is shown when a caller is idle at the prompt (`line_key`, state B_KEY), which a caller in the conference never is; use `-` for those. The sender is told `Message sent to Amy.` (`CCOLMOK`).
+- Not done from the plan's list for this step: none. Next is step (c): `/HI` and `/MU` per pair.
+- Test: `boardsim.py` scenario `CONF2`.

@@ -19,7 +19,7 @@ CCB      = TR_BASE + ED_MAXTL   ; $9400: the text being built
         .word BUILD
         jmp cc_entry
 ED_COLOR = 0
-        .include "edlib.asm"
+        .include "edmin.asm"
 
 cc_entry
         jsr cc_getcol
@@ -28,6 +28,8 @@ cc_entry
         rts
 cc_main lda #0
         sta e_oi
+        lda #255
+        sta cc_only             ; (a line goes to everyone in the room, unless a whisper names one)
         lda ovl_op
         cmp #1
         beq cc_join
@@ -118,8 +120,18 @@ cc_line lda #13                 ; (the typed text is on the screen already)
         tax
         lda omsg,x
         cmp #'/'
-        bne cc_text
+        bne _n1
         jmp cc_cmd
+_n1     cmp #'-'                ; the one-line forms: - whisper, + address, ! yell, = action
+        beq _pn
+        cmp #'+'
+        beq _pn
+        cmp #'!'
+        beq _pn
+        cmp #'='
+        beq _pn
+        jmp cc_text
+_pn     jmp cc_punct
 _done   jmp ed_flush
 cc_quit jsr cc_note
         lda #4
@@ -275,7 +287,11 @@ cc_bcast
 _n      stx cc_x
         cpx cur
         beq _s
-        lda bstate,x
+        lda cc_only             ; (a whisper: the one it names)
+        bmi _all
+        cpx cc_only
+        bne _s
+_all    lda bstate,x
         cmp #B_CC
         bne _s
         jsr cc_same             ; only callers of the same board
@@ -541,6 +557,8 @@ w_quit   .null "QUIT"
 w_list   .null "LIST"
 w_room   .null "ROOM"
 w_w      .null "W"
+w_who    .null "WHO"
+w_olm    .null "OLM"
 
 ; cc_pre: AY = a command name (capitals): C=0 when the word after the / is the start of it (at least one letter); cc_ap = where the argument starts
 cc_pre  sta ZP_STR
@@ -604,7 +622,21 @@ _w      lda #<w_w
         bcs _u
         jsr cc_who
         jmp cc_end
-_u      lda #<n_unk
+_u      lda #<w_who
+        ldy #>w_who
+        jsr cc_pre
+        bcs _o
+        jsr ed_flush            ; /WH: the WHO screen of the board (the node comes back to the conference: want)
+        lda #SCR_WHO
+        ldx #B_CC
+        jsr start_screen
+        jmp run_sync            ; (the screen may run an overlay: nothing of this one runs after it)
+_o      lda #<w_olm
+        ldy #>w_olm
+        jsr cc_pre
+        bcs _x
+        jmp cc_olm
+_x      lda #<n_unk
         ldy #>n_unk
         bne cc_say
 cc_hlp  lda #<n_help
@@ -910,6 +942,310 @@ _nx     inc cc_r
 cc_r    .byte 0
 cc_ee   .byte 0
 cc_ap   .byte 0
+
+; ---- the one-line forms and /OLM ----
+m_whi    .null " whispers: "
+m_to1    .null " (to "
+m_to2    .null "): "
+m_yell   .null " yells: "
+m_stars3 .null "*** "
+m_sp     .null " "
+n_nobody .null "CCNOBODY"
+n_notext .null "CCNOTEXT"
+n_olok   .null "CCOLMOK"
+
+; cc_punct: A = - + ! = : a line of one of the forms: - name text (a whisper), + name text (said to the room, to a name), ! text (a yell), = text (an action)
+cc_punct
+        sta cc_ch
+        lda cc_b
+        clc
+        adc cc_l
+        sta cc_ee
+        ldx cc_b
+        inx
+        stx cc_ap
+        lda cc_ch
+        cmp #'!'
+        beq _t0
+        cmp #'='
+        beq _t0
+        lda #0
+        jsr cc_nm               ; the name (a port or the start of a handle) of a caller in this room
+        bcs _nb
+        ldx cc_mp
+        bne _tx
+_t0     ldx cc_ap               ; ! and =: the text starts after the spaces
+_s0     cpx cc_ee
+        bcs _tx
+        lda omsg,x
+        cmp #' '
+        bne _tx
+        inx
+        bne _s0
+_tx     stx cc_mp
+        cpx cc_ee
+        bcs _nt
+        lda #0
+        sta cc_p
+        lda cc_ch
+        cmp #'='
+        beq _ac
+        cmp #'!'
+        beq _yl
+        lda #1
+        jsr cc_mark
+        jsr cc_name
+        lda #2
+        jsr cc_mark
+        lda cc_ch
+        cmp #'-'
+        bne _ad
+        lda #<m_whi
+        ldy #>m_whi
+        jsr cc_add
+        lda cc_tg
+        sta cc_only             ; (only the one named hears it)
+        jmp _tt
+_ad     lda #<m_to1             ; Bob (to Amy): text
+        ldy #>m_to1
+        jsr cc_add
+        lda #1
+        jsr cc_mark
+        lda cur
+        pha
+        lda cc_tg
+        sta cur
+        jsr cc_name             ; (cc_name names the node in cur)
+        pla
+        sta cur
+        lda #2
+        jsr cc_mark
+        lda #<m_to2
+        ldy #>m_to2
+        jsr cc_add
+        jmp _tt
+_yl     lda #1                  ; Bob yells: text
+        jsr cc_mark
+        jsr cc_name
+        lda #4
+        jsr cc_mark
+        lda #<m_yell
+        ldy #>m_yell
+        jsr cc_add
+        jmp _tn
+_ac     lda #4                  ; *** Bob text
+        jsr cc_mark
+        lda #<m_stars3
+        ldy #>m_stars3
+        jsr cc_add
+        lda #1
+        jsr cc_mark
+        jsr cc_name
+        lda #4
+        jsr cc_mark
+        lda #<m_sp
+        ldy #>m_sp
+        jsr cc_add
+_tn     lda #4                  ; (the text is in the notice colour)
+        .byte $2C
+_tt     lda #3
+        jsr cc_mark
+        ldx cc_mp
+_cp     cpx cc_ee
+        bcs _ce
+        lda omsg,x
+        ldy cc_p
+        sta CCB,y
+        inc cc_p
+        inx
+        bne _cp
+_ce     lda #13
+        ldy cc_p
+        sta CCB,y
+        inc cc_p
+        jsr cc_bcast
+        jmp ed_flush
+_nb     lda #<n_nobody
+        ldy #>n_nobody
+        jmp cc_say
+_nt     lda #<n_notext
+        ldy #>n_notext
+        jmp cc_say
+
+; cc_nm: the name at cc_ap (a word: one digit is a port, else the start of a handle): C=0 and cc_tg = the node, cc_mp = where the text after it starts.
+; A = 0: a caller in the conference, in this room; A = 1: a caller who can get an online message (not in the conference). Always of this board, never the caller.
+cc_nm   sta cc_md
+        ldx cc_ap
+        stx cc_ws
+_w      cpx cc_ee
+        bcs _we
+        lda omsg,x
+        cmp #' '
+        beq _we
+        inx
+        bne _w
+_we     stx cc_we
+_s      cpx cc_ee
+        bcs _ss
+        lda omsg,x
+        cmp #' '
+        bne _ss
+        inx
+        bne _s
+_ss     stx cc_mp
+        lda cc_we
+        cmp cc_ws
+        beq _no
+        ldx #5
+_n      stx cc_x
+        cpx cur
+        beq _nx
+        lda cc_md
+        bne _m1
+        lda bstate,x
+        cmp #B_CC
+        bne _nx
+        ldy cur
+        lda cc_room,x
+        cmp cc_room,y
+        bne _nx
+        beq _bd
+_m1     lda node_state,x
+        cmp #2
+        bne _nx
+        lda n_in,x
+        beq _nx
+        lda n_wel,x
+        bne _nx
+        lda n_muf,x
+        bne _nx
+        lda n_hide,x
+        bne _nx
+        lda olm_from,x
+        bne _nx
+        lda bstate,x
+        cmp #B_CC
+        beq _nx
+_bd     jsr cc_same
+        bne _nx
+        lda cc_we
+        sec
+        sbc cc_ws
+        cmp #1
+        bne _hn
+        ldy cc_ws
+        lda omsg,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _hn
+        cmp cc_x
+        beq _hit
+        bne _nx
+_hn     jsr cc_hm
+        bcc _hit
+_nx     ldx cc_x
+        dex
+        bpl _n
+_no     sec
+        rts
+_hit    lda cc_x
+        sta cc_tg
+        clc
+        rts
+; cc_hm: C=0 when the word at cc_ws..cc_we starts the handle of node cc_x
+cc_hm   ldx cc_x
+        lda n_uidx,x
+        jsr ur_get
+        ldy #0
+        ldx cc_ws
+_c      cpx cc_we
+        bcs _y
+        lda ur_rec+2,y
+        beq _n
+        eor omsg,x
+        and #$DF
+        bne _n
+        inx
+        iny
+        cpy #16
+        bcc _c
+_y      clc
+        rts
+_n      sec
+        rts
+
+; /OLM name text: an online message for a caller at a prompt (it shows when they are idle there), like the OLM command
+cc_olm  lda #1
+        jsr cc_nm
+        bcs _nb
+        lda cc_mp
+        cmp cc_ee
+        bcs _nt
+        lda cc_tg
+        jsr mul48
+        tay
+        ldx cc_mp
+        lda #47
+        sta cc_n
+_c      cpx cc_ee
+        bcs _e
+        lda omsg,x
+        sta inbox,y
+        inx
+        iny
+        dec cc_n
+        bne _c
+_e      lda #0
+        sta inbox,y
+        lda cc_tg               ; the time: olm_time + target * 6
+        asl a
+        sta cc_n
+        asl a
+        clc
+        adc cc_n
+        tay
+        ldx #0
+        lda clk_ok
+        beq _none
+_t      lda clk_buf+15,x
+        sta olm_time,y
+        inx
+        iny
+        cpx #5
+        bcc _t
+        lda #0
+        sta olm_time,y
+        beq _f
+_none   lda s_nolog,x
+        sta olm_time,y
+        inx
+        iny
+        cpx #6
+        bcc _none
+_f      ldy cc_tg
+        lda cur
+        clc
+        adc #1
+        sta olm_from,y
+        lda cc_tg
+        jsr cc_hv
+        lda #<n_olok
+        ldy #>n_olok
+        jmp cc_say
+_nb     lda #<n_nobody
+        ldy #>n_nobody
+        jmp cc_say
+_nt     lda #<n_notext
+        ldy #>n_notext
+        jmp cc_say
+cc_ch   .byte 0
+cc_md   .byte 0
+cc_ws   .byte 0
+cc_we   .byte 0
+cc_mp   .byte 0
+cc_tg   .byte 0
+cc_only .byte 255
 
 msg_flush jmp ed_flush         ; (the output the overlay has collected is sent before a message)
 MSG_DEF = SCR_PROMPT            ; the texts are sections of MAIN's MODULE.TXT

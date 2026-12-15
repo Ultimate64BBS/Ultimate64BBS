@@ -9,9 +9,9 @@ Terms: a *routine* is a labelled piece of code (`jsr` / `rts`); an *op* is the n
 overlay which of its routines to run (every overlay has one entry that dispatches on it); a *chain* is an overlay
 asking the core (`ov_chain`: overlay, op) to load another one next. An overlay never calls another, it chains.
 
-## Slots: 57-63 are free
+## Slots: 61-63 are free
 
-41 overlay files (`SHA.OVL` is resident at `$F000`, not in a slot). Slots 0-15 (bank 15) are all taken; 16-31 are the PFile parts (bank 14); 32-47 (bank 64) are taken; 48-56 (bank 65) are taken: 48 AREADEL, 49 BOARDRT, 50 SYSUI, 51 XFER, 52 STATUS, 53 NETS, 54 FTNIN, 55 FTNW, 56 NMAIL; **57-63 (bank 65) are free** (`OVL_SLOTS` is 64; `ovl_inreu`, `ovl_llo` and `ovl_lhi` are 64 bytes each at `$BE00-$BEBF`, `src/bss.inc`). The full slot table with sizes is in `overlay.md`. A new overlay: the next free `OVL_` number in
+41 overlay files (`SHA.OVL` is resident at `$F000`, not in a slot). Slots 0-15 (bank 15) are all taken; 16-31 are the PFile parts (bank 14); 32-47 (bank 64) are taken; 48-56 (bank 65) are taken: 48 AREADEL, 49 BOARDRT, 50 SYSUI, 51 XFER, 52 STATUS, 53 NETS, 54 FTNIN, 55 FTNW, 56 NMAIL, 57 BBSL, 58 BBSM, 59 VOTE, 60 VOTEV; **61-63 (bank 65) are free** (`OVL_SLOTS` is 64; `ovl_inreu`, `ovl_llo` and `ovl_lhi` are 64 bytes each at `$BE00-$BEBF`, `src/bss.inc`). The full slot table with sizes is in `overlay.md`. A new overlay: the next free `OVL_` number in
 `src/ovl.asm`, a line in `ovl_names2` (8 bytes, 7 letters at most), the name in `pl_tab`, the overlay lists in `build.sh` and
 `scripts/release.py`. Past 64 the tables need more room ($BEC0-$BEF3 is the last of it; `bd_tab` is at `$BEF4`).
 
@@ -24,6 +24,7 @@ Command tables are `system/<area>/<AREA>.MEN`; `entry X` runs the routine named 
 | `L`, `S`, `<`, `>`, `#` in Boards | AREALST (op 24 list, 25 pick, `as_move` for `<` `>`) -> MSGS op 28 in a base | AREALST hands over to MSGS when the caller is in a base |
 | `R`, `N` (`CR`, `CN`) | MSGS5 | reading with the Respond or Pass key; CC chains here too (op 40) |
 | `P`, `RES` (`CP`, `CPR`) | MSGS2 op 29 | checks the write level (`rg_pw+7`); MAIL's `W` and MSGS5's `R` start it |
+| `V`, `R`, `#`, `VIEW` in the voting booth (`CV`), `Q` (`CQ`) | VOTEV op 1 then VOTE op 16; VOTE op 18 | docs/voting-plan.md |
 | `E n` (`CE`) | MSGS3 ops 32/33 | then ED / VISED, then MAIL `deliver`, then MSGS2 op 9, then MSGS3 33 writes the file |
 | `M n BASE` (`BASE M`) | MSGS3 | the number or name is checked by AREALST `as_mnum` first |
 | `K` in a message base (`BASE D`) | AREALST hands over straight to MSGS4 (op 30, `ms_del`) | kills for good (2026-12-13): the file is deleted, the record stays as a deleted link, no undelete; `D` and `UD` are no longer message commands (op 31 and the AREALST `U` branch are still in the code, unused by the shipped menus) |

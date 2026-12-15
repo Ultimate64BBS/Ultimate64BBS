@@ -21,6 +21,7 @@ def scenario(prg, fs):
     sysop_salt = bytes(range(1, 9))
     fs2 = dict(fs)
     fs2[b"SYSTEM/LOGON/WELCOME.ASC"] = b"WELCOMEFILE Welcome, \x11v1}!\r\n"          # shown after a registration and after every logon
+    fs2[b"LOCAL/VOTING/_BBS/INDEX.MEN"] = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "system", "voting", "_BBS", "INDEX.MEN"), "rb").read()   # (the commands of the area VOTING)
     fs2[b"LOCAL/USERS"] = b"U64U" + bytes([2, 0, 1, 0]) + rec(b"Sysop", b"letmein", sysop_salt, 3, 3)
     seen_n = {}
     snap = {}
@@ -71,16 +72,9 @@ def scenario(prg, fs):
         after(b"Main: ", b"l\r\n"), after(b"#bbs", b"1\r\n"), after(b"Software :", b""), after(b"next Quit", b">"), after(b"next Quit", b"q"),   # BBS list: a page, entry 1 by its number, the next entry, back
         after(b"#bbs", b"a"), after(b"Level 1", b"c"),                              # a level 0 caller cannot add (the add, confirm and delete screens were run once with the level check off)
         after(b"Computer: C64", b"q"),
-    ] + ([
-        # VOTE_FULL=1 (a build with the level check of VOTE.OVL off): make a topic, vote, see the results, close and delete it
-        after(b"Main: ", b"vote\r\n"), after(b"No topics to vote on yet", b"n"), after(b"Topic, in the form of a question", b"Best colour\r"),
-        after(b"Choice 1", b"Red\r"), after(b"Choice 2", b"Blue\r"), after(b"Choice 3", b"\r"),
-        after(b"Are you sure? (y/N/Q)", b"y"), after(b"Current Topics", b"1\r"), after(b"Your choice (1-2", b"2"),
-        after(b"Users voting", b""), after(b"any other key to continue", b"c"), after(b"any other key to continue", b"d"),
-        after(b"Delete this topic?", b"y"), after(b"No topics to vote on yet", b"q"),
-    ] if os.environ.get("VOTE_FULL") else [
-        after(b"Main: ", b"vote\r\n"), after(b"No topics to vote on yet", b""),   # the voting booth: empty, and level 0 cannot make a topic: back to the main menu
-    ]) + [
+        # the voting booth is the area VOTING: no topics yet, its prompt, the ? menu, Q back (N is for level 1 and up: Amy is level 0 and would get the denied screen)
+        after(b"Main: ", b"vote\r\n"), after(b"No topics to vote on yet", b""), after(b"Voting: ", b"?\r\n"), after(b"List the", b""), after(b"global commands", b"n"),
+        after(b"Voting: ", b"q\r\n"),
         after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 2 and r.count(3, 1) == 3, lambda r, mc: None),
     ] + connect(3) + [

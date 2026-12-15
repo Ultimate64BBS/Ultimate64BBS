@@ -230,7 +230,7 @@ E|Edit|Edit a message (E n).
 
 ; Base "?" list (L): list the bases.
 [ZBL]
-L|List|List the bases.
+L|List|List the bases (or the topics).
 
 ; Base "?" list (M): move a message.
 [ZBM]
@@ -238,7 +238,7 @@ M|Move|Move message (M n B).
 
 ; Base "?" list (N): read the new messages.
 [ZBN]
-N|New|Read the new messages.
+N|New|Read the new messages (or make a topic).
 
 ; Base "?" list (P): post a message.
 [ZBP]

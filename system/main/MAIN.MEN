@@ -5,6 +5,7 @@ B, BOARDS    0  area BOARDS
 U, UDBOARDS  0  area UDBOARDS
 N, NEWS      0  screen UNDERCON
 V, VOTE      0  entry SHOWVOTE
+VOTING       0  area VOTING
 P, PFILES  0  area PFILES
 G, GFILES    0  area GFILES
 LIST, L      0  entry SHOWBBS
@@ -16,3 +17,4 @@ ITEM  0  item PFILES P-Files
 ITEM  0  item GFILES G-Files
 ITEM  0  item BOARDS Boards
 ITEM  0  item UDBOARDS UD Boards
+ITEM  0  item VOTING Voting

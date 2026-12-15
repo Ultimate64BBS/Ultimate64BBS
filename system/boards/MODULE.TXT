@@ -349,15 +349,7 @@ Netmail packet written.n1
 
 ; Voting booth: no topics yet.
 [VOTNONE]
-n1c7No topics to vote on yet.cj
-
-; Voting booth: the keys under the list.
-[VOTKEYS]
-n1ch(cjTcqopic #ch, cjLcqistch, cjNcqewch, cjQcquitch) cqVotingch: cj
-
-; Voting booth: the keys under the list when there is no topic.
-[VOTKEYN]
-n2ch(cjNcqewch, cjQcquitch) cqVotingch: cj
+n1c7No topics to vote on yet.cjn1
 
 ; Voting booth: Item of a topic (clears the screen).
 [VOTI1]
@@ -414,10 +406,6 @@ Netmail packet written.n1
 ; Voting booth: delete a topic?
 [VOTDELQ]
 n2cgDelete this topic? cj(y/N) 
-
-; Voting booth: level 0 cannot make a topic.
-[VOTDENY]
-n1cmLevel 1 and up can make a topic.n1cj
 
 ; Voting booth: the 20 places are taken.
 [VOTFULL]

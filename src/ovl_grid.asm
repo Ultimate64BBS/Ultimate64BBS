@@ -30,14 +30,23 @@ _g1     lda ovl_op              ; op 3 with the operand SHOWBBS (L, BBSLIST): BB
         ldy #4
         lda (ZP_STR),y
         ldx #OVL_BBSL
+        ldy #8
         cmp #'B'
         beq _gx
-        ldx #OVL_VOTE           ; SHOWVOTE (V, VOTE): VOTE.OVL, the voting booth (op 8)
-        cmp #'V'
+        cmp #'V'                ; SHOWVOTE (V, VOTE): VOTE.OVL, the voting booth (op 8); SHOWVOTEL its list (op 13), SHOWVOTEN a new topic (op 14)
         bne _g2
+        ldx #OVL_VOTE
+        ldy #8
+        lda (ZP_STR),y
+        ldy #8
+        cmp #'L'
+        bne _v1
+        ldy #13
+_v1     cmp #'N'
+        bne _gx
+        ldy #14
 _gx     stx ov_chain
-        lda #8
-        sta ov_chain+1
+        sty ov_chain+1
         clc
         rts
 _g2     ldx #0                  ; gr_cf: the screen is cleared before the grid when no art of the main menu came before it: the GRID command and the
@@ -373,6 +382,31 @@ _ad     lda cmd_line,y
         bne _ad
 _ae     cpy #0
         beq _miss
+        ldx cur                 ; in the area VOTING a number is a topic: VOTE.OVL op 10
+        lda n_area,x
+        sta gr_x
+        asl a
+        asl a
+        asl a
+        clc
+        adc gr_x
+        tax
+        ldy #0
+_vn     lda ar_name,x
+        cmp gv_n,y
+        bne _nv
+        inx
+        iny
+        cmp #0
+        bne _vn
+        lda #OVL_VOTE
+        sta ov_chain
+        lda #10
+        sta ov_chain+1
+        clc
+        rts
+gv_n    .null "VOTING"
+_nv     ldy #0
         lda #<m_noit
         ldy #>m_noit
         jsr put_ae

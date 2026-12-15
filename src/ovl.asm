@@ -41,6 +41,7 @@ OVL_VISED  = 33             ; the visual ANSI editor (ovl_vised.asm), bank OVL_B
 OVL_MSGS   = 38             ; the message bases: the list, R, N, T (ovl_msgs.asm), bank OVL_BANK3
 OVL_NMAIL  = 56             ; sends netmail (ovl_nmail.asm), bank 65
 OVL_BBSL   = 57             ; the BBS list: L at the main menu, BBSLIST (ovl_bbsl.asm), bank 65
+OVL_LOGON  = 62             ; the user name and the password of a logon (ovl_logon.asm), bank 65
 OVL_NEWS   = 61             ; the news: the notice after the logon, N (ovl_news.asm), bank 65
 OVL_VOTEV  = 60             ; a voting topic on the screen (ovl_votev.asm), bank 65
 OVL_VOTE   = 59             ; the voting booth: VOTE, and a new vote is offered after the logon (ovl_vote.asm), bank 65
@@ -131,7 +132,7 @@ _bad    php
         plp
         rts
 
-pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_EP, OVL_CC, OVL_MAINT, OVL_MENU, OVL_BOARDS, OVL_BEDIT, OVL_VISED, OVL_VISEDP, OVL_AREAED, OVL_AREAED2, OVL_MSGS2, OVL_AREALST, OVL_MSGS, OVL_MSGS3, OVL_MSGS4, OVL_MSGS5, OVL_HELP, OVL_ZSEND, OVL_ZRECV, OVL_ADOPT, OVL_GRID, OVL_AREAED3, OVL_AREADEL, OVL_BOARDRT, OVL_SYSUI, OVL_XFER, OVL_STATUS, OVL_NETS, OVL_FTNIN, OVL_FTNW, OVL_NMAIL, OVL_BBSL, OVL_BBSM, OVL_VOTE, OVL_VOTEV, OVL_NEWS
+pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_EP, OVL_CC, OVL_MAINT, OVL_MENU, OVL_BOARDS, OVL_BEDIT, OVL_VISED, OVL_VISEDP, OVL_AREAED, OVL_AREAED2, OVL_MSGS2, OVL_AREALST, OVL_MSGS, OVL_MSGS3, OVL_MSGS4, OVL_MSGS5, OVL_HELP, OVL_ZSEND, OVL_ZRECV, OVL_ADOPT, OVL_GRID, OVL_AREAED3, OVL_AREADEL, OVL_BOARDRT, OVL_SYSUI, OVL_XFER, OVL_STATUS, OVL_NETS, OVL_FTNIN, OVL_FTNW, OVL_NMAIL, OVL_BBSL, OVL_BBSM, OVL_VOTE, OVL_VOTEV, OVL_NEWS, OVL_LOGON
 pl_n = * - pl_tab
 
 ; sha_load: SHA.OVL from SYSTEM to SHA_BASE (it stays there). C=1: missing, or made for another build
@@ -276,22 +277,13 @@ ovl_say:
         cmp #2
         bne _nl
         #print s_ovlloc
-_nl     lda ovl_want            ; the name, upper case as the mixed case console shows it
-        asl a
-        asl a
-        asl a
-        tax
-_pn     jsr ovl_nc
-        beq _pd
-        jsr ov_pc
-        inx
-        bne _pn
-_pd     ldx #0                  ; (the names in the table have no .OVL)
-_p2     lda s_dovl,x
+_nl     jsr ovl_pat             ; the file name pattern NN*.OVL, upper case as the mixed case console shows it
+        ldx #0
+_pn     lda sc_name,x
         beq _pe
         jsr ov_pc
         inx
-        bne _p2
+        bne _pn
 _pe     ldx ov_ty
         lda ov_sl,x
         ldy ov_sh,x
@@ -304,13 +296,8 @@ _la     lda ov_lg,y
         sta ov_ev,y
         iny
         bne _la
-_lb     lda ovl_want
-        asl a
-        asl a
-        asl a
-        asl a
-        tax
-_lc     jsr ovl_nc
+_lb     ldx #0                  ; (the pattern is in sc_name)
+_lc     lda sc_name,x
         beq _ld
         sta ov_ev,y
         inx
@@ -411,38 +398,34 @@ ovl_reuset:
         ldx ovl_want            ; (the callers index their tables with X = the slot)
         rts
 ovl_bk  .byte OVL_BANK, PF_BANK, OVL_BANK3, OVL_BANK3 + 1      ; the bank of the slots 0-15, 16-31 (PFile parts), 32-47, 48-63
-; ovl_nc: the name byte X of the slot in ovl_want (X = slot * 8 + n, 8 bits: slots 32 and up wrap, so they have a table of their own, ovl_names2).
-; The names are 8 bytes each, without ".OVL" (ovl_read and ovl_say add it): 7 letters at most
-ovl_nc  lda ovl_want
-        cmp #32
-        bcs _v
-        lda ovl_names,x
-        rts
-_v      lda ovl_names2,x
+; ovl_pat: the name of the file of slot ovl_want: NN*.OVL in sc_name, NN the slot in two decimal digits (the files are 03-INIT.OVL and so on: only
+; the number counts, the board opens the first file that matches; the rest of the name is for people). Y = the length.
+ovl_pat lda ovl_want
+        ldx #'0'
+_t      cmp #10
+        bcc _u
+        sbc #10
+        inx
+        bne _t
+_u      adc #'0'
+        stx sc_name
+        sta sc_name+1
+        lda #'*'
+        ldx #0
+        ldy #2
+_x      sta sc_name,y
+        iny
+        lda s_dovl,x
+        beq _z
+        inx
+        bne _x
+_z      sta sc_name,y
         rts
 
 ; ovl_read: the file of slot ovl_want from LOCAL or SYSTEM into the window. C=1 failed.
 ovl_read:
-        lda ovl_want
-        asl a
-        asl a
-        asl a
-        tax
-        ldy #0
-_n      jsr ovl_nc
-        beq _d
-        sta sc_name,y
-        inx
-        iny
-        bne _n
-_d      ldx #0                  ; + ".OVL"
-_x      lda s_dovl,x
-        sta sc_name,y
-        beq _dx
-        inx
-        iny
-        bne _x
-_dx     sty sc_nlen
+        jsr ovl_pat
+        sty sc_nlen
         lda #0
         sta sc_dlen2            ; the folder itself
         sta sc_loaded
@@ -503,98 +486,6 @@ ovl_nodisk  .byte 0         ; 1 while a caller can be in a command: no overlay f
 reu_ready   .byte 0         ; 1 once the REU is known to be there
 ; ovl_inreu, ovl_llo, ovl_lhi (OVL_SLOTS bytes each: is the image in the REU, its length) are in RAM outside the program, $BE00-$BEBF (bss.inc), cleared at start
         .cerror OVL_SLOTS > 64, "the three slot tables are 64 bytes each at $BE00 (bss.inc); bd_tab is at $BEF4"
-ovl_names   .text "SETUP"
-            .fill 8-5, 0
-            .text "SHA"
-            .fill 8-3, 0
-            .text "USERS"
-            .fill 8-5, 0
-            .text "INIT"
-            .fill 8-4, 0
-            .text "REG"
-            .fill 8-3, 0
-            .text "TALK"
-            .fill 8-4, 0
-            .text "ED"
-            .fill 8-2, 0
-            .text "MAIL"
-            .fill 8-4, 0
-            .text "ED2"
-            .fill 8-3, 0
-            .text "ED3"
-            .fill 8-3, 0
-            .text "EP"
-            .fill 8-2, 0
-            .text "CC"
-            .fill 8-2, 0
-            .text "MAINT"
-            .fill 8-5, 0
-            .text "MENU"
-            .fill 8-4, 0
-            .text "BEDIT"
-            .fill 8-5, 0
-            .text "BOARDS"
-            .fill 8-6, 0
-ovl_names2  .text "VISEDP"
-            .fill 8-6, 0
-            .text "VISED"
-            .fill 8-5, 0
-            .text "AREAED"
-            .fill 8-6, 0
-            .text "AREAED2"
-            .fill 8-7, 0
-            .text "MSGS2"
-            .fill 8-5, 0
-            .text "AREALST"
-            .fill 8-7, 0
-            .text "MSGS"
-            .fill 8-4, 0
-            .text "MSGS3"
-            .fill 8-5, 0
-            .text "MSGS4"
-            .fill 8-5, 0
-            .text "MSGS5"
-            .fill 8-5, 0
-            .text "HELP"
-            .fill 8-4, 0
-            .text "ZSEND"
-            .fill 8-5, 0
-            .text "ZRECV"
-            .fill 8-5, 0
-            .text "ADOPT"
-            .fill 8-5, 0
-            .text "GRID"
-            .fill 8-4, 0
-            .text "AREAED3"
-            .fill 8-7, 0
-            .text "AREADEL"
-            .fill 8-7, 0
-            .text "BOARDRT"
-            .fill 8-7, 0
-            .text "SYSUI"
-            .fill 8-5, 0
-            .text "XFER"
-            .fill 8-4, 0
-            .text "STATUS"
-            .fill 8-6, 0
-            .text "NETS"
-            .fill 8-4, 0
-            .text "FTNIN"
-            .fill 8-5, 0
-            .text "FTNW"
-            .fill 8-4, 0
-            .text "NMAIL"
-            .fill 8-5, 0
-            .text "BBSL"
-            .fill 8-4, 0
-            .text "BBSM"
-            .fill 8-4, 0
-            .text "VOTE"
-            .fill 8-4, 0
-            .text "VOTEV"
-            .fill 8-5, 0
-            .text "NEWS"
-            .fill 8-4, 0
 s_unavail   .text "Not available right now.", 0     ; (must fit a 32 byte string slot)
         .enc "pet"              ; console text: the mixed case character set
 s_ovl0      .text " not found (LOCAL, SYSTEM)", 0

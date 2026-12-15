@@ -3292,11 +3292,16 @@ _enl    jsr lb_base
         sta lbuf,x              ; end of the line
         ldx cur
         lda bstate,x
-        cmp #B_LPASS
-        beq _pw
+        ldy #1                  ; the handle (op 1) and the password (op 2) are LOGON.OVL's
         cmp #B_LUSER
-        beq _user
-        ldy #rg_n - 1           ; the states whose line goes to REG.OVL (a table: rg_st state, rg_op what it does)
+        beq _lo
+        iny
+        cmp #B_LPASS
+        bne _nlo
+_lo     sty ovl_op
+        lda #OVL_LOGON
+        jmp ovl_call
+_nlo    ldy #rg_n - 1           ; the states whose line goes to REG.OVL (a table: rg_st state, rg_op what it does)
 _rt     cmp rg_st,y
         beq _rh
         dey
@@ -3332,94 +3337,6 @@ _n12    cmp #B_PF
         lda #PF_INPUT
         jmp pf_event
 _dcm    jmp do_command
-_user   lda llen,x
-        bne _name
-        inc tries,x             ; a user name is required: three empty tries and they are logged off
-        lda tries,x
-        cmp #3
-        bcc _again
-        inc tries,x             ; 4: the feedback offer follows the reminder
-        jsr dc_nl
-        lda #SCR_FBHINT
-        ldx #B_RES
-        jmp start_screen
-_again  jsr dc_nl               ; a blank line between the tries
-        jmp begin_login
-_name   jsr norm_name           ; first letter capital
-        jsr is_new
-        bcc _known
-        lda ur_n                ; New: only once the sysop has registered (at the console: he registers first)
-        bne _newok
-        lda cur
-        bne _closed
-_newok  ldx cur
-        lda #4                  ; the banner of New (NEWUSER.ASC in NEWUSER) first, then the handle is asked (welcome_next)
-        sta n_wel,x
-        jsr dc_nl               ; the typed New ends its line (B_LUSER is not echoed), the screen starts with ^Yn1
-        lda #OP_REGBAN          ; (REG.OVL puts the BBS name in v110, then shows NEWUSER.ASC)
-        sta ovl_op
-        lda #OVL_REG
-        jmp ovl_call
-_closed lda #SCR_NEWCLOSE
-        ldx #B_RES
-        jmp start_screen
-_known  jsr num_to_name         ; an account number works as the handle
-        jsr ur_from_lbuf        ; is there such a user? no guests: an unknown name is turned away
-        lda ur_n
-        beq _inval
-        jsr ur_find
-        bcs _inval
-        ldx cur
-        lda ur_idx
-        sta n_uidx,x
-        jmp _guest
-_inval  lda #<ev_baduser
-        ldy #>ev_baduser
-        jsr log_event
-        ldx cur
-        inc tries,x             ; three tries per call, as with a wrong password
-        lda #SCR_BADUSER
-        ldx #B_RES
-        jmp start_screen
-_guest  jsr lb_base             ; the name is a real user
-        tax
-        ldy #17
-_cp     lda lbuf,x
-        sta bi_handle,x
-        sta bi_real,x
-        inx
-        dey
-        bne _cp
-        jsr lock_check
-        bcc _askpw
-        lda #<ev_locked
-        ldy #>ev_locked
-        jsr log_event
-        ldx cur
-        lda #5                  ; locked: say so, then hang up
-        sta tries,x
-        lda #SCR_LOCKED
-        ldx #B_RES
-        jmp start_screen
-_askpw  lda #SCR_PASS
-        ldx #B_PWS
-        jmp start_screen
-_pw     ldx cur                 ; the Enter is echoed first: the password check takes a moment and the cursor must not seem stuck
-        lda #<s_crlf
-        ldy #>s_crlf
-        jsr node_puts
-        lda ur_n                ; nobody registered yet: any password will do
-        beq _accept
-        jsr logon_check
-        bcc _accept
-        jsr lock_fail
-        lda #<ev_badpw
-        ldy #>ev_badpw
-        jsr log_event
-        ldx cur
-        inc tries,x             ; wrong: three tries per call
-        lda #OP_BADPW           ; the message, and (REG.OVL) the security question when the account has one
-        jmp reg_ovl
 logon_accept = *
 _accept jsr lock_clear
         lda #<ev_logon

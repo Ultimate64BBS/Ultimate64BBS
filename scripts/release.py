@@ -25,6 +25,7 @@ import re, sys
 import zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import modstrip
+from ovlnames import ovl_file
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REL = os.path.join(ROOT, "release")
@@ -114,10 +115,10 @@ def main():
     build = assemble(tass, "board.asm", os.path.join(WORK, "U64BBS.prg"), ver)
 
     ovls = []                                    # the overlays, made against this core build
-    for name in ("setup", "sha", "users", "init", "reg", "talk", "ed", "mail", "ed2", "ed3", "ep", "cc", "maint", "menu", "boards", "bedit", "vised", "visedp", "areaed", "areaed2", "msgs2", "arealst", "msgs", "msgs3", "msgs4", "msgs5", "help", "zsend", "zrecv", "adopt", "grid", "areaed3", "areadel", "boardrt", "sysui", "xfer", "status", "nets", "ftnin", "ftnw", "nmail", "bbsl", "bbsm", "vote", "votev", "news"):
-        o = os.path.join(WORK, "%s.OVL" % name.upper())
+    for name in ("setup", "sha", "users", "init", "reg", "talk", "ed", "mail", "ed2", "ed3", "ep", "cc", "maint", "menu", "boards", "bedit", "vised", "visedp", "areaed", "areaed2", "msgs2", "arealst", "msgs", "msgs3", "msgs4", "msgs5", "help", "zsend", "zrecv", "adopt", "grid", "areaed3", "areadel", "boardrt", "sysui", "xfer", "status", "nets", "ftnin", "ftnw", "nmail", "bbsl", "bbsm", "vote", "votev", "news", "logon"):
+        o = os.path.join(WORK, ovl_file(name))
         run(os.path.join("scripts", "ovl.py"), name, os.path.join(WORK, "U64BBS.lab"), o, str(build))
-        ovls.append((o, "SYSTEM/OVERLAYS/%s.OVL" % name.upper()))
+        ovls.append((o, "SYSTEM/OVERLAYS/%s" % ovl_file(name)))
 
     kern = os.path.join(WORK, "u64bbs_kernal.bin")     # the boot Kernal ROM (written from scratch: src/boot.asm)
     subprocess.check_call([tass, "-b", "-Wall", "-o", kern, os.path.join(ROOT, "src", "boot.asm")], stdout=subprocess.DEVNULL)
@@ -138,8 +139,8 @@ def main():
     assert "U64BBS.PRG" in names, "no U64BBS.PRG in the zip"
     assert not any(n.startswith("U64BBS/LOCAL") for n in names), "LOCAL is yours: it is never in the zip"
     assert any(n.startswith("U64BBS/SYSTEM/") for n in names), "no screens in the zip"
-    for need in ("SETUP", "SHA", "INIT"):
-        assert "U64BBS/SYSTEM/OVERLAYS/%s.OVL" % need in names, "no %s overlay in the zip" % need
+    for need in ("setup", "sha", "init"):
+        assert "U64BBS/SYSTEM/OVERLAYS/%s" % ovl_file(need) in names, "no %s overlay in the zip" % need
 
     # the sysop manual (PDF) beside the zip; skipped when pandoc or WeasyPrint is missing, unless REQUIRE_MANUAL=1
     pdf = os.path.join(REL, "U64BBS-%s-manual.pdf" % ver)

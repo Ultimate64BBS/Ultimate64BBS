@@ -262,7 +262,7 @@ def main():
         (lambda r: len(r.uci.sockets) >= 4, muxsim.stop),
     ]
     mc, done, relay, uci, finished = muxsim.run(prg, script, vfs=dict(SEED1))
-    reads = [o for o in mc.file_opens if o.endswith(b"SETUP.OVL")]
+    reads = [o for o in mc.file_opens if o.endswith(b"00-SETUP.OVL")]
     ok &= check("both setups ran (three sockets) and the overlay file was opened twice only (the REU check at start, the preload), not for F3", done and finished and len(reads) == 2, f"{len(reads)} opens, {len(uci.sockets)} sockets, finished={finished}")
 
     print("scenario 5: F3 while a caller is online is refused")

@@ -775,11 +775,11 @@ def initmiss_scenario(prg, fs):
     """INIT.OVL unusable (wrong build): the board says so and stops, instead of running without screens"""
     print("scenario INIT: INIT.OVL cannot be loaded")
     vfs = dict(fs)
-    vfs[b"SYSTEM/OVERLAYS/INIT.OVL"] = b"XX\x00\x00\x4c\x00\xe0\x60"
+    vfs[b"SYSTEM/OVERLAYS/03-INIT.OVL"] = b"XX\x00\x00\x4c\x00\xe0\x60"
     mc, done, relay, uci, finished = run(prg, [], vfs=vfs, steps=30_000_000)
     txt = console_text(mc) + screen_ram(mc)
     ok = check("the board waits for a key instead of quitting (the boot ROM would start it again)", not done and "press a key" in txt.lower(), txt[-200:])
-    ok &= check("with the module message", "init.ovl is not for this build" in txt.lower(), txt[-300:])
+    ok &= check("with the module message", "03*.ovl is not for this build" in txt.lower(), txt[-300:])
     return ok
 
 
@@ -791,7 +791,7 @@ def ovlmiss_scenario(prg, fs):
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = men
     vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Bob", b"secret"))
-    vfs[b"SYSTEM/OVERLAYS/USERS.OVL"] = b"XX\x00\x00\x4c\x00\xe0\x60"      # not an overlay of this build
+    vfs[b"SYSTEM/OVERLAYS/02-USERS.OVL"] = b"XX\x00\x00\x4c\x00\xe0\x60"      # not an overlay of this build
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),

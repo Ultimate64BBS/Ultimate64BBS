@@ -20,6 +20,9 @@ import sys
 from py65.devices.mpu6502 import MPU
 from py65.memory import ObservableMemory
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+from ovlnames import ovl_file      # the overlay files are NN-NAME.OVL
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 CTRL, CMD, RESP, SDAT = 0xDF1C, 0xDF1D, 0xDF1E, 0xDF1F
@@ -250,6 +253,13 @@ class Uci:
             p = self._dos_path(bytes(c[3:]).split(b"\0")[0].decode("latin1"))
             if p.rsplit("/", 1)[0] not in self.dirs:
                 return self._reply(status=b"84,PATH DOESN'T EXIST")
+            if ("*" in p or "?" in p) and not attrib & 8:      # a wildcard in the name (the overlays: NN*.OVL): the first match, in name order
+                import fnmatch
+                d, pat = p.rsplit("/", 1)
+                hit = sorted(f for f in self.files if f.rsplit("/", 1)[0] == d and fnmatch.fnmatchcase(f.rsplit("/", 1)[1], pat))
+                if not hit:
+                    return self._reply(status=b"83,FILE NOT FOUND")
+                p = hit[0]
             if attrib & 8:
                 self.files[p] = bytearray()
             elif p not in self.files:
@@ -447,7 +457,7 @@ def run_scenario(prg, uci, keys, steps=150_000_000, on_step=None, vfs=None):
     mc.vfs = dict(vfs or {})
     import glob
     for ovl in glob.glob(prg[:-4] + ".*.ovl"):       # the overlays made with this build: SYSTEM/<NAME>.OVL
-        mc.vfs.setdefault(("SYSTEM/OVERLAYS/" + ovl.rsplit(".", 2)[-2].upper() + ".OVL").encode(), open(ovl, "rb").read())
+        mc.vfs.setdefault(("SYSTEM/OVERLAYS/" + ovl_file(ovl.rsplit(".", 2)[-2])).encode(), open(ovl, "rb").read())
     labels = read_labels(prg)
     # the board has its own console, keyboard and number printing (kfree.asm) in place of the KERNAL's
     traps = {labels[k]: k for k in ("con_putc", "con_getin", "print_dec") if k in labels}

@@ -132,7 +132,14 @@ _m      ldy #'M'                ; (in an area, a base too, the sections are ZB<n
         jsr ar_dir              ; (the area VOTING has sections of its own: ZV<name>)
         ldy #'B'
         lda sc_dir
-        cmp #'V'
+        cmp #'N'                ; (the area NEWS: ZN<name>)
+        bne _nv
+        lda sc_dir+1
+        cmp #'E'
+        bne _mm
+        ldy #'N'
+        bne _mm
+_nv     cmp #'V'
         bne _mm
         lda sc_dir+1
         cmp #'O'

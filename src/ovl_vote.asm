@@ -1250,7 +1250,7 @@ n_bi    .null "BASE.INF"
 
 vt_co   .byte S_C, S_C+24, S_C+48, S_C+72, S_C+96, S_C+120, S_C+144, S_C+168   ; where the choices are in the slot
 vt_mh   #named "VOTHEAD"
-vt_mn   #named "VOTNONE"
+vt_mn   #named "VNONE"
 vt_msr  #named "VOTSTAR"
 vt_pa   #named "VOTPA"
 vt_yv   #named "VOTYV"

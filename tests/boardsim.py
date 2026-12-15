@@ -1526,6 +1526,45 @@ def vote2_scenario(prg, fs):
     return ok
 
 
+def news_scenario(prg, fs):
+    """the news is the message base NEWS of the area NEWS: after the logon a caller with an account who has not read it all is told how many items are unread
+    (NEWS.OVL op 1) and y goes in (the art ENTRY.ANS is shown); N at the main menu goes in too; ? lists L, N, # (and P only for the sysop); the empty base says so"""
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import mkbase
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario news: the notice after the logon, N, ?, the art")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = open(os.path.join(ROOT, "system", "main", "MAIN.MEN"), "rb").read()
+    for r in (b"INDEX.MEN", b"INDEX.LST", b"ENTRY.ANS"):
+        vfs[b"LOCAL/NEWS/_BBS/" + r] = open(os.path.join(ROOT, "system", "news", "_BBS", r.decode()), "rb").read()
+    for rel, data in mkbase.build([(0, b"Boss", b"12/09 10:00", b"Open Monday", b"We are open."),
+                                   (0, b"Boss", b"12/09 11:00", b"Closed Friday", b"We are closed.")]).items():
+        vfs[b"LOCAL/NEWS/NEWS/" + rel] = data
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Amy", b"secret", 1, 1))
+    n = lambda r, t: strip(r).count(t)
+    send = lambda t: (lambda r, mc: r.send(0, 1, t))
+    lg = lambda nm: [(lambda r: b"Handle" in r.data_for(1), lambda r, mc: r.send(0, 1, nm + b"\r")),
+                     (lambda r: b"Password" in r.data_for(1), lambda r, mc: r.send(0, 1, b"secret\r"))]
+    connect = lambda k: [(lambda r: r.count(3, 1) == k, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+                         (lambda r: r.data_for(1).count(b"\x1b[6n") >= k, lambda r, mc: r.send(0, 1, ANSI_REPLY))]
+    script = connect(1) + lg(b"Amy") + [
+        (lambda r: n(r, b"News: 2 unread. Read now? (y/N)") >= 1, send(b"y")),
+        (lambda r: n(r, b"News: ") >= 1 and n(r, b"Closed Friday") >= 1, send(b"?\r")),
+        (lambda r: n(r, b"global commands") >= 1, send(b"n")),
+        (lambda r: n(r, b"News: ") >= 2 or n(r, b"News]: ") >= 1 or n(r, b"News: ") >= 1 and n(r, b"Read item.") >= 1, send(b"q\r")),
+        (lambda r: n(r, b"Main: ") >= 1, send(b"news\r")),
+        (lambda r: n(r, b"Open Monday") >= 2, send(b"/\r")),
+        (lambda r: n(r, b"Main: ") >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-1200:])
+    ok &= check("the notice counts the unread items, y goes in, the art is shown", b"News: 2 unread. Read now? (y/N)" in d and b"what is going on" in d, d[-1500:])
+    ok &= check("? lists List, New, Read item; Post is for the sysop only", b"List news." in d and b"Read item." in d and b"Post news." not in d, d[-1500:])
+    ok &= check("N at the main menu goes in again", d.count(b"Open Monday") >= 2, d[-800:])
+    return ok
+
+
 def base_post_scenario(prg, fs):
     """message bases, C-Net style movement and the write side: L lists the boards of the list the base is in, > and < go to the next and previous
     base of it, S scans; P asks the subject and takes the text from the line editor (.S), RES responds to the message read last; the files
@@ -2866,6 +2905,7 @@ def main():
     ok &= base_post_scenario(prg, fs)
     ok &= vote_scenario(prg, fs)
     ok &= vote2_scenario(prg, fs)
+    ok &= news_scenario(prg, fs)
     ok &= base_rebuild_scenario(prg, fs)
     ok &= base_edit_scenario(prg, fs)
     ok &= base_move_scenario(prg, fs)

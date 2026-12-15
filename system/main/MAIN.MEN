@@ -3,7 +3,8 @@
 ?, H, HELP   0  entry MENU
 B, BOARDS    0  area BOARDS
 U, UDBOARDS  0  area UDBOARDS
-N, NEWS      0  screen UNDERCON
+N, NEWS      0  entry SHOWNEWS
+NEWSAREA     3  area NEWS
 V, VOTE      0  entry SHOWVOTE
 VOTING       0  entry SHOWVOTE
 VOTINGAREA   3  area VOTING

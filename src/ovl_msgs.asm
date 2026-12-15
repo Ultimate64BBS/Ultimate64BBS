@@ -384,22 +384,25 @@ m_deldf #named "UDDELD"
         .fill 12-(*-m_deldf), 0
 m_restf #named "UDREST"
         .fill 12-(*-m_restf), 0
+        .cerror (>m_none) != (>(m_restf+11)), "the eight texts of ob_mf must be in one page"
         .include "msgmac.inc"
 m_nobase #named "BDNOBASE"
-m_nonev #named "VOTNONE"
+m_nonev .byte 1, 0              ; the section [VNONE] or [NNONE]: the first letter of the area (PROF/VOTING, PROF/NEWS) is put in
+        .null "NONE"
 ; ob_mf: A/Y = one of the four texts: the file version in a file base
 ob_mf   ldx PTH+6             ; (the file version in a file base: its sections are in the UDBOARDS module; msg_which is SCR_MBD when the overlay is loaded)
         cpx #'D'                ; (PROF/UDBOARDS/...)
         bne _n
         clc
-        adc #48
-        bcc _f
-        iny
-_f      ldx #SCR_MUD
+        adc #48                 ; (the eight texts are in one page: the cerror below)
+        ldx #SCR_MUD
         stx msg_which
-_n      ldx PTH+5               ; (PROF/VOTING/...: the voting base has no topics, only the text of an empty base is said here)
+_n      ldx PTH+5               ; (PROF/VOTING/... and PROF/NEWS/...: the text of an empty base is said here: [VNONE] or [NNONE])
         cpx #'V'
+        beq _s
+        cpx #'N'
         bne _m
+_s      stx m_nonev+1
         lda #<m_nonev
         ldy #>m_nonev
 _m      jsr msg_ob

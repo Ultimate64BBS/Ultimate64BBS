@@ -1,0 +1,12 @@
+TITLE  9  title News
+?, H, HELP  0  entry MENU
+Q, BACK, /  0  entry CQ
+L, LIST, S  0  entry BASE E
+#  0  entry CR
+R, READ  0  entry CR
+N, NEW  0  entry CN
+VIEW  0  entry CR
+E, EDIT  3  entry CE
+K, KILL  3  entry BASE D
+RB, REBUILD  3  entry BASE Z
+P, POST  3  entry CP

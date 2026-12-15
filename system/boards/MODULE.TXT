@@ -360,7 +360,7 @@ Netmail packet written.n1
 cl*cg
 
 ; Voting booth: the base has no topics (said instead of 'There are no messages.').
-[VOTNONE]
+[VNONE]
 n1ckThere are no voting topics.cjn1
 
 ; Voting booth: a number that is no topic (error colour).
@@ -478,6 +478,18 @@ Netmail packet written.n1
 ; Voting booth: are you sure?
 [VOTSURE]
 n1cgAre you sure? cj(y/N/Q) 
+
+; News: the base is empty.
+[NNONE]
+n1ckThere is no news.cjn1
+
+; News: after the logon, the unread items (the number follows).
+[NEWN1]
+n1cgNews: ch
+
+; News: ... and the question about them.
+[NEWN2]
+cg unread. cqRead now? cj(y/N)
 
 ; Voting booth: after the logon, a topic this caller has not voted on.
 [VOTNEW]

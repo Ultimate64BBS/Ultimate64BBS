@@ -34,8 +34,7 @@ page 0 (`VS` = `$9800`) 0 status (1 open, 2 closed, 0 not a vote), 1 the account
   change, new text); `vt_load` / `vt_ld1` / `vt_save` (X=0 keep votes, 1 clear, 2 write page 1 as it is).
 - **MSGS3.OVL**: op 35 edits the message read last (`cm`) with `e_vt` = 2 so the save returns to VOTE op 19; op 36 renames (index record title and the `Subj:` line).
 - **MSGS2.OVL** `is_vot`: a post in an area starting `VOT` asks `[VOTSUBJ]`, skips the To: question, and chains to VOTE op 15 after the save.
-- Texts: `VOT*` sections of `system/boards/MODULE.TXT`. **That module is cut at 5,120 bytes after comments are stripped (`bund_max`, 20 pages): 5,085 on 2026-12-15. Text past the cap is
-  silently lost** (the logon notice vanished once). The area's commands: `system/voting/_BBS/INDEX.MEN`; its base: `INDEX.LST`.
+- Texts: `VOT*` sections of `system/boards/MODULE.TXT` (that module's slot is 8,192 bytes once comments are stripped; text past the cap is silently lost). The empty-base text is `[VNONE]`. The area's commands: `system/voting/_BBS/INDEX.MEN`; its base: `INDEX.LST`.
 
 ## Tests
 `boardsim.py` `vote_scenario` (`?`, post, choices, vote, bad number, results, the whole edit menu: options added/deleted/changed, message text, name, close and open) and

@@ -1388,9 +1388,9 @@ _n      rts
 
 ; bund_off: where the bundle of each module starts in REU bank RB_SCREENS (a bundle is at most TR_LEN bytes)
 ; the slot of each module (the page it starts at, and the most it may hold: pages): the big ones are MAIN and GLOBAL, one screen buffer (TR_LEN) each
-bund_off    .byte $00, $30, $08, $10, $18, $54, $78, $78, $8C, $A0, $B4, $C8
+bund_off    .byte $00, $30, $08, $10, $18, $54, $78, $78, $98, $AC, $C0, $D4
         .cerror * - bund_off != MOD_COUNT, "bund_off needs one entry per module"
-bund_max    .byte $08, $24, $08, $08, $18, $24, $00, $14, $14, $14, $14, $14
+bund_max    .byte $08, $24, $08, $08, $18, $24, $00, $20, $14, $14, $14, $14
         .cerror * - bund_max != MOD_COUNT, "bund_max needs one entry per module"
 ; bund_cap: X = module, A = the high byte of the length of its bundle -> A = the high byte to keep (at most bund_max); C=1 when it was cut (the low byte is 0 then)
 bund_cap cmp bund_max,x
@@ -3476,8 +3476,8 @@ _ws     sta bstate,x
         rts
 _w2     lsr a                   ; 2: the MAIN screen was shown: the prompt; 1: WELCOME was shown (the greeting)
         bcc _pr
-        lda #11                 ; VOTE.OVL op 11: a new topic to vote on is offered, then the MAIN screen (main_top) follows
-        ldx #OVL_VOTE
+        lda #1                  ; NEWS.OVL op 1: the unread news is announced, then VOTE.OVL op 11 offers a new topic to vote on, then the MAIN screen (main_top)
+        ldx #OVL_NEWS
         jmp ov_run
 _pr     lda #0
         sta n_wel,x

@@ -240,6 +240,22 @@ L|List|List topics.
 [ZVN]
 N|New|Post new topic.
 
+; News "?" list (L): list the news.
+[ZNL]
+L|List|List news.
+
+; News "?" list (N): read what is new.
+[ZNN]
+N|New|Read unread news.
+
+; News "?" list (#): read an item (the command VIEW is the same as #; the row shows #).
+[ZNVIEW]
+#||Read item.
+
+; News "?" list (P): post news (the sysop).
+[ZNP]
+P|Post|Post news.
+
 ; Voting booth "?" list (#): view a topic (the command VIEW is the same as #; the row shows #).
 [ZVVIEW]
 #||View topic.

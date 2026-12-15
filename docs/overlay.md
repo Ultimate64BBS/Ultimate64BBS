@@ -87,7 +87,7 @@ of the board, an overlay included, can therefore hash a password at any time wit
 | 55 | `FTNW.OVL` | `OVL_FTNW` | writes one imported message (called by the core between two FTNIN ops) |
 | 56 | `NMAIL.OVL` | `OVL_NMAIL` | `NM`: netmail out |
 
-Sizes of the others on 2026-12-13: ZSEND 2,224, ZRECV 2,813, ADOPT 2,797, GRID 1,763, AREAED3 452, AREADEL 2,057, BOARDRT 978, SYSUI 1,916, XFER 2,596, STATUS 2,599, NETS 2,070, FTNIN 2,500, FTNW 2,586, NMAIL 2,348, AREAED 3,261, AREAED2 2,883, MSGS2 3,469, MSGS3 3,184, TALK 2,160, ED2 3,547, ED3 2,578, EP 2,677, CC 2,189, USERS 3,112, VISEDP 3,253. VOTE 3,299, VOTEV 2,493, BBSM 3,128. **Slots 61-63 are free.**
+Sizes of the others on 2026-12-13: ZSEND 2,224, ZRECV 2,813, ADOPT 2,797, GRID 1,763, AREAED3 452, AREADEL 2,057, BOARDRT 978, SYSUI 1,916, XFER 2,596, STATUS 2,599, NETS 2,070, FTNIN 2,500, FTNW 2,586, NMAIL 2,348, AREAED 3,261, AREAED2 2,883, MSGS2 3,469, MSGS3 3,184, TALK 2,160, ED2 3,547, ED3 2,578, EP 2,677, CC 2,189, USERS 3,112, VISEDP 3,253. VOTE 3,299, VOTEV 2,493, BBSM 3,128. NEWS 1,396. **Slots 62-63 are free.**
 
 No board slot is free (0-15 are used). Slots 16-31 hold the parts of PFiles (REU bank 14, `pfile.asm`; `pf_pn` starts at `PF_MAX-1`, so a board has room for 16 PFile parts, taking slots 31 down).
 

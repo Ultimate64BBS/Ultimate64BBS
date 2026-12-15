@@ -77,7 +77,8 @@ _wk        lda cmd_opp
         lda #<m_subjp
         ldy #>m_subjp
         ldx e_vt
-        beq _sj
+        cpx #1                  ; (a news item (3) has the ordinary subject prompt)
+        bne _sj
         lda #<m_votp            ; "Voting Topic: "
         ldy #>m_votp
 _sj     jsr msg_named
@@ -133,21 +134,26 @@ _say    jsr msg_named
         jsr p_flush
         jmp to_prompt
 
-; is_vot: A = 1 when the caller's base is in the area VOTING (the area's name starts with VOT), else 0
+; is_vot: A = 1 when the caller's base is in the area VOTING (the area's name starts with VOT), 3 in the area NEWS (NEW: no To:), else 0
 is_vot  ldx cur
         lda n_area,x
         jsr ar_dir
-        ldx #2
-_c      lda sc_dir,x
-        cmp s_vot,x
-        bne _n
-        dex
-        bpl _c
+        lda sc_dir+1
+        ldx sc_dir
+        cpx #'N'
+        bne _v
+        cmp #'E'
+        bne _z
+        lda #3
+        rts
+_v      cpx #'V'
+        bne _z
+        cmp #'O'
+        bne _z
         lda #1
         rts
-_n      lda #0
+_z      lda #0
         rts
-s_vot   .text "VOT"
 
 ; ms_subj: the subject is in e_line (e_len characters); nothing typed: no post
 ms_subj jsr p_stin
@@ -346,7 +352,8 @@ _rs     lda #<m_respd
         jsr msg_named
 _pe     jsr p_flush
         lda e_vt
-        beq _tp
+        cmp #1
+        bne _tp
         lda nn                  ; a voting topic: it is the message read last, and VOTE.OVL asks for its choices
         sta cm
         lda nn+1

@@ -1535,8 +1535,9 @@ def news_scenario(prg, fs):
     print("scenario news: the notice after the logon, N, ?, the art")
     vfs = dict(fs)
     vfs[P("MAIN.MEN", "MAIN")] = open(os.path.join(ROOT, "system", "main", "MAIN.MEN"), "rb").read()
-    for r in (b"INDEX.MEN", b"INDEX.LST", b"ENTRY.ANS"):
+    for r in (b"INDEX.MEN", b"INDEX.LST"):
         vfs[b"LOCAL/NEWS/_BBS/" + r] = open(os.path.join(ROOT, "system", "news", "_BBS", r.decode()), "rb").read()
+    vfs[b"LOCAL/NEWS/_BBS/ENTRY.ANS"] = b"\x1b[1;36mwhat is going on\x1b[0m\r\n"
     for rel, data in mkbase.build([(0, b"Boss", b"12/09 10:00", b"Open Monday", b"We are open."),
                                    (0, b"Boss", b"12/09 11:00", b"Closed Friday", b"We are closed.")]).items():
         vfs[b"LOCAL/NEWS/NEWS/" + rel] = data

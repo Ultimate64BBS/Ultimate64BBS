@@ -218,7 +218,7 @@ UL|User list|List users (UL 2=pg 2).
 
 ; Area "?" list (V): voting.
 [ZMV]
-V|Vote|Vote on topics.
+V|Vote|Voting Booth.
 
 ; Area "?" list (X): sort the list.
 [ZMX]
@@ -231,6 +231,18 @@ E|Edit|Edit a message (E n).
 ; Base "?" list (L): list the bases.
 [ZBL]
 L|List|List the bases (or the topics).
+
+; Voting booth "?" list (L): list the topics.
+[ZVL]
+L|List|List topics.
+
+; Voting booth "?" list (P): post a topic.
+[ZVN]
+N|New|Post new topic.
+
+; Voting booth "?" list (#): view a topic (the command VIEW is the same as #; the row shows #).
+[ZVVIEW]
+#||View topic.
 
 ; Base "?" list (M): move a message.
 [ZBM]

@@ -1415,6 +1415,117 @@ def bases_scenario(prg, fs):
     return ok
 
 
+def vote_scenario(prg, fs):
+    """the voting booth is a message base in the area VOTING: V enters it, P asks the Voting Topic (not a Subject), the text comes from the line editor,
+    then the choices are asked for (Enter ends them) and the topic is made after y; R reads it, V (the key while reading, or the command) votes,
+    a vote can be changed, the results show the counts"""
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario voting: the voting base, the topic, the choices, a vote, a changed vote")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"V, VOTE 0 entry SHOWVOTE\r\nVOTING 0 entry SHOWVOTE\r\nVOTINGAREA 3 area VOTING\r\n"
+    vfs[b"LOCAL/VOTING/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "voting", "_BBS", "INDEX.MEN"), "rb").read()
+    vfs[b"LOCAL/VOTING/_BBS/INDEX.LST"] = open(os.path.join(ROOT, "system", "voting", "_BBS", "INDEX.LST"), "rb").read()   # (the shipped list: the one base)
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, t: strip(r).count(t)
+    send = lambda t: (lambda r, mc: r.send(0, 1, t))
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, send(b"vote\r")),
+        (lambda r: n(r, b"There are no voting topics.") >= 1, send(b"?\r")),
+        (lambda r: n(r, b"global commands") >= 1, send(b"n")),
+        (lambda r: n(r, b"Voting Booth: ") >= 2, send(b"p\r")),
+        (lambda r: n(r, b"Voting Topic:") >= 1, send(b"Best colour?\r")),
+        (lambda r: n(r, b"Line Editor") >= 1, send(b"Pick the one you like.\r.s\r")),
+        (lambda r: n(r, b"Choice 1") >= 1, send(b"Red\r")),
+        (lambda r: n(r, b"Choice 2") >= 1, send(b"Blue\r")),
+        (lambda r: n(r, b"Choice 3") >= 1, send(b"\r")),
+        (lambda r: n(r, b"Are you sure?") >= 1, send(b"y")),
+        (lambda r: n(r, b"Voting Booth: ") >= 3, send(b"1\r")),
+        (lambda r: n(r, b"Pick the one you like.") >= 1 and n(r, b"Your choice (1-2") >= 1, send(b"2")),
+        (lambda r: n(r, b"Voting Booth: ") >= 4, send(b"r1\r")),
+        (lambda r: n(r, b"Your Vote: Blue") >= 1, send(b"1")),
+        (lambda r: n(r, b"Voting Booth: ") >= 5, send(b"v 9\r")),
+        (lambda r: n(r, b"No such topic.") >= 1, send(b"v 1\r")),
+        (lambda r: n(r, b"Your choice (1-2") >= 3, send(b"\r")),
+        (lambda r: n(r, b"Voting Booth: ") >= 6, send(b"1\r")),
+        (lambda r: n(r, b"Your choice (1-2") >= 4, send(b"e")),
+        (lambda r: n(r, b"Edit (Topic") >= 1, send(b"o")),
+        (lambda r: n(r, b"Options of the topic") >= 1 and n(r, b"Return when done") >= 1, send(b"a")),
+        (lambda r: n(r, b"New option:") >= 1, send(b"Green\r")),
+        (lambda r: n(r, b"3) Green") >= 1 and n(r, b"Return when done") >= 2, send(b"d")),
+        (lambda r: n(r, b"Delete which option") >= 1, send(b"3")),
+        (lambda r: n(r, b"Return when done") >= 3, send(b"c")),
+        (lambda r: n(r, b"Change which option") >= 1, send(b"1")),
+        (lambda r: n(r, b"New text:") >= 1, send(b"Crimson\r")),
+        (lambda r: n(r, b"1) Crimson") >= 1 and n(r, b"Return when done") >= 4, send(b"\r")),
+        (lambda r: n(r, b"Edit (Topic") >= 2, send(b"m")),
+        (lambda r: n(r, b"Editing the text") >= 1, send(b".s\r")),
+        (lambda r: n(r, b"Edit (Topic") >= 3, send(b"t")),
+        (lambda r: n(r, b"New topic name: Best colour?") >= 1, send(b"\x08" * 12 + b"Best shade?\r")),
+        (lambda r: n(r, b"Edit (Topic") >= 4, send(b"q")),
+        (lambda r: n(r, b"Your choice (1-2") >= 5, send(b"c")),
+        (lambda r: n(r, b"This topic is closed.") >= 1 and n(r, b"Delete, Open)") >= 1, send(b"o")),
+        (lambda r: n(r, b"Your choice (1-2") >= 7, send(b"\r")),
+        (lambda r: n(r, b"Voting Booth: ") >= 7, send(b"/\r")),
+        (lambda r: n(r, b"Main: ") >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-1500:])
+    ok &= check("posting asks the Voting Topic (not a Subject) and the choices", b"Voting Topic:" in d and b"Subject:" not in d and b"Choice 2" in d and b"List topics." in d and b"Post new topic." in d and b"View topic." in d, d[-1500:])
+    ok &= check("# shows Item, Topic, From, Date, the text and the choices; 2 votes Blue and the results show it", b"Item :" in d and b"Topic: Best colour?" in d and b"From : Boss" in d and b"Date :" in d and b"Possible Answers" in d and b"100.0 %" in d and b"2:Blue" in d, d[-1500:])
+    ok &= check("the options are edited: one added and deleted again, the text of one changed, the votes stay", b"3) Green" in d and b"1:Crimson" in d and b"100.0 %" in d.split(b"1) Crimson")[-1] and b"Topic: Best shade?" in d, d[-1500:])
+    ok &= check("the vote is changed: Your Vote: Blue, then 1 (Red); ENTER shows the results; no Press any key", d.count(b"Possible Answers") >= 5 and b"Press any key" not in d and d.rstrip().endswith(b"Main:"), d[-1500:])
+    return ok
+
+
+def vote2_scenario(prg, fs):
+    """the notice after the logon: a caller who has not voted on the newest topic is offered it once (y goes to the base), and a caller who has
+    voted is not asked; the vote of the first caller is in the file of the topic and the second one is counted with it"""
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import mkbase
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    print("scenario voting 2: the notice after the logon")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"V, VOTE 0 entry SHOWVOTE\r\nVOTING 0 entry SHOWVOTE\r\nVOTINGAREA 3 area VOTING\r\n"
+    vfs[b"LOCAL/VOTING/_BBS/INDEX.MEN"] = open(os.path.join(ROOT, "system", "voting", "_BBS", "INDEX.MEN"), "rb").read()
+    vfs[b"LOCAL/VOTING/_BBS/INDEX.LST"] = open(os.path.join(ROOT, "system", "voting", "_BBS", "INDEX.LST"), "rb").read()
+    for rel, data in mkbase.build([(0, b"Boss", b"12/09 10:00", b"Best colour?", b"Pick the one you like.")]).items():
+        vfs[b"LOCAL/VOTING/VOTING/" + rel] = data
+    slot = bytearray(256)
+    slot[0:4] = bytes([1, 1, 2, 0])
+    slot[4:4 + 12] = b"Best colour?"
+    slot[52:55] = b"Red"
+    slot[76:80] = b"Blue"
+    vfs[b"LOCAL/VOTING/VOTING/_BBS/V0001.VOT"] = bytes(slot) + bytes(256)
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3), user_rec(b"Amy", b"secret", 1, 1))
+    n = lambda r, t: strip(r).count(t)
+    send = lambda t: (lambda r, mc: r.send(0, 1, t))
+    lg = lambda nm: [(lambda r: b"Handle" in r.data_for(1), lambda r, mc: r.send(0, 1, nm + b"\r")),
+                     (lambda r: b"Password" in r.data_for(1), lambda r, mc: r.send(0, 1, b"secret\r"))]   # (CR alone: a LF left over would answer the question after the logon)
+    connect = lambda k: [(lambda r: r.count(3, 1) == k, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+                         (lambda r: r.data_for(1).count(b"\x1b[6n") >= k, lambda r, mc: r.send(0, 1, ANSI_REPLY))]
+    script = connect(1) + lg(b"Amy") + [
+        (lambda r: n(r, b"There is a new topic to vote on:") >= 1 and n(r, b"Go and vote?") >= 1, send(b"y")),
+        (lambda r: n(r, b"Voting Booth: ") >= 1, send(b"1\r")),
+        (lambda r: n(r, b"Your choice (1-2") >= 1, send(b"1")),
+        (lambda r: n(r, b"Voting Booth: ") >= 2, send(b"q\r")),
+        (lambda r: n(r, b"Main: ") >= 1, send(b"o!\r")),
+        (lambda r: r.count(2, 1) == 1 and r.count(3, 1) == 2, lambda r, mc: None),
+    ] + connect(2) + [(lambda r: True, lambda r, mc: IDN.__setitem__(1, 0))] + lg(b"Amy") + [
+        (lambda r: n(r, b"Main: ") >= 2, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-1200:])
+    ok &= check("the notice is made once (the first call), not again after the vote", d.count(b"There is a new topic to vote on:") == 1 and d.count(b"Best colour?") >= 2, d[-1200:])
+    f = bytes(uci.files.get("/FLASH/U64BBS/LOCAL/VOTING/VOTING/_BBS/V0001.VOT", b""))
+    ok &= check("the file of the topic: one vote for Red (the count), the account's byte in the second page", len(f) >= 512 and f[244] == 1 and f[245] == 0 and f[256 + 2] == 1, f[240:250].hex())
+    return ok
+
+
 def base_post_scenario(prg, fs):
     """message bases, C-Net style movement and the write side: L lists the boards of the list the base is in, > and < go to the next and previous
     base of it, S scans; P asks the subject and takes the text from the line editor (.S), RES responds to the message read last; the files
@@ -2753,6 +2864,8 @@ def main():
     ok &= folder_nest_scenario(prg, fs)
     ok &= bases_scenario(prg, fs)
     ok &= base_post_scenario(prg, fs)
+    ok &= vote_scenario(prg, fs)
+    ok &= vote2_scenario(prg, fs)
     ok &= base_rebuild_scenario(prg, fs)
     ok &= base_edit_scenario(prg, fs)
     ok &= base_move_scenario(prg, fs)

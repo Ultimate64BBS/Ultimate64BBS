@@ -1,6 +1,10 @@
-TITLE  9  title Voting
+TITLE  9  title Voting Booth
 ?, H, HELP  0  entry MENU
-Q, BACK, /  0  back
-L, LIST  0  entry SHOWVOTEL
-N, NEW  1  entry SHOWVOTEN
-#  0  select
+Q, BACK, /  0  entry CQ
+L, LIST, S  0  entry BASE E
+#  0  entry CV
+R, V  0  entry CV
+N, P, A, POST  1  entry CP
+VIEW  0  entry CV
+K, KILL  3  entry BASE D
+RB, REBUILD  3  entry BASE Z

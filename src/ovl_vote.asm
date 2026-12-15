@@ -1,16 +1,19 @@
 ; ovl_vote.asm - VOTE.OVL, the voting booth (docs/voting-plan.md)
 ;
-; VOTE (main menu V, everywhere VOTE) is "entry SHOWVOTE": the core runs GRID.OVL op 3, which sees the V of SHOWVOTE and chains here (op 8).
-; After the WELCOME screen the core runs op 11 (welcome_next): a new topic is offered once per call, then the MAIN screen (main_top) follows.
-; Like BBSL.OVL this runs in the editor's state (B_ED, the state page ED_ST) and asks for single keys (e_mode 3) or a line (e_mode 2): the op
-; says which question the answer is for: 8 the list, 9 a key, 10 a typed number, 11 the logon notice, 12 its key, 13 the question of a new
-; vote, 14 each choice, 15 "Are you sure? (y/N/Q)".
+; A voting topic is a message of the base VOTING (the only base of the area VOTING); this overlay holds what is special about it: the choices, the vote,
+; the results and the notice after the logon. The ops: 8 VOTE (main menu V, everywhere VOTE is "entry SHOWVOTE": GRID.OVL op 3 chains here): the caller
+; goes into the area and its base as if he had typed 1 there; 9 a key (the choices, the results or "Delete?", by vt_md); 11 the logon notice, 12 its key
+; (welcome_next in the core: the newest topic is offered once per call, then the MAIN screen (main_top) follows); 13 BBSM.OVL is done (the prompt); 15 MSGS2.OVL
+; posted a topic: BBSM.OVL asks for its choices; 16 V: the vote on the message read last (cm), as the command (entry SHOWVOTEV) or the key V of MSGS5.OVL.
+; Like BBSL.OVL this runs in the editor's state (B_ED, the state page ED_ST) and asks for single keys (e_mode 3).
 ;
-; The votes are one file, SYSTEM/VOTING/VOTES.BIN, 20 slots of 256 bytes (slot n at n*256): the slot is read into VS (TR_BASE + $100) and written back whole.
-;   0 status (0 free, 1 open, 2 closed)  1 account that made it  2 choices (2-8)  4 the question (48 + zero)  53 eight choices of 16 (15 + zero)
-;   181 eight counts (one byte each: there are at most 255 accounts)  189 a bit for each account that has voted (32 bytes)
-; An account votes once. The results are shown after the vote (or when the vote is closed). Level 1 and up make a vote; the one who made it
-; and the sysop (level 3) close or delete it. The texts are sections of the BOARDS module (VOT*): no section is said while a slot is in VS.
+; The vote of message n is the file V<n as four hex digits>.VOT in the _BBS folder of the base, two pages of 256 bytes: page 0 is read into VS (TR_BASE + $100) and
+; written back whole; page 1 holds what each account voted, one byte each (vt_vget, vt_vset).
+;   0 status (0 not a vote, 1 open, 2 closed)  1 account that made it  2 choices (2-8)  4 the question (the subject of the message: 47 + zero)
+;   52 eight choices of 24 (23 + zero)  244 eight counts (one byte each: there are at most 255 accounts)
+; An account votes once, and may change its vote. The results are shown after the vote (or when the vote is closed). Level 1 and up make a topic (the write
+; level of the base); the one who made it and the sysop (level 3) close, edit or delete it. The texts are sections of the BOARDS module (VOT*): no section is
+; said while a slot is in VS.
 
         .enc "none"
         .include "states.asm"
@@ -25,7 +28,7 @@ OVL_BASE = $E000
 ED_COLOR = 1
         .include "edmin.asm"
 
-vt_sl    = ED_ST + $10          ; the vote being looked at (0-19)
+vt_sl    = ED_ST + $10          ; (unused: the vote is the message vt_mm)
 vt_md    = ED_ST + $11          ; 0 the list, 1 a vote is being cast, 2 the results are shown, 3 "Delete this vote?"
 vt_n     = ED_ST + $12          ; the choices typed so far (a new vote), or the choices of the vote being cast
 vt_ow    = ED_ST + $13          ; 1: this caller made the vote on the screen, or is the sysop
@@ -33,6 +36,7 @@ vt_ty    = ED_ST + $18          ; the ending being tried by vt_art
 vt_ed    = ED_ST + $14          ; 1: a vote is being edited (it keeps the slot and the maker; the counts start again)
 vt_vc    = ED_ST + $19          ; what this caller voted on the topic on the screen (0: nothing)
 vt_mc2   = ED_ST + $15          ; the maker of the vote being edited
+vt_mm    = ED_ST + $1A          ; the message the vote belongs to (its file is V<hex>.VOT in the base's _BBS)
 
 t1      = PF_SCRATCH + 9
 t2      = PF_SCRATCH + 10
@@ -78,23 +82,70 @@ vt_entry
         lda vt_ol-8,x
         pha
         rts
-vt_ol   .byte <(vt_begin-1), <(vt_key-1), <(vt_num-1), <(vt_note-1), <(vt_nkey-1), <(vt_relist-1), <(vt_new-1)
-vt_oh   .byte >(vt_begin-1), >(vt_key-1), >(vt_num-1), >(vt_note-1), >(vt_nkey-1), >(vt_relist-1), >(vt_new-1)
+vt_ol   .byte <(vt_begin-1), <(vt_key-1), <(vt_relist-1), <(vt_note-1), <(vt_nkey-1), <(vt_relist-1), <(vt_relist-1), <(vt_opts-1), <(vt_vote-1), <(vt_vres-1), <(vt_home-1), <(vt_emback-1)
+vt_oh   .byte >(vt_begin-1), >(vt_key-1), >(vt_relist-1), >(vt_note-1), >(vt_nkey-1), >(vt_relist-1), >(vt_relist-1), >(vt_opts-1), >(vt_vote-1), >(vt_vres-1), >(vt_home-1), >(vt_emback-1)
 
-; op 13: the list again (BBSM.OVL is done with a topic)
+; op 13: BBSM.OVL is done with the choices: the prompt of the base
 vt_relist
-        jsr vt_init             ; (the list command of the area, too)
-        jmp vt_list
+        jsr ed_state_in
+        jmp vt_quit
 
-; op 14: N: a new topic (the area's command N has level 1)
-vt_new  jsr vt_init
-        jmp vt_add
+; op 15: MSGS2.OVL posted a voting topic (the message is the one read last, its subject is in e_sub): BBSM.OVL asks for the choices
+vt_opts jsr ed_state_in
+        jsr vt_cm
+        lda #19
+        bne vt_go
+
+; op 16 / 17: VOTEV.OVL showed the heading of the message read last (cm): its choices (16), or the results (17)
+vt_vres ldy #1
+        .byte $2C
+vt_vote ldy #0
+        sty fr
+        jsr vt_init
+        jsr vt_cm
+        lda #0
+        jsr vt_load
+        bcs _n
+        lda VS+S_ST
+        bne _t
+_n      lda #<vt_nt             ; "That message is not a vote."
+        ldy #>vt_nt
+        jsr ed_msg
+        jmp vt_quit
+_t      lda fr
+        bne _r
+        jmp vt_topic2
+_r      jmp vt_results2
+fr      = PF_SCRATCH + 35
+
+; op 18: Q in the base: the area and the base are one place, so the caller goes to the main menu
+vt_home ldx cur
+        lda #0
+        sta n_fold,x
+        sta n_area,x
+        jsr set_area_name
+        jmp main_top
+
+; vt_cm: vt_mm = the message read last (cm, rg_pw + 2 of the node)
+vt_cm   lda cur
+        asl a
+        asl a
+        asl a
+        asl a
+        adc cur
+        tax
+        lda rg_pw+2,x
+        sta vt_mm
+        lda rg_pw+3,x
+        sta vt_mm+1
+        rts
 
 ; ---------------------------------------------------------------- the slot file
-; A slot is two pages of 256 bytes (slot n at n * 512): page 0 is the topic (VS), page 1 holds what each account voted (byte n = account n: 0 none,
+; The file of a vote is two pages of 256 bytes: page 0 is the topic (VS), page 1 holds what each account voted (byte n = account n: 0 none,
 ; else the number of the choice): it is read for one byte only (vt_vget) and written for one byte only (vt_vset).
 ; vt_open: A = DA_READ / DA_WRITE / DA_CREATE -> VOTES.BIN opened. C=1: not there
 vt_open pha
+        jsr vt_fn
         lda #<n_prof
         ldy #>n_prof
         jsr dos_dir
@@ -121,7 +172,7 @@ vt_load pha
         pla
         rts
 _o      pla
-        asl a
+        lda #0
         jsr vt_pos
         jsr dos_seek
         lda #0
@@ -151,7 +202,7 @@ vt_save stx t2
         lda #DA_CREATE
         jsr vt_open
 _o      pla
-        asl a
+        lda #0
         sta pf
         lda #>VS
         jsr vt_wr
@@ -167,6 +218,27 @@ _z      sta VS+256,x
         jsr vt_wr
 _c      jmp dos_close
 
+; vt_fn: n_fn = V<the message number as four hex digits>.VOT
+vt_fn   ldx #1
+        lda vt_mm+1
+        jsr _b
+        lda vt_mm
+_b      pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        jsr _d
+        pla
+        and #15
+_d      ora #'0'
+        cmp #'9'+1
+        bcc _s
+        adc #6
+_s      sta n_fn,x
+        inx
+        rts
+
 ; vt_wr: A = the high byte of a page in memory, pf = the page of the file: 256 bytes written
 vt_wr   sta dos_dp+1
         lda #0
@@ -181,8 +253,7 @@ vt_wr   sta dos_dp+1
         jmp dos_write
 
 ; vt_vpos: A = the slot: the file is open and positioned on this account's byte in page 1
-vt_vpos asl a
-        ora #1
+vt_vpos lda #1
         sta dos_pos+1
         ldx cur
         lda n_uidx,x
@@ -389,7 +460,22 @@ _c      sta e_cols
         lda t3
         ldy t4
         jsr ed_msg
-        jsr ed_flush
+        lda vt_md
+        cmp #5
+        bne _np
+        jsr vt_load             ; the name of the topic is already there: it can be changed or accepted with Return
+        ldx #0
+_pf     lda VS+S_Q,x
+        beq _np
+        sta e_line,x
+        inc e_len
+        stx t3
+        jsr ed_pc
+        ldx t3
+        inx
+        cpx #46
+        bcc _pf
+_np     jsr ed_flush
         jmp ed_state_out
 
 ; vt_keep: the same question again (the key was not one of those asked for)
@@ -432,166 +518,58 @@ vt_enter
 _r      rts
 vt_an   .null "VOTING"
 
-; ---------------------------------------------------------------- the list (ops 8, 9, 10)
+; ---------------------------------------------------------------- the booth (op 8)
+; VOTE (main menu V): the caller goes into the area VOTING and its only base, as if he had typed 1 there
 vt_begin
         jsr vt_init
         jsr vt_enter
         jsr vt_art              ; the art of the booth (VOTING/_BBS/ENTRY.*), when there is one
-vt_list jsr vt_wd
         lda #0
-        sta vt_md
-        sta sl
-        sta rw
-_s      lda sl
-        cmp #20
-        bcs _e
-        jsr vt_load
-        bcs _e
-        lda VS+S_ST
-        beq _n
-        lda rw
-        bne _hd
-        lda #<vt_mh             ; "Current Topics (*=You have not voted)" (only when there is a topic)
-        ldy #>vt_mh
-        jsr ed_msg
-_hd     jsr vt_row
-        inc rw
-_n      inc sl
-        jmp _s
-_e      lda rw
-        bne _k
-        lda #<vt_mn             ; "No topics to vote on yet."
-        ldy #>vt_mn
-        jsr ed_msg
-_k      jmp vt_quit
-
-; vt_row: the topic in VS, number sl + 1: a green * when it is open and this caller has not voted, the number, the topic
-vt_row  lda VS+S_ST
-        cmp #1
-        bne _ns
-        ldx cur
-        lda n_uidx,x
-        beq _ns
-        lda sl
-        jsr vt_vget
-        bne _ns
-        lda #<vt_msr
-        ldy #>vt_msr
-        jsr ed_msg
-        jmp _nb
-_ns     lda #' '
-        jsr ed_pc
-_nb     lda sl
-        clc
-        adc #1
-        pha
-        cmp #10
-        bcs _t
-        lda #' '
-        jsr ed_pc
-_t      pla
-        ldx #0
-        jsr vt_dec
-        lda #'.'
-        jsr ed_pc
-        lda #' '
-        jsr ed_pc
-        lda #<(VS+S_Q)
-        ldy #>(VS+S_Q)
-        jsr vt_pz
-        jmp vt_cr
+        sta e_mode
+        sta e_ovl
+        sta e_len
+        jsr ed_flush
+        jsr ed_state_out
+        lda #'1'
+        sta cmd_arg
+        lda #0
+        sta cmd_arg+1
+        lda #1
+        sta cmd_alen
+        jmp area_select
 
 ; op 9: a key. vt_md says what it answers
 vt_key  jsr ed_state_in
         jsr vt_wd
         lda vt_md
-        cmp #2
+        cmp #5
+        bne _n5
+        jmp vt_tkey
+_n5     cmp #4
+        bne _n4
+        jmp vt_ekey
+_n4     cmp #2
         bcc _vp
         beq _rk
         jmp vt_delkey           ; 3: Delete this topic?
 _vp     jmp vt_pick             ; 1: the topic: the choices
 _rk     jmp vt_reskey           ; 2: the results
 
-; op 10: a number typed at the area's prompt (it is in cmd_line)
-vt_num  jsr vt_init
-        ldx #0
-_c      lda cmd_line,x
-        sta e_line,x
-        beq _d
-        inx
-        cpx #4
-        bcc _c
-_d      jsr vt_atoi             ; t1 = the number
-        lda t1
-        beq _no
-        cmp #21
-        bcs _no
-        sec
-        sbc #1
-        sta vt_sl
-        jsr vt_load
-        bcs _no
-        lda VS+S_ST
-        beq _no
-        jmp vt_topic
-_no     jmp vt_list
-
-; vt_atoi: the digits in e_line -> t1 (255 at most)
-vt_atoi lda #0
-        sta t1
-        tax
-_d      lda e_line,x
-        sec
-        sbc #'0'
-        cmp #10
-        bcs _e
-        sta t2
-        lda t1
-        asl a
-        bcs _big
-        asl a
-        bcs _big
-        adc t1
-        bcs _big
-        asl a
-        bcs _big
-        adc t2
-        bcs _big
-        sta t1
-        inx
-        bne _d
-_big    lda #255
-        sta t1
-_e      rts
-
 ; ---------------------------------------------------------------- a topic: the choices, the results (ops 9 with vt_md 1-3)
-; vt_hdr: the screen is cleared, then Item, Topic and From of the topic in VS
-vt_hdr  lda #<vt_i1
-        ldy #>vt_i1
-        jsr ed_msg
-        lda vt_sl
+; vt_topic, vt_results: VOTEV.OVL shows the heading (Item, Topic, From, Date), then VOTE.OVL goes on at op 16 (vt_topic2) or 17 (vt_results2)
+vt_topic
+        ldy #2
+        .byte $2C
+vt_results
+        ldy #3
+        lda #OVL_VOTEV
+        sta ov_chain
+        sty ov_chain+1
         clc
-        adc #1
-        ldx #0
-        jsr vt_dec
-        lda #<vt_i2
-        ldy #>vt_i2
-        jsr ed_msg
-        lda #<(VS+S_Q)
-        ldy #>(VS+S_Q)
-        jsr vt_pz
-        lda #<vt_i3
-        ldy #>vt_i3
-        jsr ed_msg
-        lda VS+S_CR
-        jsr ur_get              ; the handle of the one who made it
-        lda #<(ur_rec+2)
-        ldy #>(ur_rec+2)
-        ldx #16
-        jmp vt_pad
+        rts
 
 ; vt_topic: the topic vt_sl: its choices (the one this caller voted for marked) and "Your choice", or the results
-vt_topic
+vt_topic2
         jsr vt_wd
         lda vt_sl
         jsr vt_load
@@ -601,11 +579,13 @@ vt_topic
         beq _res                ; no account: the results only
         lda VS+S_ST
         cmp #1
-        bne _res                ; closed: the results
+        beq _op
+        lda vt_ow
+        beq _res                ; closed: the results (the one who made it, and the sysop, can open it again: C)
+_op
         lda vt_sl
         jsr vt_vget
         sta vt_vc
-        jsr vt_hdr
         lda #<vt_pa             ; "#:Possible Answers"
         ldy #>vt_pa
         jsr ed_msg
@@ -668,7 +648,13 @@ _d      lda vt_vc
         lda vt_co,x
         ldy #>VS
         jsr vt_pz
-_np     lda VS+S_N
+_np     lda VS+S_ST
+        cmp #2
+        bne _nc
+        lda #<vt_cl             ; "This topic is closed."
+        ldy #>vt_cl
+        jsr ed_msg
+_nc     lda VS+S_N
         sta vt_n
         lda #1
         sta vt_md
@@ -684,9 +670,14 @@ _np     lda VS+S_N
         beq _p
         lda #<vt_p3             ; ", Edit, Delete, Close): "
         ldy #>vt_p3
+        ldx VS+S_ST
+        cpx #2
+        bne _p
+        lda #<vt_p4             ; ", Edit, Delete, Open): " (it is closed)
+        ldy #>vt_p4
 _p      ldx #9
         jmp vt_ask
-_res    jmp vt_results
+_res    jmp vt_results2
 
 ; vt_mark: a green * when the choice t3 is the one this caller voted for, else a blank
 vt_mark lda t3
@@ -701,7 +692,7 @@ _s      lda #' '
         jmp ed_pc
 
 ; vt_results: Item, Topic, From; the share of the accounts that voted; each choice that got a vote: its count and percent
-vt_results
+vt_results2
         jsr vt_wd
         lda #2
         sta vt_md
@@ -716,8 +707,7 @@ vt_results
         lda vt_sl
         jsr vt_vget
         sta vt_vc
-_nv     jsr vt_hdr
-        jsr vt_sum
+_nv     jsr vt_sum
         sta sm
         lda #<vt_uv             ; "Users voting: "
         ldy #>vt_uv
@@ -789,14 +779,8 @@ _r      lda t3
         jsr vt_pp
 _nr     inc t3
         jmp _r
-_d      lda #<vt_rk1            ; "Press any key to continue..."
-        ldy #>vt_rk1
-        ldx vt_ow
-        beq _k
-        lda #<vt_rk2            ; "(Edit, Delete, Close) or any key..."
-        ldy #>vt_rk2
-_k      ldx #9
-        jmp vt_ask
+_d      jsr vt_cr               ; (a blank line, then the prompt of the base: no key is asked for)
+        jmp vt_quit
 
 ; vt_pct: t4 = a count, tot = what it is a share of -> A = the percent, pf = the tenth
 vt_pct  lda #0
@@ -877,7 +861,9 @@ vt_pp   ldx #1
 ; vt_pick: a key while the choices are shown: 1-n votes, Q leaves, E D C for the one who made the topic
 vt_pick lda lc
         cmp #13
-        beq _q
+        bne _e
+        jmp vt_results          ; ENTER: the results
+_e
         cmp #$1B
         beq _q
         and #$5F
@@ -891,9 +877,11 @@ vt_pick lda lc
 _nd     cmp #'D'
         bne _nc
         jmp vt_delask
-_nc     cmp #'C'
+_nc     cmp #'O'                ; Open (the prompt of a closed topic) and Close do the same: the other one
+        beq _cl
+        cmp #'C'
         bne _v
-        jmp vt_close
+_cl     jmp vt_close
 _v      lda lc
         sec
         sbc #'1'
@@ -931,7 +919,7 @@ _k      jmp vt_keep
 _q      lda vt_vc
         beq _l
         jmp vt_results
-_l      jmp vt_list
+_l      jmp vt_quit
 
 ; vt_reskey: a key on the results page: E D C for the one who made the topic, any other key goes back to the list
 vt_reskey
@@ -948,7 +936,7 @@ _d      cmp #'D'
 _c      cmp #'C'
         bne _l
         jmp vt_close
-_l      jmp vt_list
+_l      jmp vt_quit
 
 ; vt_close: Close or open again: the voting stops, the results stay
 vt_close
@@ -971,15 +959,88 @@ vt_delask
         ldx #9
         jmp vt_ask
 
-; vt_edit: the topic in VS is asked for again (the question, the choices); the counts and the voters start from nothing
-vt_edit lda VS+S_CR
-        sta vt_mc2
-        lda #1
-        sta vt_ed
-        lda #20
+; vt_edit: the edit menu (E at the choices): T the name of the topic, M its text (the line editor, MSGS3.OVL op 35), O its options (BBSM.OVL ops 24-29)
+vt_edit lda #4
+        sta vt_md
+        lda #<vt_em             ; "Edit: Topic, Message, Options, Quit: "
+        ldy #>vt_em
+        ldx #9
+        jmp vt_ask
+; vt_ekey: the key of the edit menu
+vt_ekey lda lc
+        and #$5F
+        cmp #'O'
+        beq _o
+        cmp #'M'
+        beq _m
+        cmp #'T'
+        beq _t
+        jmp vt_topic            ; (any other key: the topic again)
+_t      lda #5
+        sta vt_md
+        lda #<vt_nq             ; "New topic name: "
+        ldy #>vt_nq
+        ldx #9
+        jmp vt_line
+_o      lda #24
         bne vt_go
-; vt_add: a new topic (level 1 and up): BBSM.OVL asks for it
-vt_add  lda #19
+_m      jsr vt_quitst
+        lda #OVL_MSGS3
+        sta ov_chain
+        lda #35
+        sta ov_chain+1
+        clc
+        rts
+; vt_tkey: the new name typed (vt_md 5): the question of the vote and the title of the message are changed (MSGS3.OVL op 36)
+vt_tkey lda #0
+        sta e_mode
+        lda e_len
+        beq _b                  ; (nothing typed: the name stays)
+        cmp #47
+        bcc _l
+        lda #46
+_l      sta t3
+        ldx #0
+_c      lda e_line,x
+        sta e_sub,x
+        inx
+        cpx t3
+        bcc _c
+        lda #0
+        sta e_sub,x
+        lda #0
+        jsr vt_load
+        ldx #0
+_q      lda e_sub,x
+        sta VS+S_Q,x
+        beq _w
+        inx
+        cpx #47
+        bcc _q
+_w      lda #0
+        sta VS+S_Q+47
+        ldx #0
+        jsr vt_save
+        jsr ed_flush
+        jsr ed_state_out
+        lda #OVL_MSGS3
+        sta ov_chain
+        lda #36
+        sta ov_chain+1
+        clc
+        rts
+_b      jmp vt_edit
+vt_quitst
+        lda #0
+        sta e_mode
+        sta e_ovl
+        sta e_len
+        rts
+; op 19: the edit menu again (an option was changed, the text was saved)
+vt_emback
+        jsr vt_init
+        jsr vt_cm
+        jmp vt_edit
 vt_go   pha                     ; BBSM.OVL op 19 (new) or 20 (edit): the questions, the answers, the slot
         jsr ed_flush
         jsr ed_state_out
@@ -1000,7 +1061,7 @@ vt_delkey
         lda vt_sl
         ldx #0
         jsr vt_save
-        jmp vt_list
+        jmp vt_quit
 _n      cmp #'N'
         beq _b
         lda lc
@@ -1020,43 +1081,74 @@ vt_note jsr ed_state_in
         ldx cur
         lda n_uidx,x
         beq vt_nomail
-        lda #$FF
-        sta t3                  ; the newest one found
+        jsr vt_newest           ; the newest topic of the base (vt_mm)
+        lda vt_mm
+        ora vt_mm+1
+        beq vt_nomail
         lda #0
-        sta sl
-_s      lda sl
         jsr vt_load
-        bcs _e
+        bcs vt_nomail
         lda VS+S_ST
         cmp #1
-        bne _n
-        lda sl
+        bne vt_nomail
+        lda #0
         jsr vt_vget
-        bne _n
-        lda sl
-        sta t3
-_n      inc sl
-        lda sl
-        cmp #20
-        bcc _s
-_e      lda t3
-        bmi vt_nomail
-        sta vt_sl
+        bne vt_nomail
         ldx cur
         lda #B_ED
         sta bstate,x
         lda #<vt_nw             ; "There is a new vote:"
         ldy #>vt_nw
         jsr ed_msg
-        lda vt_sl
-        jsr vt_load
         lda #<(VS+S_Q)
         ldy #>(VS+S_Q)
         jsr vt_pz
-        lda #<vt_nv             ; "Vote now? (y/N)"
+        lda #<vt_nv             ; "Go and vote? (y/N)"
         ldy #>vt_nv
         ldx #12
         jmp vt_ask
+
+; vt_newest: vt_mm = the newest root of the base (BASE.INF: the next number and the newest root, five hex digits each), 0 when there is none
+vt_newest
+        lda #0
+        sta vt_mm
+        sta vt_mm+1
+        lda #<n_prof
+        ldy #>n_prof
+        jsr dos_dir
+        bcs _r
+        lda #DA_READ
+        ldx #<n_bi
+        ldy #>n_bi
+        jsr dos_open
+        bcs _r
+        lda #12
+        ldx #0
+        jsr dos_read
+        lda uci_resp_len
+        cmp #11
+        bcc _c
+        ldx #7                  ; the last four of the five digits
+_h      lda uci_resp,x
+        cmp #'A'
+        bcc _d
+        sbc #7
+_d      and #15
+        asl vt_mm
+        rol vt_mm+1
+        asl vt_mm
+        rol vt_mm+1
+        asl vt_mm
+        rol vt_mm+1
+        asl vt_mm
+        rol vt_mm+1
+        ora vt_mm
+        sta vt_mm
+        inx
+        cpx #11
+        bcc _h
+_c      jmp dos_close
+_r      rts
 
 ; the MAIN screen (and then the prompt)
 vt_nomail
@@ -1078,8 +1170,7 @@ vt_nkey jsr ed_state_in
         jmp vt_nomail
 _y      lda #0
         sta e_mode
-        jsr vt_enter            ; (the area's prompt follows the topic)
-        jmp vt_topic
+        jmp vt_begin
 
 ; vt_art: VOTING/_BBS/ENTRY.ANS (ANSI; the board's own LOCAL folder first, then SYSTEM/VOTING/_BBS), .P80 then .P40 (PETSCII; 40 columns: .P40 only), then .ASC: shown when the booth is entered
 vt_art  ldx #11
@@ -1153,16 +1244,14 @@ vt_sf   .null ".ANS"
         .null ".P40"
         .null ".ASC"
 
-n_prof  .null "SYSTEM/VOTING"
-n_fn    .null "VOTES.BIN"
+n_prof  .null "PROF/VOTING/VOTING/_BBS"
+n_fn    .null "V0000.VOT"
+n_bi    .null "BASE.INF"
 
 vt_co   .byte S_C, S_C+24, S_C+48, S_C+72, S_C+96, S_C+120, S_C+144, S_C+168   ; where the choices are in the slot
 vt_mh   #named "VOTHEAD"
 vt_mn   #named "VOTNONE"
 vt_msr  #named "VOTSTAR"
-vt_i1   #named "VOTI1"
-vt_i2   #named "VOTI2"
-vt_i3   #named "VOTI3"
 vt_pa   #named "VOTPA"
 vt_yv   #named "VOTYV"
 vt_uv   #named "VOTUV"
@@ -1171,9 +1260,12 @@ vt_rn   #named "VOTRN"
 vt_p1   #named "VOTPK1"
 vt_p2   #named "VOTPK2"
 vt_p3   #named "VOTPK3"
-vt_rk1  #named "VOTRK1"
-vt_rk2  #named "VOTRK2"
+vt_p4   #named "VOTPK4"
+vt_cl   #named "VOTCLS"
 vt_dq   #named "VOTDELQ"
+vt_nt   #named "VOTNOTV"
+vt_em   #named "VOTEMN"
+vt_nq   #named "VOTENQ"
 vt_nw   #named "VOTNEW"
 vt_nv   #named "VOTNOW"
 msg_flush = ed_flush

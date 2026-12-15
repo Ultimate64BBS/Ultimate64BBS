@@ -7,6 +7,7 @@
         .word BUILD
         jmp ms2_entry
 
+e_vt    = ED_ST + $9C           ; 1: the post is a voting topic (the base is in the area VOTING)
 REC     = PF_SCRATCH            ; the index record (64 bytes)
 PTH     = PF_SCRATCH + 64       ; a folder (64 bytes)
 NMB     = PF_SCRATCH + 128      ; a file name (32 bytes)
@@ -67,13 +68,19 @@ _wk        lda cmd_opp
         sta e_len
         lda #40
         sta e_cols
-        ldx cur
+ ldx cur
         lda #B_ED
         sta bstate,x
+        jsr is_vot
+        sta e_vt
         jsr p_stout
         lda #<m_subjp
         ldy #>m_subjp
-        jsr msg_named
+        ldx e_vt
+        beq _sj
+        lda #<m_votp            ; "Voting Topic: "
+        ldy #>m_votp
+_sj     jsr msg_named
         jmp p_flush
 _rp     lda cm                  ; a response to the message read last
         ora cm+1
@@ -126,6 +133,22 @@ _say    jsr msg_named
         jsr p_flush
         jmp to_prompt
 
+; is_vot: A = 1 when the caller's base is in the area VOTING (the area's name starts with VOT), else 0
+is_vot  ldx cur
+        lda n_area,x
+        jsr ar_dir
+        ldx #2
+_c      lda sc_dir,x
+        cmp s_vot,x
+        bne _n
+        dex
+        bpl _c
+        lda #1
+        rts
+_n      lda #0
+        rts
+s_vot   .text "VOT"
+
 ; ms_subj: the subject is in e_line (e_len characters); nothing typed: no post
 ms_subj jsr p_stin
         lda e_len
@@ -150,7 +173,13 @@ _d      lda #0
 p_ed    lda #OVL_MSGS           ; (the optional To: is asked, then MSGS.OVL starts the editor)
         sta ov_chain
         lda #5
-        sta ov_chain+1
+        ldx e_vt
+        beq _o
+        lda #0                  ; a voting topic has no To: (MSGS.OVL op 3 with nothing typed goes straight to the editor)
+        sta e_len
+        jsr p_stout
+        lda #3
+_o      sta ov_chain+1
         clc
         rts
 
@@ -316,7 +345,20 @@ _rs     lda #<m_respd
         ldy #>m_respd
         jsr msg_named
 _pe     jsr p_flush
-        jmp to_prompt
+        lda e_vt
+        beq _tp
+        lda nn                  ; a voting topic: it is the message read last, and VOTE.OVL asks for its choices
+        sta cm
+        lda nn+1
+        sta cm+1
+        jsr st_put
+        lda #OVL_VOTE
+        sta ov_chain
+        lda #15
+        sta ov_chain+1
+        clc
+        rts
+_tp     jmp to_prompt
 _f5     jsr dos_close
         lda #'5'
         bne _fc
@@ -555,6 +597,7 @@ m_notin #named "BDNOTIN"
 m_nowr  #named "BDNOWR"
 m_first #named "BDFIRST"
 m_subjp #named "BDSUBJ"
+m_votp  #named "VOTSUBJ"
 m_canc  #named "BDCANC"
 m_posted #named "BDPOSTED"
 m_poste #named "BDPOSTE"

@@ -344,6 +344,8 @@ _end    ldx cur
         sta n_area,x
         lda n_fold,x            ; in a folder: its title (bi_name of the node) comes last, after those of the folders it is in
         beq _nf
+        jsr mp_same             ; (a base that has the title of its area is the same place: [Voting], not [Voting/Voting])
+        bcs _nf
         jsr mp_stk
         ldx #1
         jsr mp_part
@@ -374,6 +376,35 @@ mp_fin  lda #<MENU_BUF
         sbc #>MENU_BUF
         sta ms_len_hi
         clc
+        rts
+
+; mp_same: C=1 when the title of the node's base (bi_name) is the title of its area
+mp_same ldx cur
+        lda n_area,x
+        jsr ar_title
+        lda al_rl
+        sta ZP_STR
+        lda al_y
+        sta ZP_STR+1
+        lda cur
+        asl a
+        asl a
+        asl a
+        asl a
+        adc cur
+        tax
+        ldy #0
+_c      lda (ZP_STR),y
+        cmp bi_name,x
+        bne _n
+        cmp #0
+        beq _y
+        inx
+        iny
+        bne _c
+_y      sec
+        rts
+_n      clc
         rts
 
 ; mp_stk: the titles of the folders on the stack of the node (AREALST.OVL: REU bank LST_BANK + 1, page bk_off * 4 + 48 + node), each after a separator

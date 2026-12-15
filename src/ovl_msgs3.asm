@@ -17,9 +17,14 @@ OUT     = PF_SCRATCH            ; the text on its way to the caller
 ED_TOP  = (>TR_BASE) + (>ED_MAXTL)  ; (without the parentheses > applies to the sum: $76 and the loader stops after the first 120 bytes)
 ; the high byte where the text must stop (7,680 bytes)
 
+e_vt    = ED_ST + $9C
+
 ms3_entry
         lda ovl_op
-        cmp #34
+        cmp #36
+        bne _n36
+        jmp ms3_ren
+_n36    cmp #34
         bne _n34
         jmp ms3_move
 _n34    cmp #33
@@ -59,9 +64,18 @@ ms3_go  jsr st_load
         lda n_fold,x
         cmp #2
         bcc _no                 ; (not in a base)
-        jsr argmsg
+        lda ovl_op
+        cmp #35
+        bne _ar
+        lda cm                  ; 35: the message read last (the edit of a voting topic)
+        sta an
+        lda cm+1
+        sta an+1
+        clc
+        bcc _hv
+_ar     jsr argmsg
         bcs _no
-        lda an
+_hv        lda an
         sta mn
         lda an+1
         sta mn+1
@@ -164,7 +178,12 @@ _c      sta e_cols
         sta e_fl                ; word wrap on
         lda #3
         sta e_pur
-        lda ln
+        lda ovl_op
+        cmp #35
+        bne _nv
+        lda #2
+        sta e_vt                ; (VOTE.OVL op 19 follows the save)
+_nv        lda ln
         sta e_nl
         lda tl
         sta e_tl
@@ -281,6 +300,9 @@ _say    pha
         pla
         jsr msg_named
         jsr p_flush
+        lda e_vt
+        cmp #2
+        beq rn_ok               ; the topic was edited from the voting booth: its edit menu again
         jmp to_prompt
 
 ; wr_out: TR_BASE, wl bytes -> the file of message mn, made new. C=1: failed
@@ -291,7 +313,13 @@ wr_out  lda #DA_CREATE
         sta wp
         lda #>TR_BASE
         sta wp+1
-_wr     lda wl+1
+        jsr wr_seg
+        php
+        jsr dos_close
+        plp
+_r      rts
+; wr_seg: wl bytes from wp to the open file. C=1: failed (the file stays open)
+wr_seg  lda wl+1
         bne _full
         lda wl
         beq _wd
@@ -314,15 +342,167 @@ _a2     lda wl
         sec
         sbc wc
         sta wl
-        bcs _wr
+        bcs wr_seg
         dec wl+1
-        jmp _wr
-_wd     jsr dos_close
+        jmp wr_seg
+_wd     clc
+        rts
+_bad    sec
+        rts
+
+; ---- 36: the topic of a voting message gets a new name (VOTE.OVL: e_sub is the name, the message is the one read last): the title of its index record and the Subj: line of its
+; file are made new, then VOTE.OVL op 19 follows
+ms3_ren jsr sv7
+        jsr p_stin
+        jsr st_load
+        lda cm
+        sta mn
+        lda cm+1
+        sta mn+1
+        jsr rec_get
+        bcs rn_fail
+        ldx #20
+        lda #0
+_z      sta REC+41,x
+        dex
+        bpl _z
+        ldx #0
+_t      lda e_sub,x
+        beq _p
+        sta REC+41,x
+        inx
+        cpx #20
+        bcc _t
+_p      jsr rec_put
+        jsr msg_open
+        bcs rn_fail
+        lda #<TR_BASE
+        sta $F7
+        lda #>TR_BASE
+        sta $F8
+_rd     lda #120
+        ldx #0
+        jsr dos_read
+        lda uci_resp_len
+        beq _eof
+        sta rc
+        ldy #0
+_cv     lda uci_resp,y
+        jsr ob_put
+        iny
+        cpy rc
+        bcc _cv
+        lda $F8
+        cmp #ED_TOP
+        bcc _rd
+_eof    jsr dos_close
+        lda #<TR_BASE           ; the Subj: line
+        sta ZP_STR
+        lda #>TR_BASE
+        sta ZP_STR+1
+_ln     lda ZP_STR
+        cmp $F7
+        lda ZP_STR+1
+        sbc $F8
+        bcs rn_fail             ; (past the end of the file)
+        ldy #0
+        lda (ZP_STR),y
+        cmp #13
+        beq rn_fail             ; (the blank line: no subject line in this file)
+        cmp #'S'
+        beq _fd                 ; (From, Date and To do not start with S)
+_s2     lda (ZP_STR),y
+        iny
+        cmp #13
+        bne _s2
+        tya
+        clc
+        adc ZP_STR
+        sta ZP_STR
+        bcc _ln
+        inc ZP_STR+1
+        bne _ln
+_fd     ldy #0
+_e2     lda (ZP_STR),y
+        iny
+        cmp #13
+        bne _e2
+        tya
+        clc
+        adc ZP_STR
+        sta tp
+        lda ZP_STR+1
+        adc #0
+        sta tp+1
+        lda ZP_STR              ; (the lengths first: opening the file uses ZP_STR and $F7)
+        sec
+        sbc #<TR_BASE
+        sta wl
+        lda ZP_STR+1
+        sbc #>TR_BASE
+        sta wl+1
+        lda $F7
+        sta te
+        lda $F8
+        sta te+1
+        lda #DA_CREATE
+        jsr msg_opn
+        bcs rn_fail
+        lda #<TR_BASE
+        sta wp
+        lda #>TR_BASE
+        sta wp+1
+        jsr wr_seg
+        bcs _bad
+        lda #<s_subj
+        ldx #>s_subj
+        ldy #6
+        jsr wr_buf
+        bcs _bad
+        ldy #0
+_l      lda e_sub,y
+        beq _le
+        iny
+        bne _l
+_le     lda #13                 ; the name and the end of the line
+        sta e_sub,y
+        iny
+        lda #<e_sub
+        ldx #>e_sub
+        jsr wr_buf
+        bcs _bad
+        lda tp
+        sta wp
+        lda tp+1
+        sta wp+1
+        lda te
+        sec
+        sbc tp
+        sta wl
+        lda te+1
+        sbc tp+1
+        sta wl+1
+        jsr wr_seg
+_bad    php
+        jsr dos_close
+        plp
+        bcs rn_fail
+rn_ok   jsr rs7
+        lda #OVL_VOTE
+        sta ov_chain
+        lda #19
+        sta ov_chain+1
         clc
         rts
-_bad    jsr dos_close
-        sec
-_r      rts
+rn_fail jsr rs7
+        lda #<m_efail
+        ldy #>m_efail
+        jsr msg_named
+        jsr p_flush
+        jmp to_prompt
+tp      .word 0
+te      .word 0
+s_subj  .text "Subj: "
 
 ; ---- 34: M n BASE (BOARDS.MEN: entry BASE M, sysop): message n is copied into the base BASE as a new root (its Reply-To line is dropped), then MSGS2.OVL
 ; deletes it here (op 30)

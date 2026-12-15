@@ -48,7 +48,17 @@ cc_join lda cmd_opp             ; entry CP / CPR (BOARDS.MEN): a post or a respo
         beq _rd
         cmp #'N'
         beq _rd
-        cmp #'M'              ; entry CM: NM, netmail (NMAIL.OVL)
+        cmp #'Q'              ; entry CQ: Q in the base VOTING goes to the main menu (VOTE.OVL op 18)
+        bne _nq
+        lda #OVL_VOTE
+        ldx #18
+        bne _ch
+_nq     cmp #'V'              ; entry CV: # in the base VOTING (VOTEV.OVL)
+        bne _nv
+        lda #OVL_VOTEV
+        ldx #1
+        bne _ch
+_nv     cmp #'M'              ; entry CM: NM, netmail (NMAIL.OVL)
         bne _e
         lda #OVL_NMAIL
         ldx #1

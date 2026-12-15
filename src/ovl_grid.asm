@@ -33,18 +33,15 @@ _g1     lda ovl_op              ; op 3 with the operand SHOWBBS (L, BBSLIST): BB
         ldy #8
         cmp #'B'
         beq _gx
-        cmp #'V'                ; SHOWVOTE (V, VOTE): VOTE.OVL, the voting booth (op 8); SHOWVOTEL its list (op 13), SHOWVOTEN a new topic (op 14)
+        cmp #'V'                ; SHOWVOTE (V, VOTE): VOTE.OVL, the voting booth (op 8); SHOWVOTEV the vote on the message read last (op 16)
         bne _g2
         ldx #OVL_VOTE
         ldy #8
         lda (ZP_STR),y
         ldy #8
-        cmp #'L'
-        bne _v1
-        ldy #13
-_v1     cmp #'N'
+        cmp #'V'                ; SHOWVOTEV (V in the voting base): op 16, the vote on the message read last
         bne _gx
-        ldy #14
+        ldy #16
 _gx     stx ov_chain
         sty ov_chain+1
         clc

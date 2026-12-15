@@ -164,7 +164,7 @@ To (optional):
 
 ; Posting: cancelled.
 [BDCANC]
-Cancelled.
+n1Cancelled.n1
 
 ; Posting: the start of "Posted as item n".
 [BDPOSTED]
@@ -339,6 +339,18 @@ Netmail packet written.n1
 [BBLDELQ]
 n1cgDelete this entry? cj(y/N) 
 
+; Voting booth: posting asks for the topic instead of the subject.
+[VOTSUBJ]
+n1Voting Topic: 
+
+; Voting booth: V on a message that is not a vote.
+[VOTNOTV]
+n1cmThat message is not a vote.cjn1
+
+; Voting booth: the choices of a new topic are asked for.
+[VOTOPT]
+n1cqNow the choices for your topiccj (Enter ends them)n1
+
 ; Voting booth: the heading of the list.
 [VOTHEAD]
 n1cgCurrent Topics (cl*cg=You have not voted)n2
@@ -347,21 +359,73 @@ Netmail packet written.n1
 [VOTSTAR]
 cl*cg
 
-; Voting booth: no topics yet.
+; Voting booth: the base has no topics (said instead of 'There are no messages.').
 [VOTNONE]
-n1c7No topics to vote on yet.cjn1
+n1ckThere are no voting topics.cjn1
 
-; Voting booth: Item of a topic (clears the screen).
-[VOTI1]
-f1cgzhItem :z0cj 
+; Voting booth: a number that is no topic (error colour).
+[VOTNOTOP]
+n1cnNo such topic.cjn1
+
+; Voting booth: the edit menu of a topic (its owner and the sysop).
+[VOTEMN]
+n2cgEdit (cjTcqopiccg, cjMcqessagecg, cjOcqptionscg, cjQcquitcg): cj
+
+; Voting booth: the options of a topic: the heading (clears the screen).
+[VOTOHD]
+f1cgOptions of the topicn2
+
+; Voting booth: the keys of the options.
+[VOTOMK]
+n1cg(cjAcqddcg, cjDcqeletecg, cjCcqhangecg or Return when done): cj
+
+; Voting booth: which option to delete.
+[VOTODQ]
+n1cgDelete which option number? cj
+
+; Voting booth: which option to change.
+[VOTOCQ]
+n1cgChange which option number? cj
+
+; Voting booth: the text of a new option.
+[VOTONQ]
+n1cgNew option: cj
+
+; Voting booth: the new text of an option.
+[VOTOTQ]
+n1cgNew text: cj
+
+; Voting booth: the new name of a topic.
+[VOTENQ]
+n1cgNew topic name: cj
+
+; Voting booth: the choices prompt of a closed topic (its owner and the sysop can open it again).
+[VOTPK4]
+cg, cjEcqditcg, cjDcqeletecg, cjOcqpencg): cj
+
+; Voting booth: a closed topic says so.
+[VOTCLS]
+n2cnThis topic is closed.cj
+
+; Voting booth: Item (the number of the topic follows).
+[VOTIT]
+f1cgItem.5}ch: cj
 
 ; Voting booth: Topic.
 [VOTI2]
-n1cgzhTopic:z0cg 
+n1cgTopic.5}ch: cj
 
 ; Voting booth: From.
 [VOTI3]
-n1cgzhFrom :z0cg 
+n1cgFrom.5}ch: cj
+
+; Voting booth: Date.
+[VOTID]
+n1cgDate.5}ch: cj
+
+; Voting booth: the break between the heading and the text of the topic.
+[VOTIB]
+n2cj
 
 ; Voting booth: the heading of the choices.
 [VOTPA]
@@ -395,25 +459,9 @@ Netmail packet written.n1
 [VOTRN]
 n2cj    #:cgAnswers          ch:Votes:Percent
 
-; Voting booth: under the results.
-[VOTRK1]
-n2cgPress any key to continue...cj
-
-; Voting booth: under the results for the one who made the topic (or the sysop).
-[VOTRK2]
-n2cg(cjEcqditcg, cjDcqeletecg, cjCcqlosecg) or any other key to continue...cj
-
 ; Voting booth: delete a topic?
 [VOTDELQ]
 n2cgDelete this topic? cj(y/N) 
-
-; Voting booth: the 20 places are taken.
-[VOTFULL]
-n1cmAll 20 topics are in use.n1cj
-
-; Voting booth: the topic of a new vote.
-[VOTQ]
-n2cqTopic, in the form of a question (Enter cancels)n1ch: cj
 
 ; Voting booth: a choice is asked for (its number is printed between the two parts).
 [VOTC1]
@@ -437,4 +485,4 @@ Netmail packet written.n1
 
 ; Voting booth: ... and the question about it.
 [VOTNOW]
-n1cqVote now? cj(y/N) 
+n1cqGo and vote? cj(y/N) 

@@ -1906,13 +1906,7 @@ nw_t    .byte 0
 new_call:
         jsr node_wipe
         jsr set_area_name       ; v49: Main Menu
-_h      lda cur
-        asl a
-        asl a
-        asl a
-        asl a
-        clc
-        adc cur
+_h      jsr lb_base
         tax
         ldy #0
 _g      lda s_guest,y
@@ -4479,13 +4473,7 @@ _main   lda #<s_area
         sta ZP_STR
         lda #>s_area
         sta ZP_STR+1
-_go     lda cur
-        asl a
-        asl a
-        asl a
-        asl a
-        clc
-        adc cur
+_go     jsr lb_base
         tax
         ldy #0
 _c      lda (ZP_STR),y

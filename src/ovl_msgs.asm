@@ -386,13 +386,10 @@ m_restf #named "UDREST"
         .fill 12-(*-m_restf), 0
         .include "msgmac.inc"
 m_nobase #named "BDNOBASE"
+m_nonev #named "VOTNONE"
 ; ob_mf: A/Y = one of the four texts: the file version in a file base
-ob_mf   pha                     ; (the file version in a file base: its sections are in the UDBOARDS module)
-        lda #SCR_MBD
-        sta msg_which
-        pla
-        ldx PTH+6             ; (PROF/UDBOARDS/...)
-        cpx #'D'
+ob_mf   ldx PTH+6             ; (the file version in a file base: its sections are in the UDBOARDS module; msg_which is SCR_MBD when the overlay is loaded)
+        cpx #'D'                ; (PROF/UDBOARDS/...)
         bne _n
         clc
         adc #48
@@ -400,7 +397,12 @@ ob_mf   pha                     ; (the file version in a file base: its sections
         iny
 _f      ldx #SCR_MUD
         stx msg_which
-_n      jsr msg_ob
+_n      ldx PTH+5               ; (PROF/VOTING/...: the voting base has no topics, only the text of an empty base is said here)
+        cpx #'V'
+        bne _m
+        lda #<m_nonev
+        ldy #>m_nonev
+_m      jsr msg_ob
         lda #SCR_MBD
         sta msg_which
         rts

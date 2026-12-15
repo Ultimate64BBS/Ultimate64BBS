@@ -186,8 +186,6 @@ _mo     lda #<m_more
         ldy #>m_more
 _w      jsr msg_named
         jmp p_flush
-rd_ln   lda #13
-        jmp o_ch
 ; rd_gcm: the record of cm -> REC. lk_ld, lk_sv: the label of the message read last (lk, lit) is kept in the state of the node, after cm
 rd_gcm  lda cm
         sta mn
@@ -311,7 +309,8 @@ rd_clr  lda #0                  ; (the editor page is left)
         jmp p_stout
 ; P, Q: the reading is left
 rd_pass jsr rd_clr
-        jsr rd_ln
+        lda #13
+        jsr o_ch
         jsr p_flush
         jmp to_prompt
 ; R: a response to the message read last (as the command RES: MSGS2.OVL, the operand "CPR")
@@ -326,9 +325,9 @@ _c      lda s_cpr,x
         lda #>TN
         sta cmd_opp+1
         lda #OVL_MSGS2
-        sta ov_chain
-        lda #29
-        sta ov_chain+1
+        ldy #29
+rd_chn  sta ov_chain
+        sty ov_chain+1
         clc
         rts
 s_cpr   .null "CPR"

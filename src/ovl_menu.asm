@@ -129,7 +129,15 @@ _m      ldy #'M'                ; (in an area, a base too, the sections are ZB<n
         ldx cur
         lda n_area,x
         beq _mm
+        jsr ar_dir              ; (the area VOTING has sections of its own: ZV<name>)
         ldy #'B'
+        lda sc_dir
+        cmp #'V'
+        bne _mm
+        lda sc_dir+1
+        cmp #'O'
+        bne _mm
+        ldy #'V'
 _mm     lda cmd_menu
         ldx cmd_menu+1
 _go     sta bm_t

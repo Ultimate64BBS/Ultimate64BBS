@@ -31,6 +31,9 @@ bl_vw    = ED_ST + $12          ; 1: a detail page is shown
 bl_wc    = ED_ST + $13          ; the rows on the page
 bl_mo    = ED_ST + $14          ; 1: there is a next page
 bl_sr    = ED_ST + $15          ; the search text (20 characters and a zero)
+bl_ow    = ED_ST + $2C          ; 1: the entry on the detail page may be edited or deleted by this caller
+bl_ro    = ED_ST + $2A          ; (2) where its line starts in the board's file (BBSM.OVL deletes it there)
+bl_cur   = ED_ST + $28          ; the entry on the detail page (0 on, among those that match)
 bl_tot   = ED_ST + $26          ; the entries that match (set when a page is made)
 bl_pgs   = ED_ST + $27          ; the pages
 
@@ -53,6 +56,8 @@ t4      = PF_SCRATCH + 15
 FP      = ZP_PTR                ; ($FB is the UCI's and the output's scratch: every dos_read and every ed_pc may change it, so a pointer is kept in np/pp/fb and put back before each use)
 np      = PF_SCRATCH + 16       ; (2) the note, the text being wrapped
 pp      = PF_SCRATCH + 18       ; (2) the text being printed
+rs      = PF_SCRATCH + 24       ; (2) where the entry being read starts in its file
+fpos    = PF_SCRATCH + 26       ; (2) where the next byte of the file is
 fb      = PF_SCRATCH + 20       ; (2) where the field being read goes
 pi      = PF_SCRATCH + 22
 pn      = PF_SCRATCH + 23
@@ -81,12 +86,9 @@ bl_entry
 _n9     cmp #10
         bne _n10
         jmp bl_sline
-_n10    cmp #11
+_n10    cmp #17
         bcc bl_begin
-        cmp #17
-        bne _n17
         jmp bl_nline
-_n17    jmp bl_add
 
 ; op 8: begin
 bl_begin
@@ -171,10 +173,19 @@ _pe     cpx #0
         inx
 _pk     stx bl_pgs
         lda bl_wc
-        bne _any
+        sta t1
+        bne _pd
         lda #<bl_mn             ; "No BBS matches."
         ldy #>bl_mn
         jsr ed_msg
+        inc t1
+_pd     lda t1                  ; blank lines down to 20 rows: the footer is always at the bottom
+        cmp #20
+        bcs _any
+        lda #13
+        jsr ed_pc
+        inc t1
+        bne _pd
 _any    lda #<bl_mg1            ; "Page n of m  <prev >next #bbs  Add Search Quit: "
         ldy #>bl_mg1
         jsr ed_msg
@@ -344,9 +355,71 @@ bl_key  jsr ed_state_in
         jsr bl_wd
         lda bl_vw
         beq _lk
-        lda #0                  ; a key after a detail page: the list again
+        lda lc                  ; a detail page: < previous, > next (of the entries that match), Q the list again
+        cmp #'>'
+        beq _dn
+        cmp #'.'
+        beq _dn
+        cmp #' '
+        beq _dn
+        cmp #'<'
+        beq _dp
+        cmp #','
+        beq _dp
+        and #$5F
+        cmp #'N'
+        beq _dn
+        cmp #'P'
+        beq _dp
+        lda lc
+        cmp #13
+        beq _dq
+        cmp #$1B
+        beq _dq
+        lda lc
+        and #$5F
+        cmp #'Q'
+        beq _dq
+        ldx bl_ow               ; E and D: only for an entry of this board's own file that this caller added (or the sysop)
+        beq _dk
+        lda #9
+        ldx lc
+        cpx #'E'
+        beq _bm
+        cpx #'e'
+        beq _bm
+        lda #10
+        cpx #'D'
+        beq _bm
+        cpx #'d'
+        beq _bm
+        bne _dk
+_dq     lda #0                  ; the list again, on the page of this entry
         sta bl_vw
-        jmp bl_list
+        sta bl_pg
+        lda bl_cur
+_pl     cmp #20
+        bcc _pd
+        sbc #20
+        inc bl_pg
+        bne _pl
+_pd     jmp bl_list
+_dk     jmp bl_keep
+_dn     lda bl_cur
+        clc
+        adc #2                  ; (the one after this one, counted from 1)
+        cmp bl_tot
+        beq _dgo
+        bcs _dk
+_dgo    lda bl_cur
+        clc
+        adc #1
+        jmp bl_detail
+_dp     lda bl_cur
+        beq _dk
+        sec
+        sbc #1
+        jmp bl_detail
 _lk     lda lc
         cmp #13
         beq bl_quit
@@ -364,6 +437,13 @@ _lk     lda lc
         beq _pv
         cmp #'#'
         beq _nm
+        cmp #'1'
+        bcc _nd
+        cmp #':'
+        bcs _nd
+        sta pre                 ; 1-9: the number of a BBS starts here (then more digits and Enter)
+        bne _nm
+_nd     lda lc
         and #$5F
         cmp #'Q'
         beq bl_quit
@@ -413,11 +493,14 @@ _ad     ldx cur
         ldy #>bl_md
         jsr ed_msg
         jmp bl_keep
-_ok     jsr bl_zt
-        lda #<bl_mnm            ; "Name of the BBS: "
-        ldy #>bl_mnm
-        ldx #11
-        jmp bl_line
+_ok     lda #8                  ; BBSM.OVL op 8: the questions
+_bm     pha
+        lda #0
+        sta bl_vw
+        jsr ed_state_out
+        pla
+        ldx #OVL_BBSM
+        jmp ov_run
 bl_keep jsr ed_flush
         jmp ed_state_out
 
@@ -454,11 +537,24 @@ bl_line sta t3
 _c      sta e_cols
         lda #OVL_BBSL
         sta e_ovl
-        lda t3
+        lda pre                 ; a digit was typed at the footer: it goes on the same line, as in the user list (no new prompt)
+        beq _np
+        sta e_line
+        lda #1
+        sta e_len
+        lda pre
+        jsr ed_pc
+        lda #0
+        sta pre
+        beq _nm2
+_np     lda t3
         ldy t4
         jsr ed_msg
-        jsr ed_flush
+_nm2    jsr ed_flush
         jmp ed_state_out
+
+pre     .byte 0
+dm      .byte 0
 
 ; op 10: the search text was typed
 bl_sline
@@ -479,21 +575,16 @@ _e      lda #0
         sta e_len
         jmp bl_list
 
-; op 17: the number of a BBS was typed
-bl_nline
-        jsr ed_state_in
-        lda #0
-        sta e_mode
+; bl_atoi: FP = a text: t1 = the number in its digits (255 at most)
+bl_atoi lda #0
         sta t1
-        tax
-_d      cpx e_len
-        bcs _e
-        lda e_line,x
+        tay
+_d      lda (FP),y
         sec
         sbc #'0'
         cmp #10
         bcs _e
-        sta t2                  ; t1 = t1 * 10 + digit (255 at most)
+        sta t2                  ; t1 = t1 * 10 + digit
         lda t1
         asl a
         bcs _big
@@ -506,11 +597,25 @@ _d      cpx e_len
         adc t2
         bcs _big
         sta t1
-        inx
+        iny
         bne _d
 _big    lda #255
         sta t1
-_e      ldx #0
+_e      rts
+
+; op 17: the number of a BBS was typed
+bl_nline
+        jsr ed_state_in
+        lda #0
+        sta e_mode
+        ldx e_len
+        sta e_line,x            ; (a zero after the digits)
+        lda #<e_line
+        sta FP
+        lda #>e_line
+        sta FP+1
+        jsr bl_atoi
+        ldx #0
         stx e_len
         lda t1
         beq _no
@@ -531,24 +636,54 @@ bl_detail
         jsr ed_msg
         pla
         sta wo
+        sta bl_cur
         jsr bl_open
+        lda #1
+        sta dm
         lda #0
         sta oo
 _nx     jsr bl_rec
         bcs _nf
         jsr bl_match
-        bcc _nx
+        bcc _sk
         lda oo
         cmp wo
         beq _got
         inc oo
-        bne _nx
+_sk     jsr bl_skip             ; (not this one: the rest of its line is dropped)
+        jmp _nx
 _nf     jsr bl_close
         jmp bl_list
 _got    jsr bl_rest
         jsr bl_close
         lda #1
         sta bl_vw
+        lda #0
+        sta bl_ow
+        lda fw
+        cmp #2
+        bne _nw                 ; (an entry of the shipped list is not changed)
+        ldx cur
+        lda n_level,x
+        cmp #3
+        bcs _ow                 ; the sysop
+        lda #<R_JUNK            ; the account that added it
+        sta FP
+        lda #>R_JUNK
+        sta FP+1
+        jsr bl_atoi
+        ldx cur
+        lda t1
+        beq _nw
+        cmp n_uidx,x
+        bne _nw
+_ow     lda rs
+        sta bl_ro
+        lda rs+1
+        sta bl_ro+1
+        lda #1
+        sta bl_ow
+_nw
         lda #<R_NAME
         ldy #>R_NAME
         jsr bl_putzay
@@ -568,7 +703,12 @@ _ln     stx t3                  ; the lines: a label, then the text
         jsr bl_wrap
         lda #13
         jsr ed_pc
-        lda #<bl_mp             ; "Press a key"
+        lda bl_ow               ; "<prev >next Quit:" (with Edit Delete when this caller may change the entry)
+        beq _fo
+        lda #<bl_mp2
+        ldy #>bl_mp2
+        jmp bl_ask
+_fo     lda #<bl_mp
         ldy #>bl_mp
         jmp bl_ask
 
@@ -659,6 +799,7 @@ bl_ldn  lda np                  ; FP = the text again
 ; ---------------------------------------------------------------- reading the list
 ; bl_open: the first file is the next one to read
 bl_open lda #0
+        sta dm
         sta fw
         sta fo
         sta bp
@@ -690,6 +831,10 @@ _rd     lda #200
         tax
 _g      lda uci_resp,x
         inc bp
+        inc fpos
+        bne _fp
+        inc fpos+1
+_fp
         clc
         rts
 _eof    jsr dos_close
@@ -711,6 +856,8 @@ _nf     ldx fw
         sta dos_pos+1
         sta dos_pos+2
         sta dos_pos+3
+        sta fpos
+        sta fpos+1
         jsr dos_seek
         jmp _rd
 _end    sec
@@ -775,7 +922,11 @@ bl_f    sta fb
         jmp rf
 
 ; bl_rec: the next entry: the five fields. C=1: no more. It stops behind the computer: bl_skip or bl_rest go on
-bl_rec  lda #0
+bl_rec  lda fpos
+        sta rs
+        lda fpos+1
+        sta rs+1
+        lda #0
         sta R_HOST
         sta R_LOC
         sta R_SW
@@ -790,9 +941,12 @@ bl_rec  lda #0
         bne _ok
         sec
         rts
-_ok     lda R_NAME              ; an empty line: the next
-        bne _h
-        lda tmv
+_ok     lda R_NAME
+        cmp #';'
+        beq _tb                 ; a deleted entry: passed over
+        cmp #1
+        bcs _h
+        lda tmv                 ; an empty line: the next
         cmp #10
         beq bl_rec
 _h      lda tmv
@@ -823,9 +977,14 @@ _h      lda tmv
         ldy #>R_CMP
         ldx #8
         jsr bl_f
-        jmp bl_skip
+        lda dm                  ; (the detail page reads the rest of the line itself)
+        beq bl_skip
+        clc
+        rts
 _s      clc                     ; (a short record: what is missing is empty)
         rts
+_tb     jsr bl_skip
+        jmp bl_rec
 
 ; bl_skip: the rest of the line is dropped (tmv = what ended the last field)
 bl_skip lda tmv
@@ -870,16 +1029,16 @@ bl_rest lda #0
         lda tmv
         cmp #'|'
         bne _r
-        lda #<R_JUNK            ; the phone
+        lda #<R_JUNK            ; the phone: the number of the account that added the entry
         ldy #>R_JUNK
-        ldx #40
+        ldx #8
         jsr bl_f
         lda tmv
         cmp #'|'
         bne _r
-        lda #<R_JUNK            ; the login
-        ldy #>R_JUNK
-        ldx #40
+        lda #<(R_JUNK + 8)      ; the login
+        ldy #>(R_JUNK + 8)
+        ldx #32
         jsr bl_f
         lda tmv
         cmp #'|'
@@ -998,211 +1157,6 @@ _no     clc
 _f      sec
         rts
 
-; ---------------------------------------------------------------- adding (ops 11-16)
-; The fields are kept in the editor's text store (e_tl bytes in the REU) as they are typed, then one line goes to the file:
-; name|host|place|software|computer|||||| note
-bl_zt   lda #0                  ; the store is empty
-        sta e_tl
-        sta e_tl+1
-        rts
-
-; bl_app: the line typed (e_line, e_len) is added to the store, cut to X characters, then a |. Y = 1: capitals
-bl_app  stx t1
-        sty t2
-        jsr ed_load
-        ldx #0
-_c      cpx e_len
-        bcs _e
-        cpx t1
-        bcs _e
-        lda e_line,x
-        cmp #'|'
-        bne _k
-        lda #' '
-_k      ldy t2
-        beq _p
-        jsr bl_up
-_p      jsr bl_put
-        inx
-        bne _c
-_e      lda #'|'
-        jsr bl_put
-        jmp ed_store
-
-; bl_put: A = a byte at the end of the text in TR_BASE (e_tl). X is kept
-bl_put  sta t4
-        lda #<TR_BASE
-        clc
-        adc e_tl
-        sta FP
-        lda #>TR_BASE
-        adc e_tl+1
-        sta FP+1
-        ldy #0
-        lda t4
-        sta (FP),y
-        inc e_tl
-        bne _r
-        inc e_tl+1
-_r      rts
-
-bl_add  jsr ed_state_in
-        jsr bl_wd
-        lda ovl_op
-        cmp #11
-        beq _name
-        cmp #12
-        beq _host
-        cmp #13
-        beq _loc
-        cmp #14
-        beq _sw
-        cmp #15
-        beq _cmp
-        jmp _note
-_name   lda e_len
-        bne _n1
-        lda #0                  ; an empty name: nothing is added
-        sta e_mode
-        jmp bl_list
-_n1     ldx #30
-        ldy #1
-        jsr bl_app
-        lda #<bl_mhs            ; "Telnet address, host:port: "
-        ldy #>bl_mhs
-        ldx #12
-        jmp bl_line
-_host   ldx #38
-        ldy #0
-        jsr bl_app
-        lda #<bl_ml             ; "City, State, Country: "
-        ldy #>bl_ml
-        ldx #13
-        jmp bl_line
-_loc    ldx #46
-        ldy #0
-        jsr bl_app
-        lda #<bl_msw            ; "BBS software: "
-        ldy #>bl_msw
-        ldx #14
-        jmp bl_line
-_sw     ldx #22
-        ldy #0
-        jsr bl_app
-        lda #<bl_mcp            ; "Computer: 1 C64 2 C128 3 C64U 4 Amiga "
-        ldy #>bl_mcp
-        ldx #15
-        stx e_step
-        sta t3                  ; (A and Y hold the text: the state is set first)
-        sty t4
-        lda #3
-        sta e_mode
-        lda #0
-        sta e_len
-        lda #OVL_BBSL
-        sta e_ovl
-        lda t3
-        ldy t4
-        jsr ed_msg
-        jsr ed_flush
-        jmp ed_state_out
-_cmp    lda lc                  ; 1-4
-        sec
-        sbc #'1'
-        cmp #4
-        bcs _again
-        tax
-        lda bl_cs,x
-        tax
-        jsr ed_load
-_cl     lda bl_ct,x
-        beq _cd
-        jsr bl_put
-        inx
-        bne _cl
-_cd     lda #6                  ; the computer, then the six | that follow it in a record (five empty fields)
-        sta t3
-_s6     lda #'|'
-        jsr bl_put
-        dec t3
-        bne _s6
-        jsr ed_store
-        lda #<bl_mnt            ; "A short description: "
-        ldy #>bl_mnt
-        ldx #16
-        jmp bl_line
-_again  jmp bl_keep
-_note   jsr ed_load             ; the description: the last field
-        ldx #0
-_nc     cpx e_len
-        bcs _nd
-        lda e_line,x
-        cmp #'|'
-        bne _nk
-        lda #' '
-_nk     jsr bl_put
-        inx
-        bne _nc
-_nd     lda #13
-        jsr bl_put
-        lda #10
-        jsr bl_put
-        jsr bl_append
-        lda #0
-        sta e_mode
-        sta e_len
-        sta bl_pg
-        lda #<bl_mdn            ; "Added to the list."
-        ldy #>bl_mdn
-        jsr ed_msg
-        jmp bl_list
-
-; bl_append: TR_BASE (e_tl bytes) goes to the end of the board's file
-bl_append
-        lda #<n_prof
-        ldy #>n_prof
-        jsr dos_dir
-        bcs _out
-        lda #0
-        sta dos_pos
-        sta dos_pos+1
-        lda #DA_WRITE           ; the file, if it is there already
-        ldx #<n_fn
-        ldy #>n_fn
-        jsr dos_open
-        bcc _have
-        lda #DA_CREATE          ; the first entry
-        ldx #<n_fn
-        ldy #>n_fn
-        jsr dos_open
-        bcs _out
-        bcc _wr
-_have   jsr dos_info
-        lda uci_resp_len
-        cmp #4
-        bcc _clo
-        lda uci_resp+2
-        ora uci_resp+3
-        bne _clo                ; (over 64 KB: nothing more is added)
-        lda uci_resp
-        sta dos_pos
-        lda uci_resp+1
-        sta dos_pos+1
-        ora dos_pos
-        beq _wr
-        jsr dos_seek
-_wr     lda #<TR_BASE
-        sta dos_dp
-        lda #>TR_BASE
-        sta dos_dp+1
-        lda e_tl
-        sta dos_dn
-        lda e_tl+1
-        sta dos_dn+1
-        jsr dos_write
-_clo    jsr dos_close
-_out    rts
-
 ; ---------------------------------------------------------------- tables and texts
 n_sys   .null "SYSTEM/BBSLIST"
 n_prof  .null "PROF"
@@ -1239,15 +1193,9 @@ bl_mg1  #named "BBLPG1"
 bl_mg2  #named "BBLPG2"
 bl_mnb  #named "BBLNUM"
 bl_mp   #named "BBLPRESS"
+bl_mp2  #named "BBLPRES2"
 bl_mq   #named "BBLSASK"
 bl_md   #named "BBLDENY"
-bl_mnm  #named "BBLANAME"
-bl_mhs  #named "BBLAHOST"
-bl_ml   #named "BBLALOC"
-bl_msw  #named "BBLASW"
-bl_mcp  #named "BBLACOMP"
-bl_mnt  #named "BBLANOTE"
-bl_mdn  #named "BBLADDED"
 msg_flush = ed_flush
 MSG_DEF = SCR_MBD           ; the messages are sections of the BOARDS module (system/boards/MODULE.TXT)
         .include "msg.inc"

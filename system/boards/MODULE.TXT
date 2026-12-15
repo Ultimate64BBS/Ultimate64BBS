@@ -273,7 +273,7 @@ Netmail packet written.n1
 
 ; BBS list: after an entry.
 [BBLPRESS]
-cq(Press a key)ch: cj
+cj<cqprev cj>cqnext cjQcquitch: cj
 
 ; BBS list: the question of the search.
 [BBLSASK]
@@ -299,9 +299,9 @@ Netmail packet written.n1
 [BBLASW]
 n1cqBBS softwarech: cj
 
-; BBS list: add, the computer (a single key).
+; BBS list: add, the computer (any text).
 [BBLACOMP]
-n1cqComputer: 1 C64, 2 C128, 3 C64U, 4 Amigach: cj
+n1cqComputer (C64, C128, Amiga, ...)ch: cj
 
 ; BBS list: add, the description.
 [BBLANOTE]
@@ -322,3 +322,19 @@ Netmail packet written.n1
 ; BBS list: the question after the # key.
 [BBLNUM]
 n1cqBBS numberch: cj
+
+; BBS list: the detail page of an entry that may be changed.
+[BBLPRES2]
+cj<cqprev cj>cqnext cjEcqdit cjDcqelete cjQcquitch: cj
+
+; BBS list: the screen with the answers of an add or an edit.
+[BBLCONF]
+f1cvzhNew BBS entry.99}z0n1cj
+
+; BBS list: the question after it.
+[BBLSURE]
+n1cgAre you sure? cj(y/N/Q) 
+
+; BBS list: the question before a delete.
+[BBLDELQ]
+n1cgDelete this entry? cj(y/N) 

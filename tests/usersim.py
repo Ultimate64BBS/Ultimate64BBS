@@ -68,7 +68,11 @@ def scenario(prg, fs):
         after(b"Handle", b"nobody\r\n"), after(b"Invalid handle", b""),      # an unknown handle is refused at once: no password is asked
         after(b"Handle", b"AMY\r\n"), after(b"Password", b"SeCReT12\r\n"),
         after(b"Welcome, Amy", b""), after(b"Main: ", b"term\r\n"), after(b"Terminal for this call", b"a"),   # TERM: ANSI (80 columns, no question), nothing saved
-        after(b"Main: ", b"l\r\n"), after(b"#bbs", b"#"), after(b"BBS number", b"1\r\n"), after(b"Software :", b""), after(b"Press a key", b"x"),   # BBS list: a page, entry 1 by its number, back
+        after(b"Main: ", b"l\r\n"), after(b"#bbs", b"1\r\n"), after(b"Software :", b""), after(b"next Quit", b">"), after(b"next Quit", b"q"),   # BBS list: a page, entry 1 by its number, the next entry, back
+        after(b"#bbs", b"a"), after(b"Name of the BBS", b"Test BBS\r\n"), after(b"Telnet address", b"t.example.com:23\r\n"), after(b"City", b"Here\r\n"),
+        after(b"BBS software", b"Soft\r\n"), after(b"Computer (", b"Atari ST\r\n"), after(b"short description", b"hello\r"),
+        after(b"Are you sure? (y/N/Q)", b"y"),                                   # add: the answers are shown, then y saves
+        after(b"#bbs", b"126\r"), after(b"Edit Delete", b"d"), after(b"Delete this entry", b"y"),   # its own entry: delete it
         after(b"#bbs", b"c"), after(b"Computer: C64", b"q"),
         after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 2 and r.count(3, 1) == 3, lambda r, mc: None),
@@ -123,7 +127,7 @@ def scenario(prg, fs):
     ok &= check("a taken handle, differing passwords and a short password are refused", b"That Handle is taken" in plain and b"The Passwords differ" in plain and plain.count(b"needs 8 characters") == 4)
     ok &= check("Amy registered and is welcomed; a wrong password or handle is refused; the name matches in any case", b"You are registered." in plain and plain.count(b"Invalid ") == 10 and b"Welcome, Amy" in plain and b"Welcome, Sysop" in plain)
     ok &= check("New: the banner NEWUSER.ASC is shown once, before the first Choose a Handle; a taken handle asks the handle again", plain.count(b"You will be asked for") == 2 and plain.find(b"You will be asked for") < plain.find(b"Choose a Handle") and plain.count(b"Choose a Handle") == 3, str(plain.count(b"You will be asked for")) + " " + str(plain.count(b"Choose a Handle")))
-    ok &= check("L shows the BBS list: a page, an entry's detail page and the computer filter", b"BBS List" in plain and b"Page 1 of" in plain and b"Software :" in plain and b"Computer: C64" in plain)
+    ok &= check("L shows the BBS list: a page, an entry's detail page and the computer filter", b"BBS List" in plain and b"Page 1 of" in plain and b"Software :" in plain and b"Computer: C64" in plain and b"Atari ST" in plain and b"New BBS entry" in plain and b"Delete this entry? (y/N)" in plain)
     ok &= check("TERM asks for the terminal type of this call (no columns question for ANSI) and returns to the prompt", b"Terminal for this call: (A)NSI, A(S)CII or (P)ETSCII?" in plain and b"Columns: (4) 40 or (8) 80?" not in plain)
     ok &= check("a sysop has his own level at once (EA refuses to change the sysop account's level)", b"level cannot be changed" in plain and b"not been cleared" not in plain)
     ok &= check("WELCOME.ASC: shown after the registration of Amy and after each of the three logons, before the main menu", plain.count(b"WELCOMEFILE") == 6 and plain.find(b"You are registered.") < plain.find(b"WELCOMEFILE") < plain.find(b"Main: "), str(plain.count(b"WELCOMEFILE")))

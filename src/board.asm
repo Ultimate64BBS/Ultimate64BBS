@@ -4408,7 +4408,7 @@ dc_nl:
         lda #<s_crlf
 _p      ldy #>s_cr
         jmp node_puts
-            .align 4            ; (the two strings below must start in one page)
+                                ; (the two strings below must be in one page: the .cerror checks it)
 s_cr        .byte 13, 0
 s_crlf      .byte 13, 10, 0
             .cerror (>s_cr) != (>s_crlf), "dc_nl: the two strings must be in one page"
@@ -4452,7 +4452,7 @@ _t      ldy #0
         lda ZP_CT+1
         adc #0
         sta al_y
-        jmp _nx                 ; (the last TITLE counts: the list file overrides the command file)
+                                ; (the last TITLE counts: the list file overrides the command file)
 _nx     lda ZP_CT
         clc
         adc al_h

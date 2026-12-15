@@ -1801,7 +1801,6 @@ node_wipe:
         sta n_uidx,x
         sta n_wel,x
         sta n_in,x
-        sta n_vote,x
         sta sw_go,x
         sta olm_from,x
         sta olm_to,x
@@ -3481,9 +3480,11 @@ _ws     sta bstate,x
         lda #0
         sta llen,x
         rts
-_w2     cmp #2
-        beq _pr                 ; the MAIN screen was shown: the prompt
-        jmp main_top            ; WELCOME was shown (the greeting): the MAIN screen follows, then the prompt
+_w2     lsr a                   ; 2: the MAIN screen was shown: the prompt; 1: WELCOME was shown (the greeting)
+        bcc _pr
+        lda #11                 ; VOTE.OVL op 11: a new topic to vote on is offered, then the MAIN screen (main_top) follows
+        ldx #OVL_VOTE
+        jmp ov_run
 _pr     lda #0
         sta n_wel,x
         sta n_newm,x

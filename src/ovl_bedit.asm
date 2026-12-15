@@ -368,7 +368,7 @@ _n      lda e_name,x
 _x      rts
 
 ed_rows .byte 2, '2'|$80, 3, '3'|$80, 4, '5'|$80, 5, '4', 6, 'a'|$80, 7, 'n', 10, 'r', 13, 'q'     ; the rows of the editor
-rl_rows .byte 3, 'e'|$80, 4, 'v', 5, 't'|$80, 6, 'h'|$80, 9, 'q'
+rl_rows .byte 3, 'e'|$80, 4, 'v', 5, 't'|$80, 6, 'h'|$80, 10, 'q'    ; (BACK is on row 10: Relay is on row 8, s_back starts with two line ends)
 s_back   .text 13, 13, "                 ", $9B, $12, " BACK ", $92, 0
 ; bd_add: ask for a name and a folder, append the board (inactive, new)
 bd_add  lda bd_n                ; a new board: an empty record, then the editor (the same screen as for the others)

@@ -341,51 +341,91 @@ Netmail packet written.n1
 
 ; Voting booth: the heading of the list.
 [VOTHEAD]
-f1cvzhNum Vote                                     Votes.99}z0n1cj
+n1cgCurrent Topics (cl*cg=You have not voted)n2
 
-; Voting booth: no votes yet.
+; Voting booth: the green * of a topic this caller has not voted on, and of the choice he voted for.
+[VOTSTAR]
+cl*cg
+
+; Voting booth: no topics yet.
 [VOTNONE]
-cm No votes yet.n1cj
+n1c7No topics to vote on yet.cj
 
-; Voting booth: the keys under the list (a number opens a vote).
+; Voting booth: the keys under the list.
 [VOTKEYS]
-n1cj#cqvote  cjAcqdd cjQcquitch: cj
+n1ch(cjTcqopic #ch, cjLcqistch, cjNcqewch, cjQcquitch) cqVotingch: cj
 
-; Voting booth: the heading of a vote.
-[VOTTHEAD]
-f1cvzhVoting booth.99}z0n1cj
+; Voting booth: the keys under the list when there is no topic.
+[VOTKEYN]
+n2ch(cjNcqewch, cjQcquitch) cqVotingch: cj
 
-; Voting booth: the question before a vote is cast (the number of choices is printed after it).
+; Voting booth: Item of a topic (clears the screen).
+[VOTI1]
+f1cgzhItem :z0cj 
+
+; Voting booth: Topic.
+[VOTI2]
+n1cgzhTopic:z0cg 
+
+; Voting booth: From.
+[VOTI3]
+n1cgzhFrom :z0cg 
+
+; Voting booth: the heading of the choices.
+[VOTPA]
+n2cj    #:cgPossible Answers
+
+; Voting booth: the choice this caller voted for.
+[VOTYV]
+n2cjYour Vote: cg
+
+; Voting booth: the question before a choice is made (the number of choices is printed after it).
 [VOTPK1]
-n1cqYour vote (1-
+n2cgYour choice (ch1-
 
 ; Voting booth: the end of that question.
 [VOTPK2]
-, Q skips)n1ch: cj
+cg): cj
 
-; Voting booth: the keys under the results.
+; Voting booth: the end of that question for the one who made the topic (or the sysop).
+[VOTPK3]
+cg, cjEcqditcg, cjDcqeletecg, cjCcqlosecg): cj
+
+; Voting booth: the share of the accounts that voted.
+[VOTUV]
+n2cgUsers voting: ch
+
+; Voting booth: the heading of the results.
+[VOTRH]
+n2cj    #:cgPossible Answers                          ch:Votes:Percent
+
+; Voting booth: the heading of the results on 40 columns.
+[VOTRN]
+n2cj    #:cgAnswers          ch:Votes:Percent
+
+; Voting booth: under the results.
 [VOTRK1]
-n1cjQcquitch: cj
+n2cgPress any key to continue...cj
 
-; Voting booth: the keys under the results of a vote that the caller may close or delete.
+; Voting booth: under the results for the one who made the topic (or the sysop).
 [VOTRK2]
-n1cjCcqlose  cjDcqelete  cjQcquitch: cj
+n2cg(cjEcqditcg, cjDcqeletecg, cjCcqlosecg) or any other key to continue...cj
 
-; Voting booth: delete a vote?
+; Voting booth: delete a topic?
 [VOTDELQ]
-n1cgDelete this vote? cj(y/N) 
+n2cgDelete this topic? cj(y/N) 
 
-; Voting booth: level 0 cannot make a vote.
+; Voting booth: level 0 cannot make a topic.
 [VOTDENY]
-n1cmLevel 1 and up can make a vote.n1cj
+n1cmLevel 1 and up can make a topic.n1cj
 
 ; Voting booth: the 20 places are taken.
 [VOTFULL]
-n1cmAll 20 votes are in use.n1cj
+n1cmAll 20 topics are in use.n1cj
 
-; Voting booth: the question of a new vote.
+; Voting booth: the topic of a new vote.
 [VOTQ]
-n2cqQuestion (Enter cancels)n1ch: cj
+n2cqTopic, in the form of a question (Enter cancels)n1ch: cj
 
 ; Voting booth: a choice is asked for (its number is printed between the two parts).
 [VOTC1]
@@ -395,17 +435,17 @@ Netmail packet written.n1
 [VOTC2]
  (Enter when done)n1ch: cj
 
-; Voting booth: the screen with the answers of a new vote.
+; Voting booth: the screen with the answers of a new topic.
 [VOTCONF]
-f1cvzhNew vote.99}z0n1cj
+f1cvzhNew topic.99}z0n1cj
 
 ; Voting booth: are you sure?
 [VOTSURE]
 n1cgAre you sure? cj(y/N/Q) 
 
-; Voting booth: after the logon, a vote this caller has not voted on.
+; Voting booth: after the logon, a topic this caller has not voted on.
 [VOTNEW]
-n1cgThere is a new vote: cj
+n1cgThere is a new topic to vote on: cj
 
 ; Voting booth: ... and the question about it.
 [VOTNOW]

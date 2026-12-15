@@ -44,6 +44,8 @@ bm_entry
         lda mc_width,x
         sta pw
         lda ovl_op
+        cmp #19
+        bcs _vt
         cmp #12
         bcs _steps
         cmp #11
@@ -54,6 +56,7 @@ bm_entry
         sbc #8
         sta bm_ed
         jmp bm_again
+_vt      jmp vt_ops
 _steps  jmp bm_step
 
 ; op 10: delete: asks
@@ -501,6 +504,373 @@ bm_mdn  #named "BBLADDED"
 bm_mcf  #named "BBLCONF"
 bm_msu  #named "BBLSURE"
 bm_msd  #named "BBLDELQ"
+; ================================================================ the voting booth: a new or an edited topic (VOTE.OVL chains here)
+; Ops: 19 a new topic, 20 an edited one (VOTE.OVL has set vt_sl, vt_ed, vt_mc2), 21 the topic line, 22 each choice, 23 "Are you sure? (y/N/Q)".
+; The answers are kept in the editor's text store: topic|choice|choice|...|  When it is done the list is shown again (VOTE.OVL op 13).
+VS      = $9800                 ; the slot (VOTE.OVL: page 0 of the slot, then the voters' page)
+S_ST    = 0
+S_CR    = 1
+S_N     = 2
+S_Q     = 4
+S_C     = 52
+vt_sl   = ED_ST + $10
+vt_n    = ED_ST + $12
+vt_ed   = ED_ST + $14
+vt_mc2  = ED_ST + $15
+sx      = PF_SCRATCH + 28
+fn      = PF_SCRATCH + 29
+dp      = PF_SCRATCH + 30
+lm      = PF_SCRATCH + 31
+pf      = PF_SCRATCH + 32
+
+vt_ops  lda ovl_op
+        cmp #21
+        beq vt_qline
+        cmp #22
+        beq vt_cline
+        cmp #23
+        beq vt_ckey
+        cmp #20
+        beq vt_start
+        jsr vt_free             ; 19: a new topic: the first free slot
+        bcc _f
+        lda #<vt_mf             ; "All 20 topics are in use."
+        ldy #>vt_mf
+        jsr ed_msg
+        jmp vt_home
+_f      sta vt_sl
+        lda #0
+        sta vt_ed
+vt_start
+        lda #0                  ; the store is empty
+        sta e_tl
+        sta e_tl+1
+        sta vt_n
+vt_askq lda #<vt_mq             ; "Topic, in the form of a question"
+        ldy #>vt_mq
+        ldx #21
+        jmp bm_line
+
+; vt_home: the list again (VOTE.OVL op 13)
+vt_home lda #0
+        sta e_mode
+        sta e_len
+        sta e_ovl
+        jsr ed_state_out
+        lda #13
+        ldx #OVL_VOTE
+        jmp ov_run
+vt_keep jsr ed_flush
+        jmp ed_state_out
+vt_cr   lda #13
+        jmp ed_pc
+
+; vt_app: the line typed (e_line, e_len) is added to the store, cut to X characters, then a |
+vt_app  stx t1
+        jsr ed_load
+        ldx #0
+_c      cpx e_len
+        bcs _e
+        cpx t1
+        bcs _e
+        lda e_line,x
+        cmp #'|'
+        bne _k
+        lda #' '
+_k      jsr vt_put
+        inx
+        bne _c
+_e      lda #'|'
+        jsr vt_put
+        jmp ed_store
+
+; vt_put: A = a byte at the end of the text in TR_BASE (e_tl). X is kept
+vt_put  sta t4
+        lda #<TR_BASE
+        clc
+        adc e_tl
+        sta FP
+        lda #>TR_BASE
+        adc e_tl+1
+        sta FP+1
+        ldy #0
+        lda t4
+        sta (FP),y
+        inc e_tl
+        bne _r
+        inc e_tl+1
+_r      rts
+
+; op 21: the topic
+vt_qline
+        lda #0
+        sta e_mode
+        lda e_len
+        bne _q
+        jmp vt_home             ; an empty topic: nothing is made
+_q      ldx #47
+        jsr vt_app
+        jmp vt_askc
+
+; the question of choice vt_n + 1
+vt_askc lda #<vt_c1             ; "Choice "
+        ldy #>vt_c1
+        jsr ed_msg
+        lda vt_n
+        clc
+        adc #'1'
+        jsr ed_pc
+        lda #<vt_c2             ; " (Return when done): "
+        ldy #>vt_c2
+        ldx #22
+        jmp bm_line
+
+; op 22: a choice
+vt_cline
+        lda #0
+        sta e_mode
+        lda e_len
+        bne _c
+        lda vt_n                ; Return: done, when there are two at least
+        cmp #2
+        bcs vt_confirm
+        jmp vt_askc
+_c      ldx #23
+        jsr vt_app
+        inc vt_n
+        lda vt_n
+        cmp #8
+        bcs vt_confirm
+        jmp vt_askc
+
+; vt_confirm: the answers are shown, then "Are you sure? (y/N/Q)"
+vt_confirm
+        lda #<vt_mc             ; "New topic" (clears the screen)
+        ldy #>vt_mc
+        jsr ed_msg
+        jsr ed_load
+        lda #0
+        sta sx
+        sta t3                  ; the field
+_p      ldx sx
+        cpx e_tl
+        bcs _e
+        lda TR_BASE,x
+        inc sx
+        cmp #'|'
+        beq _f
+        jsr ed_pc
+        jmp _p
+_f      jsr vt_cr
+        inc t3
+        ldx sx
+        cpx e_tl
+        bcs _e
+        lda t3                  ; "n) " before each choice
+        clc
+        adc #'0'
+        jsr ed_pc
+        lda #')'
+        jsr ed_pc
+        lda #' '
+        jsr ed_pc
+        jmp _p
+_e      lda #<vt_ms             ; "Are you sure? (y/N/Q)"
+        ldy #>vt_ms
+        ldx #23
+        jmp bm_ask
+
+; op 23: y makes the topic, N or Return asks again, Q leaves
+vt_ckey
+        lda lc
+        and #$5F
+        cmp #'Y'
+        beq _y
+        cmp #'Q'
+        beq _q
+        lda lc
+        cmp #$1B
+        beq _q
+        and #$5F
+        cmp #'N'
+        beq _n
+        lda lc
+        cmp #13
+        beq _n
+        jmp vt_keep
+_q      jmp vt_home
+_n      lda #0
+        sta e_tl
+        sta e_tl+1
+        sta vt_n
+        jmp vt_askq
+_y      jsr ed_load
+        ldx #0                  ; the slot is built from the text
+        txa
+_z      sta VS,x
+        inx
+        bne _z
+        sta sx
+        sta fn
+_f      ldx fn
+        lda vt_bs,x
+        sta dp
+        lda vt_lm,x
+        sta lm
+_c      ldx sx
+        cpx e_tl
+        bcs _d
+        lda TR_BASE,x
+        inc sx
+        cmp #'|'
+        beq _nf
+        ldx lm
+        beq _c
+        dec lm
+        ldy dp
+        sta VS,y
+        inc dp
+        jmp _c
+_nf     inc fn
+        lda fn
+        cmp #9
+        bcc _f
+_d      dec fn                  ; the choices: the fields less the question
+        lda fn
+        sta VS+S_N
+        lda #1
+        sta VS+S_ST
+        ldx cur
+        lda n_uidx,x
+        ldy vt_ed
+        beq _mk
+        lda vt_mc2
+_mk     sta VS+S_CR
+        lda #0
+        sta vt_ed
+        lda vt_sl
+        ldx #1                  ; (a topic that is made or edited starts with nobody having voted)
+        jsr vt_save
+        jmp vt_home
+vt_bs   .byte S_Q, S_C, S_C+24, S_C+48, S_C+72, S_C+96, S_C+120, S_C+144, S_C+168
+vt_co   = vt_bs+1
+vt_lm   .byte 47, 23, 23, 23, 23, 23, 23, 23, 23
+
+
+; vt_open: A = DA_READ / DA_WRITE / DA_CREATE -> VOTES.BIN opened. C=1: not there
+vt_open pha
+        lda #<vt_np
+        ldy #>vt_np
+        jsr dos_dir
+        pla
+        bcs _r
+        ldx #<vt_nf
+        ldy #>vt_nf
+        jmp dos_open
+_r      rts
+
+; vt_pos: A = the page: dos_pos = A * 256
+vt_pos  sta dos_pos+1
+        lda #0
+        sta dos_pos
+        sta dos_pos+2
+        sta dos_pos+3
+        rts
+
+; vt_load: A = the slot -> VS (page 0). C=1: the file or the slot is not there (the end of the votes)
+vt_load pha
+        lda #DA_READ
+        jsr vt_open
+        bcc _o
+        pla
+        rts
+_o      pla
+        asl a
+        jsr vt_pos
+        jsr dos_seek
+        lda #0
+        ldx #1
+        jsr dos_read
+        lda uci_resp_len+1      ; (a whole page: 256 bytes)
+        pha
+        jsr dos_close
+        pla
+        beq _no
+        ldx #0
+_c      lda uci_resp,x
+        sta VS,x
+        inx
+        bne _c
+        clc
+        rts
+_no     sec
+        rts
+
+; vt_save: A = the slot <- VS (page 0); X = 1: and page 1 with nobody voted (the file is made for the first one)
+vt_save stx t2
+        pha
+        lda #DA_WRITE
+        jsr vt_open
+        bcc _o
+        lda #DA_CREATE
+        jsr vt_open
+_o      pla
+        asl a
+        sta pf
+        lda #>VS
+        jsr vt_wr
+        lda t2
+        beq _c
+        lda #0
+        tax
+_z      sta VS+256,x
+        inx
+        bne _z
+        inc pf
+        lda #>(VS+256)
+        jsr vt_wr
+_c      jmp dos_close
+
+; vt_wr: A = the high byte of a page in memory, pf = the page of the file: 256 bytes written
+vt_wr   sta dos_dp+1
+        lda #0
+        sta dos_dp
+        lda pf
+        jsr vt_pos
+        jsr dos_seek
+        lda #0
+        sta dos_dn
+        lda #1
+        sta dos_dn+1
+        jmp dos_write
+
+; vt_free: A = the first slot that is free (the end of the file counts). C=1: all 20 are in use
+vt_free lda #0
+        sta t3
+_l      lda t3
+        jsr vt_load
+        bcs _ok
+        lda VS+S_ST
+        beq _ok
+        inc t3
+        lda t3
+        cmp #20
+        bcc _l
+        sec
+        rts
+_ok     lda t3
+        clc
+        rts
+
+vt_np   .null "SYSTEM/VOTING"
+vt_nf   .null "VOTES.BIN"
+vt_mq   #named "VOTQ"
+vt_c1   #named "VOTC1"
+vt_c2   #named "VOTC2"
+vt_mc   #named "VOTCONF"
+vt_ms   #named "VOTSURE"
+vt_mf   #named "VOTFULL"
+
 msg_flush = ed_flush
 MSG_DEF = SCR_MBD           ; the messages are sections of the BOARDS module (system/boards/MODULE.TXT)
         .include "msg.inc"

@@ -85,9 +85,9 @@ _o3     ldx cur                 ; (in an area: the screen is cleared, then the a
         inc ar_art
         jmp area_show
 _dr     jsr gr_main
-_ch     lda #OVL_VOTE           ; a new vote is offered (once a call), then the new mail notice and the prompt
+_ch     lda #OVL_MAIL           ; the new mail notice, then the prompt
         sta ov_chain
-        lda #11
+        lda #13
         sta ov_chain+1
         clc                     ; (C=1 would say the overlay is missing)
         rts

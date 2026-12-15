@@ -72,13 +72,14 @@ def scenario(prg, fs):
         after(b"#bbs", b"a"), after(b"Level 1", b"c"),                              # a level 0 caller cannot add (the add, confirm and delete screens were run once with the level check off)
         after(b"Computer: C64", b"q"),
     ] + ([
-        # VOTE_FULL=1 (a build with the level check of VOTE.OVL off): make a vote, cast it, see the results, close and delete it
-        after(b"Main: ", b"vote\r\n"), after(b"No votes yet", b"a"), after(b"Question (Enter cancels)", b"Best colour\r"),
+        # VOTE_FULL=1 (a build with the level check of VOTE.OVL off): make a topic, vote, see the results, close and delete it
+        after(b"Main: ", b"vote\r\n"), after(b"No topics to vote on yet", b"n"), after(b"Topic, in the form of a question", b"Best colour\r"),
         after(b"Choice 1", b"Red\r"), after(b"Choice 2", b"Blue\r"), after(b"Choice 3", b"\r"),
-        after(b"Are you sure? (y/N/Q)", b"y"), after(b"Best colour", b"1\r"), after(b"Your vote (1-2", b"2"),
-        after(b"100%", b"c"), after(b"Close", b"d"), after(b"Delete this vote?", b"y"), after(b"No votes yet", b"q"),
+        after(b"Are you sure? (y/N/Q)", b"y"), after(b"Current Topics", b"1\r"), after(b"Your choice (1-2", b"2"),
+        after(b"Users voting", b""), after(b"any other key to continue", b"c"), after(b"any other key to continue", b"d"),
+        after(b"Delete this topic?", b"y"), after(b"No topics to vote on yet", b"q"),
     ] if os.environ.get("VOTE_FULL") else [
-        after(b"Main: ", b"vote\r\n"), after(b"No votes yet", b"a"), after(b"Level 1 and up can make a vote", b"q"),   # the voting booth: empty; level 0 cannot make a vote
+        after(b"Main: ", b"vote\r\n"), after(b"No topics to vote on yet", b""),   # the voting booth: empty, and level 0 cannot make a topic: back to the main menu
     ]) + [
         after(b"Main: ", b"o!\r"),
         (lambda r: r.count(2, 1) == 2 and r.count(3, 1) == 3, lambda r, mc: None),

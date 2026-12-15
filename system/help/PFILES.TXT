@@ -3,3 +3,4 @@
 
 \cgThe \cjP\cg-Files area: games and programs that run on the board. Choose one by its number. \cjQ\cg leaves. A game may let only one caller play at a time.
 
+\cgSysop: \cjREL n\cg reads PFile number n from the card again (use it after you change the file), or drops it when its file is gone. It is refused while a caller is in that PFile.

@@ -257,3 +257,10 @@ CC.OVL now includes `edmin.asm` instead of `edlib.asm` (it only needs the output
   conference**: the OLM is shown when a caller is idle at the prompt (`line_key`, state B_KEY), which a caller in the conference never is; use `-` for those. The sender is told `Message sent to Amy.` (`CCOLMOK`).
 - Not done from the plan's list for this step: none. Next is step (c): `/HI` and `/MU` per pair.
 - Test: `boardsim.py` scenario `CONF2`.
+
+## Step (c) built (2026-12-15): `/MU` and `/HI`
+- `/MU name` toggles muffling a caller of the room (`Muffled Amy. You no longer hear them.` / `Unmuffled Amy.`), `/HI name` toggles hiding from one (`Hidden from Amy. They no longer hear you.` / `No longer hidden from Amy.`). Sections `CCMUON CCMUOFF CCHION CCHIOFF`; the name is found as for `-`.
+- Core: `cc_mask` (12 bytes in `board.asm`): bytes 0-5 the ports each node muffled, 6-11 the ports each node hides from, a bit per port. `cc_bcast` skips a target that muffled the sender and a target the sender hides from (whispers and notices too).
+- Joining clears the caller's own masks and the caller's bit in everybody's, so a new caller on a port starts clean.
+- Not yet: the guard on the page and the private pair (step d); the board-wide `MUF`/`HI` are not checked in the conference. CC.OVL is 3,481 of 3,584 bytes: step (d)/(e) will need `CCR.OVL`.
+- Test: `boardsim.py` scenario `CONF3`.

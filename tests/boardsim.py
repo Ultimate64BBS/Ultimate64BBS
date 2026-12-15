@@ -2930,6 +2930,33 @@ def main():
     ok &= check("CONF2: /WH shows the WHO list and the conference goes on", b"Port Handle" in d1 and b"Bob: still here" in d2, d1[-500:])
     ok &= check("CONF2: /OLM reaches Amy at her prompt (she left the conference) and Bob is told", b"Message sent to Amy." in d1 and b"Message from Bob at" in d2 and b"ping" in d2, (d1[-300:], d2[-300:]))
 
+    print("scenario CONF3: /MU and /HI")
+    script = [
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (r.send(1, 1, b"\x01" + b"10.0.0.1"), r.send(1, 2, b"\x01" + b"10.0.0.2"))),
+        (lambda r: probed(1)(r) and probed(2)(r), lambda r, mc: (r.send(0, 1, ANSI_REPLY), r.send(0, 2, ANSI_REPLY))),
+    ] + login(1, b"bob") + login(2, b"amy") + [
+        (lambda r: seen(1, b"Main: ")(r) and seen(2, b"Main: ")(r), lambda r, mc: r.send(0, 1, b"conf\r")),
+        (seen(1, b"You're here alone."), lambda r, mc: r.send(0, 2, b"conf\r")),
+        (lambda r: seen(2, b"Here: ")(r) and seen(1, b"Amy joined")(r), lambda r, mc: r.send(0, 2, b"/mu bob\r")),
+        (seen(2, b"Muffled Bob."), lambda r, mc: r.send(0, 1, b"muffled text\r")),
+        (seen(1, b"muffled text\r\n"), lambda r, mc: r.send(0, 1, b"-amy whisper\r")),
+        (seen(1, b"-amy whisper\r\n"), lambda r, mc: r.send(0, 2, b"mark1\r")),
+        (seen(1, b"Amy: mark1"), lambda r, mc: r.send(0, 2, b"/mu bob\r")),
+        (seen(2, b"Unmuffled Bob."), lambda r, mc: r.send(0, 1, b"heard text\r")),
+        (seen(2, b"Bob: heard text"), lambda r, mc: r.send(0, 1, b"/hi amy\r")),
+        (seen(1, b"Hidden from Amy."), lambda r, mc: r.send(0, 1, b"hidden text\r")),
+        (seen(1, b"hidden text\r\n"), lambda r, mc: r.send(0, 2, b"mark2\r")),
+        (seen(1, b"Amy: mark2"), lambda r, mc: r.send(0, 1, b"/hi amy\r")),
+        (seen(1, b"No longer hidden from Amy."), lambda r, mc: r.send(0, 1, b"visible again\r")),
+        (seen(2, b"Bob: visible again"), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, steps=250_000_000, vfs=fs)
+    d1 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+    d2 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(2))
+    ok &= check("CONF3 finished", done and finished, f"done={done} script={finished} d1={d1[-300:]} d2={d2[-300:]}")
+    ok &= check("CONF3: a muffled caller is not heard (lines and whispers), and is heard again after the second /MU", b"muffled text" not in d2 and b"Bob whispers" not in d2 and b"Bob: heard text" in d2, d2[-500:])
+    ok &= check("CONF3: a caller hidden from someone is not heard by them, and is again after the second /HI", b"hidden text" not in d2 and b"Bob: visible again" in d2, d2[-500:])
+
     print("scenario B2: a 40 column PETSCII caller gets LOGON.P40")
     fsq = dict(fs)
     fsq[P("LOGON.P40", "LOGON")] = b"\x1c\x12SEQBANNER\x92\r"

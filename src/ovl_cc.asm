@@ -92,6 +92,18 @@ cc_jn   ldx cur
         sta llen,x
         sta cc_len,x
         sta cc_room,x           ; (the lobby)
+        sta cc_mk,x             ; (nobody muffled or hidden from: a new caller on this port starts clean)
+        sta cc_mk+6,x
+        lda cur
+        jsr cc_bit
+        eor #$FF
+        sta cc_n
+        ldx #11
+_mk     lda cc_mk,x
+        and cc_n
+        sta cc_mk,x
+        dex
+        bpl _mk
         lda #<n_intro
         ldy #>n_intro
         jsr msg_say
@@ -300,6 +312,17 @@ _all    lda bstate,x
         lda cc_room,x
         cmp cc_room,y
         bne _s
+        lda cur                 ; the target muffled the sender
+        jsr cc_bit
+        ldx cc_x
+        and cc_mk,x
+        bne _s
+        lda cc_x                ; the sender is hidden from the target
+        jsr cc_bit
+        ldy cur
+        and cc_mk+6,y
+        bne _s
+        ldx cc_x
         lda cc_len,x            ; room? (240 bytes at most)
         clc
         adc cc_p
@@ -559,6 +582,8 @@ w_room   .null "ROOM"
 w_w      .null "W"
 w_who    .null "WHO"
 w_olm    .null "OLM"
+w_mu     .null "MUFFLE"
+w_hi     .null "HIDE"
 
 ; cc_pre: AY = a command name (capitals): C=0 when the word after the / is the start of it (at least one letter); cc_ap = where the argument starts
 cc_pre  sta ZP_STR
@@ -631,7 +656,19 @@ _u      lda #<w_who
         ldx #B_CC
         jsr start_screen
         jmp run_sync            ; (the screen may run an overlay: nothing of this one runs after it)
-_o      lda #<w_olm
+_o      lda #<w_mu
+        ldy #>w_mu
+        jsr cc_pre
+        bcs _h
+        lda #0
+        beq cc_msk
+_h      lda #<w_hi
+        ldy #>w_hi
+        jsr cc_pre
+        bcs _o2
+        lda #6
+        bne cc_msk
+_o2     lda #<w_olm
         ldy #>w_olm
         jsr cc_pre
         bcs _x
@@ -1247,6 +1284,57 @@ cc_mp   .byte 0
 cc_tg   .byte 0
 cc_only .byte 255
 
+; ---- /MU and /HI: per pair of ports; cc_mk[0..5] = the ports each node muffled, cc_mk[6..11] = the ports each node hides from (a bit per port) ----
+cc_mk   = cc_mask               ; (12 bytes of the core)
+n_muon  .null "CCMUON"
+n_muoff .null "CCMUOFF"
+n_hion  .null "CCHION"
+n_hioff .null "CCHIOFF"
+; cc_bit: A = a port -> A = its bit (X is lost)
+cc_bit  tax
+        lda #1
+_l      dex
+        bmi _r
+        asl a
+        bne _l
+_r      rts
+; cc_msk: A = 0 (muffle) or 6 (hide): the name after the word is toggled in the caller's mask
+cc_msk  sta cc_i
+        lda #0
+        jsr cc_nm
+        bcs _nb
+        lda cc_tg
+        jsr cc_bit
+        sta cc_n
+        lda cc_i
+        clc
+        adc cur
+        tay
+        lda cc_mk,y
+        eor cc_n
+        sta cc_mk,y
+        and cc_n
+        sta cc_n                ; not 0: now on
+        lda cc_tg
+        jsr cc_hv
+        lda cc_i
+        lsr a
+        lsr a
+        asl a
+        sta cc_i
+        lda cc_n
+        bne _on
+        inc cc_i
+_on     ldx cc_i
+        lda _lo,x
+        ldy _hi,x
+        jmp cc_say
+_nb     lda #<n_nobody
+        ldy #>n_nobody
+        jmp cc_say
+_lo     .byte <n_muon, <n_muoff, <n_hion, <n_hioff
+_hi     .byte >n_muon, >n_muoff, >n_hion, >n_hioff
+cc_i    .byte 0
 msg_flush jmp ed_flush         ; (the output the overlay has collected is sent before a message)
 MSG_DEF = SCR_PROMPT            ; the texts are sections of MAIN's MODULE.TXT
         .include "msg.inc"

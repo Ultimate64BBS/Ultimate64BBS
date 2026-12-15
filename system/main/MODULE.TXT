@@ -100,7 +100,7 @@
 
 ; Conference: /? the commands.
 [CCHELP]
-n1ckConference commandsn1n1cj/L        : List the rooms and the callers in them.n1/R n      : Move to room n (/R alone: the lobby).n1/W  /WH   : Who is in this room / who is on the board.n1/OLM n x  : Send an online message (n: a port or a name).n1-n text   : Whisper to a caller in the room.n1+n text   : Say to the room, to a caller.n1!text     : Yell.  =text : An action.n1/Q        : Leave the conference.n1n1
+n1ckConference commandsn1n1cj/L        : List the rooms and the callers in them.n1/R n      : Move to room n (/R alone: the lobby).n1/W  /WH   : Who is in this room / who is on the board.n1/OLM n x  : Send an online message (n: a port or a name).n1-n text   : Whisper to a caller in the room.n1+n text   : Say to the room, to a caller.n1!text     : Yell.  =text : An action.n1/MU n /HI n : Muffle / hide from a caller (again: off).n1/Q        : Leave the conference.n1n1
 
 ; Conference: /L the heading.
 [CCLHEAD]
@@ -129,6 +129,22 @@
 ; Conference: /OLM sent (v100 the handle).
 [CCOLMOK]
 n1clMessage sent to v100}.n1
+
+; Conference: /MU on (v100 the handle).
+[CCMUON]
+n1clMuffled v100}. You no longer hear them.n1
+
+; Conference: /MU off.
+[CCMUOFF]
+n1clUnmuffled v100}.n1
+
+; Conference: /HI on.
+[CCHION]
+n1clHidden from v100}. They no longer hear you.n1
+
+; Conference: /HI off.
+[CCHIOFF]
+n1clNo longer hidden from v100}.n1
 
 ; Conference: the sysop's rooms 1-3, one topic a line (the lobby is room 0, always there). A room with no line does not exist.
 [CCROOMS]

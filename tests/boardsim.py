@@ -2858,7 +2858,7 @@ def main():
         (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (r.send(1, 1, b"\x01" + b"10.0.0.1"), r.send(1, 2, b"\x01" + b"10.0.0.2"))),
         (lambda r: probed(1)(r) and probed(2)(r), lambda r, mc: (r.send(0, 1, ANSI_REPLY), r.send(0, 2, ANSI_REPLY))),
     ] + login(1, b"bob") + login(2, b"amy") + [
-        (lambda r: seen(1, b"Main: ")(r) and seen(2, b"Main: ")(r), lambda r, mc: r.send(0, 1, b"cc\r")),
+        (lambda r: seen(1, b"Main: ")(r) and seen(2, b"Main: ")(r), lambda r, mc: r.send(0, 1, b"conf\r")),
         (seen(1, b"/Q leaves"), lambda r, mc: r.send(0, 2, b"conf\r")),
         (lambda r: seen(2, b"/Q leaves")(r) and seen(1, b"Amy joined")(r), lambda r, mc: r.send(0, 1, b"hello amy\r")),
         (seen(2, b"Bob: hello amy"), lambda r, mc: r.send(0, 2, b"hi bob\r")),
@@ -2871,6 +2871,36 @@ def main():
     ok &= check("CC finished", done and finished, f"done={done} script={finished} d1={d1[-200:]} d2={d2[-200:]}")
     ok &= check("CC: the others are told who joins and leaves", b"Amy joined" in d1 and b"Bob left" in d2, (d1[-200:], d2[-200:]))
     ok &= check("CC: lines arrive as Name: text", b"Bob: hello amy" in d2 and b"Amy: hi bob" in d1)
+
+    print("scenario CONF: rooms: /L, /R, lines stay in their room, /R back to the lobby")
+    script = [
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (r.send(1, 1, b"\x01" + b"10.0.0.1"), r.send(1, 2, b"\x01" + b"10.0.0.2"))),
+        (lambda r: probed(1)(r) and probed(2)(r), lambda r, mc: (r.send(0, 1, ANSI_REPLY), r.send(0, 2, ANSI_REPLY))),
+    ] + login(1, b"bob") + login(2, b"amy") + [
+        (lambda r: seen(1, b"Main: ")(r) and seen(2, b"Main: ")(r), lambda r, mc: r.send(0, 1, b"conf\r")),
+        (seen(1, b"You're here alone."), lambda r, mc: r.send(0, 2, b"conf\r")),
+        (lambda r: seen(2, b"Here: ")(r) and seen(1, b"Amy joined")(r), lambda r, mc: r.send(0, 2, b"/l\r")),
+        (seen(2, b"(room is empty)", 2), lambda r, mc: r.send(0, 1, b"/r 1\r")),
+        (lambda r: seen(1, b"conference room 1, General chat.")(r) and seen(2, b"Bob left")(r), lambda r, mc: r.send(0, 2, b"nobody hears this\r")),
+        (lambda r: seen(2, b"nobody hears this\r\n")(r), lambda r, mc: r.send(0, 1, b"/r 1\r")),
+        (seen(1, b"already in that room"), lambda r, mc: r.send(0, 1, b"/r 9\r")),
+        (seen(1, b"no such room"), lambda r, mc: r.send(0, 1, b"/zap\r")),
+        (seen(1, b"Unknown command"), lambda r, mc: r.send(0, 1, b"/r\r")),
+        (lambda r: seen(1, b"conference room 0, Lobby.")(r) and seen(2, b"Bob joined")(r), lambda r, mc: r.send(0, 1, b"back together\r")),
+        (seen(2, b"Bob: back together"), lambda r, mc: r.send(0, 2, b"/q\r")),
+        (seen(2, b"Main: ", 2), lambda r, mc: r.send(0, 1, b"/q\r")),
+        (seen(1, b"Main: ", 2), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, steps=250_000_000, vfs=fs)
+    d1 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+    d2 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(2))
+    ok &= check("CONF finished", done and finished, f"done={done} script={finished} d1={d1[-300:]} d2={d2[-300:]}")
+    ok &= check("CONF: joining shows the room, who is there, the welcome and the entered notice", b"conference room 0, Lobby." in d1 and b"Welcome to the conference!" in d1 and b"has entered (" in d1, d1[:600])
+    ok &= check("CONF: /L lists the lobby and the sysop's rooms with the callers", b"Room 0" in d2 and b"Room 1  General chat" in d2 and b"Room 2  Off topic" in d2 and b"(port 1)" in d2 and b"(port 2)" in d2, d2[-500:])
+    ok &= check("CONF: moving out of the lobby says so, and the old room is told", b"You are now leaving the lobby." in d1 and b"Bob left" in d2, d1[-300:])
+    ok &= check("CONF: a line in another room is not heard", b"nobody hears this" not in d1, d1[-300:])
+    ok &= check("CONF: the same room, a missing room and an unknown command are refused", b"already in that room" in d1 and b"no such room" in d1 and b"Unknown command" in d1)
+    ok &= check("CONF: /R alone returns to the lobby, the room hears it, and lines flow again", d2.count(b"Bob joined") >= 1 and b"Bob: back together" in d2, d2[-300:])
 
     print("scenario B2: a 40 column PETSCII caller gets LOGON.P40")
     fsq = dict(fs)

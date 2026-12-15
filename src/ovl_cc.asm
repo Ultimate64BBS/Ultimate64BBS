@@ -4,6 +4,8 @@
 ;   1  the caller typed the entry CONF: he joins (B_CC), the others are told, "who is here" is shown
 ;   2  a line was typed (omsg, llen): /Q leaves, /W says who is here, anything else goes to the others as "Name: text"
 ;   3  a line waits in this node's inbox and nothing is being typed (line_key in board.asm): it is shown
+; Rooms (docs/conference-plan.md): cc_room (core, per node) is the room of a caller: 0 the lobby, 1-3 the sysop's rooms (the section CCROOMS of
+; MAIN's MODULE.TXT, one topic a line). Lines, /W, joins and leaves stay inside a room. The commands (a line starting with /): /L /R /W /Q /?
 ; The inbox of a node is REU bank 12, $C000 + node * 256 (cc_len = the bytes in it). Lines are ASCII, CR ends one.
 
         .enc "none"
@@ -81,16 +83,17 @@ _po
         lda #29
         sta ov_chain+1
         rts
-cc_jn   lda #<m_intro
-        ldy #>m_intro
-        jsr cc_msg
-        ldx cur
+cc_jn   ldx cur
         lda #B_CC
         sta bstate,x
         lda #0
         sta llen,x
         sta cc_len,x
-        jsr cc_who
+        sta cc_room,x           ; (the lobby)
+        lda #<n_intro
+        ldy #>n_intro
+        jsr msg_say
+        jsr cc_eb
         jsr cc_note
         lda #4
         jsr cc_mark
@@ -115,16 +118,10 @@ cc_line lda #13                 ; (the typed text is on the screen already)
         tax
         lda omsg,x
         cmp #'/'
-        bne _say
-        lda omsg+1,x
-        and #$DF
-        cmp #'Q'
-        beq _quit
-        cmp #'W'
-        bne _say
-        jsr cc_who
+        bne cc_text
+        jmp cc_cmd
 _done   jmp ed_flush
-_quit   jsr cc_note
+cc_quit jsr cc_note
         lda #4
         jsr cc_mark
         lda #<m_left
@@ -138,7 +135,7 @@ _quit   jsr cc_note
         lda #SCR_PROMPT
         ldx #B_PROMPT
         jmp start_screen
-_say    lda #0                  ; "Name: text"
+cc_text    lda #0                  ; "Name: text"
         sta cc_p
         lda #1
         jsr cc_mark
@@ -283,6 +280,10 @@ _n      stx cc_x
         bne _s
         jsr cc_same             ; only callers of the same board
         bne _s
+        ldy cur                 ; and of the same room
+        lda cc_room,x
+        cmp cc_room,y
+        bne _s
         lda cc_len,x            ; room? (240 bytes at most)
         clc
         adc cc_p
@@ -333,6 +334,10 @@ _w      stx cc_x
         bne _nx
         jsr cc_same
         bne _nx
+        ldy cur
+        lda cc_room,x
+        cmp cc_room,y
+        bne _nx
         lda cc_k
         beq _first
         lda #2
@@ -376,7 +381,6 @@ cc_y    .byte 0
 cc_x    .byte 0
 cc_n    .byte 0
 cc_k    .byte 0
-m_intro .text 4, 13, "Conference: each line you type goes to the others.", 13, "/W says who is here, /Q leaves.", 13, 0
 m_stars .null "*** "
 m_joined .null " joined.", 13
 m_left  .null " left.", 13
@@ -455,26 +459,8 @@ _o      pla
 _p      jmp ed_pc
 ; cc_getcol: the colours of the four kinds come from the section CCCOL of MODULE.TXT (four hex digits)
 cc_getcol
-        lda #SCR_PROMPT
-        sta which
-        tax
-        lda mod_tab,x
-        tax
-        lda bund_ok,x
-        beq _x
-        lda bund_llo,x
-        sta reu_len
-        sta ms_len_lo
-        lda bund_lhi,x
-        sta reu_len+1
-        sta ms_len_hi
-        jsr bund_reu
-        lda #RC_FETCH
-        jsr reu_do
-        lda #<TR_BASE
-        sta ms_lo
-        lda #>TR_BASE
-        sta ms_hi
+        jsr cc_fetch
+        bcs _x
         ldx #5
 _n      lda m_cccol-1,x
         sta sc_name-1,x
@@ -503,5 +489,428 @@ _d      and #15
         dey
         bpl _h
 _x      rts
+; cc_fetch: the bundle of MAIN's MODULE.TXT is read to TR_BASE (ms_lo/ms_hi/ms_len are the whole of it); C=1: the board has none
+cc_fetch
+        lda #SCR_PROMPT
+        sta which
+        tax
+        lda mod_tab,x
+        tax
+        lda bund_ok,x
+        bne _ok
+        sec
+        rts
+_ok     lda bund_llo,x
+        sta reu_len
+        sta ms_len_lo
+        lda bund_lhi,x
+        sta reu_len+1
+        sta ms_len_hi
+        jsr bund_reu
+        lda #RC_FETCH
+        jsr reu_do
+        lda #<TR_BASE
+        sta ms_lo
+        lda #>TR_BASE
+        sta ms_hi
+        clc
+        rts
 cc_cols .byte 5, 6, 7, 3
 m_cccol .text "CCCOL"
+
+; ---- rooms and the / commands ----
+; The texts are sections of MAIN's MODULE.TXT (msg_say): v100 a handle, v101 a room number, v102 a topic, v103 a port, v104 the time.
+n_intro  .null "CCINTRO"
+n_leave  .null "CCLEAVE"
+n_room   .null "CCROOM"
+n_alone  .null "CCALONE"
+n_welc   .null "CCWELC"
+n_hint   .null "CCHINT"
+n_ent    .null "CCENTER"
+n_nor    .null "CCNOROOM"
+n_same   .null "CCSAME"
+n_unk    .null "CCUNK"
+n_help   .null "CCHELP"
+n_lhd    .null "CCLHEAD"
+n_lrm    .null "CCLROOM"
+n_lwho   .null "CCLWHO"
+n_lnone  .null "CCLNONE"
+n_rooms  .null "CCROOMS"
+s_lobby  .null "Lobby"
+w_quit   .null "QUIT"
+w_list   .null "LIST"
+w_room   .null "ROOM"
+w_w      .null "W"
+
+; cc_pre: AY = a command name (capitals): C=0 when the word after the / is the start of it (at least one letter); cc_ap = where the argument starts
+cc_pre  sta ZP_STR
+        sty ZP_STR+1
+        ldx cc_b
+        inx
+        ldy #0
+_p      cpx cc_ee
+        bcs _w
+        lda omsg,x
+        cmp #' '
+        beq _w
+        and #$DF
+        cmp (ZP_STR),y
+        bne _no
+        inx
+        iny
+        bne _p
+_w      cpy #1
+        bcc _no
+_s      cpx cc_ee
+        bcs _e
+        lda omsg,x
+        cmp #' '
+        bne _e
+        inx
+        bne _s
+_e      stx cc_ap
+        clc
+        rts
+_no     sec
+        rts
+
+; cc_cmd: a line starting with / (cc_b = its base in omsg, cc_l = its length)
+cc_cmd  lda cc_b
+        clc
+        adc cc_l
+        sta cc_ee
+        ldx cc_b
+        lda omsg+1,x
+        cmp #'?'
+        beq cc_hlp
+        lda #<w_quit
+        ldy #>w_quit
+        jsr cc_pre
+        bcs _l
+        jmp cc_quit
+_l      lda #<w_list
+        ldy #>w_list
+        jsr cc_pre
+        bcs _r
+        jmp cc_list
+_r      lda #<w_room
+        ldy #>w_room
+        jsr cc_pre
+        bcs _w
+        jmp cc_rm
+_w      lda #<w_w
+        ldy #>w_w
+        jsr cc_pre
+        bcs _u
+        jsr cc_who
+        jmp cc_end
+_u      lda #<n_unk
+        ldy #>n_unk
+        bne cc_say
+cc_hlp  lda #<n_help
+        ldy #>n_help
+cc_say  jsr msg_say
+cc_end  lda #3                  ; (the caller types in the text colour)
+        jsr cc_pc
+        jmp ed_flush
+
+; cc_hv: A = a node: its handle is the string v100
+cc_hv   tax
+        lda n_uidx,x
+        jsr ur_get
+        ldx #0
+_c      cpx #16
+        bcs _z
+        lda ur_rec+2,x
+        sta bi_gstr,x
+        beq _r
+        inx
+        bne _c
+_z      lda #0
+        sta bi_gstr,x
+_r      rts
+; cc_vd: A = a digit 0-9, X = a variable (v100 + X): the string
+cc_vd   clc
+        adc #'0'
+        sta cc_tmp
+        lda #0
+        sta cc_tmp+1
+        lda #<cc_tmp
+        sta ZP_STR
+        lda #>cc_tmp
+        sta ZP_STR+1
+; cc_v: ZP_STR = a string (zero ended), X = a variable (v100 + X): it is copied there
+cc_v    txa
+        asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        tax
+        ldy #0
+_l      lda (ZP_STR),y
+        sta bi_gstr,x
+        beq _r
+        inx
+        iny
+        cpy #31
+        bcc _l
+        lda #0
+        sta bi_gstr,x
+_r      rts
+; cc_time: the time of the clock as the string v104 (2026/12/15 14:04)
+cc_time ldx #0
+        lda clk_ok
+        beq _e
+_c      lda clk_buf+4,x
+        sta bi_gstr+4*32,x
+        inx
+        cpx #16
+        bcc _c
+_e      lda #0
+        sta bi_gstr+4*32,x
+        rts
+cc_tmp  .byte 0, 0
+
+; cc_topic: A = a room 1-3: its topic (the line of the section CCROOMS) is the string v102; C=1: there is no such room
+cc_topic
+        sta cc_tn
+        jsr cc_fetch
+        bcs _no
+        ldx #7
+_n      lda n_rooms-1,x
+        sta sc_name-1,x
+        dex
+        bne _n
+        lda #7
+        sta sc_nlen
+        jsr sect_find
+        bcs _no
+        lda ms_lo
+        sta ZP_STR
+        clc
+        adc ms_len_lo
+        sta cc_te
+        lda ms_hi
+        sta ZP_STR+1
+        adc ms_len_hi
+        sta cc_te+1
+        ldx #1
+_ln     lda ZP_STR+1
+        cmp cc_te+1
+        bcc _in
+        bne _no
+        lda ZP_STR
+        cmp cc_te
+        bcs _no
+_in     cpx cc_tn
+        beq _cp
+        ldy #0
+        lda (ZP_STR),y
+        inc ZP_STR
+        bne _k
+        inc ZP_STR+1
+_k      cmp #10
+        bne _ln
+        inx
+        bne _ln
+_cp     ldy #0
+_cl     lda (ZP_STR),y
+        cmp #13
+        beq _ce
+        cmp #10
+        beq _ce
+        cpy #24
+        bcs _ce
+        sta bi_gstr+2*32,y
+        iny
+        bne _cl
+_ce     lda #0
+        sta bi_gstr+2*32,y
+        tya
+        beq _no                 ; (an empty line: no such room)
+        clc
+        rts
+_no     sec
+        rts
+cc_tn   .byte 0
+cc_te   .word 0
+
+; cc_lobby: the topic of room 0 is the string v102
+cc_lobby
+        lda #<s_lobby
+        sta ZP_STR
+        lda #>s_lobby
+        sta ZP_STR+1
+        ldx #2
+        jmp cc_v
+; cc_rt: A = a room 0-3: v101 = its number, v102 = its topic; C=1: there is no such room
+cc_rt   pha
+        ldx #1
+        jsr cc_vd
+        pla
+        bne cc_topic
+        jsr cc_lobby
+        clc
+        rts
+
+; cc_eb: the caller is in the room cc_room: the room, who is there, the welcome, and the notice
+cc_eb   ldx cur
+        lda cc_room,x
+        jsr cc_rt
+        lda #<n_room
+        ldy #>n_room
+        jsr msg_say
+        jsr cc_cnt              ; (others in the room)
+        bne _w
+        lda #<n_alone
+        ldy #>n_alone
+        jsr msg_say
+        jmp _wl
+_w      jsr cc_who
+_wl     ldx cur
+        lda cc_room,x
+        bne _nw
+        lda #<n_welc
+        ldy #>n_welc
+        jsr msg_say
+_nw     lda #<n_hint
+        ldy #>n_hint
+        jsr msg_say
+        lda cur
+        jsr cc_hv
+        jsr cc_time
+        lda #<n_ent
+        ldy #>n_ent
+        jmp msg_say
+
+; cc_cnt: Z=0 when another caller of this board is in the room of the caller in node cur
+cc_cnt  ldx #5
+_n      stx cc_x
+        cpx cur
+        beq _s
+        lda bstate,x
+        cmp #B_CC
+        bne _s
+        jsr cc_same
+        bne _s
+        ldy cur
+        lda cc_room,x
+        cmp cc_room,y
+        bne _s
+        lda #1
+        rts
+_s      ldx cc_x
+        dex
+        bpl _n
+        lda #0
+        rts
+
+; /R [n]: to the room n (0 is the lobby); without a number back to the lobby
+cc_rm   ldx cc_ap
+        cpx cc_ee
+        bcs _lob
+        lda omsg,x
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _bad
+        bcc _got
+_lob    lda #0
+_got    sta cc_tn2
+        ldx cur
+        cmp cc_room,x
+        beq _same
+        cmp #4
+        bcs _bad
+        jsr cc_rt               ; (the room must exist)
+        bcs _bad
+        ldx cur
+        lda cc_room,x
+        bne _nl
+        lda #<n_leave
+        ldy #>n_leave
+        jsr msg_say
+_nl     jsr cc_note             ; the old room hears it
+        lda #4
+        jsr cc_mark
+        lda #<m_left
+        ldy #>m_left
+        jsr cc_add
+        jsr cc_bcast
+        ldx cur
+        lda cc_tn2
+        sta cc_room,x
+        jsr cc_eb
+        jsr cc_note             ; the new room
+        lda #4
+        jsr cc_mark
+        lda #<m_joined
+        ldy #>m_joined
+        jsr cc_add
+        jsr cc_bcast
+        jmp cc_end
+_same   lda #<n_same
+        ldy #>n_same
+        jmp cc_say
+_bad    lda #<n_nor
+        ldy #>n_nor
+        jmp cc_say
+cc_tn2  .byte 0
+
+; /L: every room with the callers in it
+cc_list lda #<n_lhd
+        ldy #>n_lhd
+        jsr msg_say
+        lda #0
+        sta cc_r
+_rm     lda cc_r
+        jsr cc_rt
+        bcs _nx
+        lda #<n_lrm
+        ldy #>n_lrm
+        jsr msg_say
+        lda #0
+        sta cc_k
+        ldx #0
+_w      stx cc_x
+        lda bstate,x
+        cmp #B_CC
+        bne _nn
+        jsr cc_same
+        bne _nn
+        ldy cur
+        ldx cc_x
+        lda cc_room,x
+        cmp cc_r
+        bne _nn
+        inc cc_k
+        txa
+        jsr cc_hv
+        lda cc_x
+        ldx #3
+        jsr cc_vd
+        lda #<n_lwho
+        ldy #>n_lwho
+        jsr msg_say
+_nn     ldx cc_x
+        inx
+        cpx #6
+        bcc _w
+        lda cc_k
+        bne _nx
+        lda #<n_lnone
+        ldy #>n_lnone
+        jsr msg_say
+_nx     inc cc_r
+        lda cc_r
+        cmp #4
+        bcc _rm
+        jmp cc_end
+cc_r    .byte 0
+cc_ee   .byte 0
+cc_ap   .byte 0
+
+msg_flush jmp ed_flush         ; (the output the overlay has collected is sent before a message)
+MSG_DEF = SCR_PROMPT            ; the texts are sections of MAIN's MODULE.TXT
+        .include "msg.inc"

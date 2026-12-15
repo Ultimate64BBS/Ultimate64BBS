@@ -4771,6 +4771,7 @@ cc_op:
         ldx #OVL_CC
         jmp ov_run
 cc_len  .fill 6, 0              ; per node: the bytes waiting in its conference inbox (REU bank 12, $C000 + node * 256)
+cc_room .fill 6, 0              ; per node: its conference room (0 the lobby, 1-3 the sysop's rooms; CC.OVL)
 xf_run: lda #1
         ldx #OVL_ZSEND
         jmp ov_run

@@ -9,5 +9,5 @@
 
 The commands that work everywhere (\cjMS\cg, \cjMR\cg, \cjWHO\cg, \cjEU\cg, \cjO\cg ...) are shown by \cj?\cg at any prompt.
 
-Other topics: \cjPFILES\cg \cjCC\cg \cjMAIL\cg \cjWHO\cg
+Other topics: \cjPFILES\cg \cjCONF\cg \cjMAIL\cg \cjWHO\cg
 

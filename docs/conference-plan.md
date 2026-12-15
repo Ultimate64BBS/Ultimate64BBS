@@ -233,3 +233,16 @@ What each is, and what we do (the C-Net meaning of 3-8 and 10-14 is the plan's r
 - **Room entry grows**: topic 16, names, doors, show, public, chaos (one flags byte each pair), access low/high, capacity, lurk minutes, the entry and exit messages (60 each), the invite list (32) and the
   ALL flag: about 190 bytes a room, about 1.5 KB for 8 rooms (two REU pages). The sysop's rooms (`CONF.TXT`) can set any of these per room (`key=value` words in the line), so a permanent room is configured without `/XR`.
 - It needs the question steps of the `/IN` section (`cc_q`); the menu is a text of ours (`system/global/MODULE.TXT` sections, one for the screen and one per prompt).
+
+## Step (a) built (2026-12-15): the room byte, the lobby, `/R`, `/L`
+What is in the code now (CC.OVL 3,164 bytes; core `cc_room`, 6 bytes, headroom 440):
+- `cc_room` (core, per node): 0 the lobby, 1-3 the sysop's rooms. Set to 0 when a caller joins. `cc_bcast`, `cc_who` and the new `cc_cnt` take only callers of the same board **and** the same room.
+- The sysop's rooms are the section `[CCROOMS]` of MAIN's `MODULE.TXT` (**not** a `CONF.TXT` file as planned): one topic a line, line n is room n, at most three, a missing line is no room. The shipped file has `General chat` and
+  `Off topic`; a board's own `MAIN/MODULE.TXT` overrides the section like any other. The lobby is room 0 with the topic `Lobby` (in the overlay).
+- Commands (a line starting with `/`; a word is matched by its first letters, `/list` as well as `/l`): `/L`, `/R [n]` (no number: the lobby), `/W` (who is in this room, as before), `/Q`, `/?`. An unknown one says so; `/CC`, `/WH` and the rest come in later steps.
+- Texts are sections of MAIN's `MODULE.TXT` said with `msg_say` (colours are the palette roles; the variables v100-v104: a handle, a room number, a topic, a port, the time; **a variable in a text is `^Q` + `v101}`, not `^Y`**):
+  `CCINTRO CCLEAVE CCROOM CCALONE CCWELC CCHINT CCENTER CCNOROOM CCSAME CCUNK CCHELP CCLHEAD CCLROOM CCLWHO CCLNONE CCROOMS`.
+- The room table in the REU is **not built yet**: nothing needs it until the private rooms (step e) have state of their own (controller, invite list, preferences). Public rooms need only their topic.
+- What the others see is still the old notice text in the code: `*** Name joined.` / `*** Name left.` (a notice made for the others goes into their REU inbox as bytes, so it cannot be a section yet). The mover sees C-Net's `---- Name has entered (2026/12/15 14:04).`;
+  the time is the board's clock format, not C-Net's `15-Dec-2026  2:04p` (polish later).
+- Test: `boardsim.py`, scenario `CONF` (two callers: the room line and welcome, `/L`, `/R 1`, the old room told, a line that stays in its room, `/R 1` again, `/R 9`, `/zap`, `/R`, lines flow again).

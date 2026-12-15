@@ -378,7 +378,7 @@ hl_tab  .text "MENU", 0, 0, 0, 0
         .text "EDITOR", 0, 0
         .text "MCI", 0, 0, 0, 0, 0
         .text "CHAT", 0, 0, 0, 0
-        .text "CC", 0, 0, 0, 0, 0, 0
+        .text "CONF", 0, 0, 0, 0
         .text "OLM", 0, 0, 0, 0, 0
         .text "WHO", 0, 0, 0, 0, 0
         .text "HIDE", 0, 0, 0, 0

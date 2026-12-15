@@ -379,8 +379,8 @@ O|Log Off|
 C|Chat|Chat with the sysop.
 
 ; "?" talking list: CC (chat room).
-[ZCCC]
-CC|Chat room|Chat with callers.
+[ZCCONF]
+CONF|Conference|Chat in rooms.
 
 ; "?" talking list: HI (hide from WHO).
 [ZCHI]

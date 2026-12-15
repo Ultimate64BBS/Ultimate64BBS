@@ -58,6 +58,71 @@
 [CCCOL]
 5666
 
+; Conference (J, CONF): said when a caller joins.
+[CCINTRO]
+n1cjConference: each line you type goes to the others in your room.n1/? lists the commands, /Q leaves.n1
+
+; Conference: leaving the lobby.
+[CCLEAVE]
+n1ckYou are now leaving the lobby.n1
+
+; Conference: the room the caller is in (v101 its number, v102 its topic).
+[CCROOM]
+n1clYou're in conference room v101}, v102}.n1
+
+; Conference: nobody else is in the room.
+[CCALONE]
+cjYou're here alone.n1
+
+; Conference: the welcome of the lobby.
+[CCWELC]
+cmWelcome to the conference!n1
+
+; Conference: the hint after the room is shown.
+[CCHINT]
+cjUse /? if you require assistance.n1n1
+
+; Conference: the notice for the one who enters (v100 handle, v104 time).
+[CCENTER]
+cj---- v100} has entered (v104}).n1
+
+; Conference: /R to a room that does not exist.
+[CCNOROOM]
+n1cnThere is no such room.n1
+
+; Conference: /R to the room the caller is in.
+[CCSAME]
+n1cnYou are already in that room.n1
+
+; Conference: a / command that is not known.
+[CCUNK]
+n1cnUnknown command. /? lists them.n1
+
+; Conference: /? the commands.
+[CCHELP]
+n1ckConference commandsn1n1cj/L        : List the rooms and the callers in them.n1/R n      : Move to room n (/R alone: the lobby).n1/W        : Who is in this room.n1/Q        : Leave the conference.n1n1
+
+; Conference: /L the heading.
+[CCLHEAD]
+n1ckConference participants:n1
+
+; Conference: /L a room (v101 its number, v102 its topic).
+[CCLROOM]
+n1clRoom v101}  cjv102}n1
+
+; Conference: /L a caller in the room (v100 handle, v103 port).
+[CCLWHO]
+ck    v100}  cm(port v103})n1
+
+; Conference: /L an empty room.
+[CCLNONE]
+cm    (room is empty)n1
+
+; Conference: the sysop's rooms 1-3, one topic a line (the lobby is room 0, always there). A room with no line does not exist.
+[CCROOMS]
+General chat
+Off topic
+
 ; The reminder about feedback shown at logon and logoff (empty: nothing is said).
 [FBHINT]
 

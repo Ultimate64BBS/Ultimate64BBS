@@ -25,7 +25,15 @@ C128_HOSTS = {'call.rofbbs.com:8502',         # Reign of Fire III (owner, 2026-1
               'tlcbbs.dynu.net:6400',         # Lost Caverns BBS (owner)
               'www.madworldbbs.com:52146'}    # MadWorld BBS (owner)
 C64U_HOSTS = {'bbs.iswix.com:6502'}      # The Golden Temple, the C64 Ultimate Board (owner, 2026-12-14)
-SW_NAME = {'ultimateboard': 'Ultimate64BBS'}   # the software is called Ultimate64BBS (owner, 2026-12-14)
+SW_NAME = {                                  # the names of the software, one spelling each (owner, 2026-12-14); the key is the name in the guide, lower case
+    'ultimateboard': 'Ultimate64BBS',          # the software is called Ultimate64BBS
+    'cbase': 'C-Base', 'cnet': 'C-Net', 'cnet pro': 'C-Net Pro', 'cnet ds2': 'C-Net DS2', 'c-net, trapdoor': 'C-Net',
+    'centipede bbs': 'Centipede', 'centipede 128 bbs': 'Centipede',   # the 128 is the computer, not the software
+    'image bbs': 'Image', 'petscii bbs': 'Petscii', 'ebbs 128': 'EBBS', 'supra 128 bbs': 'Supra',
+    'excelsior bbs': 'Excelsior', 'ironbark bbs': 'Ironbark',
+    'commodore': '', 'amiga cbm': '',          # not software names: left empty
+}
+EXCLUDE = {'bbs.pharos.rocks'}            # Poignant Beacon (Pharos BBS): HBBS runs on Linux, not on an Amiga (owner, 2026-12-14)
 NAME_FIX = {'bbs.iswix.com:6502': 'THE GOLDEN TEMPLE'}   # plain name (owner, 2026-12-14); the computer column says C64U
 def host_of(r):
     t = re.search(r'Telnet:[ \t]*(\S+)', r)
@@ -49,6 +57,7 @@ def main():
         key = sw.lower()
         plat = 'C64' if key in C64 else 'C-Net' if key in CNET else 'Amiga' if key in AMI else None
         if not plat: continue
+        if host_of(r) in EXCLUDE: continue
         if plat == 'C-Net' and host_of(r).rsplit(':', 1)[-1] in ('6400', '6501', '8502'):
             plat = 'C64'                        # the owner's rule (2026-12-14): C-Net on port 6400, 6501 or 8502 is the C64 version
         if plat == 'C-Net' and sw.lower() == 'cnet ds2':

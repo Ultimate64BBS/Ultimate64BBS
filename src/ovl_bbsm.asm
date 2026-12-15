@@ -302,8 +302,8 @@ _go     tax
         lda bm_ll,x
         ldy #>bm_lt
         jmp bm_putz
-_ab     lda #5
-        bne _go
+_ab     lda #13                 ; the description has no label: a blank line, as on the detail page
+        jmp ed_pc
 _r      rts
 
 ; bm_putz: AY = a text: printed
@@ -479,9 +479,8 @@ bm_lt   .null "Name     : "    ; the labels of the screen with the answers
         .null "Location : "
         .null "Software : "
         .null "Computer : "
-        .null "About    : "
-bm_ll   .byte <bm_lt, <bm_lt + 12, <bm_lt + 24, <bm_lt + 36, <bm_lt + 48, <bm_lt + 60
-        .cerror (>bm_lt) != (>(bm_lt + 60)), "bm_lt must be in one page"
+bm_ll   .byte <bm_lt, <bm_lt + 12, <bm_lt + 24, <bm_lt + 36, <bm_lt + 48
+        .cerror (>bm_lt) != (>(bm_lt + 48)), "bm_lt must be in one page"
 
 bm_mnm  #named "BBLANAME"
 bm_mhs  #named "BBLAHOST"

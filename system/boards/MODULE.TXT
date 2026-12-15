@@ -249,7 +249,7 @@ Netmail packet written.n1
 
 ; BBS list: the banner bar (the screen is cleared).
 [BBLHEAD]
-f1cvzhNum BBS                     Comp  Loc.99}z0n1cj
+f1cvzhNum BBS Name     Software     Comp  Loc.99}z0n1cj
 
 ; BBS list: the banner of an entry.
 [BBLDHEAD]
@@ -289,23 +289,23 @@ Netmail packet written.n1
 
 ; BBS list: add, the address.
 [BBLAHOST]
-n2cqTelnet address, host:portn1ch: cj
+n1cqTelnet address, host:portn1ch: cj
 
 ; BBS list: add, the place.
 [BBLALOC]
-n2cqCity, State, Countryn1ch: cj
+n1cqCity, State, Countryn1ch: cj
 
 ; BBS list: add, the software.
 [BBLASW]
-n2cqBBS softwaren1ch: cj
+n1cqBBS softwaren1ch: cj
 
 ; BBS list: add, the computer (any text).
 [BBLACOMP]
-n2cqComputer (C64, C128, Amiga, ...)n1ch: cj
+n1cqComputer (C64, C128, Amiga, ...)n1ch: cj
 
 ; BBS list: add, the description.
 [BBLANOTE]
-n2cqA short descriptionn1ch: cj
+n1cqA short descriptionn1ch: cj
 
 ; BBS list: the entry was added.
 [BBLADDED]

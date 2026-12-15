@@ -226,7 +226,13 @@ bl_row  lda oo
         jsr ed_pc
         lda #<R_NAME
         ldy #>R_NAME
-        ldx #26
+        ldx #12
+        jsr bl_pad
+        lda #' '
+        jsr ed_pc
+        lda #<R_SW              ; the software
+        ldy #>R_SW
+        ldx #12
         jsr bl_pad
         lda #' '
         jsr ed_pc

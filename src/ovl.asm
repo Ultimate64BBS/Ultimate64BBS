@@ -41,6 +41,7 @@ OVL_VISED  = 33             ; the visual ANSI editor (ovl_vised.asm), bank OVL_B
 OVL_MSGS   = 38             ; the message bases: the list, R, N, T (ovl_msgs.asm), bank OVL_BANK3
 OVL_NMAIL  = 56             ; sends netmail (ovl_nmail.asm), bank 65
 OVL_BBSL   = 57             ; the BBS list: L at the main menu, BBSLIST (ovl_bbsl.asm), bank 65
+OVL_VOTE   = 59             ; the voting booth: VOTE, and a new vote is offered after the logon (ovl_vote.asm), bank 65
 OVL_BBSM   = 58             ; the BBS list: add, edit and delete an entry (ovl_bbsm.asm), bank 65
 OVL_FTNW   = 55             ; writes a message of a packet (ovl_ftnw.asm), bank 65
 OVL_FTNIN  = 54             ; the FidoNet importer (ovl_ftnin.asm), bank 65
@@ -128,7 +129,7 @@ _bad    php
         plp
         rts
 
-pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_EP, OVL_CC, OVL_MAINT, OVL_MENU, OVL_BOARDS, OVL_BEDIT, OVL_VISED, OVL_VISEDP, OVL_AREAED, OVL_AREAED2, OVL_MSGS2, OVL_AREALST, OVL_MSGS, OVL_MSGS3, OVL_MSGS4, OVL_MSGS5, OVL_HELP, OVL_ZSEND, OVL_ZRECV, OVL_ADOPT, OVL_GRID, OVL_AREAED3, OVL_AREADEL, OVL_BOARDRT, OVL_SYSUI, OVL_XFER, OVL_STATUS, OVL_NETS, OVL_FTNIN, OVL_FTNW, OVL_NMAIL, OVL_BBSL, OVL_BBSM
+pl_tab  .byte OVL_SETUP, OVL_USERS, OVL_REG, OVL_TALK, OVL_ED, OVL_MAIL, OVL_ED2, OVL_ED3, OVL_EP, OVL_CC, OVL_MAINT, OVL_MENU, OVL_BOARDS, OVL_BEDIT, OVL_VISED, OVL_VISEDP, OVL_AREAED, OVL_AREAED2, OVL_MSGS2, OVL_AREALST, OVL_MSGS, OVL_MSGS3, OVL_MSGS4, OVL_MSGS5, OVL_HELP, OVL_ZSEND, OVL_ZRECV, OVL_ADOPT, OVL_GRID, OVL_AREAED3, OVL_AREADEL, OVL_BOARDRT, OVL_SYSUI, OVL_XFER, OVL_STATUS, OVL_NETS, OVL_FTNIN, OVL_FTNW, OVL_NMAIL, OVL_BBSL, OVL_BBSM, OVL_VOTE
 pl_n = * - pl_tab
 
 ; sha_load: SHA.OVL from SYSTEM to SHA_BASE (it stays there). C=1: missing, or made for another build
@@ -585,6 +586,8 @@ ovl_names2  .text "VISEDP"
             .text "BBSL"
             .fill 8-4, 0
             .text "BBSM"
+            .fill 8-4, 0
+            .text "VOTE"
             .fill 8-4, 0
 s_unavail   .text "Not available right now.", 0     ; (must fit a 32 byte string slot)
         .enc "pet"              ; console text: the mixed case character set

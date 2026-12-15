@@ -29,10 +29,13 @@ _g1     lda ovl_op              ; op 3 with the operand SHOWBBS (L, BBSLIST): BB
         sta ZP_STR+1
         ldy #4
         lda (ZP_STR),y
+        ldx #OVL_BBSL
         cmp #'B'
+        beq _gx
+        ldx #OVL_VOTE           ; SHOWVOTE (V, VOTE): VOTE.OVL, the voting booth (op 8)
+        cmp #'V'
         bne _g2
-        lda #OVL_BBSL
-        sta ov_chain
+_gx     stx ov_chain
         lda #8
         sta ov_chain+1
         clc
@@ -82,9 +85,9 @@ _o3     ldx cur                 ; (in an area: the screen is cleared, then the a
         inc ar_art
         jmp area_show
 _dr     jsr gr_main
-_ch     lda #OVL_MAIL           ; the new mail notice, then the prompt
+_ch     lda #OVL_VOTE           ; a new vote is offered (once a call), then the new mail notice and the prompt
         sta ov_chain
-        lda #13
+        lda #11
         sta ov_chain+1
         clc                     ; (C=1 would say the overlay is missing)
         rts

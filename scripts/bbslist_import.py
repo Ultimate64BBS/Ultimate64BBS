@@ -27,7 +27,7 @@ C128_HOSTS = {'call.rofbbs.com:8502',         # Reign of Fire III (owner, 2026-1
 C64U_HOSTS = {'bbs.iswix.com:6502'}      # The Golden Temple, the C64 Ultimate Board (owner, 2026-12-14)
 SW_NAME = {                                  # the names of the software, one spelling each (owner, 2026-12-14); the key is the name in the guide, lower case
     'ultimateboard': 'Ultimate64BBS',          # the software is called Ultimate64BBS
-    'cbase': 'C-Base', 'cnet': 'C-Net', 'cnet pro': 'C-Net Pro', 'cnet ds2': 'C-Net DS2', 'c-net, trapdoor': 'C-Net',
+    'cbase': 'C-Base', 'cnet': 'C-Net', 'cnet pro': 'C-Net', 'cnet ds2': 'C-Net DS2', 'c-net, trapdoor': 'C-Net',
     'centipede bbs': 'Centipede', 'centipede 128 bbs': 'Centipede',   # the 128 is the computer, not the software
     'image bbs': 'Image', 'petscii bbs': 'Petscii', 'ebbs 128': 'EBBS', 'supra 128 bbs': 'Supra',
     'excelsior bbs': 'Excelsior', 'ironbark bbs': 'Ironbark',
@@ -79,6 +79,7 @@ def main():
         body = r.split('Login:', 1)[1].split('\n', 1)[1] if 'Login:' in r else ''
         body = re.sub(r'\[/?caption[^\]]*\]|<[^>]+>', ' ', body)     # markup left over from the guide's web page
         note = asc(body)                                         # the whole description (the longest is about 1,900 characters)
+        if not SW_NAME.get(key, asc(sw)): continue          # no software name: not listed (owner, 2026-12-14)
         out.append('|'.join([name, host, clean_loc(asc(fld(r, 'Location'))), SW_NAME.get(key, asc(sw)), plat, nodes,
                              asc(fld(r, 'SSH')), asc(fld(r, 'WEB')), '', asc(login), note]))
     out.sort(key=str.upper)

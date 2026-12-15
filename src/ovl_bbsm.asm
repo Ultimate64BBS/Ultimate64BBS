@@ -21,7 +21,8 @@ ED_COLOR = 1
         .include "edmin.asm"
 
 bm_ed    = ED_ST + $29          ; 1: an entry is being replaced (its place in the file is in bm_ro)
-bm_ro    = ED_ST + $2A          ; (2) where its line starts in PROF/BBSLIST.LST
+bm_ro    = ED_ST + $2A          ; (2) where its line starts in its file
+bm_sf    = ED_ST + $2D          ; 1: the file is SYSTEM/BBSLIST/BBSLIST.LST (the sysop deletes there too), 2: PROF/BBSLIST.LST
 
 t1      = PF_SCRATCH + 9
 t2      = PF_SCRATCH + 10
@@ -398,7 +399,7 @@ _r      rts
 ; bm_open: the board's file opened for writing. C=1: not there
 bm_open lda #<n_prof
         ldy #>n_prof
-        jsr dos_dir
+bm_od   jsr dos_dir
         bcs _r
         lda #0
         sta dos_pos
@@ -412,7 +413,14 @@ bm_open lda #<n_prof
 _r      rts
 
 ; bm_tomb: the first byte of the line at bm_ro becomes ;
-bm_tomb jsr bm_open
+bm_tomb lda #<n_prof
+        ldy #>n_prof
+        ldx bm_sf
+        cpx #1
+        bne _f
+        lda #<n_sys
+        ldy #>n_sys
+_f      jsr bm_od
         bcs _out
         lda bm_ro
         sta dos_pos
@@ -472,6 +480,7 @@ _clo    jsr dos_close
 _out    rts
 
 n_prof  .null "PROF"
+n_sys   .null "SYSTEM/BBSLIST"
 n_fn    .null "BBSLIST.LST"
 
 bm_lt   .null "Name     : "    ; the labels of the screen with the answers

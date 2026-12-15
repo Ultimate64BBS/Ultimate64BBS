@@ -48,7 +48,6 @@ rx_ring     .byte ?         ; 1 while a DATA frame's payload goes straight to a 
 hello_tries .byte ?
 poll_n      .byte ?
 poll_i      .byte ?
-rp_i        .byte ?
 rp_t        .byte ?
 mc_node     .byte ?
 np_node     .byte ?

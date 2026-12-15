@@ -7,8 +7,8 @@
 ; The list is two text files, one record to a line, fields separated by | (11 of them):
 ;   name|host:port|location|software|computer|nodes|ssh|web|phone|login|note
 ; SYSTEM/BBSLIST/BBSLIST.LST is the shipped list (read only), PROF/BBSLIST.LST (the board's profile folder) holds what callers add.
-; A page shows 8 entries (the keys 1-8 open one), C cycles the computer (all, C64, C128, C64U, Amiga), S searches the name, place and
-; software, A adds an entry (level 1 and up; no approval). Nothing is kept between two keys but the page state in ED_ST.
+; A page shows 8 entries (the keys 1-8 open one), C cycles the computer (all, C64, C128, C64U, Amiga), S searches the name, place,
+; software and computer, A adds an entry (level 1 and up; no approval). Nothing is kept between two keys but the page state in ED_ST.
 ; The texts are sections of the BOARDS module (BBLHEAD BBLFOOT BBLNONE BBLCOMP BBLSRCH ...), so a board can change them.
 
         .enc "none"
@@ -31,6 +31,7 @@ bl_vw    = ED_ST + $12          ; 1: a detail page is shown
 bl_wc    = ED_ST + $13          ; the rows on the page
 bl_mo    = ED_ST + $14          ; 1: there is a next page
 bl_sr    = ED_ST + $15          ; the search text (20 characters and a zero)
+bl_sf    = ED_ST + $2D          ; the file the entry on the detail page is in (1 SYSTEM/BBSLIST, 2 the board's)
 bl_ow    = ED_ST + $2C          ; 1: the entry on the detail page may be edited or deleted by this caller
 bl_ro    = ED_ST + $2A          ; (2) where its line starts in the board's file (BBSM.OVL deletes it there)
 bl_cur   = ED_ST + $28          ; the entry on the detail page (0 on, among those that match)
@@ -226,17 +227,20 @@ bl_row  lda oo
         jsr ed_pc
         lda #<R_NAME
         ldy #>R_NAME
-        ldx #12
+        ldx #20
         jsr bl_pad
         lda #' '
         jsr ed_pc
+        lda pw                  ; (40 columns: number, name and computer only)
+        cmp #60
+        bcc _c
         lda #<R_SW              ; the software
         ldy #>R_SW
         ldx #12
         jsr bl_pad
         lda #' '
         jsr ed_pc
-        lda #<R_CMP
+_c      lda #<R_CMP
         ldy #>R_CMP
         ldx #5
         jsr bl_pad
@@ -247,7 +251,7 @@ bl_row  lda oo
         jsr ed_pc
         lda #<R_LOC
         ldy #>R_LOC
-        ldx #40
+        ldx #34
         jsr bl_pad
 _e      lda #13
         jmp ed_pc
@@ -667,12 +671,14 @@ _got    jsr bl_rest
         lda #0
         sta bl_ow
         lda fw
-        cmp #2
-        bne _nw                 ; (an entry of the shipped list is not changed)
+        sta bl_sf               ; the file it is in: 1 the shipped list, 2 the board's
         ldx cur
         lda n_level,x
         cmp #3
-        bcs _ow                 ; the sysop
+        bcs _ow                 ; the sysop: any entry
+        lda fw
+        cmp #2
+        bne _nw                 ; (the others: only what they added themselves)
         lda #<R_JUNK            ; the account that added it
         sta FP
         lda #>R_JUNK
@@ -864,6 +870,8 @@ _nf     ldx fw
         sta dos_pos+3
         sta fpos
         sta fpos+1
+        sta rs                  ; (the entry that is being read starts this file: its place was taken before the switch)
+        sta rs+1
         jsr dos_seek
         jmp _rd
 _end    sec
@@ -1120,6 +1128,10 @@ _s      lda bl_sr
         bcs _yes
         lda #<R_SW
         ldy #>R_SW
+        jsr bl_in
+        bcs _yes
+        lda #<R_CMP             ; the computer too
+        ldy #>R_CMP
         jsr bl_in
         bcs _yes
 _no     clc

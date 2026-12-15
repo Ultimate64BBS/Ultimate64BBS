@@ -105,15 +105,8 @@ _m      lda _magic,x
         bpl _m
         lda #UR_VERSION
         sta ur_hdr+4
-        lda #0                  ; (the record size: 0 is 256)
-        sta ur_hdr+5
         lda ur_n
         sta ur_hdr+6
-        lda #0
-        sta ur_hdr+7
-        lda #0
-        sta reu_off
-        sta reu_off+1
         lda #RB_USERS
         sta reu_bank
         lda #<ur_hdr
@@ -122,7 +115,11 @@ _m      lda _magic,x
         sta reu_c64+1
         lda #UR_SIZE
         sta reu_len
-        lda #0
+        lda #0                  ; (one zero for all: the record size 0 is 256, the rest of the header, the REU address, the length's high byte)
+        sta ur_hdr+5
+        sta ur_hdr+7
+        sta reu_off
+        sta reu_off+1
         sta reu_len+1
         lda #RC_STASH
         jmp reu_do

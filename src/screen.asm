@@ -39,8 +39,6 @@ sc_name     .fill SC_NAMEMAX
 sc_toplo    .byte ?
 sc_tophi    .byte ?
 sc_idx      .byte ?
-sc_off      .byte ?
-sc_st       .byte ?
 sc_loaded   .byte 0         ; 1 when the last scr_get really read the disk
 sc_limit    .byte SC_LIMIT_HI   ; the page at which the file being read no longer fits
 sc_dyn      .byte 0         ; 1 while scr_dyn reads (not remembered)

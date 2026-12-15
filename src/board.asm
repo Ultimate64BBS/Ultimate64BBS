@@ -600,8 +600,7 @@ _rd     jsr mux_poll
 _nodes  ldx #0                  ; node 0 is the local console
 _node   stx cur
         jsr node_ctx            ; (the board of the node's call)
-        ldx cur
-        cpx #0
+        ldx cur                 ; (the load sets the flags: no compare)
         bne _nd
         lda peek                ; the status peek holds node 0 still
         bne _next
@@ -1802,6 +1801,7 @@ node_wipe:
         sta n_uidx,x
         sta n_wel,x
         sta n_in,x
+        sta n_vote,x
         sta sw_go,x
         sta olm_from,x
         sta olm_to,x
@@ -1815,8 +1815,7 @@ node_wipe:
         sta bi_item_lo,x
         sta bi_item_hi,x
         sta bi_acct_lo,x
-        sta bi_acct_hi,x
-        lda #0
+        sta bi_acct_hi,x        ; (A is still 0)
         cpx #0
         beq _a0                 ; (the console keeps 0, as at start-up)
         lda #1
@@ -4408,7 +4407,9 @@ dc_nl:
         lda #<s_crlf
 _p      ldy #>s_cr
         jmp node_puts
-                                ; (the two strings below must be in one page: the .cerror checks it)
+        .if (* & $FF) > $FA             ; (the two strings below must be in one page)
+        .align 256
+        .endif
 s_cr        .byte 13, 0
 s_crlf      .byte 13, 10, 0
             .cerror (>s_cr) != (>s_crlf), "dc_nl: the two strings must be in one page"
@@ -4600,7 +4601,6 @@ status_tick:
 _r      rts
 _full   jmp status_now
 tick_s      .byte 0
-st_row      .byte 0
 st_goto     .byte 0
 st_gcol     .byte 0
 ; cur_goto: cursor to row st_goto, column st_gcol (home, down, right)

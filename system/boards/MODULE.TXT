@@ -249,7 +249,7 @@ Netmail packet written.n1
 
 ; BBS list: the banner bar (the screen is cleared).
 [BBLHEAD]
-f1cvzhNum BBS Name     Software     Comp  Loc.99}z0n1cj
+f1cvzhNum BBS Name             Software     Comp  Loc.99}z0n1cj
 
 ; BBS list: the banner of an entry.
 [BBLDHEAD]
@@ -281,7 +281,7 @@ Netmail packet written.n1
 
 ; BBS list: adding needs an account.
 [BBLDENY]
-n1cmOnly callers with an account can add a BBS.n1cj
+n1cmLevel 1 and up can add a BBS.n1cj
 
 ; BBS list: add, the name.
 [BBLANAME]
@@ -338,3 +338,75 @@ Netmail packet written.n1
 ; BBS list: the question before a delete.
 [BBLDELQ]
 n1cgDelete this entry? cj(y/N) 
+
+; Voting booth: the heading of the list.
+[VOTHEAD]
+f1cvzhNum Vote                                     Votes.99}z0n1cj
+
+; Voting booth: no votes yet.
+[VOTNONE]
+cm No votes yet.n1cj
+
+; Voting booth: the keys under the list (a number opens a vote).
+[VOTKEYS]
+n1cj#cqvote  cjAcqdd cjQcquitch: cj
+
+; Voting booth: the heading of a vote.
+[VOTTHEAD]
+f1cvzhVoting booth.99}z0n1cj
+
+; Voting booth: the question before a vote is cast (the number of choices is printed after it).
+[VOTPK1]
+n1cqYour vote (1-
+
+; Voting booth: the end of that question.
+[VOTPK2]
+, Q skips)n1ch: cj
+
+; Voting booth: the keys under the results.
+[VOTRK1]
+n1cjQcquitch: cj
+
+; Voting booth: the keys under the results of a vote that the caller may close or delete.
+[VOTRK2]
+n1cjCcqlose  cjDcqelete  cjQcquitch: cj
+
+; Voting booth: delete a vote?
+[VOTDELQ]
+n1cgDelete this vote? cj(y/N) 
+
+; Voting booth: level 0 cannot make a vote.
+[VOTDENY]
+n1cmLevel 1 and up can make a vote.n1cj
+
+; Voting booth: the 20 places are taken.
+[VOTFULL]
+n1cmAll 20 votes are in use.n1cj
+
+; Voting booth: the question of a new vote.
+[VOTQ]
+n2cqQuestion (Enter cancels)n1ch: cj
+
+; Voting booth: a choice is asked for (its number is printed between the two parts).
+[VOTC1]
+n1cqChoice 
+
+; Voting booth: the end of that question.
+[VOTC2]
+ (Enter when done)n1ch: cj
+
+; Voting booth: the screen with the answers of a new vote.
+[VOTCONF]
+f1cvzhNew vote.99}z0n1cj
+
+; Voting booth: are you sure?
+[VOTSURE]
+n1cgAre you sure? cj(y/N/Q) 
+
+; Voting booth: after the logon, a vote this caller has not voted on.
+[VOTNEW]
+n1cgThere is a new vote: cj
+
+; Voting booth: ... and the question about it.
+[VOTNOW]
+n1cqVote now? cj(y/N) 

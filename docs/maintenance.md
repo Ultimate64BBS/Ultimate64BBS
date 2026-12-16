@@ -1,6 +1,6 @@
 # Nightly maintenance (MAINT.OVL)
 
-Scripts (`scripts/`) that are not part of the build: `mkmanual.py` builds the sysop manual (`manual/*.md`) into one PDF; `modtool.py` keeps `MODULE.TXT` files diff friendly (`fmt`) and strips a board's sections that equal the shipped ones (`dedupe`); `bbslist_import.py` makes the BBS list data from the Telnet BBS Guide text; `mkpak.py` packs the files for the installer; `mkudart.py` writes the art of the UD Boards area; `sid2seq.py` turns a SID file into the register stream the board plays while it pages the sysop.
+Scripts (`scripts/`) that are not part of the build: `mkmanual.py` builds the sysop manual (`manual/*.md`) into one PDF; `modtool.py` keeps `MODULE.TXT` files diff friendly (`fmt`) and strips a board's sections that equal the shipped ones (`dedupe`); `mkpak.py` packs the files for the installer; `mkudart.py` writes the art of the UD Boards area; `sid2seq.py` turns a SID file into the register stream the board plays while it pages the sysop.
 
 Like C-Net's auto-maintenance, the board cleans up by itself once a day. It deletes
 the old daily log files (`BOARD/LOG/YYYYMMDD.TXT`), and since 2026-12-12 the same run starts the FidoNet importer (`FTNIN.OVL`, see `message-ranges.md`: MAINT leaves `ovl_op` 12 and the core runs it, quiet). Nobody is sent away and sign-ins are not blocked: deleting

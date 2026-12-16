@@ -15,7 +15,7 @@ A conference with rooms and private chat, Last Callers, News, a Voting booth, a 
 - **Last Callers:** `LC` shows the last ten calls (handle, from, logon, minutes online); art in `LOGON/LASTCALL.*`, and `{#1 LC}` shows the list inside any screen.
 - **News (`N`):** one message base in the area `NEWS` (the sysop posts), with an unread count after the logon.
 - **Voting booth (`V`, `VOTE`):** topics are messages, two to eight choices, results, a vote can be changed; one base in the area `VOTING`.
-- **BBS list (`L`, `BBSLIST`):** 125 Commodore and Amiga boards from the Telnet BBS Guide, 20 to a page, search, and the sysop can add, edit and delete.
+- **BBS list (`L`, `BBSLIST`):** a list of boards callers can add to, 20 to a page, search, and the sysop can add, edit and delete. The entries are your own (`PROF/BBSLIST.LST`). This zip contains a seed list in `SYSTEM/BBSLIST/` by mistake: it is the Golden Temple's own data, not part of the product, and later releases leave it out. Delete that folder if you do not want the entries.
 - **User list v2:** a username (`First.Last`), handle or username at the logon and in mail, hard delete (`D` twice), no email.
 - **PFiles:** up to 250 per board, loaded on demand (the 16 slot limit is gone); `REL n` reads one from the card again without an F5; `api_mode` 2 for real-time games.
 - **Netmail through `MS` and `MR`:** an address in `MS` sends netmail; `RN=` sends the username.

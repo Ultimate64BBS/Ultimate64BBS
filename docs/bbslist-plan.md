@@ -1,6 +1,6 @@
 # Plan: the BBS list (2026-12-14, not built)
 
-> **Status (2026-12-16, audit):** built 2026-12-14/15 as BBSL.OVL (57) and BBSM.OVL (58), with `SYSTEM/BBSLIST/BBSLIST.LST` and the board's own list (see the header of `src/ovl_bbsl.asm`). The stages below (a message base, no new code) are superseded; so are the free-slot and headroom figures.
+> **Status (2026-12-16, audit):** built 2026-12-14/15 as BBSL.OVL (57) and BBSM.OVL (58), with the board's own list `PROF/BBSLIST.LST` (the 125 board seed data is not shipped: it is The Golden Temple's own asset, in the GoldenTempleBBS repo, `GOLDEN/PROF/BBSLIST.LST` and `scripts/bbslist_import.py`; the overlays still read a shipped `SYSTEM/BBSLIST/BBSLIST.LST` when one exists) (see the header of `src/ovl_bbsl.asm`). The stages below (a message base, no new code) are superseded; so are the free-slot and headroom figures.
 
 
 Owner's decisions (2026-12-14): a BBS list the callers keep themselves. **Level 0 reads, level 1 contributes. The sysop does not

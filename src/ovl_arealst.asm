@@ -951,7 +951,7 @@ _v      lda as_kd
         rts
 _no     ldx #1
         rts
-; as_hw: the header bar is as wide as the terminal: the tab in AL_H (^Q.39}, the width form) gets the number of columns less one (two digits)
+; as_hw: the header bar is as wide as the terminal: the tab in AL_H (^Q.39}, the width form) gets the number of columns (two digits)
 as_hw   ldy #0
 _f      lda AL_H,y
         beq _x
@@ -965,8 +965,8 @@ _n      iny
 _x      rts
 _d      ldx cur
         lda ncols,x
-        sec
-        sbc #1
+        clc
+        adc #1                  ; (the bar goes to the last column: 40 or 80)
         cmp #100
         bcs _x                  ; (three digits: left as it is)
         ldx #'0'-1

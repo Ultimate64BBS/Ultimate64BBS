@@ -209,8 +209,8 @@ _x      sec
         rts
 _d      ldx cur
         lda ncols,x
-        sec
-        sbc #1
+        clc
+        adc #1                  ; (the bar goes to the last column: 40 or 80)
         cmp #100
         bcs _x
         ldx #'0'-1

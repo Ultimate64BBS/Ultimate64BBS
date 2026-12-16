@@ -321,6 +321,10 @@ G|G-Files|
 [ZGL]
 L|BBS List|
 
+; Main grid cell: LC (Last Callers).
+[ZGLC]
+LC|Last Callers|
+
 ; Main grid cell: UL (User List).
 [ZGUL]
 UL|User List|

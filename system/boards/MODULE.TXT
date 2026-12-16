@@ -498,3 +498,15 @@ Netmail packet written.n1
 ; Voting booth: ... and the question about it.
 [VOTNOW]
 n1cqGo and vote? cj(y/N) 
+
+; Last callers: the heading (80 columns).
+[LCHEAD]
+n1ckLast callersn2cjHandle           From                 Logon       Timen1
+
+; Last callers: the heading (40 columns: two lines for each caller).
+[LCHEAD4]
+n1ckLast callersn2cjHandle           Logonn1  From                 Timen1
+
+; Last callers: nobody has called yet.
+[LCNONE]
+cnNo calls yet.n1

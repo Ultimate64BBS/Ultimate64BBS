@@ -38,7 +38,12 @@ _g1     lda ovl_op              ; op 3 with the operand SHOWBBS (L, BBSLIST): BB
         ldx #OVL_NEWS
         ldy #3
         bne _gx
-_gv     cmp #'V'                ; SHOWVOTE (V, VOTE): VOTE.OVL, the voting booth (op 8); SHOWVOTEV the vote on the message read last (op 16)
+_gv     cmp #'L'                ; SHOWLAST (LC): LASTC.OVL, the last callers (op 3)
+        bne _gw
+        ldx #OVL_LASTC
+        ldy #3
+        bne _gx
+_gw     cmp #'V'                ; SHOWVOTE (V, VOTE): VOTE.OVL, the voting booth (op 8); SHOWVOTEV the vote on the message read last (op 16)
         bne _g2
         ldx #OVL_VOTE
         ldy #8

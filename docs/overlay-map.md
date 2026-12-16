@@ -24,6 +24,7 @@ Command tables are `system/<area>/<AREA>.MEN`; `entry X` runs the routine named 
 | `L`, `S`, `<`, `>`, `#` in Boards | AREALST (op 24 list, 25 pick, `as_move` for `<` `>`) -> MSGS op 28 in a base | AREALST hands over to MSGS when the caller is in a base |
 | `R`, `N` (`CR`, `CN`) | MSGS5 | reading with the Respond or Pass key; CC chains here too (op 40) |
 | `P`, `RES` (`CP`, `CPR`) | MSGS2 op 29 | checks the write level (`rg_pw+7`); MAIL's `W` and MSGS5's `R` start it |
+| `LC` at Main (`SHOWLAST`) | GRID op 3 -> LASTC op 3 (slot 24); the core calls LASTC op 1 after a logon or registration and op 2 when a logged on caller leaves (`lc_on`, `lc_off`) | docs/lastcallers-plan.md |
 | `N`, `NEWS` at Main (`SHOWNEWS`) | GRID op 3 -> NEWS op 3; the notice after the logon: core -> NEWS op 1 -> VOTE op 11 | docs/news-plan.md |
 | `V`, `R`, `#`, `VIEW` in the voting booth (`CV`), `Q` (`CQ`) | VOTEV op 1 then VOTE op 16; VOTE op 18 | docs/voting-plan.md |
 | `E n` (`CE`) | MSGS3 ops 32/33 | then ED / VISED, then MAIL `deliver`, then MSGS2 op 9, then MSGS3 33 writes the file |

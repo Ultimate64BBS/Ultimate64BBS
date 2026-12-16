@@ -87,7 +87,7 @@ of the board, an overlay included, can therefore hash a password at any time wit
 | 55 | `FTNW.OVL` | `OVL_FTNW` | writes one imported message (called by the core between two FTNIN ops) |
 | 56 | `NMAIL.OVL` | `OVL_NMAIL` | `NM`: netmail out |
 
-Sizes of the others on 2026-12-13: ZSEND 2,224, ZRECV 2,813, ADOPT 2,797, GRID 1,763, AREAED3 452, AREADEL 2,057, BOARDRT 978, SYSUI 1,916, XFER 2,596, STATUS 2,599, NETS 2,070, FTNIN 2,500, FTNW 2,586, NMAIL 2,348, AREAED 3,261, AREAED2 2,883, MSGS2 3,469, MSGS3 3,184, TALK 2,160, ED2 3,547, ED3 2,578, EP 2,677, CC 2,189, USERS 3,112, VISEDP 3,253. VOTE 3,299, VOTEV 2,493, BBSM 3,128. NEWS 1,396, LOGON 248 (slot 62). **Slot 63 is free.**
+Sizes of the others on 2026-12-13: ZSEND 2,224, ZRECV 2,813, ADOPT 2,797, GRID 1,763, AREAED3 452, AREADEL 2,057, BOARDRT 978, SYSUI 1,916, XFER 2,596, STATUS 2,599, NETS 2,070, FTNIN 2,500, FTNW 2,586, NMAIL 2,348, AREAED 3,261, AREAED2 2,883, MSGS2 3,469, MSGS3 3,184, TALK 2,160, ED2 3,547, ED3 2,578, EP 2,677, CC 2,189, USERS 3,112, VISEDP 3,253. VOTE 3,299, VOTEV 2,493, BBSM 3,128. NEWS 1,396, LOGON 248 (slot 62), LASTC 1,893 (slot 24, Last Callers). **Slot 63 is free.**
 
 No board slot is free (0-15 are used). **Slots 16-31 are free since 2026-12-15** (REU bank 14): the PFile images moved to their own banks (`pfile.asm`), so an overlay may use them (the three per-slot tables `ovl_inreu`, `ovl_llo`, `ovl_lhi` and `ovl_bk` already cover them).
 

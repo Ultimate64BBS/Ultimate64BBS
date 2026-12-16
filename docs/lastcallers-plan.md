@@ -1,4 +1,4 @@
-# Last Callers (plan, 2026-12-15, not built)
+# Last Callers (built 2026-12-15)
 
 The PFile `Utilities/LastCallers` (`Ultimate64BBSPFiles/Utilities/LastCallers/LASTCALL.ASM`) is a placeholder ("under construction"). This is what the owner decided in an interview
 on 2026-12-15.
@@ -33,3 +33,13 @@ and a second board's callers not shown.
 - The exact 40 column form.
 - Whether a PFile may read `LOG/` today (SDK check before building).
 - Whether the profile has a "where from" for every caller (EU has it; callers who never filled it in show blank).
+
+## As built (2026-12-15)
+- **Not a PFile:** a PFile "never opens a file" (`docs/pfile-sdk.md`), so the list is a built-in command: **`LC`** at the main menu (`entry SHOWLAST`, GRID op 3 chains to LASTC op 3), with a grid cell `ZGLC`.
+  The owner agreed to this on 2026-12-15 (the PFile `LASTCALL` of the Utilities folder stays a placeholder and can be dropped from the lists).
+- **One overlay, LASTC.OVL, slot 24** (`src/ovl_lastc.asm`): op 1 a record at the logon, op 2 the minutes at the log off, op 3 the list.
+- **The file is `PROF/LASTCALL.BIN`** (the board's profile folder, so a list per board): a 2 byte header (next slot, count) and 10 records of 52 bytes (handle 16, from 20, `MM/DD HH:MM` 11, spare, minutes word `$FFFF` while the call runs, node, flags bit 0 sysop). Not `LOG/`.
+- **Core hooks (about 40 bytes):** `lc_on` after the password was accepted and after a registration (before `to_welcome`), `lc_off` from `node_wipe` and from the relay hang-up path (`_nh`): it only runs when `n_in` is set, so a wrong password or a hang-up before the logon counts for nothing.
+- **Rules:** the minutes are the clock difference (over midnight +1440); a record still `$FFFF` whose node has another caller or none shows `--`; the sysop (account 1) after the sysop updates his record instead of adding one; a hidden caller shows.
+- **Texts:** `LCHEAD`, `LCHEAD4`, `LCNONE` in the BOARDS `MODULE.TXT`. 80 columns one row (handle 16, from 20, logon 11, time); 40 columns two rows a caller (handle and logon, then from and time).
+- **Test:** `boardsim` scenario LC (two callers, one logs off). Not tested: the sysop rule, a registration, PETSCII 40 columns, `from` text.

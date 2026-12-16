@@ -615,7 +615,9 @@ _nd     lda node_state,x
         ldy #>ev_hup
         jsr log_sys
         ldx cur
-_nh     lda #B_IDLE             ; no caller: forget this node's progress
+_nh     jsr lc_off
+        ldx cur
+        lda #B_IDLE             ; no caller: forget this node's progress
         sta bstate,x
         cpx #0
         bne _nl
@@ -1788,6 +1790,7 @@ _b      clc
 ; (the typed lines and passwords, the account, the level, the area, a waiting message, the MCI registers).
 ; It runs when a call starts, and when one ends, so that no password waits in memory for the next caller.
 node_wipe:
+        jsr lc_off              ; (a caller who was logged on has left: LASTC.OVL op 2)
         ldx cur
         jsr pg_clear
         ldx cur
@@ -3352,6 +3355,7 @@ _accept jsr lock_clear
         sta n_in,x              ; the password was right: his name may be shown now (status screen, WHO, the view)
         lda #0
         sta n_area,x            ; a new call starts at the main menu, not where the last caller left
+        jsr lc_on
         jmp to_welcome
 
 ; to_welcome: the WELCOME screen (LOGON/WELCOME.*, skipped if there is none), then the main menu.
@@ -3439,8 +3443,23 @@ from_done:
         sta n_in,x              ; (registered: his name may be shown)
         lda #0
         sta n_area,x
+        jsr lc_on
         jmp to_welcome
 
+; lc_on: a caller is logged on (n_in is set): LASTC.OVL op 1 adds him to the last callers. lc_off: he has left (the log off, or the relay
+; ended the call): op 2 gives his call its minutes. Only a caller whose password was accepted counts (n_in).
+lc_on   lda #1
+        ldx #OVL_LASTC
+        jmp ov_run
+lc_off  ldx cur
+        lda n_in,x
+        beq _r
+        lda #0
+        sta n_in,x
+        lda #2
+        ldx #OVL_LASTC
+        jmp ov_run
+_r      rts
 
 ; --- EU: the caller edits his profile (LOCAL/PROFILE/NNN.TXT; the REG overlay reads and writes it) ---
 ; Two fields for now, asked one after the other: 1 where he is from (16 characters), 2 his banner (47). Enter keeps what

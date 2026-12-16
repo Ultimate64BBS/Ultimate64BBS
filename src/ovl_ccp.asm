@@ -25,6 +25,7 @@ ED_COLOR = 0
         .include "edmin.asm"
 CC_LEAN = 0
         .include "cccom.asm"
+CPQ = 0
         .include "ccpcom.asm"
 
 cc_entry

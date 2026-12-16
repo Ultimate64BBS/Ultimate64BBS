@@ -3057,6 +3057,29 @@ def main():
     ok &= check("CONF7 finished", done and finished, f"done={done} script={finished} d1={d1[-500:]} d2={d2[-500:]}")
     ok &= check("CONF7: /XR sets access, public, capacity, doors and show-on-/L, and the room enforces them", b"Show on /L.... Yes" in d2 and b"Room 5  Private room" in d1, (d1[-300:], d2[-300:]))
 
+    print("scenario CONF8: /IN of an account that is not logged on")
+    script = [
+        (lambda r: r.count(3, 2) == 1, lambda r, mc: r.send(1, 2, b"\x01" + b"10.0.0.2")),
+        (probed(2), lambda r, mc: r.send(0, 2, ANSI_REPLY)),
+    ] + login(2, b"amy") + [
+        (seen(2, b"Main: "), lambda r, mc: r.send(0, 2, b"conf\r")),
+        (seen(2, b"You're here alone."), lambda r, mc: r.send(0, 2, b"/r\r")),
+        (seen(2, b"You're in the private room #5."), lambda r, mc: r.send(0, 2, b"/in zed\r")),
+        (seen(2, b"No caller of that name or port is available."), lambda r, mc: r.send(0, 2, b"/in bob\r")),
+        (seen(2, b"Bob has been INVITED."), lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.1")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"bob") + [
+        (seen(1, b"Main: "), lambda r, mc: r.send(0, 1, b"conf\r")),
+        (seen(1, b"You're here alone."), lambda r, mc: r.send(0, 1, b"/r 5\r")),
+        (seen(1, b"You're in the private room #5."), lambda r, mc: r.send(0, 2, b"/un bob\r")),
+        (seen(2, b"Bob is no longer invited."), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, steps=250_000_000, vfs=fs)
+    d1 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+    d2 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(2))
+    ok &= check("CONF8 finished", done and finished, f"done={done} script={finished} d1={d1[-500:]} d2={d2[-500:]}")
+    ok &= check("CONF8: an account that is not logged on is invited by name, enters the room later, and an unknown name is refused", b"Bob has been INVITED." in d2 and b"You're in the private room #5." in d1, (d1[-300:], d2[-300:]))
+
     print("scenario LC: Last Callers")
     vfs = dict(fs)
     vfs[b"SYSTEM/LOGON/LASTCALL.ANS"] = b"<<LCART>>\r\n"

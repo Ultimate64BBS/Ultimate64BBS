@@ -15,6 +15,7 @@ ED_COLOR = 0
         .include "edmin.asm"
 CC_LEAN = 0
         .include "cccom.asm"
+CPQ = 1
         .include "ccpcom.asm"
 
 cc_entry
@@ -63,13 +64,13 @@ _c      lda #<w_co
         jsr cc_pre
         bcs _x
         jmp cp_co
-_x      ldx cur                 ; not a command of this overlay: CCP.OVL has /XR /NA /V and says Unknown
+_x      lda #OVL_CCP            ; not a command of this overlay: CCP.OVL has /XR /NA /V and says Unknown
+        ldy #4
+cq_ch   ldx cur                 ; the line goes on to overlay A, op Y
+        sta ov_chain
         lda cc_l
         sta llen,x
-        lda #OVL_CCP
-        sta ov_chain
-        lda #4
-        sta ov_chain+1
+        sty ov_chain+1
         jmp ed_flush
 
 ; ---- /IN ----
@@ -123,9 +124,9 @@ _cn     lda cp_cnt
 _use    lda #<n_inuse
         ldy #>n_inuse
         jmp cc_say
-_nb     lda #<n_nobody
-        ldy #>n_nobody
-        jmp cc_say
+_nb     lda #OVL_CCX            ; not on the board: an account that is not logged on (CCX.OVL op 2)
+        ldy #2
+        bne cq_ch
 cp_na2  jmp cp_na
 
 ; cp_add: the account of node cc_tg is in the invited list of port cp_p; C=1 when the list is full
@@ -262,9 +263,9 @@ _say    lda cc_tg
 _use    lda #<n_inuse
         ldy #>n_inuse
         jmp cc_say
-_nb     lda #<n_nobody
-        ldy #>n_nobody
-        jmp cc_say
+_nb     lda #OVL_CCX            ; (CCX.OVL op 3)
+        ldy #3
+        bne cq_ch
 
 ; cp_kick: the caller in node cc_tg leaves the room: the room is told, he goes to the lobby and is told too
 cp_kick lda cur

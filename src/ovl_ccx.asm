@@ -20,6 +20,7 @@ ED_COLOR = 0
         .include "edmin.asm"
 CC_LEAN = 1
         .include "cccom.asm"
+CPQ = 0
         .include "ccpcom.asm"
 
 cc_entry
@@ -43,6 +44,9 @@ cx_main
         clc
         adc cc_l
         sta cc_ee
+        lda ovl_op
+        cmp #1
+        bne cx_off
         lda #<w_xr
         ldy #>w_xr
         jsr cc_pre              ; (cc_ap: after the command word)
@@ -96,6 +100,84 @@ _tg     ldx cp_p
         sta cc_rf,x
         jmp cx_show
 cx_na   jmp cp_na
+
+; ops 2 and 3: /IN name and /UN name of an account that is not logged on (CCQ.OVL found nobody on the board): the account is looked up
+; in the user list, its number is put in (or taken out of) the invited list. The line is parsed again here.
+cx_off  lda #<w_in
+        ldy #>w_in
+        ldx ovl_op
+        cpx #3
+        bne _w
+        lda #<w_un
+        ldy #>w_un
+_w      jsr cc_pre
+        jsr cp_ctl
+        bcs cx_na
+        ldx cc_ap
+        ldy #0
+_c      cpx cc_ee
+        bcs _e
+        lda omsg,x
+        cmp #' '
+        beq _e
+        sta ur_name,y
+        inx
+        iny
+        cpy #35
+        bcc _c
+_e      lda #0
+        sta ur_name,y
+        jsr ur_find
+        bcs _nb
+        lda ur_idx
+        sta cx_u
+        lda cp_p
+        jsr cp_fetch
+        lda ovl_op
+        cmp #3
+        beq _rm
+        ldy #15                 ; invite: already in the list, or the first free place
+_f      lda cp_ent+16,y
+        cmp cx_u
+        beq _ok
+        dey
+        bpl _f
+        ldy #15
+_g      lda cp_ent+16,y
+        beq _put
+        dey
+        bpl _g
+        jmp cp_na               ; (the list is full)
+_put    lda cx_u
+        sta cp_ent+16,y
+        bne _st
+_rm     ldy #15
+_r      lda cp_ent+16,y
+        cmp cx_u
+        bne _rn
+        lda #0
+        sta cp_ent+16,y
+_rn     dey
+        bpl _r
+_st     lda cp_p
+        jsr cp_store
+_ok     lda #<(ur_rec+UR_NAME)
+        sta ZP_STR
+        lda #>(ur_rec+UR_NAME)
+        sta ZP_STR+1
+        ldx #0
+        jsr cc_v
+        lda #<n_inv
+        ldy #>n_inv
+        ldx ovl_op
+        cpx #3
+        bne _sy
+        lda #<n_unv
+        ldy #>n_unv
+_sy     jmp cc_say
+_nb     lda #<n_nobody
+        ldy #>n_nobody
+        jmp cc_say
 
 cx_topic
         lda cp_p

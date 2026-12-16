@@ -4,11 +4,13 @@ w_un    .null "UNINVITE"
 w_pa    .null "PASS"
 w_pe    .null "PERMA"
 w_co    .null "CONTROL"
+        .if CPQ == 0
 w_xr    .null "XR"
 w_na    .null "NAME"
 w_ve    .null "VERIFY"
 n_priv  .null "CCPRIV"
 n_hint2 .null "CCHINT2"
+        .endif
 n_inv   .null "CCINV"
 n_inva  .null "CCINVA"
 n_olmn  .null "CCOLMN"
@@ -19,6 +21,7 @@ n_pass  .null "CCPASS"
 n_ctl   .null "CCCTL"
 n_peon  .null "CCPEON"
 n_peof  .null "CCPEOF"
+        .if CPQ == 0
 n_xr    .null "CCXR"
 n_naon  .null "CCNAON"
 n_naof  .null "CCNAOF"
@@ -27,6 +30,7 @@ n_lwhc  .null "CCLWHC"
 s_none  .null "<none>"
 s_hand  .null "Handles"
 s_real  .null "Real names"
+        .endif
 m_inv1  .null "Invite to room "
 m_inv2  .null ": type J, /R "
 m_ctl   .null " has control."
@@ -122,6 +126,7 @@ _ok     clc
 _no     sec
         rts
 
+        .if CPQ == 0
 ; cp_topic: A = a port: its topic is the string v102 (<none> when empty)
 cp_topic
         jsr cp_fetch
@@ -137,4 +142,4 @@ cp_topic
         sta ZP_STR+1
 _t      ldx #2
         jmp cc_v
-
+        .endif

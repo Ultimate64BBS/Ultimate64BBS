@@ -43,13 +43,19 @@ lc_m    = $EDC8                 ; (2) minutes
 lc_m2   = $EDCA                 ; (2)
 lc_nw   = $EDCC                 ; 1: the file is new (just made)
 lc_dz   = $EDCD                 ; lc_dec: a digit was printed
+lc_ty   = $EDCF                 ; lc_art: the ending being tried
+lc_hl   = $EDD0                 ; 1: the row is of a caller who is on now
+lc_vi   = $EDD1                 ; the index in the variable being made
 lc_sy   = $EDCE                 ; the record being made is the sysop's
 
 lc_entry
         lda ovl_op
         cmp #3
-        bne _o
+        bne _o4
         jmp lc_show
+_o4     cmp #4
+        bne _o
+        jmp lc_sub
 _o      pha
         jsr lc_open
         pla
@@ -428,27 +434,52 @@ _td     sta lc_n
 _r      rts
 
 ; ---------------------------------------------------------------- op 3: the list
-lc_show
-        jsr ed_state_in
-        ldx #0
+; op 4: {#1 LC} in a screen: the list is said inside the screen (it is put aside), the state page is left alone, then the screen goes on
+lc_sub  ldx #0
         txa
 _z      sta ED_ST,x
         inx
         cpx #$40
         bcc _z
+        jsr lc_list
+        jsr ed_flush
+        clc
+        rts
+
+lc_show
+        jsr ed_state_in
+        ldx #0
+        txa
+_z2     sta ED_ST,x
+        inx
+        cpx #$40
+        bcc _z2
         ldx cur
         lda #B_ED
         sta bstate,x
+        jsr lc_list
+        lda #0
+        sta e_mode
+        sta e_ovl
+        sta e_len
+        jsr ed_flush
+        jsr ed_state_out
+        jmp to_prompt
+
+; lc_list: the art or the heading, then the rows
+lc_list jsr lc_art              ; LOGON/LASTCALL.ANS .P80 .P40 .ASC replace the heading
+        bcc _hd
         ldx cur
         lda mc_width,x
         cmp #60
         bcs _w
         lda #<lc_h4
         ldy #>lc_h4
-        bne _hd
+        bne _hh
 _w      lda #<lc_h8
         ldy #>lc_h8
-_hd     jsr ed_msg
+_hh     jsr ed_msg
+_hd
         jsr lc_open
         lda lc_nw
         bne _none
@@ -477,60 +508,87 @@ _l      lda lc_i
         jmp _l
 _fin    jsr dos_close
         lda #13
-        jsr ed_pc
-        lda #0
-        sta e_mode
-        sta e_ovl
-        sta e_len
-        jsr ed_flush
-        jsr ed_state_out
-        jmp to_prompt
+        jmp ed_pc
 
-; lc_row: the record in lc_rec as one row (two on a 40 column screen)
-lc_row  ldx cur
-        lda mc_width,x
-        cmp #60
-        bcc _n4
+; lc_row: the record in lc_rec as one row (two on a 40 column screen): its four columns go into the variables v100-v103 and a section says them
+lc_row  lda #0
+        jsr lc_vs
         ldx #0
         ldy #16
-        jsr lc_field
-        lda #' '
-        jsr ed_pc
+        jsr lc_field            ; v100 the handle
+        jsr lc_vt
+        lda #1
+        jsr lc_vs
         ldx #16
         ldy #20
-        jsr lc_field
-        lda #' '
-        jsr ed_pc
+        jsr lc_field            ; v101 where from
+        jsr lc_vt
+        lda #2
+        jsr lc_vs
         ldx #36
         ldy #11
-        jsr lc_field
-        lda #' '
-        jsr ed_pc
-        jsr lc_time
-        lda #13
-        jmp ed_pc
-_n4     ldx #0
-        ldy #16
-        jsr lc_field
-        lda #' '
-        jsr ed_pc
-        ldx #36
-        ldy #11
-        jsr lc_field
-        lda #13
-        jsr ed_pc
-        lda #' '
-        jsr ed_pc
-        lda #' '
-        jsr ed_pc
-        ldx #16
-        ldy #20
-        jsr lc_field
-        lda #' '
-        jsr ed_pc
-        jsr lc_time
-        lda #13
-        jmp ed_pc
+        jsr lc_field            ; v102 the logon
+        jsr lc_vt
+        lda #3
+        jsr lc_vs
+        lda #0
+        sta lc_hl
+        jsr lc_time             ; v103 the time
+        jsr lc_vt
+        ldx cur
+        lda mc_width,x
+        cmp #60
+        lda lc_hl               ; (1: the caller is on now: the time has its own colour)
+        bcc _n4
+        beq _w
+        lda #<lc_r8o
+        ldy #>lc_r8o
+        jmp ed_msg
+_w      lda #<lc_r8
+        ldy #>lc_r8
+        jmp ed_msg
+_n4     cmp #0
+        beq _x
+        lda #<lc_r4o
+        ldy #>lc_r4o
+        jmp ed_msg
+_x      lda #<lc_r4
+        ldy #>lc_r4
+        jmp ed_msg
+
+; lc_vs: A = 0-3: the variable v100 + A is the output (ZP_STR, the index lc_vi); lc_vt ends it with a zero
+lc_vs   asl a
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc #<bi_gstr
+        sta ZP_STR
+        lda #>bi_gstr
+        adc #0
+        sta ZP_STR+1
+        lda #0
+        sta lc_vi
+        rts
+lc_vt   lda #0
+lc_pc   ldy lc_vi
+        sta (ZP_STR),y
+        inc lc_vi
+        rts
+
+; lc_str: AY = a text (zero ended) into the output
+lc_str  sta _l+1
+        sty _l+2
+        ldx #0
+_l      lda $FFFF,x
+        beq _r
+        stx lc_n
+        jsr lc_pc
+        ldx lc_n
+        inx
+        bne _l
+_r      rts
 
 ; lc_field: X = the offset in the record, Y = the width: the text, then blanks up to the width
 lc_field
@@ -546,7 +604,7 @@ _l      ldx lc_o
         bne _ch
         inc lc_z
 _sp     lda #' '
-_ch     jsr ed_pc
+_ch     jsr lc_pc
         inc lc_o
         inc lc_n
         lda lc_n
@@ -582,18 +640,19 @@ _c      lda lc_rec,x
         inx
         cpx #16
         bcc _c
-_on     lda #<lc_on
+_on     inc lc_hl
+        lda #<lc_on
         ldy #>lc_on
-        jmp ed_msg
+        jmp lc_str
 _gone   lda #<lc_gn
         ldy #>lc_gn
-        jmp ed_msg
+        jmp lc_str
 _d      lda lc_rec+48
         ora lc_rec+49
         bne _m
         lda #<lc_u1
         ldy #>lc_u1
-        jmp ed_msg
+        jmp lc_str
 _m      lda lc_rec+48
         sta lc_m
         lda lc_rec+49
@@ -621,19 +680,95 @@ _dd     lda lc_n
         beq _nx
 _pr     inc lc_dz
         stx lc_o
-        jsr ed_pc
+        jsr lc_pc
         ldx lc_o
 _nx     inx
         cpx #3
         bcc _dg
         lda lc_m                ; the ones
         ora #'0'
-        jsr ed_pc
+        jsr lc_pc
         lda #<lc_mn
         ldy #>lc_mn
-        jmp ed_msg
+        jmp lc_str
 lc_tl   .byte <1000, <100, <10
 lc_th   .byte >1000, >100, >10
+
+; lc_art: LOGON/LASTCALL.ANS (ANSI), .P80 then .P40 (PETSCII; 40 columns: .P40 only), then .ASC: the board's own folder first, then SYSTEM. C=0: shown
+lc_art  ldx #4
+_d      lda lc_dn,x
+        sta sc_dir,x
+        dex
+        bpl _d
+        lda #5
+        sta sc_dlen2
+        ldx cur
+        ldy #15
+        lda nterm,x
+        cmp #TERM_ANSI
+        bne _p
+        ldy #0
+        beq _t
+_p      cmp #TERM_PET
+        bne _t
+        ldy #10
+        lda ncols,x
+        cmp #60
+        bcc _t
+        ldy #5
+_t      sty lc_ty
+_try    ldx #7
+_e      lda lc_en,x
+        sta sc_name,x
+        dex
+        bpl _e
+        ldx lc_ty
+        ldy #8
+_s      lda lc_sf,x
+        sta sc_name,y
+        beq _sd
+        inx
+        iny
+        bne _s
+_sd     sty sc_nlen
+        jsr scr_dyn
+        bcc _got
+        lda lc_ty
+        cmp #15
+        beq _none
+        cmp #5
+        bne _a
+        lda #10
+        bne _n
+_a      lda #15
+_n      sta lc_ty
+        bne _try
+_got    lda lc_ty
+        cmp #15
+        beq _nr
+        lda #1                  ; an override of ANSI or PETSCII goes out untouched
+        sta raw
+_nr     ldx cur
+        lda bstate,x
+        sta want
+        lda #1
+        sta fromb
+        jsr begin_screen
+        jsr run_sync
+        lda #0
+        sta raw
+        lda #13
+        jsr ed_pc
+        clc
+        rts
+_none   sec
+        rts
+lc_dn   .text "LOGON"
+lc_en   .text "LASTCALL"
+lc_sf   .null ".ANS"
+        .null ".P80"
+        .null ".P40"
+        .null ".ASC"
 
 n_dir   .null "PROF"
 n_file  .null "LASTCALL.BIN"
@@ -645,6 +780,10 @@ lc_mn   .null " min"
 lc_h8   #named "LCHEAD"
 lc_h4   #named "LCHEAD4"
 lc_no   #named "LCNONE"
+lc_r8   #named "LCROW"
+lc_r8o  #named "LCROWO"
+lc_r4   #named "LCROW4"
+lc_r4o  #named "LCROW4O"
 msg_flush = ed_flush
 MSG_DEF = SCR_MBD           ; the messages are sections of the BOARDS module (system/boards/MODULE.TXT)
         .include "msg.inc"

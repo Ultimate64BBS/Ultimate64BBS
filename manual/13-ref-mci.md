@@ -48,6 +48,7 @@ the same numbers mapped to the C64 palette.
 | `^Qj`*c* *n* `}` | jump to label *n* if the last comparison matches condition *c* |
 | `^Q`*n*`}` | a bare number is a label |
 | `^Q#0 NAME}` | run the P-File `NAME`, then the screen goes on |
+| `^Q#1 NAME}` | run the board command `NAME`, then the screen goes on. Only `LC` (the last callers) so far |
 | `^Q*`*n* *file*`}` | show a file below the board's folder, then the screen goes on |
 
 ## Variables (`^Qv`*n*`}`)

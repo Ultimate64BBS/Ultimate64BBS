@@ -11,7 +11,6 @@ VOTINGAREA   3  area VOTING
 P, PFILES  0  area PFILES
 G, GFILES    0  area GFILES
 LIST, L      0  entry SHOWBBS
-LC           0  entry SHOWLAST
 UL           0  entry UL
 J            1  entry CONF
 EA           3  entry EA

@@ -366,6 +366,10 @@ EU|Edit Info|
 [ZGEP]
 EP|Prefs|
 
+; Main grid cell for LC (Last Callers).
+[ZGLC]
+LC|Last Callers|
+
 ; Main grid cell for ? (More Cmds).
 [ZGH]
 ?|More Cmds|

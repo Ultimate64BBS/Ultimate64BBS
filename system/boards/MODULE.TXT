@@ -510,3 +510,19 @@ Netmail packet written.n1
 ; Last callers: nobody has called yet.
 [LCNONE]
 cnNo calls yet.n1
+
+; Last callers: a row (80 columns): handle v100, where from v101, logon v102, time v103 (padded: the columns line up).
+[LCROW]
+csv100} ckv101} cjv102} cmv103}n1
+
+; Last callers: the row of a caller who is on now (the time has its own colour).
+[LCROWO]
+csv100} ckv101} cjv102} clv103}n1
+
+; Last callers: a row (40 columns: two lines).
+[LCROW4]
+csv100} cjv102}n1  ckv101} cmv103}n1
+
+; Last callers: the row of a caller who is on now (40 columns).
+[LCROW4O]
+csv100} cjv102}n1  ckv101} clv103}n1

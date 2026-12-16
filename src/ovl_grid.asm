@@ -17,6 +17,23 @@ UR_MENU = 62            ; user record byte: EP item 3, bit 0 set = the classic l
 
 gr_entry:
         lda ovl_op
+        cmp #5
+        bne _g0
+        lda lit                 ; op 5: {#1 NAME} in a screen: LC runs LASTC.OVL op 4 (a list of the entries to come)
+        cmp #'L'
+        bne _x5
+        lda lit+1
+        cmp #'C'
+        bne _x5
+        lda lit+2
+        bne _x5
+        lda #OVL_LASTC
+        sta ov_chain
+        lda #4
+        sta ov_chain+1
+_x5     clc
+        rts
+_g0     lda ovl_op
         cmp #2
         bne _g1
         jmp gr_unk              ; op 2: an unknown command at the main menu: a number?

@@ -1643,6 +1643,7 @@ _unk    ldx cn
 ; {#0 NAME}: run a program. Here that is the PFile NAME: the text after the last / or : and before a dot, so a path
 ; written for C-Net (PFILES:Name/Name.rexx) names the PFile Name. The board starts it (ST_PF); the screen goes on
 ; after it. The name goes to lit (upper case, 16 characters at most).
+mc_runk .byte 0
 mc_c_run:
         jsr mc_skipsp
         lda #0
@@ -1681,6 +1682,8 @@ _nx     inc ZP_MP
 _e      ldy tmp2
         lda #0
         sta lit,y
+        lda argv                ; 0: a PFile, 1: a command (GRID.OVL op 5)
+        sta mc_runk
         ldx cn
         lda #ST_PF
         sta mc_state,x

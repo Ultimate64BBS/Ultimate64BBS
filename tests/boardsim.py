@@ -3007,23 +3007,40 @@ def main():
     ok &= check("CONF5: a private room is made by /R, refuses the uninvited, takes the invited, shows in /L, and /UN removes", b"has been INVITED" in d2 and b"Room 5  Private room" in d2, (d1[-300:], d2[-300:]))
 
     print("scenario LC: Last Callers")
+    vfs = dict(fs)
+    vfs[b"SYSTEM/LOGON/LASTCALL.ANS"] = b"<<LCART>>\r\n"
     script = [
         (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (r.send(1, 1, b"\x01" + b"10.0.0.1"), r.send(1, 2, b"\x01" + b"10.0.0.2"))),
         (lambda r: probed(1)(r) and probed(2)(r), lambda r, mc: (r.send(0, 1, ANSI_REPLY), r.send(0, 2, ANSI_REPLY))),
     ] + login(1, b"bob") + login(2, b"amy") + [
         (lambda r: seen(1, b"Main: ")(r) and seen(2, b"Main: ")(r), lambda r, mc: r.send(0, 2, b"lc\r")),
-        (seen(2, b"Last callers"), lambda r, mc: None),
+        (seen(2, b"<<LCART>>"), lambda r, mc: None),
         (seen(2, b"Main: ", 2), lambda r, mc: r.send(0, 1, b"o\r")),
         (seen(1, b"Are you sure"), lambda r, mc: r.send(0, 1, b"y")),
         (lambda r: r.count(2, 1) == 1, lambda r, mc: r.send(0, 2, b"lc\r")),
         (seen(2, b"Main: ", 3), stop),
     ]
-    mc, done, relay, uci, finished = run(prg, script, steps=250_000_000, vfs=fs)
+    mc, done, relay, uci, finished = run(prg, script, steps=250_000_000, vfs=vfs)
     d2 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(2))
     ok &= check("LC finished", done and finished, f"done={done} script={finished} d2={d2[-700:]}")
-    first, _, second = d2.partition(b"Last callers")[2].partition(b"Last callers")
+    first, _, second = d2.partition(b"<<LCART>>")[2].partition(b"<<LCART>>")
+    ok &= check("LC: LASTCALL.ANS replaces the heading", d2.count(b"<<LCART>>") == 2 and b"Handle           From" not in d2, d2[-300:])
     ok &= check("LC: both callers listed, newest first, online now", first.find(b"Amy") < first.find(b"Bob") and first.count(b"online now") == 2, first[-400:])
     ok &= check("LC: after bob logged off his call has its minutes, amy is still on", second.count(b"online now") == 1 and b"under 1 min" in second, second[-400:])
+
+    print("scenario LC2: {#1 LC} in WELCOME.ASC")
+    vfs = dict(fs)
+    vfs[b"SYSTEM/LOGON/WELCOME.ASC"] = b"\\+ Hello {v1}!\\n1{#1 LC}After the list\\n1"
+    script = [
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (r.send(1, 1, b"\x01" + b"10.0.0.1"), r.send(1, 2, b"\x01" + b"10.0.0.2"))),
+        (lambda r: probed(1)(r) and probed(2)(r), lambda r, mc: (r.send(0, 1, ANSI_REPLY), r.send(0, 2, ANSI_REPLY))),
+    ] + login(1, b"bob") + [
+        (seen(1, b"Main: "), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, steps=250_000_000, vfs=vfs)
+    d1 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+    ok &= check("LC2 finished", done and finished, f"done={done} script={finished} d1={d1[-500:]}")
+    ok &= check("LC2: the list comes inside the screen, the screen goes on after it, then the prompt", 0 < d1.find(b"Hello Bob!") < d1.find(b"online now") < d1.find(b"After the list") < d1.rfind(b"Main: "), d1[-500:])
 
     print("scenario B2: a 40 column PETSCII caller gets LOGON.P40")
     fsq = dict(fs)

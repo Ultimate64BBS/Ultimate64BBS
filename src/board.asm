@@ -2255,6 +2255,14 @@ sw_runpf:
         lda #ST_RUN
         sta mc_state,x          ; after the PFile the screen runs on
         jsr sw_suspend
+        lda mc_runk             ; {#1 NAME}: a command, not a PFile (GRID.OVL op 5 chains to its overlay)
+        beq _pf
+        lda #5
+        ldx #OVL_GRID
+        jsr ov_run
+        ldx cur
+        jmp sw_nopf
+_pf
         lda #<lit
         ldy #>lit
         jsr pf_find             ; C=1: no such PFile

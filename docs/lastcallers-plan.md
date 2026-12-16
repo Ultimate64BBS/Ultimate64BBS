@@ -43,3 +43,5 @@ and a second board's callers not shown.
 - **Rules:** the minutes are the clock difference (over midnight +1440); a record still `$FFFF` whose node has another caller or none shows `--`; the sysop (account 1) after the sysop updates his record instead of adding one; a hidden caller shows.
 - **Texts:** `LCHEAD`, `LCHEAD4`, `LCNONE` in the BOARDS `MODULE.TXT`. 80 columns one row (handle 16, from 20, logon 11, time); 40 columns two rows a caller (handle and logon, then from and time).
 - **Test:** `boardsim` scenario LC (two callers, one logs off). Not tested: the sysop rule, a registration, PETSCII 40 columns, `from` text.
+- **Art (2026-12-15):** `LOGON/LASTCALL.ANS`, `.P80`, `.P40`, `.ASC` (the board's own folder first, then SYSTEM) replace the heading when present, chosen by terminal as for the news art. LC is a global command (`GLOBAL.MEN`).
+- **In a screen (2026-12-15):** `{#1 LC}` (WELCOME.ASC and other screens) shows the list inside the screen: `mci.asm` keeps the number (`mc_runk`), `sw_runpf` calls GRID.OVL op 5, which chains to LASTC op 4 (the state page is left alone, the screen goes on afterwards). More names go into GRID op 5. Test: boardsim LC2.

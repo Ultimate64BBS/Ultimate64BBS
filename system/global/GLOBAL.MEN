@@ -20,4 +20,5 @@ NIGHT        3  entry NIGHT
 FTNIN        3  entry GETFTN
 ?, H, HELP   0  screen HELP
 O, OFF, Q    0  hangup
+LC           0  entry SHOWLAST
 VOTE         0  entry SHOWVOTE

@@ -38,9 +38,11 @@ _r      rts
 as_folder
         ldx cur
         lda n_fold,x
-        cmp #1                  ; in a folder: < and > (BASE P and X) go to the previous or next folder of the list it is in
+        cmp #1                  ; in a folder or a base: < and > (BASE P and X) go to the previous or next folder (base) of the list it is in: its art is shown
+        beq _fk
+        cmp #2
         bne _nf1
-        lda ms_req
+_fk      lda ms_req
         beq _nf1
         jsr as_sub
         cmp #'P'
@@ -51,6 +53,8 @@ _p1     cmp #'X'
         bne _nf1
         lda #0
 _mv     jsr as_move
+        lda #0
+        sta ms_req              ; (done here: the list of a base does not move again)
         lda as_got              ; it moved to another folder: its art is shown
         beq _nf1
         inc ar_art
@@ -442,7 +446,10 @@ _gb     lda as_cw
         jsr as_nb
         lda #0
         sta ms_req
-        jmp as_msgs
+        lda ovl_op
+        cmp #26                 ; (as_folder moved it before the art: the list follows after the art)
+        bne as_msgs
+        rts
 ; as_mnum: M n <number>: the number is a board of the list the base is in (as_select counts the same way); its name takes the number's place in cmd_arg (MSGS3.OVL
 ; wants a name). C=0: done; a word that is not a number must name a board of the list too (as_nmat); C=1: no such board (nothing is moved)
 as_mnum ldy #0

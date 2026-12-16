@@ -22,7 +22,7 @@
 v119}cgv108}ch: cjv109}
 ; EA/EU: a note line (v119) shown above the table, with the handle in v108.
 [EAMSG]
-n1ckv119}cjv108}n1q1
+n1ckv119} cjv108}n1q1
 ; EA: prompt for the new handle of the account.
 [EANAME]
 n1cgNew handlech: cjv108}

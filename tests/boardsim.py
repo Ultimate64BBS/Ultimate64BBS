@@ -1406,10 +1406,10 @@ def bases_scenario(prg, fs):
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
     ok = check("finished", done and finished, d[-600:])
-    ok &= check("the base's list: threads newest first, replies counted", d.find(b"Third post") < d.find(b"Second post") < d.find(b"First post") and b"(+2)" in d, d[-900:])
+    ok &= check("the base's list: threads oldest first (the newest at the bottom), replies counted", d.find(b"First post") < d.find(b"Second post") < d.find(b"Third post") and b"(+2)" in d, d[-900:])
     ok &= check("R 1 reads item one, R goes on to its responses 1/1 and 1/2 (the thread)", b"Item: 1\r\n" in d and b"Item: 1/1" in d and b"Item: 1/2" in d and b"Reply four" in d and b"More responses." in d, d[-900:])
     ok &= check("R 1/1 reads a response by its number, N reads item three (message five)", n(relay, b"Reply three") >= 2 and b"Item: 3" in d and b"Third body" in d, d[-900:])
-    ok &= check("the list shows item numbers (3, 2, 1: messages 3 and 4 are responses and have none)", re.search(rb"\n3 +Third post.*\n2 +Second post.*\n1 +First post", d, re.S) is not None, d[-900:])
+    ok &= check("the list shows item numbers (1, 2, 3: messages 3 and 4 are responses and have none)", re.search(rb"\n1 +First post.*\n2 +Second post.*\n3 +Third post", d, re.S) is not None, d[-900:])
     ok &= check("R 9 and R 1/5 say there is no such message", n(relay, b"No such message.") >= 2, d[-300:])
     ok &= check("Q leaves the base", n(relay, b"Local boards") >= 2, d[-300:])
     return ok
@@ -2227,19 +2227,19 @@ def manypf_scenario(prg, fs):
         (lambda r: n(r, b"Games") >= 1, send(b"1\r")),
         (lambda r: n(r, b"P01") >= 1, send(b"1\r")),
         (lambda r: n(r, H) >= 1, send(b"q\r")),
-        (lambda r: n(r, b"P01") >= 2, send(b"40\r")),
+        (lambda r: n(r, b"Games: ") >= 2, send(b"40\r")),
         (lambda r: n(r, H) >= 2, send(b"q\r")),
-        (lambda r: n(r, b"P01") >= 3, send(b"20\r")),
+        (lambda r: n(r, b"Games: ") >= 3, send(b"20\r")),
         (lambda r: n(r, H) >= 3, send(b"q\r")),
-        (lambda r: n(r, b"P01") >= 4, send(b"41\r")),
+        (lambda r: n(r, b"Games: ") >= 4, send(b"41\r")),
         (lambda r: n(r, H) >= 4 or n(r, b"Unknown command") >= 1, send(b"q\r")),
-        (lambda r: n(r, b"P01") >= 5, send(b"rel 41\r")),                # REL: a loaded PFile is read again (it was the last image)
+        (lambda r: n(r, b"Games: ") >= 5, send(b"rel 41\r")),                # REL: a loaded PFile is read again (it was the last image)
         (lambda r: n(r, b"Reloaded.") >= 1, send(b"41\r")),
         (lambda r: n(r, H) >= 5, send(b"q\r")),
-        (lambda r: n(r, b"P01") >= 6, send(b"rel 3\r")),                 # one in the middle: its images stay as dead space, the new ones go to the end
+        (lambda r: n(r, b"Games: ") >= 6, send(b"rel 3\r")),                 # one in the middle: its images stay as dead space, the new ones go to the end
         (lambda r: n(r, b"Reloaded.") >= 2, send(b"3\r")),
         (lambda r: n(r, H) >= 6, send(b"q\r")),
-        (lambda r: n(r, b"P01") >= 7, gone),                             # its file is gone: REL drops it
+        (lambda r: n(r, b"Games: ") >= 7, gone),                             # its file is gone: REL drops it
         (lambda r: n(r, b"Not loaded.") >= 1, send(b"5\r")),
         (lambda r: n(r, b"Unknown command") >= 1, stop)]
     mc, done, relay, uci, fin = run(prg, script, vfs=vfs, steps=400_000_000)

@@ -30,8 +30,15 @@ _n      iny
         sta bi_gstr + 19 * 32,y
         bne _n
         tya
+        bne _sp
+        lda bi_gstr + 19 * 32   ; no name: a note left in v119 (REL: the area, "P-Files") gets its space, a blank line (CR) does not
         beq _e
-        lda #' '
+        cmp #13
+        beq _e
+_f      iny
+        lda bi_gstr + 19 * 32,y
+        bne _f
+_sp     lda #' '
         sta bi_gstr + 19 * 32,y
         lda #0
         sta bi_gstr + 19 * 32 + 1,y

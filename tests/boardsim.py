@@ -1921,6 +1921,65 @@ def mainmenu_scenario(prg, fs):
     return ok
 
 
+def stack_scenario(prg, fs):
+    """command stacking: one line, several commands separated by ;. The first runs, the rest goes back as typed-ahead text and runs at the next prompts;
+    an unknown command drops the rest of its own line"""
+    men = b"?, H, HELP 0 entry MENU\r\nUL 1 entry UL\r\nEA 3 entry EA\r\n"
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    prompts = lambda r: strip(r).count(b"Main: ") - IDN[1]
+    print("scenario ;: command stacking")
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = men
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    script = [
+        (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+    ] + login(1, b"Boss") + [
+        (lambda r: prompts(r) >= 1, lambda r, mc: r.send(0, 1, b"?;n;o;n\r")),
+        (lambda r: strip(r).count(b"Are you sure") >= 1 and prompts(r) >= 3, lambda r, mc: r.send(0, 1, b"zzz;o\r")),
+        (lambda r: strip(r).count(b"Unknown command") >= 1, lambda r, mc: r.send(0, 1, b"\r")),
+        (lambda r: prompts(r) >= 5, stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and finished, d[-400:])
+    ok &= check("?;n;o;n: the question, N, O asks Are you sure, N: four prompts and no log off", d.count(b"global commands? (Y/n)") == 1 and d.count(b"Are you sure") == 1 and b"Goodbye" not in d, d[-500:])
+    ok &= check("an unknown command drops the rest of its line (zzz;o: O did not run)", d.count(b"Are you sure") == 1 and d.count(b"Unknown command") >= 1, d[-300:])
+    return ok
+
+
+def stackpf_scenario(prg, fs):
+    """PF1;3 (the same as PF;1;3) from the main menu: typed-ahead text skips the area's art and list and the folder's list: the PFile starts, then only its prompts show"""
+    print("scenario ;: P;1;3 straight into a PFile")
+    subprocess.check_call(["64tass", "-b", "-C", "-B", "-o", "build/HELLO.PF", "examples/hello.asm"], stdout=subprocess.DEVNULL)
+    pf = open("build/HELLO.PF", "rb").read()
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    vfs = dict(fs)
+    vfs[P("MAIN.MEN", "MAIN")] = b"PF 1 area PFILES\r\nUL 1 entry UL\r\n"
+    a0 = b"LOCAL/"
+    vfs[a0 + b"PFILES/_BBS/INDEX.MEN"] = b"TITLE 9 title P-Files\r\nQ, BACK 0 back\r\nL, S 0 entry BASE E\r\n# 0 select\r\n"
+    vfs[a0 + b"PFILES/_BBS/INDEX.LST"] = b"ITEM 0 folder GAMES Games\r\n"
+    lst = b"TITLE 9 title Games\r\n"
+    for i in range(1, 4):
+        nme = b"P%02d" % i
+        lst += b"ITEM 0 pfile " + nme + b" " + nme + b"\r\n"
+        vfs[a0 + b"PFILES/GAMES/" + nme + b"/" + nme + b".PF"] = pf
+    vfs[a0 + b"PFILES/GAMES/_BBS/INDEX.LST"] = lst
+    vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Boss", b"secret", 1, 3))
+    n = lambda r, t: strip(r).count(t)
+    H = b"Hello from a PFile"
+    script = [(lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")), (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY))] + login(1, b"Boss") + [
+        (lambda r: n(r, b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"pf1;3\r")),
+        (lambda r: n(r, H) >= 1, lambda r, mc: r.send(0, 1, b"q\r")),
+        (lambda r: n(r, b"Games: ") >= 1, stop)]
+    mc, done, relay, uci, fin = run(prg, script, vfs=vfs)
+    d = strip(relay)
+    ok = check("finished", done and fin, d[-400:])
+    ok &= check("the PFile ran", d.count(H) == 1, d[-400:])
+    ok &= check("no list of the area or of the folder was shown (the entries P01, P02 never appear)", b"P01" not in d.split(b"pf1;3")[-1] and b"P02" not in d, d[-400:])
+    return ok
+
+
 def menucols_scenario(prg, fs):
     """[COLS] in a MODULE.TXT: a menu of data rows goes 2 (the default), 3 or 4 to a line for callers of 80 columns"""
     print("scenario COLS: columns in the command menu")
@@ -3280,6 +3339,8 @@ def main():
     ok &= base_add_scenario(prg, fs)
     ok &= folder_move_scenario(prg, fs)
     ok &= mainmenu_scenario(prg, fs)
+    ok &= stack_scenario(prg, fs)
+    ok &= stackpf_scenario(prg, fs)
     ok &= menucols_scenario(prg, fs)
     ok &= numlogin_scenario(prg, fs)
     ok &= ovlmiss_scenario(prg, fs)

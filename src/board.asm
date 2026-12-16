@@ -3534,9 +3534,24 @@ main_top:
         ldx #B_RDS
         jmp start_screen
 
+; ck_feed: the zero ended text at ZP_CS goes into the node's input ring, then a CR
+ck_feed ldy #0
+        lda (ZP_CS),y
+        beq _cf
+        ldx cur
+        jsr ring_putc
+        inc ZP_CS
+        bne ck_feed
+        inc ZP_CS + 1
+        bne ck_feed
+_cf     lda #13
+        ldx cur
+        jmp ring_putc
+
 ; do_command: the command line in lbuf, run through the command tables (cmd.asm): the menu's own
 ; commands (SYSTEXT/MENU/MAIN.MEN) and the global ones (GLOBAL.MEN), or the built-in list.
-; Only the first command of a stacked line runs for now.
+; A stacked line (SB;L;1): the first command runs and the rest of the line goes back into the node's input ring as typed-ahead text with a CR, so the
+; prompt that follows reads it as the next line (the same as typing the commands one after the other; an unknown or denied one drops its own rest).
 do_command:
         ldx cur
         lda llen,x
@@ -3571,7 +3586,22 @@ _end    lda #0
         jsr cmd_step
         cmp #0
         bne _no                 ; unknown (2) or not cleared (3)
+        lda cmd_alen            ; an area typed with a number (B1): the number is the next command, as in B;1
+        beq _ns
         lda cmd_act
+        cmp #CA_AREA
+        bne _ns
+        lda #<cmd_arg
+        sta ZP_CS
+        lda #>cmd_arg
+        sta ZP_CS + 1
+        jsr ck_feed
+_ns     jsr cmd_ld_sp           ; ZP_CS = what is left of the line
+        ldy #0
+        lda (ZP_CS),y
+        beq _nr
+        jsr ck_feed
+_nr     lda cmd_act
         cmp #CA_HANGUP
         beq _hang
         cmp #CA_SCREEN
@@ -4238,7 +4268,18 @@ area_show:
         sta ovl_op
         lda #OVL_AREALST
         jsr ovl_call
-as_go   lda #1
+as_go   ldx cur
+        lda af_f
+        bne _sh
+        lda ring_head,x         ; keys are waiting (a stacked line, typed-ahead text): no art and no list, only the prompt, so P;1;5 goes straight on
+        cmp ring_tail,x
+        beq _sh
+        lda #0
+        sta ar_art
+        lda #SCR_PROMPT
+        ldx #B_PROMPT
+        jmp start_screen
+_sh     lda #1
         jsr set_bundle
         ldx cur
         lda n_area,x

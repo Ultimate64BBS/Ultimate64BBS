@@ -118,7 +118,7 @@ class Box:
         self.mem[self.L["ms_len_lo"]] = len(data) & 255
         self.mem[self.L["ms_len_hi"]] = len(data) >> 8
 
-    def run_screen(self, data, term, answers=b"", node=1, max_passes=400, flags=0):
+    def run_screen(self, data, term, answers=b"", node=1, max_passes=400, flags=0, width=0):
         """runs a screen to the end (or until it needs an answer that is not left);
         returns (bytes out, final state, passes)"""
         self.load_screen(data)
@@ -128,6 +128,8 @@ class Box:
         self.call("mci_term_set", a=term, x=node)
         if flags:
             self.mem[self.L["mc_flags"] + node] |= flags     # (the board sets 128 for the sections of a MODULE.TXT)
+        if width:
+            self.mem[self.L["mc_width"] + node] = width      # (the board sets 39 or 79 from the caller's columns)
         keys = bytearray(answers)
         out = bytearray()
         for p in range(max_passes):
@@ -167,6 +169,21 @@ def check(name, cond, detail=""):
 def main():
     ok = True
     box = Box()
+
+    print("raw PETSCII, 40 columns: a full row is ended explicitly (an 80 column terminal does not wrap it)")
+    row = bytes([0x41 + i % 26 for i in range(40)])
+    out, st, _ = box.run_screen(row + b"BBBBB", PET, flags=64, width=39)
+    ok &= check("40 columns: cursor left and CR after the 40th character, nothing at the end", out == row + b"\x9d\r" + b"BBBBB", out.hex())
+    out, st, _ = box.run_screen(row + b"BBBBB", PET, flags=64, width=79)
+    ok &= check("80 columns: untouched", out == row + b"BBBBB", out.hex())
+    out, st, _ = box.run_screen(row + b"\r" + b"BBBBB", PET, flags=64, width=39)
+    ok &= check("40 columns: a CR the file has itself is not doubled", out == row + b"\rBBBBB", out.hex())
+    out, st, _ = box.run_screen(b"\x1c" + row[:39] + b"Z\x12Q", PET, flags=64, width=39)
+    ok &= check("40 columns: colour codes and reverse are not characters", out == b"\x1c" + row[:39] + b"Z\x9d\r\x12Q", out.hex())
+    out, st, _ = box.run_screen(row + row, PET, flags=64, width=39)
+    ok &= check("40 columns: two full rows, the count starts again", out == row + b"\x9d\r" + row + b"\x9d\r", out.hex())
+    out, st, _ = box.run_screen(row + b"\x19q1", ANSI, flags=64, width=39)
+    ok &= check("ANSI callers are not touched", b"\x9d" not in out, out.hex())
 
     print("display codes")
     out, st, _ = box.run_screen(b"\x19f1\x19c6Hello\x19n2\x19c1red\x19q1", ANSI)

@@ -246,6 +246,7 @@ _raw    lda tmp                 ; {@64}: bytes go out untouched, except ^Y comma
         beq _br
 _rw     lda tmp
         jsr mc_emit
+        jsr mc_rawcol           ; (a 40 column PETSCII caller: the end of a full row)
         jmp _loop
 _y      jsr mc_ycmd
         jmp _loop
@@ -320,6 +321,47 @@ mc_peek:                    ; A = next source byte, not consumed (0 at the end)
         ldy #0
         lda (ZP_MP),y
         rts
+
+; mc_rawcol: a raw byte (tmp) went out to a PETSCII caller of 40 columns. A real 40 column screen wraps a full row by itself, an 80 column terminal
+; that was set to 40 does not: the next row would go on in the right half. So after the 40th character the row is ended here: cursor left (on both
+; kinds of screen the cursor is on the 40th column then), then CR (the start of the next row on both). Not when the file has its own CR next.
+mc_rawcol:
+        ldx cn
+        lda mc_term,x
+        cmp #TERM_PET
+        bne _rx
+        lda mc_width,x
+        cmp #60
+        bcs _rx
+        lda tmp
+        cmp #$0D
+        beq _z
+        cmp #$8D
+        beq _z
+        cmp #$93
+        beq _z
+        cmp #$13
+        beq _z
+        and #$60                ; printable: $20-$7F and $A0-$FF
+        beq _rx
+        inc mc_col,x
+        lda mc_col,x
+        cmp #40
+        bcc _rx
+        lda #0
+        sta mc_col,x
+        jsr mc_peek
+        cmp #$0D
+        beq _rx
+        cmp #$8D
+        beq _rx
+        lda #$9D
+        jsr mc_emit
+        lda #$0D
+        jmp mc_emit
+_z      lda #0
+        sta mc_col,x
+_rx     rts
 
 mc_dbl:                     ; A = the marker just read: C=1 (the second one is used up) when the next byte is the same
         sta tmp2

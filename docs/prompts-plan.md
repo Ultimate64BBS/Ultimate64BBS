@@ -1,5 +1,8 @@
 # Plan: PROMPTS.OVL, one place for the prompts that have a default (draft, not built)
 
+> **Status (2026-12-16, audit):** draft, not built (there is no PROMPTS.OVL).
+
+
 Written 2026-12-04, after the owner asked for edit-in-place (no `-` to clear) and said the other prompts would be
 `n/Y`, `y/N`, `No` and `Yes`.
 

@@ -93,7 +93,7 @@ changes them.
    Without an active board the boot stops in F3.
 
 The list shows the number, the board's name and `on` or `off`. Choosing a board opens its
-editor: Folder, BBS name, Color, IP-Relay, Active, then **Remove this board** and **BACK**.
+editor: Folder, BBS name, Color, IP-Relay, Networks (the FidoNet networks of the board), Active, then **Remove this board** and **BACK**.
 
 Rules:
 
@@ -101,7 +101,7 @@ Rules:
 - Any board may be switched off or removed; removing only drops the entry from the machine file and never touches
   the folder or its data.
 - The order of the list is the order callers see at the relay's menu.
-- A change to the list or to the active flags takes effect when the board is started again (RUN, or a reboot).
+- A change to the list or to the active flags takes effect when the board is started again: reboot the Ultimate (RUN is on the F3 screen only at start). The first account on each board is that board's sysop.
 
 To make a second board from an existing one (a test copy of your real board, for example), copy the board's folder on a
 PC, then add the copy in F3. The Ultimate cannot copy a folder itself. Give the copy its own name, and its own relay
@@ -139,7 +139,7 @@ At start the console prints what it found, line by line. Example with two boards
          Ultimate64 BBS v1.0 build 527
 Host Settings: /FLASH/CONFIG/U64BBS.CFG
 System Folder: /FLASH/U64BBS
-  Overlays 15 Modules 6 Menus 2
+  Overlays 51 Modules 6 Menus 2
 Board 1 Folder: /SD/PROD
   Changed Overlays 0 Modules 4 Menus 1
   Added   Modules 4

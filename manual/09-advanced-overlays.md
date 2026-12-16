@@ -82,9 +82,7 @@ No slot between 32 and 63 is free; 19-23 and 25-31 (REU bank 66) are.
 
 ## Replacing an overlay of your own
 
-`BOARD/OVERLAYS/<NAME>.OVL` replaces the shipped overlay of the same name, but **only when it was made for the running
-build**, and the overlays are shared by all boards, so it is not one board's own look (see *Running several boards*). One made for another build is skipped, with a message on the console and in the log, and the shipped one is used.
-After you install a new release, rebuild or remove your own overlays.
+Not yet. The overlays are loaded once from `SYSTEM/OVERLAYS` and shared by all boards, so a board cannot have an overlay of its own (a `BOARD/OVERLAYS` folder is not read). Change the sources and rebuild instead (next section).
 
 ## Writing or changing an overlay (developers)
 

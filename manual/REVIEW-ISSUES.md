@@ -46,3 +46,9 @@ The header comment of `src/mci.asm` says "see docs/skin.md", which does not exis
 
 `Ultimate64BBS/Ultimate64BBSRelay`: the projects target `net11.0`, but `.github/workflows/build.yml` installs `10.0.x`. Its README (reviewed
 and updated, uncommitted) now says .NET 11.
+
+## Audit 2026-12-16
+- **Item 1:** the `^Y@` flag 8 (no privileged codes) and the `^Qj` condition letters (`A E N G L`) are confirmed in `src/mci.asm` and now in chapter 13. The `r u o h b p ^ ! > <` arguments and the `^Q#`/`^Q*` forms are still unchecked.
+- **Item 3:** the PFile service table (chapter 10) matches `sdk/u64bbs.inc`; `api_mode` 2 and `api_files` X=2 are added. Resolved.
+- **Item 5:** the comment in `src/mci.asm` points to chapter 13 of the manual now (`docs/skin.md` never existed). Resolved.
+- **Items 2, 4, 6:** still open (a per-screen variable column; the PDF build is built by `scripts/mkmanual.py` and untested; the relay repository's .NET version).

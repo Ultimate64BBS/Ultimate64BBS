@@ -22,7 +22,7 @@ editor). It holds no `BOARD` folder: that is yours.
    FTP, USB, or the SD card in a PC. A C64 file system expects upper case names.
 3. **Run the program.** Start `U64BBS.PRG` from the Ultimate's file browser (or `LOAD"U64BBS",8,1` and `RUN`).
 4. **Set it up.** The first run has no machine file and opens the setup menu on the C64's own screen. Set the relay, add your
-   first board (its folder, name and colour) and choose RUN (see *Configuration*). The board starts after a short countdown.
+   first board (its folder, name and colour; a folder next to `SYSTEM` such as `/FLASH/U64BBS/BOARD` is safe, an upgrade only replaces `SYSTEM`), switch IP-Relay **Enabled** to `Y` and choose RUN (see *Configuration*, and *Adding a board* in the chapter on several boards for the screens in order). The release build starts at once.
 5. **Start the relay** and connect with a terminal program. The first account to register becomes the sysop.
 
 Each board makes what it needs in its own folder the first time it is needed: the accounts (`USERLIST.BIN`), one folder for each account under `USERS` (profile, mail and security question), the PFiles' stores next to their programs, and the daily log in `LOG`. There is no `DATA` folder.
@@ -31,13 +31,13 @@ Each board makes what it needs in its own folder the first time it is needed: th
 
 At the logon prompt type `NEW`. The first account created gets level 3 (sysop); every later account starts at level 0 (new,
 not yet validated) until you raise it (see *Accounts and security*). You can also log on at the console with F8, which logs
-on as the sysop without questions once an account exists.
+on as the sysop without questions once an account exists. Before any account exists F8 lets you register at the console, which is the way in while the relay is not up yet. A new account waits at level 0: `UL` lists the accounts and `EA`, item 5, raises one; level 0 can read the news, vote, see `WHO`, the user list and the last callers, and send feedback, and level 1 adds mail and posting.
 
 ## Updating to a new release
 
 **Back up first.** Back up your machine regularly, and always before you make any change, an upgrade included (at least `BOARD`, every board's folder, and the machine file; see *Backup* in the chapter *Operation*).
 
-Then replace `U64BBS.PRG` and the `SYSTEM` folder with those of the new release. Your settings (`/FLASH/CONFIG`), the accounts
+Then log everyone off and stop the board, delete `SYSTEM/OVERLAYS` (the overlays are named `NN-NAME.OVL` by slot: an old file in a slot would load beside the new one), and replace `U64BBS.PRG` and the `SYSTEM` folder with those of the new release. Start the program again: the build number on the boot screen shows the new version. Your settings (`/FLASH/CONFIG`), the accounts
 and logs (`BOARD`) and everything of yours (`BOARD`) are not in the release and stay as they are. F5 on the console
 reloads the screens without restarting; a new program or overlay needs a restart. Never edit files in `SYSTEM`: put your
 version in the same place under `BOARD`, so an upgrade can replace `SYSTEM` safely.

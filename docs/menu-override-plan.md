@@ -1,5 +1,8 @@
 # Plan: BOARD `.MEN` files add to, redefine and disable the stock commands (built 2026-12-04; kept for the reasoning, the result is in `design.md` and `areas.md`)
 
+> **Status (2026-12-16, audit):** built as written (board menus and screens override the shipped ones; per-board overlay overrides are design only, see `decisions.md`).
+
+
 Written 2026-12-04, after the owner asked: `GLOBAL.LOC` should be `GLOBAL.MEN`, with a way to add, redefine and
 disable stock commands. Applies to every menu: `MAIN.MEN`, `GLOBAL.MEN` and each area's `NAME.MEN`.
 

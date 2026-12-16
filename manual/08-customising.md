@@ -174,3 +174,7 @@ Ideally keep a second instance of the board, on a second Ultimate, to test on. (
 4. Add logon, welcome and banner art for ANSI and PETSCII.
 5. Start the board with your folder, press F5, and walk through as a new caller on ANSI and on PETSCII.
 6. Back up `BOARD`.
+
+## Example: change a screen
+
+Here *BOARD* means the board's folder from F3. To change the logon screen, copy `SYSTEM/LOGON/LOGON.ASC` (the shipped one is plain text; an `.ANS` file next to it is used for ANSI callers instead) to `BOARD/LOGON/`, edit the copy, upload it with an upper case name and press F5 on the console. The board uses your copy and leaves the shipped one alone. `{v110}` is the board's name on the New account screen only; other screens say it in their own text.

@@ -17,8 +17,7 @@ edits and reloads without rebuilding anything.
   every board has its own folder with `BBS.CFG` (name, colour, relay ports), its own accounts, mail, logs, screens, menus and
   PFiles. A caller picks the board at the relay (a menu, when there is more than one). Callers of one board never see or
   reach those of another (WHO, online messages and the conference are per board). The overlays, the nodes and the relay
-  link are shared. Each board uses its own REU banks: 2 MB serves two boards, 4 MB four. See [docs/install.md](docs/install.md)
-  and the sysop manual chapter *Running several boards*.
+  link are shared. Each board uses its own REU banks (the board needs a 16 MB REU). See the sysop manual chapter *Running several boards*.
 - If the relay is unreachable the board keeps running: the status frame says "Link down: incoming calls not
   working", local logon still works, and the link is retried every 5 seconds (not during a local call).
 - Logon with a handle and password (`NEW` at the prompt registers; the first account is the sysop).
@@ -29,7 +28,7 @@ edits and reloads without rebuilding anything.
   with per-terminal overrides, and a board's own versions in its folder (`BOARD/...` for a single board).
 - A dated text log in the board's `LOG/YYYYMMDD.TXT`.
 - A boot console that shows what was loaded (the system folder, then each board's own and added modules) with a short
-  countdown (`BOOTSECS`, 5 seconds; Enter starts at once, Space pauses).
+  countdown (`BOOTSECS`; the release build has none (0), a development build waits; Enter starts at once, Space pauses).
 - It runs with the KERNAL and BASIC ROMs banked out: its own console, keyboard, clock and interrupt
   (`src/kfree.asm`), which frees about 16 KB.
 
@@ -46,7 +45,7 @@ edits and reloads without rebuilding anything.
 
 Unzip `U64BBS-<version>.zip` onto the Ultimate's flash or SD card, so that `U64BBS.PRG` and the
 `U64BBS` folder sit side by side, then run `U64BBS.PRG`. The first run opens the setup menu (F3): set the host and add a board.
-Details and settings: [docs/install.md](docs/install.md). The sysop manual (`U64BBS-<version>-manual.pdf`, source in `manual/`, built by `scripts/mkmanual.py` with pandoc and WeasyPrint) is released beside the zip.
+Details and settings: the sysop manual (chapters *Installation* and *Configuration*; `docs/install.md` in the repository). The sysop manual (`U64BBS-<version>-manual.pdf`, source in `manual/`, built by `scripts/mkmanual.py` with pandoc and WeasyPrint) is released beside the zip.
 
 ## Keys (on the C64U)
 

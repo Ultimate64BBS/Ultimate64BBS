@@ -1,5 +1,8 @@
 # Netmail through MS and MR (plan of 2026-12-13; steps 1-4 built the same day, see decisions.md; the Names switch use, replies and the transport are not)
 
+> **Status (2026-12-16, audit):** built 2026-12-13 (netmail through `MS` and `MR`, NMAIL.OVL). The test is `boardsim.py` `ftnin_scenario`, not `tests/ftnsim.py`.
+
+
 Owner's decisions (2026-12-13): **any caller may send netmail, no cap per caller**; **a netmail for a name the board does not know goes to the sysop**.
 Plan first, build after the owner agrees (CLAUDE.md: big features are planned with the owner).
 

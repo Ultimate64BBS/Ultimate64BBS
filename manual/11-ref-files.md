@@ -14,8 +14,10 @@ The program and the shipped files live in the system folder; the machine file is
 /SD/PROD/                        a board's folder: any path, one folder for each board
   BBS.CFG                        the board's own settings: NAME, VIA, TPORT, SPORT, COLOR
   PALETTE.TXT                    your colours (optional; used instead of the shipped one, as a whole)
-  LASTCALL.BIN                   the last callers (written by the board)
-  BBSLIST.LST                    the board's own BBS list (the shipped list is `SYSTEM/BBSLIST/BBSLIST.LST`)
+  PROF/LASTCALL.BIN              the last callers: 10 records, written by the board (one list for each board)
+  PROF/BBSLIST.LST               the board's own BBS list (the shipped list is `SYSTEM/BBSLIST/BBSLIST.LST`; `L` shows both)
+  PROF/FTN/IN/  PROF/FTN/OUT/    FidoNet packets: in (imported by `FTNIN` and the nightly run) and out (written by `NM` and by mail to a netmail address)
+  FTN1.CFG .. FTN8.CFG           the networks of the board (F3, Networks row: one file each, up to eight)
   USERS/<NNN>/*.PTR              each caller's read pointers
   OVERLAYS/*.OVL                 (not yet: the overlays are shared by all boards)
   <MODULE>/                      your versions of screens, menus and MODULE.TXT (a MODULE.TXT holds only the sections you change)

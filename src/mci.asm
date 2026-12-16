@@ -10,7 +10,7 @@
 ; Both C-Net command forms are understood:
 ;   ^Y c a     two bytes: a command letter and one argument character
 ;   ^Q c n ... }   (printed as {c n ...}) a letter, a number and more
-; Implemented (see docs/skin.md): display codes, colors, cursor, indentation
+; Implemented (see the manual, chapter 13): display codes, colors, cursor, indentation
 ; and word wrap, @ flags, and the script tier: labels, T tests, J jumps,
 ; ? yes/no, G key, W wait, V variables (registers).
 ;

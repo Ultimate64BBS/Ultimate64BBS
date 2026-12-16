@@ -48,7 +48,7 @@ without colours and cursor moves. A caller inside a PFile (a game) is not shown 
 ## The first logon
 
 The first account that is created becomes the sysop. A new caller types `NEW` at the logon prompt and answers the
-sign-up questions (handle, password, real name, a security question for a forgotten password). Press F8 on the
+sign-up questions (handle, password, username as `First.Last`, a security question for a forgotten password). Press F8 on the
 console to log on as the sysop without any of this.
 
 ## Sysop commands
@@ -101,8 +101,13 @@ them, change the level they need or add areas.
 | `/CC name` | start a private chat |
 | `/X`, `/X J`, `/X N` | your settings: show them, hide or show the join and leave notices, use your handle instead of your name in rooms of real names (kept in your account) |
 | `/XR`, `/XR n text` | the room's settings (its controller or the sysop): topic, names, access levels, capacity, doors, chaos (11), lurk timeout (13, minutes), entry message (16) and exit message (17) |
-| `/IN name`, `/UN name`, `/PA`, `/CO`, `/PE` | invite and uninvite a caller (also one who is not on), and the room's other controls |
+| `/IN name`, `/UN name` | invite and uninvite a caller (also one who is not on) |
+| `/PA name` | pass the room's control to another caller |
+| `/NA text` | name (give a topic to) the room |
+| `/CO`, `/PE` | the sysop only: take control of any room, make a room permanent |
 | `-name text`, `+name text`, `!text`, `=text` | whisper, address, yell, action |
+
+The caller who makes a private room is its **controller**: the controller invites, uninvites, passes control and sets the room up with `/XR`. `/XR` lists items 1 topic, 2 names, 6 access, 7 doors, 9 show on `/L`, 10 public, 11 chaos, 12 capacity, 13 lurk timeout, 16 entry message and 17 exit message; `/XR n value` sets one, and the two messages are 30 characters at most. To change the sysop's rooms, copy `[CCROOMS]` from `SYSTEM/MAIN/MODULE.TXT` into `BOARD/MAIN/MODULE.TXT` and edit it (one topic a line, up to three rooms), then press F5.
 
 An idle caller in a private room moves to the lobby after the lurk timeout. `CC name reason` outside the conference pages a caller and puts you both in a room of two.
 
@@ -153,12 +158,18 @@ Mail, feedback and the test file are written in one of two editors. Each caller 
 ### Message bases
 
 `B` at the main menu opens the Boards area, a list of message bases (and folders of bases). The prompt shows where you are, as a path such as `Boards/General:`; a board can change the brackets and colours of it. Enter a base by its number. In a base:
-`L` lists the boards, `S` scans the threads, `<` and `>` go to the previous and next board, a number jumps to that board, `R n` reads
+`L` lists the boards, `S` scans the threads (in P-Files and G-Files `L` and `S` are the same command), `<` and `>` go to the previous and next board, a number jumps to that board, `R n` reads
 item n (a thread is an item, and only its first post has a number; `R n/k` reads the k-th response, `R` alone goes on along the thread), `N` reads what is new, and after each message the prompt "More responses. Respond, Pass, or ENTER to continue>" waits for one key (ENTER the next response, `P` pass, `Q` quit, `R` respond, `A` again, `L` the last response, `?` the keys); the key you press is echoed as a word (Again, Last, Pass, Quit, Respond), `P` posts a message (it asks the subject for a new thread and an optional `To:` account), `RES` answers the message read last and `Q` goes back.
 Posting uses the same line or visual editor as mail (`.S` saves). The board remembers how far each caller has read in each base.
 On a 40-column (PETSCII) terminal the scan leaves out the author and the date. The sysop can kill a message with `K n` (for good: there is no undelete); `RB` rebuilds the index from the message files (after copying messages in by hand, or if the index is damaged); `E n` edits the text of a message in the line editor (`.S` saves it, `.A` aborts); `M n BASE` moves a message to another base (a copy there, deleted here). `TAG` and `NET` (sysop) put a FidoNet echo's area tag and its network on a base; `NM` writes a netmail; `FTNIN` imports FidoNet mail now (it also runs in the nightly maintenance). The networks of a board (up to eight) are set in its F3 editor (Networks row): Enter or 1-8 opens one, and on a network's page D deletes it. Netmail (`NM`) and the import (`FTNIN`) use all eight.
 
 `U` at the main menu opens UD Boards, the file bases. They list and read like message bases, and in a file base `D n` downloads a file, `U` uploads one (ZMODEM) and the sysop's `K` removes a file.
+
+## Last callers
+
+`LC` (level 0, from any menu) shows the ten most recent calls on this board, newest first: handle, where from (the *From* line of the profile), logon date and time and minutes online (`online now` for a caller who is on). A hidden caller (`HI`) shows too: hiding only affects `WHO`. Every call is a line, a new registration counts, a wrong password does not, and if the sysop was the previous caller a new sysop logon updates that line instead of adding one. The list is the file `PROF/LASTCALL.BIN`, one for each board. A 40-column PETSCII caller gets two rows a caller.
+
+The heading is the section `LCHEAD` (`LCHEAD4` for 40 columns, `LCNONE` for an empty list) of the BOARDS module; art in `LOGON/LASTCALL.ANS`, `.P80`, `.P40` and `.ASC` (your board's folder first, then `SYSTEM`) replaces it. The MCI code `{#1 LC}` puts the list inside any screen, for example `WELCOME.ASC`.
 
 ## Voting
 
@@ -181,10 +192,14 @@ A P-File is a program written for the board (see the PFile SDK in the repository
 by copying its folder into `BOARD/<AREA>/` (the area that will list it: `BOARD/PFILES/MINES/MINES.PF`) and adding an entry with the area editor (`A` in the P-Files menu).
 Only one caller at a time can be inside a P-File marked single-player. After adding or changing a P-File press F5.
 
+## FidoNet
+
+The board reads and writes FidoNet packets and nothing more: it does no mailer or tosser work. A tosser or mailer on a PC (binkd, say) moves the packets to and from the board's folders `PROF/FTN/IN` and `PROF/FTN/OUT`, for example by FTP. Set a network up on the console: F3, the board, the **Networks** row, Enter or 1-8 for a network. Each network is a file `FTN1.CFG` .. `FTN8.CFG` in the board folder with the keys `NET` (its name), `ADR` (your address `zone:net/node[.point][@domain]`), `ON` (Y or N), `ORG` (origin line) and `RN` (Y: send the username as the name). A message base joins a network with `TAG` (the echo's area tag) and `NET` (the network), inside the base. `FTNIN` imports the packets now (the nightly run does too); `NM` and `MS` with a netmail address write the outgoing packets.
+
 ## Maintenance
 
 Once a day (default 04:00) the board deletes daily log files older than `LOGDAYS` (default 30, never less than 7).
-Settings are in `BOARD/MAINT.CFG` (see *Configuration*). With several boards the maintenance does not yet run for every board (see *Running several boards*). The `NIGHT` command runs it now. The log gets the
+Settings are in `BOARD/MAINT.CFG` (see *Configuration*). With several boards the maintenance does not yet run for every board (see *Running several boards*). The same run imports the FidoNet packets (see *FidoNet* below). The `NIGHT` command runs it now. The log gets the
 line `MAINT OLD LOGS DELETED` when files were deleted. Mail, accounts and messages are never deleted.
 
 ## Logs
@@ -199,6 +214,8 @@ sysop actions. Read them on a PC by copying them off the Ultimate (FTP).
 - **Occasionally:** check the free space on the flash, SD card or USB drive that holds the board.
 
 ## Backup
+
+To restore: unzip the release, copy the board folders back and put the machine file into `/FLASH/CONFIG`.
 
 Back up regularly, and always before you make any change to the board, the relay or the PC they run on.
 

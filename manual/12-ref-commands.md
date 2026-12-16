@@ -26,14 +26,15 @@ area you are in (P-Files, G-Files, Boards, UD Boards); see *Customising* to rena
 | `OLM` | 1 | send a one-line message to someone online |
 | `WHO` | 0 | who is online |
 | `NIGHT` | 3 | run the nightly maintenance now |
-| `FTNIN` | 3 | import the FidoNet packets from `FTN/IN` into the message bases now (the nightly run does it too) |
+| `TERM` | 0 | change the terminal type and the columns for this call (it asks again, as at the logon; nothing is saved in the account) |
+| `FTNIN` | 3 | import the FidoNet packets from `PROF/FTN/IN` into the message bases now (the nightly run does it too) |
 
 ## Main menu only (MAIN.MEN)
 
 | Command | Level | What it does |
 | --- | --- | --- |
 | `?`, `H`, `HELP` | 0 | the command list of the main menu, then the global one |
-| a number | 0 | the area of that number in the grid: P-Files, G-Files, Boards, UD Boards |
+| a number | 0 | the area of that number in the grid: P-Files, G-Files, Boards, UD Boards, and Voting (the Voting entry of the grid is the `ITEM` line of `MAIN.MEN`) |
 | `P`, `PFILES` | 0 | the P-Files area (games and programs) |
 | `G`, `GFILES` | 0 | the G-Files area |
 | `B`, `BOARDS` | 0 | the Boards area (message bases) |
@@ -44,6 +45,9 @@ area you are in (P-Files, G-Files, Boards, UD Boards); see *Customising* to rena
 | `V`, `VOTE` | 0 | the Voting Booth (see "Voting" in the operation chapter) |
 | `N`, `NEWS` | 0 | the News (see "News" in the operation chapter) |
 | `L`, `LIST` | 0 | the BBS list |
+| `VOTING` | 0 | the Voting Booth (same as `V`) |
+| `NEWSAREA` | 3 | the News as an area: the sysop's way to its area editor (`A`, `AL`, ...) |
+| `VOTINGAREA` | 3 | the Voting Booth as an area, for the sysop |
 
 ## In every area (its `_BBS/INDEX.MEN`)
 
@@ -53,6 +57,8 @@ area you are in (P-Files, G-Files, Boards, UD Boards); see *Customising* to rena
 | `Q`, `BACK`, `/` | 0 | back up one level (`Q!` goes straight to the main prompt) |
 | a number | 0 | enter that entry |
 | `<`, `>` | 0 | the previous and next folder or board |
+| `TITLE` | 9 | not a command: the line of the menu file that gives the place its title (a caller never types it) |
+| `VIEW` | 0 | News and Voting: the same as a number, read the item |
 
 ## P-Files and G-Files
 
@@ -64,6 +70,7 @@ area you are in (P-Files, G-Files, Boards, UD Boards); see *Customising* to rena
 | `AT` | 3 | edit an entry's title and level |
 | `K` | 3 | remove an entry |
 | `ML` | 3 | move an entry |
+| `REL n` | 3 | P-Files only: read PFile n of the list from the card again now (a PFile whose file is gone is unloaded), without an F5 |
 | `X` | 3 | alphabetize the list |
 | `AO` | 3 | adopt orphans: files in the folder that are not in the list become entries |
 
@@ -82,7 +89,7 @@ area you are in (P-Files, G-Files, Boards, UD Boards); see *Customising* to rena
 | `E n`, `EDIT n` | 3 | edit the text of message n in the line editor |
 | `RB`, `REBUILD` | 3 | rebuild the index of the base from its message files |
 | `TAG`, `NET` | 3 | the echo's area tag and network of this base (a typed line is up to 16 characters) |
-| `NM` | 3 | send netmail: asks address, name, subject and text, writes a packet to `FTN/OUT` |
+| `NM` | 3 | send netmail: asks address, name, subject and text, writes a packet to `PROF/FTN/OUT` |
 | `A name [level] [title]` | 3 | add a base (the area editor's `B` entry); `AL` adds a folder, `AT`, `ML`, `X` as above, `KL` removes an entry or a base |
 
 ## Inside UD Boards (file bases)

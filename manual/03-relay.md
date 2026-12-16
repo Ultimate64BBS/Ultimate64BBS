@@ -49,7 +49,7 @@ The link between the Ultimate and the relay is plain, unencrypted TCP with no pa
 ## Tell the board where the relay is
 
 On the Ultimate press F3 (setup), open **IP-Relay** in the HOST part and set the relay's host name or address and the
-registration port 6400 (the relay's `BbsPort`). See *Configuration*. Save: the board connects, and the relay reports it in the Windows Event Log
+registration port 6400 (the relay's `BbsPort`), and set **Enabled** to `Y` (the default is `N`: a board with the relay off answers only the console). Use Test to check the link. The Ultimate's own address is in its network settings menu; the relay needs it in step 2 of the installation above. See *Configuration*. Save: the board connects, and the relay reports it in the Windows Event Log
 (source `Ultimate64BBSRelay`).
 
 ## Let callers in from the Internet

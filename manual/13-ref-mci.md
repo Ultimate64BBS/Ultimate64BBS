@@ -45,7 +45,7 @@ the same numbers mapped to the C64 palette.
 | `^Yw`*n* | wait *n* seconds |
 | `^Yd`*n* | wait *n* sixtieths of a second (1-255) |
 | `^Qt`*n* *m* `}` | compare variable *n* with a literal (`#text`) or another variable |
-| `^Qj`*c* *n* `}` | jump to label *n* if the last comparison matches condition *c* |
+| `^Qj`*c* *n* `}` | jump to label *n* if the last comparison matches condition *c*: `A` always, `E` equal, `N` not equal, `G` greater, `L` less |
 | `^Q`*n*`}` | a bare number is a label |
 | `^Q#0 NAME}` | run the P-File `NAME`, then the screen goes on |
 | `^Q#1 NAME}` | run the board command `NAME`, then the screen goes on. Only `LC` (the last callers) so far |

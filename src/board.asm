@@ -2076,12 +2076,11 @@ _rr     ldx cur
         sta mc_width,x
         lda raw                 ; an override (.ANS/.P40/.P80) goes out untouched
         beq _nr
-        lda fromb               ; (fromb 2 = a message said by msg_say: never an override, raw is stale from the art before it)
-        cmp #2
-        beq _nr
         lda mc_flags,x
         ora #64
         sta mc_flags,x
+        lda #0                  ; (used up: a message said later is no override, raw would be stale)
+        sta raw
 _nr     lda mc_flags,x          ; {*n f}: n is ORed into the flags of the file it shows
         ora mc_shfl
         sta mc_flags,x
@@ -4351,8 +4350,6 @@ _have   clc
         beq _rl
         jsr ar_len              ; a banner goes out untouched and at once (a list that says "no files" needs the buffer: the art stays)
         jsr ar_run
-        lda #0
-        sta raw
         lda ms_lo               ; (the list starts at an empty buffer)
         sta $F7
         lda ms_hi

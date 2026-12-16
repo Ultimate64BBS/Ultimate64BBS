@@ -27,7 +27,7 @@ _e      sty sc_nlen
         ldx cur
         lda bstate,x
         sta want
-        lda #2                  ; (2: a message, see begin_screen)
+        lda #1
         sta fromb
         jsr begin_screen
         jsr run_sync

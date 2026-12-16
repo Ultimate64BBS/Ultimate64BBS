@@ -18,7 +18,7 @@ CCB      = TR_BASE + ED_MAXTL   ; $9400: the text being built
         jmp cc_entry
 ED_COLOR = 0
         .include "edmin.asm"
-CC_LEAN = 1
+CC_LEAN = 2
         .include "cccom.asm"
 CPQ = 0
         .include "ccpcom.asm"
@@ -45,7 +45,13 @@ cx_main
         adc cc_l
         sta cc_ee
         lda ovl_op
-        cmp #1
+        cmp #4
+        bne _o4
+        jmp cx_list
+_o4     cmp #5
+        bne _o5
+        jmp cx_ent
+_o5     cmp #1
         bne cx_off
         lda #<w_xr
         ldy #>w_xr
@@ -84,11 +90,13 @@ _vs     stx cc_mp               ; the value starts here
         lda cx_n
         cmp #1
         beq cx_topic
+        cmp #16
+        beq cx_entry
         cmp #6
         beq cx_acc
         cmp #12
         beq cx_cap
-        ldy #3
+        ldy #4
 _t      cmp xn,y
         beq _tg
         dey
@@ -100,6 +108,95 @@ _tg     ldx cp_p
         sta cc_rf,x
         jmp cx_show
 cx_na   jmp cp_na
+
+; op 5: a caller has moved into a private room: the room's entry message, if it has one, is shown to him
+cx_ent  ldx cur
+        lda cc_room,x
+        sec
+        sbc #3
+        jsr cp_fetch
+        lda cp_ent+32
+        beq _e
+        ldx #31
+_c      lda cp_ent+32,x
+        sta bi_gstr + 9 * 32,x
+        dex
+        bpl _c
+        lda #<n_rmsg
+        ldy #>n_rmsg
+        jsr msg_say
+_e      jmp cc_end
+n_rmsg  .null "CCRMSG"
+
+; ---- op 4: the end of /L: the private rooms the caller may see (CCP.OVL passes it on) ----
+cx_list lda #1
+        sta cp_p
+_p      ldx cp_p
+        jsr cp_valid
+        bcs _nx
+        ldx cp_p
+        lda cc_rf,x
+        and #4                  ; (shown to everybody)
+        bne _show
+        ldx cur                 ; shown to the callers in it and to the sysop
+        lda n_level,x
+        cmp #3
+        bcs _show
+        lda cc_room,x
+        sec
+        sbc #3
+        cmp cp_p
+        bne _nx
+_show   lda cp_p
+        clc
+        adc #3
+        ldx #1
+        jsr cc_vd
+        lda cp_p
+        jsr cp_topic
+        lda #<n_lprv
+        ldy #>n_lprv
+        jsr msg_say
+        ldx #0
+_w      stx cc_x
+        lda bstate,x
+        cmp #B_CC
+        bne _nn
+        lda cc_room,x
+        sec
+        sbc #3
+        cmp cp_p
+        bne _nn
+        jsr cc_same
+        bne _nn
+        txa
+        jsr cc_hv
+        lda cc_x
+        ldx #3
+        jsr cc_vd
+        lda cc_x
+        clc
+        adc #1
+        ldx cp_p
+        cmp cc_rc,x
+        beq _ct
+        lda #<n_lwho
+        ldy #>n_lwho
+        bne _sy
+_ct     lda #<n_lwhc
+        ldy #>n_lwhc
+_sy     jsr msg_say
+_nn     ldx cc_x
+        inx
+        cpx #6
+        bcc _w
+_nx     inc cp_p
+        lda cp_p
+        cmp #6
+        bcc _p
+        jmp cc_end
+
+
 
 ; ops 2 and 3: /IN name and /UN name of an account that is not logged on (CCQ.OVL found nobody on the board): the account is looked up
 ; in the user list, its number is put in (or taken out of) the invited list. The line is parsed again here.
@@ -179,14 +276,22 @@ _nb     lda #<n_nobody
         ldy #>n_nobody
         jmp cc_say
 
+cx_entry
+        lda #32                 ; 16: the entry message, 30 characters from cp_ent+32
+        ldx #62
+        bne cx_tx
 cx_topic
+        lda #0
+        ldx #15
+cx_tx   sta cx_u
+        stx cx_t
         lda cp_p
         jsr cp_fetch
-        ldy #0
+        ldy cx_u
         ldx cc_mp
 _c      cpx cc_ee
         bcs _ce
-        cpy #15
+        cpy cx_t
         bcs _ce
         lda omsg,x
         sta cp_ent,y
@@ -268,7 +373,12 @@ cx_cap  ldx cc_mp
 ; the menu: the variables v102 the topic, v103 names, v104 access, v105 doors, v106 show, v107 public, v101 capacity
 cx_show lda cp_p
         jsr cp_topic
-        lda #3
+        ldx #31                 ; the entry message is the string v109
+_em     lda cp_ent+32,x
+        sta bi_gstr + 9 * 32,x
+        dex
+        bpl _em
+        lda #4
         sta cx_i
 _r      ldy cx_i
         ldx cp_p
@@ -334,11 +444,11 @@ _v      sta ZP_STR+1
         ldy #>n_xr
         jmp cc_say
 
-xn      .byte 2, 7, 9, 10
-xm      .byte $10, $02, $04, $08
-xv      .byte 3, 5, 6, 7
-xs0     .word s_hand, s_open, s_no, s_no
-xs1     .word s_real, s_clos, s_yes, s_yes
+xn      .byte 2, 7, 9, 10, 11
+xm      .byte $10, $02, $04, $08, $01
+xv      .byte 3, 5, 6, 7, 0
+xs0     .word s_hand, s_open, s_no, s_no, s_no
+xs1     .word s_real, s_clos, s_yes, s_yes, s_yes
 s_open  .null "Open"
 s_clos  .null "Closed"
 s_yes   .null "Yes"

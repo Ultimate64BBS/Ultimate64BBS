@@ -14,6 +14,20 @@ cc_note lda #1
         jsr cc_mark
 ; cc_name: the handle of this node's caller is added to CCB
 cc_name ldx cur
+        lda cc_room,x           ; a room of chaos shows no names
+        cmp #4
+        bcc _nm
+        sbc #3
+        tax
+        lda cc_rf,x
+        and #1
+        beq _nm
+        ldy cc_p
+        lda #'?'
+        sta CCB,y
+        inc cc_p
+        rts
+_nm     ldx cur
         lda n_uidx,x
         jsr ur_get
         ldy #UR_NAME
@@ -512,6 +526,7 @@ n_notext .null "CCNOTEXT"
 n_olok   .null "CCOLMOK"
 
 ; cc_nm: the name at cc_ap (a word: one digit is a port, else the start of a handle): C=0 and cc_tg = the node, cc_mp = where the text after it starts.
+        .if CC_LEAN < 2                 ; (CCX.OVL looks up no names)
 ; A = 0: a caller in the conference, in this room; A = 3: any caller logged on; A = 2: one who paged this caller and waits; A = 1: a caller who can get an online message (not in the conference). Always of this board, never the caller.
 cc_nm   sta cc_md
         ldx cc_ap
@@ -638,6 +653,7 @@ _y      clc
         rts
 _n      sec
         rts
+        .endif
 
 cc_ch   .byte 0
 cc_md   .byte 0

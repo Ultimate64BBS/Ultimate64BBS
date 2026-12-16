@@ -41,20 +41,24 @@ cp_s    .byte 0
 cp_new  .byte 0
 cp_cnt  .byte 0
 cp_t    .byte 0
-cp_ent  .fill 32, 0
+cp_ent  .fill 64, 0           ; 0-15 the topic, 16-31 the invited accounts, 32-62 the entry message
 
 cp_na   lda #<n_noav
         ldy #>n_noav
         jmp cc_say
 
 ; ---- the REU entry of a port's room ----
-cp_reu  asl a
-        asl a
-        asl a
-        asl a
-        asl a
-        sta reu_off
-        lda #$C6
+cp_reu  sta reu_off             ; the entry of port A is at $C600 + A * 64
+        lda #0
+        sta reu_off+1
+        ldx #6
+_m      asl reu_off
+        rol reu_off+1
+        dex
+        bne _m
+        lda reu_off+1
+        clc
+        adc #$C6
         sta reu_off+1
         lda #ED_BANK
         sta reu_bank
@@ -62,7 +66,7 @@ cp_reu  asl a
         sta reu_c64
         lda #>cp_ent
         sta reu_c64+1
-        lda #32
+        lda #64
         sta reu_len
         lda #0
         sta reu_len+1

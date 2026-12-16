@@ -45,7 +45,11 @@ ccp_main
         ldx cur
         lda #0
         sta llen,x
-        jmp cp_list
+        lda #OVL_CCX            ; (the private rooms of /L are CCX.OVL op 4)
+        sta ov_chain
+        lda #4
+        sta ov_chain+1
+        jmp ed_flush
 _ln     ldx cur                 ; the line
         lda llen,x
         sta cc_l
@@ -86,7 +90,7 @@ _go     lda cur
         iny
         tya
         sta cc_rc,x
-        ldx #31
+        ldx #63
         lda #0
 _z      sta cp_ent,x
         dex
@@ -289,75 +293,11 @@ _nh     lda #<n_hint
         ldy #>m_joined
         jsr cc_add
         jsr cc_bcast
-        jmp cc_end
-
-; ---- 3: the end of /L ----
-cp_list lda #1
-        sta cp_p
-_p      ldx cp_p
-        jsr cp_valid
-        bcs _nx
-        ldx cp_p
-        lda cc_rf,x
-        and #4                  ; (shown to everybody)
-        bne _show
-        ldx cur                 ; shown to the callers in it and to the sysop
-        lda n_level,x
-        cmp #3
-        bcs _show
-        lda cc_room,x
-        sec
-        sbc #3
-        cmp cp_p
-        bne _nx
-_show   lda cp_p
-        clc
-        adc #3
-        ldx #1
-        jsr cc_vd
-        lda cp_p
-        jsr cp_topic
-        lda #<n_lprv
-        ldy #>n_lprv
-        jsr msg_say
-        ldx #0
-_w      stx cc_x
-        lda bstate,x
-        cmp #B_CC
-        bne _nn
-        lda cc_room,x
-        sec
-        sbc #3
-        cmp cp_p
-        bne _nn
-        jsr cc_same
-        bne _nn
-        txa
-        jsr cc_hv
-        lda cc_x
-        ldx #3
-        jsr cc_vd
-        lda cc_x
-        clc
-        adc #1
-        ldx cp_p
-        cmp cc_rc,x
-        beq _ct
-        lda #<n_lwho
-        ldy #>n_lwho
-        bne _sy
-_ct     lda #<n_lwhc
-        ldy #>n_lwhc
-_sy     jsr msg_say
-_nn     ldx cc_x
-        inx
-        cpx #6
-        bcc _w
-_nx     inc cp_p
-        lda cp_p
-        cmp #6
-        bcc _p
-        jmp cc_end
+        lda #OVL_CCX            ; the room's entry message (CCX.OVL op 5)
+        sta ov_chain
+        lda #5
+        sta ov_chain+1
+        jmp ed_flush
 
 cp_na3  jmp cp_na
 ; ---- 4: the commands CCQ.OVL did not take ----

@@ -3080,6 +3080,27 @@ def main():
     ok &= check("CONF8 finished", done and finished, f"done={done} script={finished} d1={d1[-500:]} d2={d2[-500:]}")
     ok &= check("CONF8: an account that is not logged on is invited by name, enters the room later, and an unknown name is refused", b"Bob has been INVITED." in d2 and b"You're in the private room #5." in d1, (d1[-300:], d2[-300:]))
 
+    print("scenario CONF9: /XR 11 chaos and 16 the entry message")
+    script = [
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (r.send(1, 1, b"\x01" + b"10.0.0.1"), r.send(1, 2, b"\x01" + b"10.0.0.2"))),
+        (lambda r: probed(1)(r) and probed(2)(r), lambda r, mc: (r.send(0, 1, ANSI_REPLY), r.send(0, 2, ANSI_REPLY))),
+    ] + login(1, b"bob") + login(2, b"amy") + [
+        (lambda r: seen(1, b"Main: ")(r) and seen(2, b"Main: ")(r), lambda r, mc: r.send(0, 1, b"conf\r")),
+        (seen(1, b"You're here alone."), lambda r, mc: r.send(0, 2, b"conf\r")),
+        (lambda r: seen(2, b"Here: ")(r) and seen(1, b"Amy joined")(r), lambda r, mc: r.send(0, 2, b"/r\r")),
+        (seen(2, b"You're in the private room #5."), lambda r, mc: r.send(0, 2, b"/xr 10\r")),
+        (seen(2, b"Public room.. Yes"), lambda r, mc: r.send(0, 2, b"/xr 16 Welcome aboard\r")),
+        (seen(2, b"Entry msg.... Welcome aboard"), lambda r, mc: r.send(0, 2, b"/xr 11\r")),
+        (seen(2, b"Chaos....... Yes"), lambda r, mc: r.send(0, 1, b"/r 5\r")),
+        (lambda r: seen(1, b"You're in the private room #5.")(r) and seen(1, b"Welcome aboard")(r), lambda r, mc: r.send(0, 2, b"hi chaos\r")),
+        (seen(1, b"?: hi chaos"), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, steps=250_000_000, vfs=fs)
+    d1 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+    d2 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(2))
+    ok &= check("CONF9 finished", done and finished, f"done={done} script={finished} d1={d1[-500:]} d2={d2[-500:]}")
+    ok &= check("CONF9: the entry message is shown to a caller who moves in, and chaos shows lines without names", b"Welcome aboard" in d1 and b"Amy: hi chaos" not in d1, (d1[-300:], d2[-300:]))
+
     print("scenario LC: Last Callers")
     vfs = dict(fs)
     vfs[b"SYSTEM/LOGON/LASTCALL.ANS"] = b"<<LCART>>\r\n"

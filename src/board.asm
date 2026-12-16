@@ -3441,6 +3441,7 @@ from_done:
         sta n_area,x
         jmp to_welcome
 
+
 ; --- EU: the caller edits his profile (LOCAL/PROFILE/NNN.TXT; the REG overlay reads and writes it) ---
 ; Two fields for now, asked one after the other: 1 where he is from (16 characters), 2 his banner (47). Enter keeps what
 ; is there, a minus clears it. n_ea (the account an EA edits) is the field number here.
@@ -4774,6 +4775,9 @@ cc_len  .fill 6, 0              ; per node: the bytes waiting in its conference 
 cc_room .fill 6, 0              ; per node: its conference room (0 the lobby, 1-3 the sysop's rooms; CC.OVL)
 cc_mask .fill 12, 0             ; conference: per node the ports it muffled (6), then the ports it hides from (6), a bit per port (CC.OVL)
 cc_inv  .fill 6, 0              ; conference: per node the port + 1 of the caller it paged for a private chat (0: none; CCR.OVL)
+cc_rf   .fill 6, 0              ; conference: per port the private room of that port: $80 in use, $40 everybody invited, $20 permanent, $10 real names (CCP.OVL)
+cc_rc   .fill 6, 0              ; conference: per port the controller of its private room (node + 1, 0 none)
+cc_nr   .fill 6, 0              ; conference: per node 1 = uses the handle in a real-name room (/NA)
 xf_run: lda #1
         ldx #OVL_ZSEND
         jmp ov_run

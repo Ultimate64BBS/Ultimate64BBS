@@ -14,17 +14,39 @@ cc_note lda #0
 cc_name ldx cur
         lda n_uidx,x
         jsr ur_get
+        ldy #UR_NAME
+        ldx cur
+        lda cc_room,x           ; in a private room of real names the username is shown (unless the caller chose /NA: his handle)
+        cmp #4
+        bcc _go
+        sbc #3
+        tax
+        lda cc_rf,x
+        and #$10
+        beq _go
+        ldx cur
+        lda cc_nr,x
+        bne _go
+        lda ur_rec+64
+        beq _go
+        ldy #64
+_go     sty cc_dp
         ldx #0
-_n      cpx #16
+_n      cpx #20
         bcs _d
-        lda ur_rec+2,x
+        stx cc_cn
+        ldx cc_dp
+        lda ur_rec,x
         beq _d
+        inc cc_dp
         ldy cc_p
         sta CCB,y
         inc cc_p
+        ldx cc_cn
         inx
         bne _n
 _d      rts
+cc_cn   .byte 0
 ; cc_add: AY = a text (zero ended) is added to CCB
 cc_add  sta ZP_STR
         sty ZP_STR+1
@@ -337,6 +359,7 @@ n_hint   .null "CCHINT"
 n_ent    .null "CCENTER"
 n_nor    .null "CCNOROOM"
 n_same   .null "CCSAME"
+n_noav   .null "CCNOAV"
 n_unk    .null "CCUNK"
 n_help   .null "CCHELP"
 n_lhd    .null "CCLHEAD"
@@ -467,7 +490,7 @@ n_notext .null "CCNOTEXT"
 n_olok   .null "CCOLMOK"
 
 ; cc_nm: the name at cc_ap (a word: one digit is a port, else the start of a handle): C=0 and cc_tg = the node, cc_mp = where the text after it starts.
-; A = 0: a caller in the conference, in this room; A = 2: one who paged this caller and waits; A = 1: a caller who can get an online message (not in the conference). Always of this board, never the caller.
+; A = 0: a caller in the conference, in this room; A = 3: any caller logged on; A = 2: one who paged this caller and waits; A = 1: a caller who can get an online message (not in the conference). Always of this board, never the caller.
 cc_nm   sta cc_md
         ldx cc_ap
         stx cc_ws
@@ -498,6 +521,8 @@ _n      stx cc_x
         beq _m0
         cmp #2
         beq _m2
+        cmp #3
+        beq _m3
         bne _m1
 _m0     lda bstate,x
         cmp #B_CC
@@ -521,6 +546,12 @@ _m2     lda bstate,x            ; mode 2: a caller who paged this one and waits 
         cmp cc_room,x
         bne _nx
         beq _bd
+_m3     lda node_state,x        ; mode 3: any caller who is logged on (an invitation, or the end of one)
+        cmp #2
+        bne _nx
+        lda n_in,x
+        beq _nx
+        bne _bd
 _m1     lda node_state,x
         cmp #2
         bne _nx
@@ -621,6 +652,19 @@ cc_clr  ldx cur
         sta cc_inv,x
         sta cc_mk,x
         sta cc_mk+6,x
+        sta cc_nr,x
+        ldy #5                  ; (a private room this caller had is without a controller now)
+        lda cur
+        clc
+        adc #1
+_rc     cmp cc_rc,y
+        bne _nc
+        pha
+        lda #0
+        sta cc_rc,y
+        pla
+_nc     dey
+        bne _rc
         lda cur
         jsr cc_bit
         eor #$FF
@@ -632,3 +676,76 @@ _mk     lda cc_mk,x
         dex
         bpl _mk
         rts
+
+; cc_cnt: Z=0 when another caller of this board is in the room of the caller in node cur
+cc_cnt  ldx #5
+_n      stx cc_x
+        cpx cur
+        beq _s
+        lda bstate,x
+        cmp #B_CC
+        bne _s
+        jsr cc_same
+        bne _s
+        ldy cur
+        lda cc_room,x
+        cmp cc_room,y
+        bne _s
+        lda #1
+        rts
+_s      ldx cc_x
+        dex
+        bpl _n
+        lda #0
+        rts
+
+; cc_osend: node cc_tg gets an online message: ZP_STR = its text, cc_n2 = its length (47 at most); the time, and the sender (this node)
+cc_osend
+        lda cc_tg
+        jsr mul48
+        sta cc_dp
+        ldy #0
+_c      cpy cc_n2
+        bcs _e
+        lda (ZP_STR),y
+        ldx cc_dp
+        sta inbox,x
+        inc cc_dp
+        iny
+        cpy #47
+        bcc _c
+_e      ldx cc_dp
+        lda #0
+        sta inbox,x
+        lda cc_tg               ; the time: olm_time + target * 6
+        asl a
+        sta cc_n
+        asl a
+        clc
+        adc cc_n
+        tay
+        ldx #0
+        lda clk_ok
+        beq _none
+_t      lda clk_buf+15,x
+        sta olm_time,y
+        inx
+        iny
+        cpx #5
+        bcc _t
+        lda #0
+        sta olm_time,y
+        beq _f
+_none   lda s_nolog,x
+        sta olm_time,y
+        inx
+        iny
+        cpx #6
+        bcc _none
+_f      ldy cc_tg
+        lda cur
+        clc
+        adc #1
+        sta olm_from,y
+        rts
+

@@ -390,28 +390,6 @@ _nw     lda #<n_hint
         ldy #>n_ent
         jmp msg_say
 
-; cc_cnt: Z=0 when another caller of this board is in the room of the caller in node cur
-cc_cnt  ldx #5
-_n      stx cc_x
-        cpx cur
-        beq _s
-        lda bstate,x
-        cmp #B_CC
-        bne _s
-        jsr cc_same
-        bne _s
-        ldy cur
-        lda cc_room,x
-        cmp cc_room,y
-        bne _s
-        lda #1
-        rts
-_s      ldx cc_x
-        dex
-        bpl _n
-        lda #0
-        rts
-
 ; /R [n]: to the room n (0 is the lobby); without a number back to the lobby
 cc_rm   ldx cc_ap
         cpx cc_ee
@@ -422,14 +400,19 @@ cc_rm   ldx cc_ap
         cmp #10
         bcs _bad
         bcc _got
-_lob    lda #0
+_lob    lda #1                  ; /R alone: between the lobby and the caller's own private room (CCP.OVL)
+        jmp cc_fwd
 _got    sta cc_tn2
         ldx cur
         cmp cc_room,x
         beq _same
         cmp #4
+        bcc _pub
+        cmp #9
         bcs _bad
-        jsr cc_rt               ; (the room must exist)
+        lda #2                  ; a private room: CCP.OVL
+        jmp cc_fwd
+_pub    jsr cc_rt               ; (the room must exist)
         bcs _bad
         ldx cur
         lda cc_room,x
@@ -512,7 +495,8 @@ _nx     inc cc_r
         lda cc_r
         cmp #4
         bcc _rm
-        jmp cc_end
+        lda #3                  ; the private rooms: CCP.OVL op 3
+        jmp cc_fwd
 ; cc_punct: A = - + ! = : a line of one of the forms: - name text (a whisper), + name text (said to the room, to a name), ! text (a yell), = text (an action)
 cc_punct
         sta cc_ch
@@ -631,6 +615,14 @@ _nt     lda #<n_notext
         ldy #>n_notext
         jmp cc_say
 
+; cc_fwd: A = an op of CCP.OVL (private rooms): it runs next with this line (llen is put back for it)
+cc_fwd  sta ov_chain+1
+        ldx cur
+        lda cc_l
+        sta llen,x
+        lda #OVL_CCP
+        sta ov_chain
+        jmp ed_flush
 msg_flush jmp ed_flush         ; (the output the overlay has collected is sent before a message)
 MSG_DEF = SCR_PROMPT            ; the texts are sections of MAIN's MODULE.TXT
         .include "msg.inc"

@@ -69,9 +69,14 @@ _c      lda #<w_cc
         cmp cc_ee
         bcs _use
         jmp cc_pair
-_u      lda #<n_unk
-        ldy #>n_unk
-        jmp cc_say
+_u      ldx cur                 ; not a command of this overlay: CCQ.OVL has the rest (/IN /UN /PA /CO /PE /XR /NA) and says Unknown
+        lda cc_l
+        sta llen,x
+        lda #OVL_CCQ
+        sta ov_chain
+        lda #4
+        sta ov_chain+1
+        jmp ed_flush
 _use    lda #<n_cuse
         ldy #>n_cuse
         jmp cc_say
@@ -104,7 +109,6 @@ ccr_pu  lda #<n_cuse
 n_cuse   .null "CCCUSE"
 n_page   .null "CCPAGE"
 n_pair   .null "CCPAIR"
-n_noav   .null "CCNOAV"
 m_ty0    .null "Wants to chat: type CC "
 m_ty1    .null " - type CC "
 
@@ -243,56 +247,6 @@ _e      lda cc_p
         lda #>CCB
         sta ZP_STR+1
         jmp cc_osend
-
-; cc_osend: node cc_tg gets an online message: ZP_STR = its text, cc_n2 = its length (47 at most); the time, and the sender (this node)
-cc_osend
-        lda cc_tg
-        jsr mul48
-        sta cc_dp
-        ldy #0
-_c      cpy cc_n2
-        bcs _e
-        lda (ZP_STR),y
-        ldx cc_dp
-        sta inbox,x
-        inc cc_dp
-        iny
-        cpy #47
-        bcc _c
-_e      ldx cc_dp
-        lda #0
-        sta inbox,x
-        lda cc_tg               ; the time: olm_time + target * 6
-        asl a
-        sta cc_n
-        asl a
-        clc
-        adc cc_n
-        tay
-        ldx #0
-        lda clk_ok
-        beq _none
-_t      lda clk_buf+15,x
-        sta olm_time,y
-        inx
-        iny
-        cpx #5
-        bcc _t
-        lda #0
-        sta olm_time,y
-        beq _f
-_none   lda s_nolog,x
-        sta olm_time,y
-        inx
-        iny
-        cpx #6
-        bcc _none
-_f      ldy cc_tg
-        lda cur
-        clc
-        adc #1
-        sta olm_from,y
-        rts
 
 ; /OLM name text: an online message for a caller at a prompt (it shows when they are idle there), like the OLM command
 cc_olm  lda #1

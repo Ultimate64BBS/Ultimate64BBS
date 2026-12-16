@@ -100,7 +100,7 @@
 
 ; Conference: /? the commands.
 [CCHELP]
-n1ckConference commandsn1n1cj/L        : List the rooms and the callers in them.n1/R n      : Move to room n (/R alone: the lobby).n1/W  /WH   : Who is in this room / who is on the board.n1/OLM n x  : Send an online message (n: a port or a name).n1-n text   : Whisper to a caller in the room.n1+n text   : Say to the room, to a caller.n1!text     : Yell.  =text : An action.n1/MU n /HI n : Muffle / hide from a caller (again: off).n1/Q        : Leave the conference.n1n1
+n1ckConference commandsn1n1cj/L        : List the rooms and the callers in them.n1/R n      : Move to room n (/R alone: your private room, or back).n1/IN /UN /PA /XR /NA : Invite, uninvite, pass control, set up, name.n1/W  /WH   : Who is in this room / who is on the board.n1/OLM n x  : Send an online message (n: a port or a name).n1-n text   : Whisper to a caller in the room.n1+n text   : Say to the room, to a caller.n1!text     : Yell.  =text : An action.n1/MU n /HI n : Muffle / hide from a caller (again: off).n1/Q        : Leave the conference.n1n1
 
 ; Conference: /L the heading.
 [CCLHEAD]
@@ -161,6 +161,74 @@
 ; Private chat: nobody to page, or no answer is possible.
 [CCNOAV]
 n1cnNot available.n1
+
+; Private room: the caller enters it (v101 the room number, v102 the topic).
+[CCPRIV]
+n1clYou're in the private room #v101}. The topic here is v102}.n1
+
+; Private room: just made.
+[CCHINT2]
+cmUse /XR to set up the room, then /IN to invite callers.n1
+
+; Private room: /IN name (v100 the handle).
+[CCINV]
+n1cl---- v100} has been INVITED.n1
+
+; Private room: /IN *.
+[CCINVA]
+n1cl---- ALL callers have been INVITED.n1
+
+; Private room: how many invitations were sent as online messages (v101).
+[CCOLMN]
+cl---- v101} OLM invitation(s) were sent.n1
+
+; Private room: /IN with nothing after it.
+[CCINUSE]
+n1ck/IN name invites a caller, /IN * everybody. /UN removes one.n1
+
+; Private room: /UN name (v100 the handle).
+[CCUNI]
+n1cl---- v100} is no longer invited.n1
+
+; Private room: /UN *.
+[CCUNA]
+n1cl---- Nobody is invited now.n1
+
+; Private room: /PA name (v100 the handle).
+[CCPASS]
+n1clYou passed control to v100}.n1
+
+; Private room: /CO.
+[CCCTL]
+n1clYou are in control of the room.n1
+
+; Private room: /PE on.
+[CCPEON]
+n1clThe room is permanent.n1
+
+; Private room: /PE off.
+[CCPEOF]
+n1clThe room is no longer permanent.n1
+
+; Private room: /XR (v102 the topic, v103 Handles or Real names).
+[CCXR]
+n1ckRoom preferences:n1cj 1. Topic......... v102}n1 2. User names.... v103}n1co/XR 1 text sets the topic, /XR 2 changes the names.n1
+
+; Private room: /NA, the real name is used.
+[CCNAON]
+n1clYou use your real name in real-name rooms.n1
+
+; Private room: /NA, the handle is used.
+[CCNAOF]
+n1clYou use your handle in real-name rooms.n1
+
+; Private room in /L (v101 the room number, v102 the topic).
+[CCLPRV]
+clRoom v101}  cjPrivate room  Topic: v102}n1
+
+; Private room in /L: its controller (v100 handle, v103 port).
+[CCLWHC]
+ck  # v100}  cm(port v103})n1
 
 ; Conference: the sysop's rooms 1-3, one topic a line (the lobby is room 0, always there). A room with no line does not exist.
 [CCROOMS]

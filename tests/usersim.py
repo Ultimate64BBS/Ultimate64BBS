@@ -23,6 +23,9 @@ def scenario(prg, fs):
     fs2[b"SYSTEM/LOGON/WELCOME.ASC"] = b"WELCOMEFILE Welcome, \x11v1}!\r\n"          # shown after a registration and after every logon
     fs2[b"LOCAL/VOTING/_BBS/INDEX.MEN"] = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "system", "voting", "_BBS", "INDEX.MEN"), "rb").read()   # (the commands of the area VOTING)
     fs2[b"LOCAL/VOTING/_BBS/INDEX.LST"] = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "system", "voting", "_BBS", "INDEX.LST"), "rb").read()   # (its one base)
+    fs2[b"SYSTEM/BBSLIST/BBSLIST.LST"] = (b"TEST BBS ONE|one.example.org:6400|Springfield, USA|Image|C64|1||||new|A test board.\n"   # (the seed list: the repo ships none)
+                                          b"TEST BBS TWO|two.example.org:6400|Shelbyville, USA|Color 64|C64|||www.example.org|||Another.\n"
+                                          b"TEST BBS THREE|three.example.org:23|Capital City, USA|Amiga BBS|Amiga|||||||\n")
     fs2[b"LOCAL/USERS"] = b"U64U" + bytes([2, 0, 1, 0]) + rec(b"Sysop", b"letmein", sysop_salt, 3, 3)
     seen_n = {}
     snap = {}

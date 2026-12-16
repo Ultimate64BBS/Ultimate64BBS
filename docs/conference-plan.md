@@ -264,3 +264,11 @@ CC.OVL now includes `edmin.asm` instead of `edlib.asm` (it only needs the output
 - Joining clears the caller's own masks and the caller's bit in everybody's, so a new caller on a port starts clean.
 - Not yet: the guard on the page and the private pair (step d); the board-wide `MUF`/`HI` are not checked in the conference. CC.OVL is 3,481 of 3,584 bytes: step (d)/(e) will need `CCR.OVL`.
 - Test: `boardsim.py` scenario `CONF3`.
+
+## Step (d) built (2026-12-15): the private chat, `CC.OVL` split
+- **New overlay `CCR.OVL`** (slot 63, `src/ovl_ccr.asm`): `/MU`, `/HI`, `/OLM` (moved out of CC.OVL) and `/CC` / the entry `CC`. `cccom.asm` is the code and data CC.OVL and CCR.OVL both include (colours, name lookup `cc_nm`, the delivery to the room `cc_bcast`, the masks, `cc_clr`). CC.OVL passes a `/` line it does not know to CCR.OVL (`ov_chain`, llen still set); CC.OVL 3,304 bytes, CCR.OVL 2,738.
+- **The pair is a room of two.** `CC name [reason]` (at a prompt) or `/CC name [reason]` (in a room) puts the pager in the room 3 + his port (4-8; `/L` shows only 0-3 and `/R n` refuses above 3, so nobody can walk in), sets `cc_inv` (core, 6 bytes: the port + 1 of the caller paged) and sends the caller an online message `reason - type CC Pager` (the OLM inbox, `olm_from`, `olm_time`; seen at his next idle prompt, with the muffle, hide and one-message-waiting rules). The one who answers types `CC pager` (or `/CC pager`): the name is matched among callers who paged him and wait in their own pair room (`cc_nm` mode 2). Both then see the notices and lines of the room only. Refusals all say `Not available.` (no such caller, muffled the pager, pager hid from him, the console).
+- `/Q` cancels a page (clears `cc_inv`) or leaves the pair; the partner is told `*** X left.` and stays in the room alone (it is not closed for him: he leaves with `/Q`). Joining clears `cc_inv` of the node, so a hang-up leaves no stale invitation.
+- Not done from the plan for this step: the log lines (`CHAT ...`), going back to the earlier room at the end (a pair that began in a room ends at the prompt), a help topic of its own (the CONF help has a paragraph).
+- Core: `cc_inv` 6 bytes (headroom 421). Texts `CCCUSE CCPAGE CCPAIR CCNOAV` in MAIN's `MODULE.TXT`, the `CC` line in GLOBAL.MEN and `ZCCC` in GLOBAL's `MODULE.TXT`.
+- Test: `boardsim.py` scenario `CONF4`.

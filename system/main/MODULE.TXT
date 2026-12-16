@@ -146,6 +146,22 @@
 [CCHIOFF]
 n1clNo longer hidden from v100}.n1
 
+; Private chat: CC with no name.
+[CCCUSE]
+n1ckCC name [reason]: page a caller to chat privately. CC name: answer a page.n1
+
+; Private chat: the pager waits (v100 the handle).
+[CCPAGE]
+n1clPaging v100}... /Q cancels.n1
+
+; Private chat: the pair is made (v100 the handle).
+[CCPAIR]
+n1clYou are in a private chat with v100}. /Q leaves.n1
+
+; Private chat: nobody to page, or no answer is possible.
+[CCNOAV]
+n1cnNot available.n1
+
 ; Conference: the sysop's rooms 1-3, one topic a line (the lobby is room 0, always there). A room with no line does not exist.
 [CCROOMS]
 General chat

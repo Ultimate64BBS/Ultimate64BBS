@@ -1,9 +1,10 @@
-; ovl_cc.asm - the conference (CC): callers chat with each other, a line at a time (see docs/overlay.md)
+; ovl_cc.asm - the conference (CC.OVL): callers chat with each other, a line at a time (see docs/overlay.md)
 ;
 ; Entered with ovl_op:
 ;   1  the caller typed the entry CONF: he joins (B_CC), the others are told, "who is here" is shown
 ;   2  a line was typed (omsg, llen): /Q leaves, /W says who is here, anything else goes to the others as "Name: text"
 ;   3  a line waits in this node's inbox and nothing is being typed (line_key in board.asm): it is shown
+; The code and data it shares with CCR.OVL (/MU /HI /OLM /CC, the private chat) is cccom.asm.
 ; Rooms (docs/conference-plan.md): cc_room (core, per node) is the room of a caller: 0 the lobby, 1-3 the sysop's rooms (the section CCROOMS of
 ; MAIN's MODULE.TXT, one topic a line). Lines, /W, joins and leaves stay inside a room. The commands (a line starting with /): /L /R /W /Q /?
 ; The inbox of a node is REU bank 12, $C000 + node * 256 (cc_len = the bytes in it). Lines are ASCII, CR ends one.
@@ -20,6 +21,7 @@ CCB      = TR_BASE + ED_MAXTL   ; $9400: the text being built
         jmp cc_entry
 ED_COLOR = 0
         .include "edmin.asm"
+        .include "cccom.asm"
 
 cc_entry
         jsr cc_getcol
@@ -67,7 +69,12 @@ _nv     cmp #'M'              ; entry CM: NM, netmail (NMAIL.OVL)
         lda #OVL_NMAIL
         ldx #1
         bne _ch
-_e      cmp #'E'              ; entry CE: E n, the sysop edits a message (MSGS3.OVL)
+_e      cmp #'C'              ; entry CC: the private chat (CCR.OVL op 1)
+        bne _e2
+        lda #OVL_CCR
+        ldx #1
+        bne _ch
+_e2     cmp #'E'              ; entry CE: E n, the sysop edits a message (MSGS3.OVL)
         bne cc_jn
         lda #OVL_MSGS3
         ldx #32
@@ -91,19 +98,7 @@ cc_jn   ldx cur
         lda #0
         sta llen,x
         sta cc_len,x
-        sta cc_room,x           ; (the lobby)
-        sta cc_mk,x             ; (nobody muffled or hidden from: a new caller on this port starts clean)
-        sta cc_mk+6,x
-        lda cur
-        jsr cc_bit
-        eor #$FF
-        sta cc_n
-        ldx #11
-_mk     lda cc_mk,x
-        and cc_n
-        sta cc_mk,x
-        dex
-        bpl _mk
+        jsr cc_clr              ; (the lobby, nobody muffled or hidden from, no page waiting: a new caller on this port starts clean)
         lda #<n_intro
         ldy #>n_intro
         jsr msg_say
@@ -145,7 +140,10 @@ _n1     cmp #'-'                ; the one-line forms: - whisper, + address, ! ye
         jmp cc_text
 _pn     jmp cc_punct
 _done   jmp ed_flush
-cc_quit jsr cc_note
+cc_quit ldx cur
+        lda #0
+        sta cc_inv,x            ; (a page that nobody answered is cancelled)
+        jsr cc_note
         lda #4
         jsr cc_mark
         lda #<m_left
@@ -231,392 +229,6 @@ _x      lda #3                  ; (the caller types in the text colour)
         jsr cc_pc
         jmp ed_flush
 
-; cc_note: a new text in CCB: "*** " and the handle, cc_p = its end
-cc_note lda #0
-        sta cc_p
-        lda #4
-        jsr cc_mark
-        lda #<m_stars
-        ldy #>m_stars
-        jsr cc_add
-        lda #1
-        jsr cc_mark
-; cc_name: the handle of this node's caller is added to CCB
-cc_name ldx cur
-        lda n_uidx,x
-        jsr ur_get
-        ldx #0
-_n      cpx #16
-        bcs _d
-        lda ur_rec+2,x
-        beq _d
-        ldy cc_p
-        sta CCB,y
-        inc cc_p
-        inx
-        bne _n
-_d      rts
-; cc_add: AY = a text (zero ended) is added to CCB
-cc_add  sta ZP_STR
-        sty ZP_STR+1
-        ldy #0
-_l      lda (ZP_STR),y
-        beq _r
-        sty cc_y
-        ldy cc_p
-        sta CCB,y
-        inc cc_p
-        ldy cc_y
-        iny
-        bne _l
-_r      rts
-
-; cc_same: X = a port: Z=1 when it is on the board of the caller in node cur (X is kept)
-cc_same stx cc_sx
-        jsr cc_bd
-        sta cc_sb
-        ldx cur
-        jsr cc_bd
-        ldx cc_sx
-        cmp cc_sb
-        rts
-cc_bd   cpx #0
-        bne _r
-        lda con_bd
-        rts
-_r      lda node_board,x
-        cmp bd_na
-        bcc _k
-        lda #0
-_k      tay
-        lda bd_ai,y
-        rts
-cc_sx   .byte 0
-cc_sb   .byte 0
-; cc_bcast: CCB (cc_p bytes) goes to the inbox of every other caller in the conference
-cc_bcast
-        ldx #5
-_n      stx cc_x
-        cpx cur
-        beq _s
-        lda cc_only             ; (a whisper: the one it names)
-        bmi _all
-        cpx cc_only
-        bne _s
-_all    lda bstate,x
-        cmp #B_CC
-        bne _s
-        jsr cc_same             ; only callers of the same board
-        bne _s
-        ldy cur                 ; and of the same room
-        lda cc_room,x
-        cmp cc_room,y
-        bne _s
-        lda cur                 ; the target muffled the sender
-        jsr cc_bit
-        ldx cc_x
-        and cc_mk,x
-        bne _s
-        lda cc_x                ; the sender is hidden from the target
-        jsr cc_bit
-        ldy cur
-        and cc_mk+6,y
-        bne _s
-        ldx cc_x
-        lda cc_len,x            ; room? (240 bytes at most)
-        clc
-        adc cc_p
-        bcs _s
-        cmp #241
-        bcs _s
-        txa
-        clc
-        adc #$C0
-        sta reu_off+1
-        lda cc_len,x
-        sta reu_off
-        lda #ED_BANK
-        sta reu_bank
-        lda #<CCB
-        sta reu_c64
-        lda #>CCB
-        sta reu_c64+1
-        lda cc_p
-        sta reu_len
-        lda #0
-        sta reu_len+1
-        lda #RC_STASH
-        jsr reu_do
-        ldx cc_x
-        lda cc_len,x
-        clc
-        adc cc_p
-        sta cc_len,x
-_s      ldx cc_x
-        dex
-        bpl _n
-        rts
-
-; cc_who: "Here: A, B" for this caller
-cc_who  lda #0
-        sta cc_p
-        lda #4
-        jsr cc_mark
-        lda #<m_here
-        ldy #>m_here
-        jsr cc_add
-        ldx #0
-        stx cc_k
-_w      stx cc_x
-        lda bstate,x
-        cmp #B_CC
-        bne _nx
-        jsr cc_same
-        bne _nx
-        ldy cur
-        lda cc_room,x
-        cmp cc_room,y
-        bne _nx
-        lda cc_k
-        beq _first
-        lda #2
-        jsr cc_mark
-        lda #<m_comma
-        ldy #>m_comma
-        jsr cc_add
-_first  inc cc_k
-        lda #1
-        jsr cc_mark
-        lda cc_x
-        pha
-        lda cur
-        pha
-        lda cc_x
-        sta cur                 ; (cc_name names the node in cur)
-        jsr cc_name
-        pla
-        sta cur
-        pla
-_nx     ldx cc_x
-        inx
-        cpx #6
-        bcc _w
-        lda #3                  ; (what the caller types next is in the text colour)
-        jsr cc_mark
-        lda #13
-        ldy cc_p
-        sta CCB,y
-        iny
-        lda #0
-        sta CCB,y
-        lda #<CCB
-        ldy #>CCB
-        jmp cc_msg
-
-cc_l    .byte 0
-cc_b    .byte 0
-cc_p    .byte 0
-cc_y    .byte 0
-cc_x    .byte 0
-cc_n    .byte 0
-cc_k    .byte 0
-m_stars .null "*** "
-m_joined .null " joined.", 13
-m_left  .null " left.", 13
-m_colon .null ": "
-m_here  .null "Here: "
-m_comma .null ", "
-
-; cc_mark: A = 1-4 (name, punctuation, text, notice): a colour mark is added to CCB (cc_pc turns it into the colour)
-cc_mark ldy cc_p
-        sta CCB,y
-        inc cc_p
-        rts
-; cc_msg: AY = a text, shown like ed_msg (the marks 1-4 are colours)
-cc_msg  sta e_mp
-        sty e_mp+1
-        ldy #0
-_l      lda e_mp
-        sta ZP_STR
-        lda e_mp+1
-        sta ZP_STR+1
-        lda (ZP_STR),y
-        beq _r
-        sty e_my
-        jsr cc_pc
-        ldy e_my
-        iny
-        bne _l
-_r      rts
-; cc_pc: A = a character, or a mark 1-4: the colour of that kind for this caller's terminal
-cc_pc   cmp #5
-        bcs _p
-        cmp #1
-        bcc _p
-        tax
-        lda cc_cols-1,x
-        pha
-        ldx cur
-        lda nterm,x
-        cmp #TERM_ANSI
-        beq _a
-        cmp #TERM_PET
-        bne _o
-        pla
-        and #15
-        tax
-        lda pet_colors,x
-        jmp ed_raw
-_a      lda #27
-        jsr ed_raw
-        lda #'['
-        jsr ed_raw
-        pla
-        pha
-        and #8
-        beq _n
-        lda #'1'
-        jsr ed_raw
-        jmp _c
-_n      lda #'2'
-        jsr ed_raw
-        lda #'2'
-        jsr ed_raw
-_c      lda #';'
-        jsr ed_raw
-        lda #'3'
-        jsr ed_raw
-        pla
-        and #7
-        clc
-        adc #'0'
-        jsr ed_raw
-        lda #'m'
-        jmp ed_raw
-_o      pla
-        rts
-_p      jmp ed_pc
-; cc_getcol: the colours of the four kinds come from the section CCCOL of MODULE.TXT (four hex digits)
-cc_getcol
-        jsr cc_fetch
-        bcs _x
-        ldx #5
-_n      lda m_cccol-1,x
-        sta sc_name-1,x
-        dex
-        bne _n
-        lda #5
-        sta sc_nlen
-        jsr sect_find
-        bcs _x
-        lda ms_len_hi
-        bne _ok
-        lda ms_len_lo
-        cmp #4
-        bcc _x
-_ok     lda ms_lo
-        sta ZP_STR
-        lda ms_hi
-        sta ZP_STR+1
-        ldy #3
-_h      lda (ZP_STR),y
-        cmp #'A'
-        bcc _d
-        sbc #7
-_d      and #15
-        sta cc_cols,y
-        dey
-        bpl _h
-_x      rts
-; cc_fetch: the bundle of MAIN's MODULE.TXT is read to TR_BASE (ms_lo/ms_hi/ms_len are the whole of it); C=1: the board has none
-cc_fetch
-        lda #SCR_PROMPT
-        sta which
-        tax
-        lda mod_tab,x
-        tax
-        lda bund_ok,x
-        bne _ok
-        sec
-        rts
-_ok     lda bund_llo,x
-        sta reu_len
-        sta ms_len_lo
-        lda bund_lhi,x
-        sta reu_len+1
-        sta ms_len_hi
-        jsr bund_reu
-        lda #RC_FETCH
-        jsr reu_do
-        lda #<TR_BASE
-        sta ms_lo
-        lda #>TR_BASE
-        sta ms_hi
-        clc
-        rts
-cc_cols .byte 5, 6, 7, 3
-m_cccol .text "CCCOL"
-
-; ---- rooms and the / commands ----
-; The texts are sections of MAIN's MODULE.TXT (msg_say): v100 a handle, v101 a room number, v102 a topic, v103 a port, v104 the time.
-n_intro  .null "CCINTRO"
-n_leave  .null "CCLEAVE"
-n_room   .null "CCROOM"
-n_alone  .null "CCALONE"
-n_welc   .null "CCWELC"
-n_hint   .null "CCHINT"
-n_ent    .null "CCENTER"
-n_nor    .null "CCNOROOM"
-n_same   .null "CCSAME"
-n_unk    .null "CCUNK"
-n_help   .null "CCHELP"
-n_lhd    .null "CCLHEAD"
-n_lrm    .null "CCLROOM"
-n_lwho   .null "CCLWHO"
-n_lnone  .null "CCLNONE"
-n_rooms  .null "CCROOMS"
-s_lobby  .null "Lobby"
-w_quit   .null "QUIT"
-w_list   .null "LIST"
-w_room   .null "ROOM"
-w_w      .null "W"
-w_who    .null "WHO"
-w_olm    .null "OLM"
-w_mu     .null "MUFFLE"
-w_hi     .null "HIDE"
-
-; cc_pre: AY = a command name (capitals): C=0 when the word after the / is the start of it (at least one letter); cc_ap = where the argument starts
-cc_pre  sta ZP_STR
-        sty ZP_STR+1
-        ldx cc_b
-        inx
-        ldy #0
-_p      cpx cc_ee
-        bcs _w
-        lda omsg,x
-        cmp #' '
-        beq _w
-        and #$DF
-        cmp (ZP_STR),y
-        bne _no
-        inx
-        iny
-        bne _p
-_w      cpy #1
-        bcc _no
-_s      cpx cc_ee
-        bcs _e
-        lda omsg,x
-        cmp #' '
-        bne _e
-        inx
-        bne _s
-_e      stx cc_ap
-        clc
-        rts
-_no     sec
-        rts
-
 ; cc_cmd: a line starting with / (cc_b = its base in omsg, cc_l = its length)
 cc_cmd  lda cc_b
         clc
@@ -656,91 +268,16 @@ _u      lda #<w_who
         ldx #B_CC
         jsr start_screen
         jmp run_sync            ; (the screen may run an overlay: nothing of this one runs after it)
-_o      lda #<w_mu
-        ldy #>w_mu
-        jsr cc_pre
-        bcs _h
-        lda #0
-        beq cc_msk
-_h      lda #<w_hi
-        ldy #>w_hi
-        jsr cc_pre
-        bcs _o2
-        lda #6
-        bne cc_msk
-_o2     lda #<w_olm
-        ldy #>w_olm
-        jsr cc_pre
-        bcs _x
-        jmp cc_olm
-_x      lda #<n_unk
-        ldy #>n_unk
-        bne cc_say
+_o      ldx cur                 ; not a command of this overlay: CCR.OVL has the rest (/MU /HI /OLM /CC) and says Unknown
+        lda cc_l
+        sta llen,x
+        lda #OVL_CCR
+        sta ov_chain
+        lda #2
+        sta ov_chain+1
+        jmp ed_flush
 cc_hlp  lda #<n_help
         ldy #>n_help
-cc_say  jsr msg_say
-cc_end  lda #3                  ; (the caller types in the text colour)
-        jsr cc_pc
-        jmp ed_flush
-
-; cc_hv: A = a node: its handle is the string v100
-cc_hv   tax
-        lda n_uidx,x
-        jsr ur_get
-        ldx #0
-_c      cpx #16
-        bcs _z
-        lda ur_rec+2,x
-        sta bi_gstr,x
-        beq _r
-        inx
-        bne _c
-_z      lda #0
-        sta bi_gstr,x
-_r      rts
-; cc_vd: A = a digit 0-9, X = a variable (v100 + X): the string
-cc_vd   clc
-        adc #'0'
-        sta cc_tmp
-        lda #0
-        sta cc_tmp+1
-        lda #<cc_tmp
-        sta ZP_STR
-        lda #>cc_tmp
-        sta ZP_STR+1
-; cc_v: ZP_STR = a string (zero ended), X = a variable (v100 + X): it is copied there
-cc_v    txa
-        asl a
-        asl a
-        asl a
-        asl a
-        asl a
-        tax
-        ldy #0
-_l      lda (ZP_STR),y
-        sta bi_gstr,x
-        beq _r
-        inx
-        iny
-        cpy #31
-        bcc _l
-        lda #0
-        sta bi_gstr,x
-_r      rts
-; cc_time: the time of the clock as the string v104 (2026/12/15 14:04)
-cc_time ldx #0
-        lda clk_ok
-        beq _e
-_c      lda clk_buf+4,x
-        sta bi_gstr+4*32,x
-        inx
-        cpx #16
-        bcc _c
-_e      lda #0
-        sta bi_gstr+4*32,x
-        rts
-cc_tmp  .byte 0, 0
-
 ; cc_topic: A = a room 1-3: its topic (the line of the section CCROOMS) is the string v102; C=1: there is no such room
 cc_topic
         sta cc_tn
@@ -976,21 +513,6 @@ _nx     inc cc_r
         cmp #4
         bcc _rm
         jmp cc_end
-cc_r    .byte 0
-cc_ee   .byte 0
-cc_ap   .byte 0
-
-; ---- the one-line forms and /OLM ----
-m_whi    .null " whispers: "
-m_to1    .null " (to "
-m_to2    .null "): "
-m_yell   .null " yells: "
-m_stars3 .null "*** "
-m_sp     .null " "
-n_nobody .null "CCNOBODY"
-n_notext .null "CCNOTEXT"
-n_olok   .null "CCOLMOK"
-
 ; cc_punct: A = - + ! = : a line of one of the forms: - name text (a whisper), + name text (said to the room, to a name), ! text (a yell), = text (an action)
 cc_punct
         sta cc_ch
@@ -1109,232 +631,6 @@ _nt     lda #<n_notext
         ldy #>n_notext
         jmp cc_say
 
-; cc_nm: the name at cc_ap (a word: one digit is a port, else the start of a handle): C=0 and cc_tg = the node, cc_mp = where the text after it starts.
-; A = 0: a caller in the conference, in this room; A = 1: a caller who can get an online message (not in the conference). Always of this board, never the caller.
-cc_nm   sta cc_md
-        ldx cc_ap
-        stx cc_ws
-_w      cpx cc_ee
-        bcs _we
-        lda omsg,x
-        cmp #' '
-        beq _we
-        inx
-        bne _w
-_we     stx cc_we
-_s      cpx cc_ee
-        bcs _ss
-        lda omsg,x
-        cmp #' '
-        bne _ss
-        inx
-        bne _s
-_ss     stx cc_mp
-        lda cc_we
-        cmp cc_ws
-        beq _no
-        ldx #5
-_n      stx cc_x
-        cpx cur
-        beq _nx
-        lda cc_md
-        bne _m1
-        lda bstate,x
-        cmp #B_CC
-        bne _nx
-        ldy cur
-        lda cc_room,x
-        cmp cc_room,y
-        bne _nx
-        beq _bd
-_m1     lda node_state,x
-        cmp #2
-        bne _nx
-        lda n_in,x
-        beq _nx
-        lda n_wel,x
-        bne _nx
-        lda n_muf,x
-        bne _nx
-        lda n_hide,x
-        bne _nx
-        lda olm_from,x
-        bne _nx
-        lda bstate,x
-        cmp #B_CC
-        beq _nx
-_bd     jsr cc_same
-        bne _nx
-        lda cc_we
-        sec
-        sbc cc_ws
-        cmp #1
-        bne _hn
-        ldy cc_ws
-        lda omsg,y
-        sec
-        sbc #'0'
-        cmp #10
-        bcs _hn
-        cmp cc_x
-        beq _hit
-        bne _nx
-_hn     jsr cc_hm
-        bcc _hit
-_nx     ldx cc_x
-        dex
-        bpl _n
-_no     sec
-        rts
-_hit    lda cc_x
-        sta cc_tg
-        clc
-        rts
-; cc_hm: C=0 when the word at cc_ws..cc_we starts the handle of node cc_x
-cc_hm   ldx cc_x
-        lda n_uidx,x
-        jsr ur_get
-        ldy #0
-        ldx cc_ws
-_c      cpx cc_we
-        bcs _y
-        lda ur_rec+2,y
-        beq _n
-        eor omsg,x
-        and #$DF
-        bne _n
-        inx
-        iny
-        cpy #16
-        bcc _c
-_y      clc
-        rts
-_n      sec
-        rts
-
-; /OLM name text: an online message for a caller at a prompt (it shows when they are idle there), like the OLM command
-cc_olm  lda #1
-        jsr cc_nm
-        bcs _nb
-        lda cc_mp
-        cmp cc_ee
-        bcs _nt
-        lda cc_tg
-        jsr mul48
-        tay
-        ldx cc_mp
-        lda #47
-        sta cc_n
-_c      cpx cc_ee
-        bcs _e
-        lda omsg,x
-        sta inbox,y
-        inx
-        iny
-        dec cc_n
-        bne _c
-_e      lda #0
-        sta inbox,y
-        lda cc_tg               ; the time: olm_time + target * 6
-        asl a
-        sta cc_n
-        asl a
-        clc
-        adc cc_n
-        tay
-        ldx #0
-        lda clk_ok
-        beq _none
-_t      lda clk_buf+15,x
-        sta olm_time,y
-        inx
-        iny
-        cpx #5
-        bcc _t
-        lda #0
-        sta olm_time,y
-        beq _f
-_none   lda s_nolog,x
-        sta olm_time,y
-        inx
-        iny
-        cpx #6
-        bcc _none
-_f      ldy cc_tg
-        lda cur
-        clc
-        adc #1
-        sta olm_from,y
-        lda cc_tg
-        jsr cc_hv
-        lda #<n_olok
-        ldy #>n_olok
-        jmp cc_say
-_nb     lda #<n_nobody
-        ldy #>n_nobody
-        jmp cc_say
-_nt     lda #<n_notext
-        ldy #>n_notext
-        jmp cc_say
-cc_ch   .byte 0
-cc_md   .byte 0
-cc_ws   .byte 0
-cc_we   .byte 0
-cc_mp   .byte 0
-cc_tg   .byte 0
-cc_only .byte 255
-
-; ---- /MU and /HI: per pair of ports; cc_mk[0..5] = the ports each node muffled, cc_mk[6..11] = the ports each node hides from (a bit per port) ----
-cc_mk   = cc_mask               ; (12 bytes of the core)
-n_muon  .null "CCMUON"
-n_muoff .null "CCMUOFF"
-n_hion  .null "CCHION"
-n_hioff .null "CCHIOFF"
-; cc_bit: A = a port -> A = its bit (X is lost)
-cc_bit  tax
-        lda #1
-_l      dex
-        bmi _r
-        asl a
-        bne _l
-_r      rts
-; cc_msk: A = 0 (muffle) or 6 (hide): the name after the word is toggled in the caller's mask
-cc_msk  sta cc_i
-        lda #0
-        jsr cc_nm
-        bcs _nb
-        lda cc_tg
-        jsr cc_bit
-        sta cc_n
-        lda cc_i
-        clc
-        adc cur
-        tay
-        lda cc_mk,y
-        eor cc_n
-        sta cc_mk,y
-        and cc_n
-        sta cc_n                ; not 0: now on
-        lda cc_tg
-        jsr cc_hv
-        lda cc_i
-        lsr a
-        lsr a
-        asl a
-        sta cc_i
-        lda cc_n
-        bne _on
-        inc cc_i
-_on     ldx cc_i
-        lda _lo,x
-        ldy _hi,x
-        jmp cc_say
-_nb     lda #<n_nobody
-        ldy #>n_nobody
-        jmp cc_say
-_lo     .byte <n_muon, <n_muoff, <n_hion, <n_hioff
-_hi     .byte >n_muon, >n_muoff, >n_hion, >n_hioff
-cc_i    .byte 0
 msg_flush jmp ed_flush         ; (the output the overlay has collected is sent before a message)
 MSG_DEF = SCR_PROMPT            ; the texts are sections of MAIN's MODULE.TXT
         .include "msg.inc"

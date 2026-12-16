@@ -378,7 +378,11 @@ O|Log Off|
 [ZCC]
 C|Chat|Chat with the sysop.
 
-; "?" talking list: CC (chat room).
+; "?" talking list: CC (private chat).
+[ZCCC]
+CC|Chat|Chat privately with a caller.
+
+; "?" talking list: CONF (chat rooms).
 [ZCCONF]
 CONF|Conference|Chat in rooms.
 

@@ -2957,6 +2957,29 @@ def main():
     ok &= check("CONF3: a muffled caller is not heard (lines and whispers), and is heard again after the second /MU", b"muffled text" not in d2 and b"Bob whispers" not in d2 and b"Bob: heard text" in d2, d2[-500:])
     ok &= check("CONF3: a caller hidden from someone is not heard by them, and is again after the second /HI", b"hidden text" not in d2 and b"Bob: visible again" in d2, d2[-500:])
 
+    print("scenario CONF4: CC, the private chat")
+    script = [
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (r.send(1, 1, b"\x01" + b"10.0.0.1"), r.send(1, 2, b"\x01" + b"10.0.0.2"))),
+        (lambda r: probed(1)(r) and probed(2)(r), lambda r, mc: (r.send(0, 1, ANSI_REPLY), r.send(0, 2, ANSI_REPLY))),
+    ] + login(1, b"bob") + login(2, b"amy") + [
+        (lambda r: seen(1, b"Main: ")(r) and seen(2, b"Main: ")(r), lambda r, mc: r.send(0, 2, b"cc zed\r")),
+        (seen(2, b"Not available."), lambda r, mc: r.send(0, 2, b"cc\r")),
+        (seen(2, b"CC name [reason]"), lambda r, mc: r.send(0, 2, b"cc bob play?\r")),
+        (seen(2, b"Paging Bob... /Q cancels."), lambda r, mc: None),
+        (lambda r: seen(1, b"play? - type CC Amy")(r) and seen(1, b"Enter to continue")(r), lambda r, mc: r.send(0, 1, b"\r")),
+        (seen(1, b"Main: ", 2), lambda r, mc: r.send(0, 1, b"cc amy\r")),
+        (seen(1, b"You are in a private chat with Amy."), lambda r, mc: None),
+        (seen(2, b"*** Bob joined."), lambda r, mc: r.send(0, 2, b"hello bob\r")),
+        (seen(1, b"Amy: hello bob"), lambda r, mc: r.send(0, 1, b"/w\r")),
+        (seen(1, b"Here: Bob, Amy"), lambda r, mc: r.send(0, 1, b"/q\r")),
+        (lambda r: seen(1, b"Main: ", 2)(r) and seen(2, b"*** Bob left.")(r), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, steps=250_000_000, vfs=fs)
+    d1 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+    d2 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(2))
+    ok &= check("CONF4 finished", done and finished, f"done={done} script={finished} d1={d1[-400:]} d2={d2[-400:]}")
+    ok &= check("CONF4: the page reaches Bob as a message, CC name answers it, the pair talks and /Q ends it", b"play? - type CC Amy" in d1 and b"Amy: hello bob" in d1 and b"*** Bob left." in d2, (d1[-300:], d2[-300:]))
+
     print("scenario B2: a 40 column PETSCII caller gets LOGON.P40")
     fsq = dict(fs)
     fsq[P("LOGON.P40", "LOGON")] = b"\x1c\x12SEQBANNER\x92\r"

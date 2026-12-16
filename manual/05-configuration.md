@@ -26,7 +26,7 @@ on a PC.
 | `SYSDIR` | machine file | System folder | where the board was found, `/FLASH/U64BBS` | The folder that holds `SYSTEM` (overlays and shipped modules). If the board lives on the SD card, use `/SD/U64BBS` (or wherever you unzipped the `U64BBS` folder) |
 | `PROFILE` | machine file | (written by F3) | | The folder of the first active board. A name without a leading `/` is a folder below the system folder |
 | `BOARD` | machine file | the list of boards | | One line `BOARD=folder,flags` for each board: `Y` active, `N` not active (an old `D` after the `Y` is ignored) |
-| `HOST` | machine file | IP-Relay: host | 192.168.1.2 | The address of the machine running the relay |
+| `HOST` | machine file | IP-Relay: host | (empty) | The address of the machine running the relay |
 | `PORT` | machine file | IP-Relay: registration port | 6400 | The relay's port for the board |
 | `RELAY` | machine file | IP-Relay: Enabled | N | `Y`: the board dials the relay. `N`: a sysop-only board (console and local calls) |
 | `HOSTNAME` | machine file | Name | Ultimate64 | The name of this Ultimate (sent to the relay) |

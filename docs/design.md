@@ -214,7 +214,7 @@ loads the same screen again when the key (or the caller's answer) arrives. `^Q #
 screen goes on where it was when the PFile leaves; with no such PFile the command does nothing. `^Q *n f}` (C-Net's "display file f, n ORed with the MCI environment")
 shows the file f, a path below the board's folder (for example `*64 BOARD/GAMES/MYPFILE/IMAGES/ALPHA.ANS}`;
 upper-cased, up to 47 characters, name up to 16), with n ORed into the flags (64 shows it as it is), then the screen
-goes on; a missing file shows nothing. The loading is done by SETUP.OVL (op 3) with the screen put aside as for
+goes on; a missing file shows nothing. The loading is done by STATUS.OVL (op 3) with the screen put aside as for
 `{#0}`, so it works in the screens that may wait (WELCOME and the module screens) and is ignored in a screen a PFile
 started. The built-in
 `WELCOME` screen (`LOGON/WELCOME.ASC`, shown after a logon, F8 and a registration) is the usual place for this:
@@ -241,9 +241,8 @@ banks the ROMs out; `kf_exit` brings them back. Interrupts and RESTORE go to our
 through the RAM vectors at `$FFFA/$FFFE`. KERNAL-compatible zero page and key queue addresses are kept
 so shared code (uci, mci) works unchanged. RUN/STOP + RESTORE sets a quit flag that `con_getin` reports as `$FD`.
 
-REU: bank 0 system, bank 1 users (256 x 64 bytes), bank 2 screens, bank 3 and up node contexts; bank 10 the paging tune (per board: bank 10 + the board's offset)
-(SOUND.OVL), bank 11 the override screens (`RB_OVR`), bank 12 the PFile state blocks, bank 13 the PFile stores, bank 14 the PFile
-parts, bank 15 the overlays.
+REU: bank 0 system, bank 1 users (256 x 256 bytes, user list v2), bank 2 screens, bank 3 and up node contexts; bank 10 the paging tune (per board: bank 10 + the board's offset)
+(SOUND.OVL), bank 11 the override screens (`RB_OVR`), bank 12 the PFile state blocks, banks 13 and 14 free, bank 15 the overlays (64-66 more overlays; docs/memory-map.md has the full table).
 
 Fixed RAM areas above the program (each library declares its own with `.virtual`). `python3 scripts/memmap.py` prints the live map from a build, with the free space, and `--check` (run by CI) fails on an overlap or when the program outgrows its space; the generated map is in [memory-map.md](memory-map.md):
 
@@ -286,7 +285,7 @@ The sysop watches a caller on the console (F2 cycles through the callers, see th
 - **The loop's side** (`view_key`, resident): every pass while a node is shown it checks that the caller is still there and whether a PFile started or
   ended, and calls the overlay only for a key, a change on the two rows or a caller's key in chat. The goodbye screen of F7 + Y is started from
   here after the overlay returns, because a screen may load overlays.
-- **The overlay side** (`src/viewui.asm`, part of SETUP.OVL, `ovl_op` 4 keys, 5 F2, 6 leave): keys, the two rows, chat. It runs from the loop, never
+- **The overlay side** (`src/viewui.asm`, part of STATUS.OVL, `ovl_op` 4 keys, 5 F2, 6 leave): keys, the two rows, chat. It runs from the loop, never
   inside a PFile's event, so it may use the window.
 - **The console** (`kfree.asm`): `kv_last` (24, or 22 in the view) is the last row the cursor reaches and `kv_chunk` (240 or 220) the size of a quarter
   of a scroll; the two rows below are the view's own.

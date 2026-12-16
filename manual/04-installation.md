@@ -10,7 +10,7 @@ A release has these files:
 | `U64BBS-<version>-manual.pdf` | this manual |
 | `SHA256SUMS.txt` | the checksums of the release files |
 
-The zip holds `U64BBS.PRG` (the program) and the folder `U64BBS/SYSTEM` (shipped screens, menus, overlays and the area
+The zip holds `U64BBS.PRG` (the program), `roms/u64bbs_kernal.bin` (the boot ROM) and the folder `U64BBS/SYSTEM` (shipped screens, menus, overlays and the area
 editor). It holds no `BOARD` folder: that is yours.
 
 ## Installing

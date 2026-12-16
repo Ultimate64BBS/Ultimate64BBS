@@ -26,7 +26,7 @@
 | --- | --- |
 | Callers at once | 4, plus the local console (node 0) |
 | Accounts | up to 255 |
-| PFiles | up to 16 loaded at once (a PFile of several parts counts every part) |
+| PFiles | up to 250 images per board, loaded on demand (a PFile has up to 8 parts of 4,080 bytes) |
 | Areas | 8 (the main menu counts as one); folders and message bases inside an area take no slot |
 | Terminal types | ANSI, ASCII, and PETSCII at 40 or 80 columns |
 

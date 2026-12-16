@@ -2,16 +2,16 @@
 
 `docs/overlay.md` has the slot table. This page answers the question you ask when something does not work:
 **which overlay holds this command or routine, and why there?** It lists what is in an unexpected place because
-of space (the 3,584-byte limit per overlay, 605 core bytes of headroom on 2026-12-15), and the headers and docs that are known to be stale.
+of space (the 3,584-byte limit per overlay, 192 core bytes of headroom on 2026-12-16), and the headers and docs that are known to be stale.
 Facts here are from the sources on 2026-12-13; when you move a routine, change this page in the same commit.
 
 Terms: a *routine* is a labelled piece of code (`jsr` / `rts`); an *op* is the number in `ovl_op` that tells an
 overlay which of its routines to run (every overlay has one entry that dispatches on it); a *chain* is an overlay
 asking the core (`ov_chain`: overlay, op) to load another one next. An overlay never calls another, it chains.
 
-## Slots: 63 is free
+## Slots: 19-23 and 25-31 are free
 
-42 overlay files (`SHA.OVL` is resident at `$F000`, not in a slot). Slots 0-15 (bank 15) are all taken; 16-31 are free since 2026-12-15 (bank 14; the PFile images have their own banks); 32-47 (bank 64) are taken; 48-56 (bank 65) are taken: 48 AREADEL, 49 BOARDRT, 50 SYSUI, 51 XFER, 52 STATUS, 53 NETS, 54 FTNIN, 55 FTNW, 56 NMAIL, 57 BBSL, 58 BBSM, 59 VOTE, 60 VOTEV, 61 NEWS, 62 LOGON (the user name and the password of a logon, op 1 and 2; line_key calls it); **63 (bank 65) is free** (`OVL_SLOTS` is 64; `ovl_inreu`, `ovl_llo` and `ovl_lhi` are 64 bytes each at `$BE00-$BEBF`, `src/bss.inc`). The full slot table with sizes is in `overlay.md`. A new overlay: the next free `OVL_` number in
+52 overlay files (`SHA.OVL` is resident at `$F000`, not in a slot). Slots 0-15 (bank 15) are all taken; 16-31 (bank 66): 16 CCP, 17 CCQ, 18 CCX, 24 LASTC are used, 19-23 and 25-31 are free; 32-47 (bank 64) are taken; 48-56 (bank 65) are taken: 48 AREADEL, 49 BOARDRT, 50 SYSUI, 51 XFER, 52 STATUS, 53 NETS, 54 FTNIN, 55 FTNW, 56 NMAIL, 57 BBSL, 58 BBSM, 59 VOTE, 60 VOTEV, 61 NEWS, 62 LOGON (the user name and the password of a logon, op 1 and 2; line_key calls it); **63 CCR (bank 65)** (the conference's `/?` `/WH` `/MU` `/HI` `/OLM` `/CC`) (`OVL_SLOTS` is 64; `ovl_inreu`, `ovl_llo` and `ovl_lhi` are 64 bytes each at `$BE00-$BEBF`, `src/bss.inc`). The full slot table with sizes is in `overlay.md`. A new overlay: the next free `OVL_` number in
 `src/ovl.asm`, the name in `pl_tab` (the file is `NN-NAME.OVL`, NN = the slot: `scripts/ovlnames.py`), the overlay lists in `build.sh` and
 `scripts/release.py`. Past 64 the tables need more room ($BEC0-$BEF3 is the last of it; `bd_tab` is at `$BEF4`).
 
@@ -42,7 +42,12 @@ Command tables are `system/<area>/<AREA>.MEN`; `entry X` runs the routine named 
 | `AO`, `X` | AREAED2 | |
 | `UL`, `EA` | USERS op 0 (`UL`); `EA` ops 2, 3, 8-12 | |
 | `C` (`TALK`) | TALK | also the paging tune ticks (MAINT op 3) |
-| `CC`, `J` (`CONF`) | CC | |
+| `J`, `CONF` | CC (11): the room loop and the slash commands /R /Q /W /X; CCR (63): `/?` `/WH` `/MU` `/HI` `/OLM` `/CC` | CC.OVL chains to CCR for what it does not know |
+| `CC name [reason]` | CC op 2 -> CCQ (17) | private chat: pages a caller and puts both in a room of two |
+| private rooms (`/R n`, `/IN`, `/UN`, `/PA`, `/CO`, `/PE`, `/NA`) | CCP (16), CCQ (17) | the room entry is 128 bytes in REU bank 12 at `$C600 + port*128` (CCX uses all of it, CCP and CCQ the first 64) |
+| `/XR` (the room menu: 1-17), `/IN` `/UN` of an offline account, `/L` private rooms | CCX (18) | 17 is the exit message (`cc_xm`, shown by CC.OVL when a caller leaves a private room) |
+| `LC` | LASTC (24) | last callers |
+| `N` | NEWS (61) | `V`, `VOTE`: VOTE (59), VOTEV (60); `L`, `BBSLIST`: BBSL (57), BBSM (58) |
 | `F`, `MR`, `MS` | MAIL | |
 | `PW` | REG | `SECQ` is REG too |
 | `EP` (`XEP`) | ED op 1 sees `XEP` and chains to EP op 8 | |
@@ -108,4 +113,4 @@ One topic per overlay; each includes `ovl_areaed.inc` (the shared helpers), so t
 
 ## Costs
 
-- `ovl.asm` pl_tab and the `ovl_names2` table are in the core: each overlay costs 9 core bytes (8 for the name, 1 for the preload list).
+- `ovl.asm` pl_tab and the `ovl_names2` table are in the core: each overlay costs 1 core byte (its `pl_tab` entry: the names are gone since 2026-12-15, the files are `NN-NAME.OVL`).

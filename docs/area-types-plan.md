@@ -1,5 +1,8 @@
 # Area types: plan
 
+> **Status (2026-12-16, audit):** all four area types are built (P-Files, G-Files, Boards, UD Boards) plus NEWS and VOTING. Kept for the reasoning; the numbers (205 bytes free, slots used) and the `DATA/<AREA>/` and PFADM text are history: the layout is `<AREA>/_BBS/` (`meta-layout-plan.md`).
+
+
 Status: agreed with the owner, 2026-12-09. Nothing built beyond P-Files. Follows `areas.md`; G-Files is `gfiles-plan.md`.
 
 ## The rule

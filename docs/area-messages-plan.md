@@ -1,5 +1,8 @@
 # Messages of the areas in module files: plan (draft 2026-12-12, for the owner to decide)
 
+> **Status (2026-12-16, audit):** steps 1-4 are built; `system/boards`, `udboards` and `areaed` all have a `MODULE.TXT`. The 'Decisions for the owner' section is closed.
+
+
 Owner intent: every module has a `MODULE.TXT` of its own, not only MAIN and GLOBAL. Today the message bases, the area editor,
 the lists, the transfers and PFiles keep their words in the code, so a sysop cannot change them (and a wording change costs a
 build). This plan moves them into module files, the way MAIL, ED, EP and the account editor already work.

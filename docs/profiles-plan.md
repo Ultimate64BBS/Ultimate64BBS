@@ -1,5 +1,8 @@
 # Plan: profiles (several BBSs on one board, data apart from the program)
 
+> **Status (2026-12-16, audit):** the REU size check and the per-board F5 are listed as not built here; `backlog.md` ('Closed 2026-12-12') says otherwise. Check before relying on either. `DATA/USERS/000` is now `USERS/`.
+
+
 Status (2026-12-07): **built**: the machine file and board folders, F3 (host, boards, board editor, IP-Relay screens), mux v2 and the multi-board runtime (several boards at once, isolation, console views). **Not built:** the boot selector (dropped), SwiftLink and user port (parked), per-board overlay overrides, the REU size check, per-board F5 and nightly maintenance. This file keeps the history of the design; where an older section disagrees with the end of the file ("Multi-board runtime: what is built", "Per-board overrides and the boot screen", "Isolation between boards", "Console views"), the end of the file and the code win. Open points are at the end.
 
 ## Why

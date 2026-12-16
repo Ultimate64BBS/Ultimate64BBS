@@ -1,5 +1,8 @@
 # A GLOBAL module: plan (2026-12-07; built, steps 0-5 done, docs still to do)
 
+> **Status (2026-12-16, audit):** `GLOBAL.MEN` has 20 lines now (GRID, LC, VOTE, FTNIN, TERM and CONF were added; `PW` and `SQ` are not global). The docs it asks for are in the manual.
+
+
 Idea (owner): a module of its own for the global commands, with all of them moved into it. Today they are spread over MAIN
 (`GLOBAL.MEN`, most texts), NEWUSER (the EU/EA table screens) and LOGOFF (`[BYE]`).
 

@@ -14,7 +14,7 @@ edit files in `SYSTEM`**: copy the file into `BOARD` (same module folder, same n
 | Text sections of `MODULE.TXT` | `BOARD/<module>/MODULE.TXT`, found first, section by section | the shipped `MODULE.TXT` |
 | Command lists | `BOARD/MAIN/MAIN.MEN`, `BOARD/GLOBAL/GLOBAL.MEN` and an area's `BOARD/<AREA>/_BBS/INDEX.MEN` (only your lines; the shipped file is read behind yours) | the shipped lists |
 | P-Files | `BOARD/<AREA>/<NAME>/` | `SYSTEM/<AREA>/<NAME>/` |
-| Overlays | `BOARD` (only for the same build; the overlays are loaded once and shared by all boards, so not one board's own) | `SYSTEM/OVERLAYS` |
+| Overlays | not yet: the overlays are loaded once and shared by all boards, so a board has none of its own | `SYSTEM/OVERLAYS` |
 
 `BOARD` (accounts, logs, mail, P-File stores) is data, not an override, and is always used.
 
@@ -135,7 +135,7 @@ two to a line; the section `[COLS]` holds one digit (1 to 4) to change that.
 
 An **area** is a menu of its own: a numbered list of entries (games, folders, bases), its own prompt, and `Q` to go
 back. The shipped areas are **P-Files** (`P`), **G-Files** (`G`), **Boards** (`B`, message bases) and **UD Boards** (`U`, file
-bases), each a folder of the board (`PFILES`, `GFILES`, `BOARDS`, `UDBOARDS`). Inside it, `_BBS/INDEX.MEN` holds its commands, `_BBS/INDEX.LST` its entries and
+bases), each a folder of the board (`PFILES`, `GFILES`, `BOARDS`, `UDBOARDS`); the news (`NEWS`) and the voting booth (`VOTING`) are areas too, so seven of the eight area slots are in use. Inside it, `_BBS/INDEX.MEN` holds its commands, `_BBS/INDEX.LST` its entries and
 `_BBS/ENTRY.*` its art. The area editor (`A` to add, and others, inside the area, for the sysop) writes the entries for
 you. The prompt shows where the caller is (`Boards/General`): it is built from the sections `APO` (the start), `APS` (the separator), `APN`
 and `APT` (a numbered title) and `APC` (the colon), so one edit restyles every area. See `docs/areas.md`

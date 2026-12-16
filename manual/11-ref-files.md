@@ -14,9 +14,12 @@ The program and the shipped files live in the system folder; the machine file is
 /SD/PROD/                        a board's folder: any path, one folder for each board
   BBS.CFG                        the board's own settings: NAME, VIA, TPORT, SPORT, COLOR
   PALETTE.TXT                    your colours (optional; used instead of the shipped one, as a whole)
-  OVERLAYS/*.OVL                 (an overlay of yours: only the first board's folder is read, the overlays are shared)
+  LASTCALL.BIN                   the last callers (written by the board)
+  BBSLIST.LST                    the board's own BBS list (the shipped list is `SYSTEM/BBSLIST/BBSLIST.LST`)
+  USERS/<NNN>/*.PTR              each caller's read pointers
+  OVERLAYS/*.OVL                 (not yet: the overlays are shared by all boards)
   <MODULE>/                      your versions of screens, menus and MODULE.TXT (a MODULE.TXT holds only the sections you change)
-  PFILES/ GFILES/ BOARDS/ UDBOARDS/   the areas; each has _BBS/INDEX.MEN (its commands), _BBS/INDEX.LST (its entries, written by the
+  PFILES/ GFILES/ BOARDS/ UDBOARDS/ NEWS/ VOTING/   the areas; each has _BBS/INDEX.MEN (its commands), _BBS/INDEX.LST (its entries, written by the
                                  area commands), _BBS/ENTRY.* (optional art)
     <FOLDER>/ <BASE>/            a folder (AL) or a base (A) of the area is a folder of its own, with its own _BBS
     <NAME>/<NAME>.PF             a PFile of the area: its program, its saved records (NAME.BIN) and its data
@@ -53,8 +56,7 @@ section that says what the section is (the board does not read comments; do not 
 
 ## Overlays
 
-The board keeps its rarely used code in overlay files in `SYSTEM/OVERLAYS` (`SETUP`, `SHA`, `USERS`, `INIT`, `REG`, `TALK`, `ED`,
-`MAIL`, `ED2`, `ED3`, `EP`, `CC`, `MAINT`, `MENU`, `BOARDS`, `BEDIT`, `VISED`). Always install `U64BBS.PRG` and all overlays from the same release.
+The board keeps its rarely used code in overlay files in `SYSTEM/OVERLAYS` (about 50 files named `NN-NAME.OVL`, NN the slot: chapter 9 lists them). Always install `U64BBS.PRG` and all overlays from the same release.
 
 ## Machine file keys (`/FLASH/CONFIG/U64BBS.CFG`)
 

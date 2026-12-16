@@ -311,7 +311,7 @@ Newest first inside each section. Dates are the day the decision was made.
   the line; `HELP.TXT` page to match).
 - `.B .T .*` editor commands. (`.V`, Ctrl-Y and Ctrl-Q are done: 2026-12-08.)
 - `AL` duplicate-name check and speed; a pause before "Added.".
-- README pages for TALK, ED, MAIL, CC and ED4.
+- README pages for TALK, ED, MAIL and CC.
 - Hand-test `.C .$ .J .K .M .> .O .Q` and the conference on the real board.
 - Relay link detection, the WHO redesign, the Etch-A-Sketch case issue.
 - Wheel of Fortune: the faithful rebuild (see the Golden Temple repo, `src/WOF/PLAN.md`).
@@ -367,5 +367,5 @@ binkd lesson (the mailer on tardis, `D:\binkd\binkd.cfg`): a node's host is `hos
 - **Now:** a PFile is an *image index* n: the PFile, then its parts (part k is n + k). The REU holds the images (banks 128+, 4 KB each, the first two bytes are the length), a directory of 32 byte records (name, area, number of parts, folder; read into `pf_rec`) and the 2 KB stores, all addressed from `bk_off` (so every board has its own). 250 images per board (`PF_MAX`); the core only holds `pf_rec`, `pf_il` and a few bytes. `pf_find` reads the records one at a time. Costs: 9 core bytes (net), an image is 4,094 bytes at most, a start reads the length first (two small transfers).
 - **On demand:** `pf_start` calls INIT.OVL op 5 when the name is not in the directory: it looks for the PFile in the area of the node (the area's own place, then its folders, as at start) and loads it with its parts. A PFile that a sysop added to a folder's list, or put on the card, runs without a reload and nobody is dropped; the board stops for about 75 ms for each image (SD read). `tests/boardsim.py` `manypf_scenario`: 40 PFiles (70 images) and a late one.
 - **Stores:** a PFile without a `.BIN` file gets an empty store at load (the `pf_sok` flag is gone), except in op 4 (F5 with callers online), which never touches the live stores.
-- **Slots 16-31 of the overlay loader are free now** (bank 14).
+- **Slots 16-31 of the overlay loader are free now** (bank 66, `PF_BANK`; 16, 17, 18 and 24 have been used since by the conference and Last Callers).
 

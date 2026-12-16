@@ -1,5 +1,8 @@
 > Status 2026-12-09: built. The lists are in REU bank 100 (LST_BANK), AREALST.OVL is slot 37, GFILE.OVL slot 36; file items are not compiled (cmd_compile drops them).
 
+> **Status (2026-12-16, audit):** the G-Files list is part of AREALST, not 'GFILE.OVL slot 36' (36 is MSGS2). Only MAIN and GLOBAL command tables are resident now: each area's table is in REU bank 102 (`CLAUDE.md`, 'Command tables').
+
+
 # Area lists on demand (plan, 2026-12-08)
 
 ## The problem

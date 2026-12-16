@@ -1,5 +1,8 @@
 # Folders, message bases and file bases: plan
 
+> **Status (2026-12-16, audit):** built (stages 1 and 2, 2026-12-10; later stages in `decisions.md`). History in the text: MSGS2 is slot 36 and MSGS3 slot 39, the `DATA/` paths are gone (`layout.md`), and the 'Downloads (later)' section is superseded by UD Boards.
+
+
 Status: plan, 2026-12-09, for the owner to approve. Nothing built. Follows `area-types-plan.md`, `areas.md` and `gfiles-plan.md`; reuses the mail
 pieces (`ovl_mail.asm`, the line editor ED.OVL, `data-layout-plan.md`).
 

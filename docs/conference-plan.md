@@ -1,4 +1,6 @@
-# Conference commands (plan, 2026-12-15, not built)
+# Conference commands (plan, 2026-12-15, built: steps a-k)
+
+> **Status (2026-12-16, audit):** the steps a-k at the end of this file are the truth; the text before them is the original plan and is partly superseded. Built differently: the sysop rooms are the `[CCROOMS]` section of Main's `MODULE.TXT` (at most 3), not `LOCAL/CONF.TXT`; the room state is `cc_rf`, `cc_ra`, `cc_lk`, `cc_rc` in the core plus a **128 byte** REU entry at `$C600 + port*128` (topic 16, 16 invited account bytes, entry and exit message 30 characters each), not a one-page table; the commands are in CCP (16: `/R`, `/L`), CCQ (17: `/IN /UN /PA /CO /PE`), CCX (18: `/XR`) and CCR (63: `/MU /HI /OLM /CC /X /WH /?`); a private room is room 3 + port with `cc_inv` and has no `D` flag; there is no `Send OLM invitations` question. Chaos, the lurk timeout and the entry and exit messages are built (steps i, j, k).
 
 The conference (`J` at Main, `CONF` in Global, `CC.OVL`) today is one room: every line goes to everyone on the board in `B_CC`; `/Q` leaves, `/W` lists who is here.
 The owner wants the commands of the C-Net Amiga conference ("Conference Room Commands", screenshot of 2026-12-15). This plan lists them, what each needs, and

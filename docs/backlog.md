@@ -32,7 +32,7 @@ Render the screen as a hires bitmap with our own 4x8 font instead of the charact
 
 ## Housekeeping
 
-- Simulator tests (`tests/`) all pass again and run in CI (`python3 tests/<name>.py`; `boardsim` takes about 6 minutes; CI runs sha, lz4sim, cmdsim, mcisim, muxsim, sim, cfgsim and boardsim; maintsim, pfadmsim and usersim are run by hand). Still to cover: PAL timing, the idle and lockout paths on remote nodes.
+- Simulator tests (`tests/`) all pass again and run in CI (`python3 tests/<name>.py`; `boardsim` takes about 6 minutes; CI runs sha, lz4sim, cmdsim, mcisim, muxsim, sim, cfgsim and boardsim; maintsim, pfadmsim (gone: no such test in `tests/`) and usersim are run by hand). Still to cover: PAL timing, the idle and lockout paths on remote nodes.
 
 - Remove the old root `USERS.seq`, `BENCHK.DAT` in the board folder, `BENCHD.DAT` in `/SD/U64BBS`, and `FSBENCH.PRG`.
 - Delete the `Tester` test account from `DATA/USERLIST.BIN` when no longer needed.
@@ -47,7 +47,7 @@ Done and deployed: folder safety check, Folder-first add screen, BBS.CFG fill, l
 
 Next, in this order:
 1. cfgsim: scenarios 1b (first run flow: port field must be cleared first; the board must dial after RUN), then add scenarios for the folder check (system folder, another board's folder, nesting, below the system folder is allowed) and for the add screen with a BBS.CFG fill, and the BBS name on the list. Run one scenario at a time: `python3 /tmp/runsc.py <scenario> <next>` style helper (regenerate it: it copies main()'s header and the scenario's lines into tests/_one.py), tests/_probe.py prints a screen for a key string (use MSYS_NO_PATHCONV=1 in git bash).
-2. The other sims (sim, boardsim, usersim, muxsim, maintsim, pfadmsim, cmdsim, mcisim): they start the board without a machine file (U64BBS.CFG), so it stops in F3. Give the shared helpers (tests/sim.py seed_dos / muxsim.run) a default machine file: SYSDIR=/FLASH/U64BBS, PROFILE=/FLASH/U64BBS/BOARD, BOARD=/FLASH/U64BBS/BOARD,YD, HOST/PORT from the old BBS.CFG key. Then run the whole suite with `sh scripts/rolling_tests.sh /tmp/rtN` and fix what it finds (usersim already failed before today's work).
+2. The other sims (sim, boardsim, usersim, muxsim, maintsim, pfadmsim (gone: no such test in `tests/`), cmdsim, mcisim): they start the board without a machine file (U64BBS.CFG), so it stops in F3. Give the shared helpers (tests/sim.py seed_dos / muxsim.run) a default machine file: SYSDIR=/FLASH/U64BBS, PROFILE=/FLASH/U64BBS/BOARD, BOARD=/FLASH/U64BBS/BOARD,YD, HOST/PORT from the old BBS.CFG key. Then run the whole suite with `sh scripts/rolling_tests.sh /tmp/rtN` and fix what it finds (usersim already failed before today's work).
 3. Docs: done 2026-12-07.
 4. The multi-board runtime: built 2026-12-07 (see below).
 

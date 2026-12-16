@@ -1,5 +1,8 @@
 # Plan: the BBS list (2026-12-14, not built)
 
+> **Status (2026-12-16, audit):** built 2026-12-14/15 as BBSL.OVL (57) and BBSM.OVL (58), with `SYSTEM/BBSLIST/BBSLIST.LST` and the board's own list (see the header of `src/ovl_bbsl.asm`). The stages below (a message base, no new code) are superseded; so are the free-slot and headroom figures.
+
+
 Owner's decisions (2026-12-14): a BBS list the callers keep themselves. **Level 0 reads, level 1 contributes. The sysop does not
 approve entries.** Today `L` / `LIST` at the main menu is `screen UNDERCON` (greyed in the grid) and BBS List is one of the
 stub areas.

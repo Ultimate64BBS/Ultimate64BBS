@@ -1,5 +1,8 @@
 # Rebuilding the area lists after a sysop edit (plan, 2026-12-09)
 
+> **Status (2026-12-16, audit):** step 3 is built (`pf_from`, `ovl_init.asm`); steps 1 (LISTS.OVL), 2 (`ar_men0/1`) and 4 are not built. The headroom figure is history.
+
+
 ## The problem
 `AL`, `A`, `AT`, `K`, `ML`, `X` write a list file (`<AREA>.LST`). The core then calls `pf_rebuild` (pfile.asm), which runs INIT.OVL op 1:
 `cmd_load` (MAIN.MEN, GLOBAL.MEN, then every area's `.MEN` and `.LST` and the folder lists), then `pf_load` (new PFiles only).

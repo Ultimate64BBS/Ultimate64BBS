@@ -63,7 +63,12 @@ Commands are typed at the menu prompt. Every command has a minimum access level:
 | `WHO` | 0 | who is online, with the module each caller is in |
 | `OLM` | 1 | send a one-line message to a caller who is online |
 | `C`, `CHAT` | 0 | a caller pages the sysop (see *Chat*) |
-| `CC`, `CONF`, `J` | 1 | the chat conference |
+| `J`, `CONF` | 1 | the chat conference (rooms: see *The conference* below) |
+| `CC name [reason]` | 1 | private chat: pages a caller and puts you both in a room of two |
+| `N` | 0 | the news (Main) |
+| `V`, `VOTE` | 0 | the voting booth |
+| `LC` | 0 | the last callers |
+| `L`, `LIST` | 0 | the BBS list (Main) |
 | `NIGHT` | 3 | run the nightly maintenance now (see *Maintenance*) |
 | `FTNIN` | 3 | import FidoNet mail now (see *Message bases*) |
 | `P`, `G` | 0 | the P-Files and G-Files areas (games and other programs, text files); the area editor lives there for the sysop |
@@ -81,6 +86,26 @@ Commands are typed at the menu prompt. Every command has a minimum access level:
 The list of commands is data: it lives in `MAIN.MEN` and `GLOBAL.MEN` (see *Configuration*), so a board can rename
 them, change the level they need or add areas.
 
+## The conference
+
+`J` (or `CONF`) joins the conference: every line you type goes to the callers in your room. A line starting with `/` is a command; `/?` lists them. Room 0 is the lobby; the sysop can add up to three rooms of their own (the `[CCROOMS]` section of Main's `MODULE.TXT`), and a caller can make a private room.
+
+| Command | What it does |
+| --- | --- |
+| `/L` | list the rooms and who is in them |
+| `/R n` | move to room n; `/R` alone goes to the lobby; `/R` into a free private room makes one |
+| `/W`, `/WH` | who is in your room, who is on the board |
+| `/Q` | leave the conference |
+| `/MU name`, `/HI name` | muffle a caller, hide from one |
+| `/OLM name text` | send an online message |
+| `/CC name` | start a private chat |
+| `/X`, `/X J`, `/X N` | your settings: show them, hide or show the join and leave notices, use your handle instead of your name in rooms of real names (kept in your account) |
+| `/XR`, `/XR n text` | the room's settings (its controller or the sysop): topic, names, access levels, capacity, doors, chaos (11), lurk timeout (13, minutes), entry message (16) and exit message (17) |
+| `/IN name`, `/UN name`, `/PA`, `/CO`, `/PE` | invite and uninvite a caller (also one who is not on), and the room's other controls |
+| `-name text`, `+name text`, `!text`, `=text` | whisper, address, yell, action |
+
+An idle caller in a private room moves to the lobby after the lurk timeout. `CC name reason` outside the conference pages a caller and puts you both in a room of two.
+
 ## Chat
 
 Callers page the sysop with `C`; the sysop does not page callers. F6 on the console sets you Avail or Away, which
@@ -90,7 +115,7 @@ keys are echoed back to them. F3 locks their keyboard if you need to, and F7 the
 
 ## Accounts
 
-`EA` opens the account editor. Search by handle or number, then pick the item to change. The items are 1 handle, 2 username, 3 location, 5 level, 6 password, 7 banner and D delete this account (there is no email any more). The username is the caller's real name as first.last (letters and dots; a typed space is a dot, capitals are kept as typed, at most 35 characters); only the sysop can change it or the handle, and no two accounts may share a handle or a username (`Sysop` is nobody's). `D` on an account that is already deleted asks again and then frees its handle and username for good; the account number stays unused.
+`EA` opens the account editor. Search by handle or number, then pick the item to change. The items are 1 handle, 2 username, 3 from, 4 banner, 5 level, 6 password and D delete this account (there is no email any more). The username is the caller's real name as first.last (letters and dots; a typed space is a dot, capitals are kept as typed, at most 35 characters); only the sysop can change it or the handle, and no two accounts may share a handle or a username (`Sysop` is nobody's). `D` on an account that is already deleted asks again and then frees its handle and username for good; the account number stays unused.
 Changes take effect at once and are saved to the account's own folder under `BOARD/USERS`.
 
 Access levels: 0 new (waiting for the sysop), 1 user, 2 assistant sysop, 3 sysop. What each level may do is set

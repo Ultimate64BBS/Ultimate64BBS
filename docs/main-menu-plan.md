@@ -1,5 +1,8 @@
 # Plan: the main menu grid is generated (2026-12-11, not built)
 
+> **Status (2026-12-16, audit):** stages 1 and 2 are built (GRID.OVL slot 46, EP item 3). Stage 3 is superseded: EP item 4 is 'Grid' (`system/global/MODULE.TXT`), and slot 47 is AREAED3.
+
+
 Owner's decisions (2026-12-11): the command grid leaves `MAIN.ANS` / `.P40` / `.P80`; the system puts it on the screen from the
 commands the caller's level reaches, like `?` does. The label is the **title of the entry** (one title everywhere: grid, list,
 prompt `[Title]:`); a command that is not an area has no entry and keeps the title of its `ZM<name>` help line. Commands that

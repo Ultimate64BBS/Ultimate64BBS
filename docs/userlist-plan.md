@@ -79,7 +79,7 @@ the record size and the seek change.
   "Hard delete (free its names)? (y/N)". The uniqueness check counts soft deleted accounts and skips hard deleted ones.
 
 ## Open questions
-None: the owner chose the single **256 byte record** (A) on 2026-12-14. Plan agreed; the build has not started.
+None: the owner chose the single **256 byte record** (A) on 2026-12-14.
 
 ## Order of work
 1. Free core bytes (move `two_words`, `all_digits`, `is_new` into REG/INIT). 2. Record v2 (`users.asm`, `ur_find`, `ur_add`, INIT `ur_load`,

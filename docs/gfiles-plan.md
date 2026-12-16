@@ -1,5 +1,8 @@
 # G-Files (General Files): plan
 
+> **Status (2026-12-16, audit):** built (`system/gfiles/_BBS`, `gfile_part.asm`, AREALST). The text about no free slot, 205 bytes of headroom and PFADM is history.
+
+
 Status: draft for the owner, 2026-12-09. Nothing is built. Next areas after this one: Files (uploads and downloads), Messages.
 
 ## What it is

@@ -113,7 +113,7 @@ python3 scripts/release.py 1.0.0   # release/U64BBS-1.0.0.zip and SHA256SUMS.txt
 `build.sh` counts up a build number (shown on the status screen) on every build. `release.py` rebuilds
 the board and zips `U64BBS.PRG` with the `U64BBS/SYSTEM/...` folders; it never touches `dist/`.
 
-`tools/deploy.ps1` puts the PRG and SYSTEM on a C64U over FTP and can reset or run it.
+`build/deploy.py` puts the PRG and SYSTEM on a C64U over FTP and can reset or run it.
 
 ## Layout
 
@@ -127,7 +127,7 @@ the board and zips `U64BBS.PRG` with the `U64BBS/SYSTEM/...` folders; it never t
 | `src/sha256.asm`, `src/lz4.asm` | Password hashing; LZ4 for the installer's packs. |
 | `src/install.asm`, `scripts/mkpak.py`, `scripts/mkd81.py` | The old disk installer. Not part of a release (the board no longer fits its packs). |
 | `src/socktest.asm`, `muxdemo`, `stattest`, `logread`, `fsbench`, `pathtest`, `probe` | Test and demo programs. |
-| `src/ovl_*.asm` | The overlays (41 of them, 3,584 bytes at most each; `docs/overlay.md`, `docs/overlay-map.md`). |
+| `src/ovl_*.asm` | The overlays (51 of them plus the resident SHA, 3,584 bytes at most each; `docs/overlay.md`, `docs/overlay-map.md`). |
 | `system/` | The shipped modules: screens, menus and area menus (the board's `SYSTEM` folder). |
 | `sdk/`, `examples/` | The PFile SDK (`u64bbs.inc`, `pfbuild.py`) and example PFiles (`hello.asm`). |
 | `scripts/` | Build and release tools: `ovl.py` (overlays), `release.py`, `memmap.py` (the memory map), the `migrate_*.py` data migrations. |

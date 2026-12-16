@@ -1,5 +1,8 @@
 # Plan: one data folder per user and per module (built, 2026-12-04; kept for the reasoning)
 
+> **Status (2026-12-16, audit):** history: `USERS/<NNN>/PROFILE.TXT` is gone (user list v2, `userlist-plan.md`), a base folder is `<AREA>/<NAME>` (`layout.md`), the headroom figure is old.
+
+
 Status: stage 1 (profiles, security questions, PFile stores, PAGE.SEQ) and stage 2 (mail) are built, 2026-12-04; stage 3 (an account delete removes the account's files) is built too, not yet verified on the board. Written 2026-12-04.
 
 ## Why

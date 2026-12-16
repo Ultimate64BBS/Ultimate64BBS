@@ -31,7 +31,7 @@ screen files (`.ANS`, `.ASC` and the like) accept only the real control characte
 | `^Yk`*x* | "kolorific": each following character in the next colour of the C64 palette; `k0` off |
 | `^Yp`*n* | direction characters are printed: 1 right, 2 up, 3 down, 4 left (ANSI) |
 | `^Y^`, `^Y!`, `^Y>`, `^Y<` | cursor up, down, right, left |
-| `^Y@`*n* | environment flags (1 print codes without interpreting, 2 no word wrap, 64 raw) |
+| `^Y@`*n* | environment flags (1 print codes without interpreting, 2 no word wrap, 8 no privileged codes, 64 raw) |
 
 The colours: 0 black, 1 red, 2 green, 3 yellow, 4 blue, 5 magenta, 6 cyan, 7 white (bright 8-15). PETSCII callers get
 the same numbers mapped to the C64 palette.
@@ -59,7 +59,7 @@ the same numbers mapped to the C64 palette.
 | `v2` | the caller's real name (the first 16 characters) |
 | `v11` | the caller's account number |
 | `v48`, `v49` | the number of the area the caller is in, and the board's name |
-| `v110` | on the New account screen (`NEWUSER.ASC`): the board's BBS name (`NAME=` of its `BBS.CFG`) |
+| `v110` | on the New account screen (`NEWUSER.ASC`): the board's BBS name (`NAME=` of its `BBS.CFG`); in the conference v109 and v110 are a room's entry and exit message |
 | `v81` | the number of the item the caller is on |
 | `v60`-`v69` | numeric registers, `v70`-`v74` string registers (per caller) |
 | `v90`-`v95` | status-screen numbers: calls, link drops, last and longest disk read, nodes, build number |

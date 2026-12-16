@@ -1,5 +1,8 @@
 # Voting booth (rebuilt 2026-12-15: one message base)
 
+> **Status (2026-12-16, audit):** built. The 'core headroom is 0' text is history (192 bytes on 2026-12-16).
+
+
 A voting topic is a message in one message base, `VOTING`, the only entry of the area `VOTING` (no folders; area and base are one place, so the prompt
 is `[Voting Booth]:`). The old topics were dropped. Replies and the `V`, `R`, `RES` commands of the first design are gone (owner, 2026-12-15).
 

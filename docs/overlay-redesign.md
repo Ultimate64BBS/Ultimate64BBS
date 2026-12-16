@@ -1,5 +1,8 @@
 # Overlay redesign (design notes, 2026-12-10)
 
+> **Status (2026-12-16, audit):** idea A (`ovl_far`) was tried and dropped 2026-12-10 (`decisions.md`); idea B is not started. The numbers are history, and the files are `NN-NAME.OVL` now (`overlay.md`).
+
+
 Status: **design only, nothing built.** Written because overlays are the wall every feature and every performance fix runs into.
 
 ## What hurts today

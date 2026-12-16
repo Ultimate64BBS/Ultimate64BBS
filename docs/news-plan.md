@@ -1,5 +1,8 @@
 # News (built 2026-12-15: one message base, like the voting booth)
 
+> **Status (2026-12-16, audit):** built. The 'core headroom is 0' text is history (192 bytes on 2026-12-16).
+
+
 The news is the message base `NEWS`, the only entry of the area `NEWS` (`system/news/_BBS/INDEX.LST`: `ITEM 0/3 base NEWS News`, read level 0, write level 3: the
 sysop posts). Owner's decisions, 2026-12-15: a message base with sysop-only posting; a notice with the **count** after the logon; `N` / `NEWS` at the main menu goes
 straight into the base; `ENTRY.*` art; the empty base says "There is no news."; the BOARDS module cap was raised for the texts.

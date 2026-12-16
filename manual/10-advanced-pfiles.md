@@ -23,7 +23,7 @@ A P-File is one folder, `BOARD/<AREA>/<NAME>/` (`AREA` is the area that lists it
 2. Add it to an area: with the area editor (inside the P-Files area, `A` adds an entry), or by hand with an `ITEM` line in the
    area's `_BBS/INDEX.LST`, for example `ITEM  1  pfile MINES Minesweeper`. A P-File can also be started straight from a command
    line of a `.MEN` file: `G, GAME  1  pfile NAME`.
-3. Press F5 on the console. The board loads every named P-File into the REU (up to 16 at once; every part counts as one).
+3. Press F5 on the console. The board loads every named P-File into the REU (up to 250 images per board; a PFile of several parts counts every part).
 
 ### Checking and trusting a P-File
 
@@ -108,7 +108,7 @@ changed unless stated.
 | 7 | `api_store_put` | A = record 0-63, XY = 32-byte buffer | | write a store record |
 | 8 | `api_rand` | | A = 0-255 | a random byte |
 | 9 | `api_clock` | | AY = `YYYY/MM/DD HH:MM:SS` (19 characters, not zero ended); C=1 no clock | the Ultimate's clock; copy what you keep |
-| 12 | `api_mode` | A = 0 line, 1 single keys | | line editing or every key at once |
+| 12 | `api_mode` | A = 0 line, 1 single keys, 2 single keys while an `api_after` timer is pending | | line editing or every key at once |
 | 14 | `api_part` | A = part 1-7, X = function, Y = a byte | A and carry as the part returned; C=1, A=0 no such part | run a part of this P-File |
 | 15 | `api_term` | | A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns | the caller's terminal |
 | 16 | `api_flush` | | | drop the keys that arrived (a held arrow key: only the last move counts) |

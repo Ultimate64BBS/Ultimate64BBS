@@ -1,5 +1,8 @@
 # Private chat, CC (plan, 2026-12-15, not built)
 
+> **Status (2026-12-16, audit):** built 2026-12-15 as `CC name [reason]`: a private room of two, `conference-plan.md` step (d). Not as planned: CCR.OVL (slot 63) was added, and there are no `CHAT` log lines.
+
+
 `CC` is not the conference. It is like `C` (page the sysop), but the other side is another caller: **user to user**, a pair. Owner's decisions,
 2026-12-15: exactly two callers; the sysop at the console is not pageable this way (`C` covers that); the log says only that a chat began and ended (no
 text); the conference stays `J` (Main) and `CONF` (Global) and gets **no new alias**.

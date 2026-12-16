@@ -17,7 +17,7 @@ You do not need this chapter for a single board. A board with one folder works a
 | The REU (each board uses its own part of it, see *REU size*) | Its own screens, menus, areas and PFiles, and what the PFiles store |
 
 Callers of one board never see or reach callers of another board. `WHO` lists only the callers of your own board (a caller
-of another board shows as "Waiting for caller"), online messages and the conference (`CC`) reach only your own board, and
+of another board shows as "Waiting for caller"), online messages and the conference (`J`) reach only your own board, and
 accounts, mail and logs are never mixed. Two boards can have an account with the same handle: they are different accounts.
 
 The overlays are shared: every board runs the same code. A board cannot have its own overlay yet (see *Overrides*).

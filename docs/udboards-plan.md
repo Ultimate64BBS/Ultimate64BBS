@@ -1,5 +1,8 @@
 # UDBOARDS: file bases with uploads and downloads (plan)
 
+> **Status (2026-12-16, audit):** built: ZSEND (43), ZRECV (44), ADOPT (45), XFER (51) and `system/udboards` (`D U K A`).
+
+
 Status: draft for the owner, 2026-12-11. Nothing is built. Owner's brief: **behave like BOARDS; the only difference is that instead of posts we have
 files. Protocol: ZMODEM only, for now.** It replaces the "Downloads" paragraph of `message-bases-plan.md`.
 

@@ -10,7 +10,7 @@ runs in a fixed window of RAM.
   `$E000` by `scripts/ovl.py`, which `build.sh` runs after the core. Output: `build/<core>.<name>.ovl`.
 - Header: `"OV"`, the core build number (word), then `jmp entry`. `ovl_call` (A = slot) loads the overlay into
   the window and calls the entry; the entry's carry comes back.
-- First use reads the file from `SYSTEM/OVERLAYS/` (the slot's name is in `ovl_names`); once the REU is known the
+- First use reads the file from `SYSTEM/OVERLAYS/` (the file is `NN-NAME.OVL`, see below); once the REU is known the
   image is also stashed in REU bank 15 (slot *n* at offset *n* x `$1000`). Later calls fetch from the REU:
   about 1 ms per KB, no disk access. F5 (reload) forgets what was loaded.
 - The overlay uses the core's variables and routines **by name**: `scripts/ovl.py` turns the core's label
@@ -86,14 +86,25 @@ of the board, an overlay included, can therefore hash a password at any time wit
 | 54 | `FTNIN.OVL` | `OVL_FTNIN` | the FidoNet importer: `FTNIN` and the nightly run |
 | 55 | `FTNW.OVL` | `OVL_FTNW` | writes one imported message (called by the core between two FTNIN ops) |
 | 56 | `NMAIL.OVL` | `OVL_NMAIL` | `NM`: netmail out |
+| 57 | `BBSL.OVL` | `OVL_BBSL` | the BBS list (`L`, `BBSLIST`) |
+| 58 | `BBSM.OVL` | `OVL_BBSM` | the BBS list editor |
+| 59 | `VOTE.OVL` | `OVL_VOTE` | the voting booth (`V`, `VOTE`), `docs/voting-plan.md` |
+| 60 | `VOTEV.OVL` | `OVL_VOTEV` | the voting booth: the votes |
+| 61 | `NEWS.OVL` | `OVL_NEWS` | `N`: the news, and the unread count after the logon |
+| 62 | `LOGON.OVL` | `OVL_LOGON` | the user name and the password of a logon (ops 1 and 2) |
+| 63 | `CCR.OVL` | `OVL_CCR` | the conference: `/?` `/WH` `/MU` `/HI` `/OLM` `/CC`, and the private chat `CC name` |
+| 16 | `CCP.OVL` | `OVL_CCP` | conference: private rooms (`/R n`, entering and leaving, the entry message), REU bank 66 |
+| 17 | `CCQ.OVL` | `OVL_CCQ` | conference: `/IN` `/UN` `/PA` `/CO` `/PE`, REU bank 66 |
+| 18 | `CCX.OVL` | `OVL_CCX` | conference: the `/XR` room menu, `/IN` `/UN` of an offline account, the room list, REU bank 66 |
+| 24 | `LASTC.OVL` | `OVL_LASTC` | `LC`: the last callers (`docs/lastcallers-plan.md`), REU bank 66 |
 
 Sizes of the others on 2026-12-13: ZSEND 2,224, ZRECV 2,813, ADOPT 2,797, GRID 1,763, AREAED3 452, AREADEL 2,057, BOARDRT 978, SYSUI 1,916, XFER 2,596, STATUS 2,599, NETS 2,070, FTNIN 2,500, FTNW 2,586, NMAIL 2,348, AREAED 3,261, AREAED2 2,883, MSGS2 3,469, MSGS3 3,184, TALK 2,160, ED2 3,547, ED3 2,578, EP 2,677, CC 2,189, USERS 3,112, VISEDP 3,253. VOTE 3,299, VOTEV 2,493, BBSM 3,128. NEWS 1,396, LOGON 248 (slot 62), LASTC 1,893 (slot 24, Last Callers). **Slot 63 is free.**
 
-No board slot is free (0-15 are used). **Slots 16-31 are free since 2026-12-15** (REU bank 14): the PFile images moved to their own banks (`pfile.asm`), so an overlay may use them (the three per-slot tables `ovl_inreu`, `ovl_llo`, `ovl_lhi` and `ovl_bk` already cover them).
+No board slot is free (0-15 are used). **Slots 16-31 (REU bank 66): 16 CCP, 17 CCQ, 18 CCX, 24 LASTC are used; 19-23 and 25-31 are free** (since 2026-12-15): the PFile images moved to their own banks (`pfile.asm`), so an overlay may use them (the three per-slot tables `ovl_inreu`, `ovl_llo`, `ovl_lhi` and `ovl_bk` already cover them).
 
 ### Slots 32 and up: the overlay banks from 64 (2026-12-09)
 The board always runs on a 16 MB REU (`REU_REQ_K`, the boot refuses a smaller one), so the overlays above slot 31 need no fallback. Sixteen slots share a bank, 4 KB each, at the offset `(slot & 15) x $1000`.
-`ovl_reuset` takes the bank from the table `ovl_bk` (indexed by `slot >> 4`): slots 0-15 bank 15, 16-31 bank 14 (PFile parts, shifted per board), **32-47 bank 64** (`OVL_BANK3`), **48-63 bank 65**. A bank from 64 up is never shifted: four boards use the banks below 64, so one copy serves every board.
+`ovl_reuset` takes the bank from the table `ovl_bk` (indexed by `slot >> 4`): slots 0-15 bank 15, 16-31 bank 66 (`PF_BANK`, shared, not shifted per board), **32-47 bank 64** (`OVL_BANK3`), **48-63 bank 65**. A bank from 64 up is never shifted: four boards use the banks below 64, so one copy serves every board.
 **File names (2026-12-15): `NN-NAME.OVL`**, NN the slot in two decimal digits (`03-INIT.OVL`, `62-LOGON.OVL`). The core holds no table of names: `ovl_pat` builds the pattern `NN*.OVL` from the slot and the UCI DOS target opens the first file that matches (wildcards were tested on the real board on 2026-12-15: `LAST*`, `*.INF`, `LASTCALL.P?` open the file, a pattern with no match fails). Only the number counts, the rest is for people. That freed about 320 core bytes (headroom 605). Two files with the same number would clash, so a deploy deletes the old copies (`scripts/ovlnames.py` gives the name of an overlay from its `OVL_` constant, `build/deploy.py`, `scripts/release.py` and `tests/sim.py` use it; the sim's DOS target matches wildcards too). A new overlay costs 1 byte of core (`pl_tab`). The console and the log name the pattern (`03*.OVL not found`). `OVL_SLOTS` is 64 (2026-12-13): the per-slot tables `ovl_inreu`, `ovl_llo` and `ovl_lhi` are 64 bytes each at `$BE00-$BEBF` (bss.inc, cleared at start); `ovl_bk` has the four banks 15, 14, 64, 65.
 VISED (slot 33) and VISEDP (slot 32) are read at start-up like every other overlay; there is no 2 MB test any more. (They were slots 31 and 30 in bank 31 until 2026-12-09.)
 
@@ -110,12 +121,12 @@ VISED (slot 33) and VISEDP (slot 32) are read at start-up like every other overl
 - **Line editor changes made with it** (2026-12-08): every dot command waits for Enter (ED.OVL `ed_cmdkey` no longer runs a no-argument command at once; ED2.OVL `e2_cmd` the same); `.M` is "MCI Read": ED2.OVL chains to **ED3.OVL op 8**, which packs the lines of the range (`e_set`) to the start of `TR_BASE`, turns CR into a line feed and `^Y` `^Q` into `\` `{`, appends the MCI command `\q1` (back to the typing state) and runs MCI over it; ED.OVL turns `^Y` and `^Q` typed on a non-PETSCII terminal into `\` and `{` (`$11` is cursor down on PETSCII).
 - **Size notes:** ED.OVL is 3,576 of 3,584 bytes after this, ED2.OVL 3,543, ED3.OVL 2,587; core headroom fell from 256 to 205 bytes (`ovl_nc`, the slot 31 branch in `ovl_reuset`, the preload test).
 
-Adding one: write `src/ovl_<name>.asm` (start it like `ovl_setup.asm`), add its name to `ovl_names` and a
+Adding one: write `src/ovl_<name>.asm` (start it like `ovl_setup.asm`), add its `OVL_` number in `ovl.asm` and its entry in `pl_tab` (the file name `NN-NAME.OVL` comes from `scripts/ovlnames.py`) and a
 `OVL_<NAME>` slot number in `src/ovl.asm`, and a line in `build.sh` and `scripts/release.py`.
 
 ## Overlays and boards (2026-12-07)
 
-- **Overlays are shared by all boards.** The 39 overlays of `pl_tab` (plus INIT) are read once into the REU banks 15, 64 and 65 (not shifted per board; SHA.OVL is resident at `$F000`, not a slot), so every board runs the same code. The boot console prints the count as `Overlays n` (the exact number it shows is unverified; 41 files are shipped, SHA included).
+- **Overlays are shared by all boards.** The overlays of `pl_tab` (51 slots, plus INIT) are read once into the REU banks 15, 64, 65 and 66 (not shifted per board; SHA.OVL is resident at `$F000`, not a slot), so every board runs the same code. The boot console prints the count as `Overlays n` (the exact number it shows is unverified; 41 files are shipped, SHA included).
 - **Per-board overrides are designed, not built** (owner agreed, 2026-12-07): a board may put its own copy of a content overlay in `<board>/OVERLAYS/NAME.OVL`; it would be read at boot and on F5 only; a refused file (old build number, too large) falls back to the shared overlay and says so on the boot screen. Overridable: REG, TALK, ED + ED2 + ED3 (one unit), MAIL, CC, MENU. Never overridable: INIT, MAINT, SETUP, BOARDS, BEDIT (infrastructure) and SHA (resident). The boot console's `Changed Overlays` count is a fixed 0 until this exists.
 - Today a file in a board's `OVERLAYS` folder is looked up by the loader (`n_places` 5, then `SYSTEM/OVERLAYS`) with the folder of the board in the core at preload time, and the result is shared by every board; do not rely on it.
 - An overlay must not touch the cached state of another board: the core's per-board state is switched by `ctx_go` (see `memory-map.md`), and an overlay that adds state to the core has to add it to `ctx_tab` or it leaks between boards.

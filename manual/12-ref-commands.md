@@ -10,7 +10,10 @@ area you are in (P-Files, G-Files, Boards, UD Boards); see *Customising* to rena
 | --- | --- | --- |
 | `?`, `H`, `HELP` | 0 | help screen. `HELP <topic>` explains one topic and `HELP LIST` shows the numbered topics. After a topic the prompt (`Help/WHO: `, the topic like an area; a board's own prompt brackets apply) takes another topic by name or number, `<` and `>` for the previous and next topic, `?` for the table, and Enter or `Q` to return to the main prompt |
 | `C`, `CHAT` | 0 | page the sysop |
-| `CC`, `CONF` | 1 | currently an alias of `J` (join a conference); this may change in a later release, for example to chat directly from user to user |
+| `CC` | 1 | `CC name [reason]`: private chat. Pages a caller and puts you both in a room of two; the caller types `CC` and your name to answer |
+| `CONF`, `J` | 1 | join the conference |
+| `LC` | 0 | the last callers |
+| `VOTE` | 0 | the voting booth |
 | `EU` | 0 | edit your profile: handle and username (both read-only), from, security question and answer, banner and password (edited in place; from is required) |
 | `EP` | 0 | edit your preferences: `1` the local time (the board's clock moved by whole hours, -12 to +14: `=` adds an hour, `-` subtracts one, Enter keeps it), `2` the editor (line or visual), `3` the main menu labels (letters or numbers), `4` the grid of the main menu (shown on entering it, always, or never); Enter leaves |
 | `GRID` | 0 | show the command grid of the main menu now |
@@ -92,6 +95,10 @@ The same reading, posting and sysop commands as Boards (`R`, `N`, `P`, `RES`, `M
 | `U`, `UP`, `UPLOAD` | 1 | upload a file (ZMODEM) and describe it |
 | `K n`, `KILL n` | 3 | remove file n |
 | `A` | 3 | inside a file base: adopt a file that was put in the base's folder (outside a base, `A` adds a base) |
+
+## In the conference (`J`, `CONF`)
+
+A line starting with `/` is a command, anything else is said to the room. See *The conference* in chapter 6 for the table: `/L /R /W /WH /Q /? /MU /HI /OLM /CC /X /XR /IN /UN /PA /CO /PE /NA`, and the line prefixes `-name` (whisper), `+name` (address), `!` (yell) and `=` (action). `/XR 17 text` sets the exit message of a private room, `/XR 16 text` its entry message.
 
 ## The editors (mail, feedback)
 

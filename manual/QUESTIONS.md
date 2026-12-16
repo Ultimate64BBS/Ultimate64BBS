@@ -33,7 +33,7 @@ Answer in any order, short is fine. The manual chapters are in this folder; plea
 
 ## Please review (written from the source, not tested)
 18. (partly answered: no fixed set, use what you want to display; still please check the codes, arguments and variable numbers)
-19. Reference: commands: are the descriptions right, and (answered: J joins a conference, CC is an alias that may become user-to-user chat; G, L, N next, then B, U, V)
+19. Reference: commands: are the descriptions right, and (answered: J joins a conference, CC is now the private chat, `CC name [reason]` (2026-12-15); G, L, N next, then B, U, V)
 20. (answered: in the files they are the real control characters; the backslash (the pound sign on a C64) is only a stand-in)
 
 ## Power and autoboot (please confirm)

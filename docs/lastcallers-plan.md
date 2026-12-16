@@ -1,5 +1,8 @@
 # Last Callers (built 2026-12-15)
 
+> **Status (2026-12-16, audit):** built; the sections above 'As built' are the original PFile design. LASTC.OVL is slot 24 (slot 63 is CCR).
+
+
 The PFile `Utilities/LastCallers` (`Ultimate64BBSPFiles/Utilities/LastCallers/LASTCALL.ASM`) is a placeholder ("under construction"). This is what the owner decided in an interview
 on 2026-12-15.
 

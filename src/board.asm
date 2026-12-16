@@ -4805,6 +4805,7 @@ cc_inv  .fill 6, 0              ; conference: per node the port + 1 of the calle
 cc_rf   .fill 6, 0              ; conference: per port the private room of that port: $80 in use, $40 everybody invited, $20 permanent, $10 real names (CCP.OVL)
 cc_rc   .fill 6, 0              ; conference: per port the controller of its private room (node + 1, 0 none)
 cc_pf   .fill 6, 0              ; conference: per node the caller's /X bits (user record byte 63): 1 no join and leave notices, 2 handle in real-name rooms
+cc_ra   .fill 6, 0              ; conference: per port the access and capacity of its private room (CCX.OVL: bits 0-1 lowest level, 2-3 highest xor 3, 4-6 capacity)
 cc_nr   .fill 6, 0              ; conference: per node 1 = uses the handle in a real-name room (/NA)
 xf_run: lda #1
         ldx #OVL_ZSEND

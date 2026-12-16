@@ -148,23 +148,23 @@
 
 ; /X: join and leave notices are shown.
 [CCXJ1]
-^Yn1^YckJoin and leave notices: shown.^Yn1
+n1ckJoin and leave notices: shown.n1
 
 ; /X: join and leave notices are hidden.
 [CCXJ0]
-^YckJoin and leave notices: hidden.^Yn1
+ckJoin and leave notices: hidden.n1
 
 ; /X: real names are used in private rooms of real names.
 [CCXN1]
-^YckReal names in private rooms: used.^Yn1
+ckReal names in private rooms: used.n1
 
 ; /X: the handle is used in private rooms of real names.
 [CCXN0]
-^YckReal names in private rooms: your handle.^Yn1
+ckReal names in private rooms: your handle.n1
 
 ; /X: how to change them.
 [CCXUSE]
-^YcgX J: join and leave notices. X N: real names.^Yn1
+cgX J: join and leave notices. X N: real names.n1
 
 ; Private chat: CC with no name.
 [CCCUSE]
@@ -230,9 +230,9 @@
 [CCPEOF]
 n1clThe room is no longer permanent.n1
 
-; Private room: /XR (v102 the topic, v103 Handles or Real names).
+; Private room: /XR, the menu (v102 topic, v103 names, v104 access, v105 doors, v106 show on /L, v107 public, v101 capacity).
 [CCXR]
-n1ckRoom preferences:n1cj 1. Topic......... v102}n1 2. User names.... v103}n1co/XR 1 text sets the topic, /XR 2 changes the names.n1
+n1ckRoom preferences:n1cj 1. Topic......... v102}n1 2. User names.... v103}n1 6. Access........ v104}n1 7. Doors......... v105}n1 9. Show on /L.... v106}n1 10. Public room.. v107}n1 12. Capacity..... v101}n1co/XR n value: 1 text, 6 lo-hi, 12 number; 2 7 9 10 switch.n1
 
 ; Private room: /NA, the real name is used.
 [CCNAON]

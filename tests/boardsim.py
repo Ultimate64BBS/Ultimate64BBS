@@ -3026,6 +3026,37 @@ def main():
     ok &= check("CONF6 finished", done and finished, f"done={done} script={finished} d1={d1[-400:]} d2={d2[-400:]}")
     ok &= check("CONF6: /X J hides the join notice, /X J again shows it, /X N chooses the handle", b"Bob joined" not in d2 and b"Bob: hi amy" in d2, d2[-500:])
 
+    print("scenario CONF7: /XR, the room preferences")
+    script = [
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (r.send(1, 1, b"\x01" + b"10.0.0.1"), r.send(1, 2, b"\x01" + b"10.0.0.2"))),
+        (lambda r: probed(1)(r) and probed(2)(r), lambda r, mc: (r.send(0, 1, ANSI_REPLY), r.send(0, 2, ANSI_REPLY))),
+    ] + login(1, b"bob") + login(2, b"amy") + [
+        (lambda r: seen(1, b"Main: ")(r) and seen(2, b"Main: ")(r), lambda r, mc: r.send(0, 1, b"conf\r")),
+        (seen(1, b"You're here alone."), lambda r, mc: r.send(0, 2, b"conf\r")),
+        (lambda r: seen(2, b"Here: ")(r) and seen(1, b"Amy joined")(r), lambda r, mc: r.send(0, 2, b"/r\r")),
+        (seen(2, b"You're in the private room #5."), lambda r, mc: r.send(0, 2, b"/xr\r")),
+        (seen(2, b"Access........ 0-3"), lambda r, mc: r.send(0, 2, b"/xr 6 3\r")),
+        (seen(2, b"Access........ 3-3"), lambda r, mc: r.send(0, 2, b"/xr 10\r")),
+        (seen(2, b"Public room.. Yes"), lambda r, mc: r.send(0, 1, b"/r 5\r")),
+        (seen(1, b"Not available."), lambda r, mc: r.send(0, 2, b"/xr 6 0\r")),
+        (seen(2, b"Access........ 0-3", 2), lambda r, mc: r.send(0, 1, b"/r 5\r")),
+        (lambda r: seen(1, b"You're in the private room #5.")(r) and seen(2, b"*** Bob joined.")(r), lambda r, mc: r.send(0, 2, b"/xr 12 1\r")),
+        (seen(2, b"Capacity..... 1"), lambda r, mc: r.send(0, 1, b"/r 0\r")),
+        (seen(1, b"You're in conference room 0, Lobby."), lambda r, mc: r.send(0, 1, b"/r 5\r")),
+        (seen(1, b"Not available.", 2), lambda r, mc: r.send(0, 2, b"/xr 12 0\r")),
+        (seen(2, b"Capacity..... 0", 5), lambda r, mc: r.send(0, 2, b"/xr 7\r")),
+        (seen(2, b"Doors......... Closed"), lambda r, mc: r.send(0, 1, b"/r 5\r")),
+        (seen(1, b"Not available.", 3), lambda r, mc: r.send(0, 2, b"/xr 7\r")),
+        (seen(2, b"Doors......... Open", 7), lambda r, mc: r.send(0, 2, b"/xr 9\r")),
+        (seen(2, b"Show on /L.... Yes"), lambda r, mc: r.send(0, 1, b"/l\r")),
+        (seen(1, b"Room 5  Private room"), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, steps=250_000_000, vfs=fs)
+    d1 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+    d2 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(2))
+    ok &= check("CONF7 finished", done and finished, f"done={done} script={finished} d1={d1[-500:]} d2={d2[-500:]}")
+    ok &= check("CONF7: /XR sets access, public, capacity, doors and show-on-/L, and the room enforces them", b"Show on /L.... Yes" in d2 and b"Room 5  Private room" in d1, (d1[-300:], d2[-300:]))
+
     print("scenario LC: Last Callers")
     vfs = dict(fs)
     vfs[b"SYSTEM/LOGON/LASTCALL.ANS"] = b"<<LCART>>\r\n"

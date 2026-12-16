@@ -90,6 +90,8 @@ _go     lda cur
 _z      sta cp_ent,x
         dex
         bpl _z
+        ldx cp_p
+        sta cc_ra,x             ; (any level, no limit)
         lda cp_p
         jsr cp_store
         lda #1
@@ -162,7 +164,58 @@ cp_enter
         cmp cc_rc,x
         beq _ok
         lda cc_rf,x
-        and #$40
+        and #2                  ; the doors are closed
+        bne _no
+        lda cc_ra,x             ; the level must be in the range
+        and #3
+        sta cp_t
+        ldy cur
+        lda n_level,y
+        cmp cp_t
+        bcc _no
+        lda cc_ra,x
+        lsr a
+        lsr a
+        and #3
+        eor #3
+        sta cp_t
+        ldy cur
+        lda n_level,y
+        cmp cp_t
+        beq _lv
+        bcs _no
+_lv     lda cc_ra,x             ; capacity
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        and #7
+        beq _cp
+        sta cp_t
+        lda #0
+        sta cp_cnt
+        ldx #5
+_cl     stx cc_x
+        lda bstate,x
+        cmp #B_CC
+        bne _cn
+        lda cp_p
+        clc
+        adc #3
+        cmp cc_room,x
+        bne _cn
+        jsr cc_same
+        bne _cn
+        inc cp_cnt
+_cn     ldx cc_x
+        dex
+        bpl _cl
+        lda cp_cnt
+        cmp cp_t
+        bcs _no
+_cp     ldx cp_p
+        lda cc_rf,x
+        and #$48                ; everybody invited, or a public room
         bne _ok
         lda cp_p
         jsr cp_fetch
@@ -243,6 +296,10 @@ cp_list lda #1
 _p      ldx cp_p
         jsr cp_valid
         bcs _nx
+        ldx cp_p
+        lda cc_rf,x
+        and #4                  ; (shown to everybody)
+        bne _show
         ldx cur                 ; shown to the callers in it and to the sysop
         lda n_level,x
         cmp #3
@@ -307,7 +364,14 @@ cp_cmds lda #<w_xr
         ldy #>w_xr
         jsr cc_pre
         bcs _n
-        jmp cp_xr
+        lda #OVL_CCX            ; /XR is CCX.OVL (the line goes on)
+        sta ov_chain
+        lda #1
+        sta ov_chain+1
+        ldx cur
+        lda cc_l
+        sta llen,x
+        jmp ed_flush
 _n      lda #<w_na
         ldy #>w_na
         jsr cc_pre
@@ -320,67 +384,6 @@ _v      lda #<w_ve
         jmp cp_na               ; /Verify: boards are not linked
 _k      lda #<n_unk
         ldy #>n_unk
-        jmp cc_say
-
-; ---- /XR: 1 text = the topic, 2 = real names or handles ----
-cp_xr   jsr cp_ctl
-        bcs cp_na3
-        ldx cc_ap
-        cpx cc_ee
-        bcs _show
-        lda omsg,x
-        cmp #'2'
-        beq _nm
-        cmp #'1'
-        bne _show
-        inx                     ; the topic: after the 1 and the spaces
-_sp     cpx cc_ee
-        bcs _ts
-        lda omsg,x
-        cmp #' '
-        bne _ts
-        inx
-        bne _sp
-_ts     stx cc_mp
-        lda cp_p
-        jsr cp_fetch
-        ldy #0
-        ldx cc_mp
-_c      cpx cc_ee
-        bcs _ce
-        cpy #15
-        bcs _ce
-        lda omsg,x
-        sta cp_ent,y
-        inx
-        iny
-        bne _c
-_ce     lda #0
-        sta cp_ent,y
-        lda cp_p
-        jsr cp_store
-        jmp _show
-_nm     ldx cp_p
-        lda cc_rf,x
-        eor #$10
-        sta cc_rf,x
-_show   lda cp_p
-        jsr cp_topic
-        ldx cp_p
-        lda cc_rf,x
-        and #$10
-        beq _h
-        lda #<s_real
-        ldy #>s_real
-        bne _v
-_h      lda #<s_hand
-        ldy #>s_hand
-_v      sta ZP_STR
-        sty ZP_STR+1
-        ldx #3
-        jsr cc_v
-        lda #<n_xr
-        ldy #>n_xr
         jmp cc_say
 
 ; ---- /NA ----

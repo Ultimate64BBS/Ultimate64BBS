@@ -1364,8 +1364,10 @@ _l      ldx cn
         cmp #99                 ; .99: the whole width of the screen
         bne _nt
         lda mc_width,x
+        ldy mc_term,x
+        beq _wd                 ; (ASCII: as it was, no cursor codes to undo a wrap)
         adc #0                  ; (the bar goes on to the last column: the width is the word wrap margin, one less; carry is set)
-        sta argv
+_wd     sta argv
 _nt     lda mc_col,x
         cmp argv
         bcs _x
@@ -1374,7 +1376,17 @@ _nt     lda mc_col,x
         ldx cn
         inc mc_col,x
         jmp _l
-_x      cmp #40                 ; a bar to the 40th column: the C64 cursor wraps, so it goes back one (the next CR then starts the next row)
+_x      ldy mc_term,x           ; a bar to the last column: the cursor wraps on the next character (a C64 at 40, an ANSI-BBS terminal at 80)
+        cpy #TERM_PET           ; and the next CR would leave a blank row: PETSCII goes back one column, ANSI up one row
+        beq _pw
+        cpy #TERM_ANSI
+        bne _r
+        cmp #80
+        bne _r
+        jsr mc_esc
+        lda #'A'
+        jmp mc_emit
+_pw     cmp #40
         bne _r
         lda #$9D
         jsr mc_emit

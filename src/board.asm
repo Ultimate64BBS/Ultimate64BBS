@@ -170,9 +170,8 @@ _fr1    jsr setup_ui
 _ld     lda cf_old              ; read from the old file (U64BBSCFG.SEQ): write the two new files now
         beq _applied
         lda #8
-        sta ovl_op
-        lda #OVL_SETUP
-        jsr ovl_call
+        ldx #OVL_SETUP
+        jsr ov_x
 _applied jsr log_init           ; the log (BOARD START) goes to the profile folder the settings named, so not before them
         jsr cfg_apply          ; relay host and port
         jsr banner
@@ -350,9 +349,8 @@ n_cfgp  .text "/FLASH/CONFIG/U64BBS.CFG", 0
         .send
 go:     jsr uci_wait            ; (setup comes back here after it restarts the link)
         lda #7                  ; a REU of 16 MB is required (SETUP.OVL op 7 sets reu_k)
-        sta ovl_op
-        lda #OVL_SETUP
-        jsr ovl_call
+        ldx #OVL_SETUP
+        jsr ov_x
         bcs _nr
         lda reu_k
         cmp #REU_REQ_K
@@ -699,6 +697,9 @@ _sd     lda stat_on
         jsr status_draw
 _noshow jmp loop
 ; F1 during a local call: save the screen, show the status; F1 again puts the screen back (MAINT.OVL op 7)
+ov_x:   sta ovl_op              ; A = the op, X = the overlay slot (the call sites' four instructions in three)
+        txa
+        jmp ovl_call
 su_call: sta ovl_op              ; A = the op: SYSUI.OVL (the console and prompt services)
         lda #OVL_SYSUI
         jmp ovl_call
@@ -743,9 +744,8 @@ lost:   lda mux_err
 ; mux_hello2: the hello into txbuf, A = its length (docs/mux-protocol.md, version 2): built by MAINT.OVL op 6 (all the active boards)
 mux_hello2:
         lda #6
-        sta ovl_op
-        lda #OVL_BOARDRT
-        jsr ovl_call
+        ldx #OVL_BOARDRT
+        jsr ov_x
         lda hl_len
         rts
 hl_len  .byte 0
@@ -889,9 +889,8 @@ _l      stx bb_i
         sta bd_sel
         jsr ld_start
         lda #5                  ; (MAINT op 5: its folder and BBS.CFG)
-        sta ovl_op
-        lda #OVL_BOARDRT
-        jsr ovl_call
+        ldx #OVL_BOARDRT
+        jsr ov_x
         jsr cnt_clr
         lda bd_sel
         jsr cc_save
@@ -921,9 +920,8 @@ _r      rts
 ; the boards list at start: C=1 when there is none (one board, as always)
 boot_list:
         lda #4
-        sta ovl_op
-        lda #OVL_BOARDRT
-        jsr ovl_call
+        ldx #OVL_BOARDRT
+        jsr ov_x
         bcs _no
         lda bd_def
         sta con_bd
@@ -944,9 +942,8 @@ _no     lda #0
         rts
 bd_rep  sta bd_sel              ; the boot console: the board's number and folder (MAINT op 8), then its counts (INIT op 10)
         lda #8
-        sta ovl_op
-        lda #OVL_BOARDRT
-        jsr ovl_call
+        ldx #OVL_BOARDRT
+        jsr ov_x
         lda #10
         jmp rl_ov
 cnt_clr lda #0                  ; the counts of the boot console (INIT.OVL fills them)
@@ -1696,9 +1693,8 @@ setup_ui:
         sta bd_loaded
         sta bd_dirty
 _bl     lda #0                  ; (ovl_op back: 2 done, 3 a board's editor, 4 the host's relay screen, 5 a new board)
-        sta ovl_op
-        lda #OVL_BOARDS
-        jsr ovl_call
+        ldx #OVL_BOARDS
+        jsr ov_x
         jsr ovl_chk
         lda ovl_op
         cmp #3
@@ -3359,9 +3355,8 @@ _accept jsr lock_clear
         jsr log_event
         jsr note_logon
         lda #OP_REAL            ; v2 = his real name from his profile
-        sta ovl_op
-        lda #OVL_REG
-        jsr ovl_call
+        ldx #OVL_REG
+        jsr ov_x
         ldx cur
         lda #1
         sta n_in,x              ; the password was right: his name may be shown now (status screen, WHO, the view)
@@ -3520,9 +3515,8 @@ ea_back:
         sta n_ea,x
         sta ea_num
         lda #7                  ; (the table's own lines again: the overlay fills v108-v111 for ea_num)
-        sta ovl_op
-        lda #OVL_USERS
-        jsr ovl_call
+        ldx #OVL_USERS
+        jsr ov_x
         bcs _bx
         lda ea_res
         bne _bx
@@ -3736,9 +3730,8 @@ _mm     ldx cur                 ; ?: the main menu commands, then the question
         ldx #B_SURES
         jmp start_screen
 _ul     lda #0                  ; UL [page]: the overlay fills the list, the screen shows it
-        sta ovl_op
-        lda #OVL_USERS
-        jsr ovl_call
+        ldx #OVL_USERS
+        jsr ov_x
         bcs _ulx
         ldx cur
         lda #1
@@ -3760,9 +3753,8 @@ _ea     lda cmd_alen
         ldx #B_EAS
         jmp start_screen
 _eg     lda #2                  ; EA n: the overlay checks the account and names it
-        sta ovl_op
-        lda #OVL_USERS
-        jsr ovl_call
+        ldx #OVL_USERS
+        jsr ov_x
         bcs _ulx
         lda ea_res
         bne ea_show_msg
@@ -3780,9 +3772,8 @@ ea_table:                       ; the table of fields, then "Field:"
         sta bi_gstr + 15 * 32
         sta bi_gstr + 16 * 32
         lda #OP_EAPROF
-        sta ovl_op
-        lda #OVL_REG
-        jsr ovl_call
+        ldx #OVL_REG
+        jsr ov_x
         ldx cur
         lda #B_EAC
         sta n_ean,x
@@ -4257,9 +4248,8 @@ _dn     lda al_n
         lda #0
         sta al_h
         lda #25                 ; the n-th entry of the list text (AREALST.OVL): it_nm and its kind in al_h
-        sta ovl_op
-        lda #OVL_AREALST
-        jsr ovl_call
+        ldx #OVL_AREALST
+        jsr ov_x
         clc
         rts
 _bad    sec
@@ -4269,16 +4259,23 @@ _bad    sec
 ar_art  .byte 0
 area_show:
         lda #26                 ; a folder's list is read first, then the strings of the list (MENU.OVL op 22) (AREALST.OVL)
-        sta ovl_op
-        lda #OVL_AREALST
-        jsr ovl_call
+        ldx #OVL_AREALST
+        jsr ov_x
 as_go   ldx cur
         lda af_f
         bne _sh
-        lda ring_head,x         ; keys are waiting (a stacked line, typed-ahead text): no art and no list, only the prompt, so P;1;5 goes straight on
+        jsr node_getc           ; keys are waiting (a stacked line, typed-ahead text): no art and no list, only the prompt; a lone LF or NUL
+        bcs _sh                 ; (telnet: CR LF, CR NUL) only ends the typed line and is no stacked command
+        cmp #$0A
+        beq _w
+        tay                     ; (flags of the byte: node_getc ends with clc after the inc)
+        bne _dc
+_w      lda ring_head,x
         cmp ring_tail,x
         beq _sh
-        lda #0
+        bne _kw
+_dc     dec ring_head,x         ; (a real key: put back)
+_kw     lda #0
         sta ar_art
         lda #SCR_PROMPT
         ldx #B_PROMPT
@@ -4365,9 +4362,8 @@ _have   clc
         bcc _rl
         inc $F8
 _rl     lda #24                 ; the list of the entries (AREALST.OVL)
-        sta ovl_op
-        lda #OVL_AREALST
-        jsr ovl_call
+        ldx #OVL_AREALST
+        jsr ov_x
         sec
         lda $F7
         sbc ms_lo
@@ -4578,9 +4574,8 @@ status_tick:
         beq _r
         sta tick_s
         lda #9                  ; (SETUP.OVL op 9: the clock and the uptime in place; C=1: the screen is not the status screen any more)
-        sta ovl_op
-        lda #OVL_STATUS
-        jsr ovl_call
+        ldx #OVL_STATUS
+        jsr ov_x
         lda #0
         sta ovl_op
         bcs _full
@@ -5098,9 +5093,8 @@ ul_key:
         lda #0
         sta cmd_arg+1
         lda #14
-        sta ovl_op
-        lda #OVL_USERS
-        jsr ovl_call
+        ldx #OVL_USERS
+        jsr ov_x
         bcs _ukx
         ldx ea_res              ; 0 nothing, 1 a message, 2 a page (cmd_arg: > or <), 3 leave, 4 one user's details
         beq _ukx
@@ -5113,9 +5107,8 @@ _uk2    dex
 _uk3    dex
         beq _ukq
         lda #OP_EAPROF          ; the profile of n_ea: From and Banner (v112, v113, v116)
-        sta ovl_op
-        lda #OVL_REG
-        jsr ovl_call
+        ldx #OVL_REG
+        jsr ov_x
         ldx cur
         lda #1
         sta n_ulk,x             ; after the screen: the keys of the list again

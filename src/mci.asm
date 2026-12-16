@@ -1366,6 +1366,8 @@ _l      ldx cn
         lda mc_width,x
         ldy mc_term,x
         beq _wd                 ; (ASCII: as it was, no cursor codes to undo a wrap)
+        cpy #TERM_ANSI
+        beq _wd                 ; (ANSI: all but the last column here, ESC [ K fills that one: no wrap at the 80th column)
         adc #0                  ; (the bar goes on to the last column: the width is the word wrap margin, one less; carry is set)
 _wd     sta argv
 _nt     lda mc_col,x
@@ -1384,7 +1386,7 @@ _x      ldy mc_term,x           ; a bar to the last column: the cursor wraps on 
         cmp #80
         bne _r
         jsr mc_esc
-        lda #'A'
+        lda #'K'
         jmp mc_emit
 _pw     cmp #40
         bne _r

@@ -2076,6 +2076,9 @@ _rr     ldx cur
         sta mc_width,x
         lda raw                 ; an override (.ANS/.P40/.P80) goes out untouched
         beq _nr
+        lda fromb               ; (fromb 2 = a message said by msg_say: never an override, raw is stale from the art before it)
+        cmp #2
+        beq _nr
         lda mc_flags,x
         ora #64
         sta mc_flags,x
@@ -4346,38 +4349,32 @@ _have   clc
         sta $F8
         lda raw
         beq _rl
-        ldy #0                  ; a banner goes out untouched: ^Y@0 turns the MCI back on for the list that follows it
-        lda #$19
-        sta ($F7),y
-        iny
-        lda #'@'
-        sta ($F7),y
-        iny
-        lda #'0'
-        sta ($F7),y
-        clc
-        lda $F7
-        adc #3
+        jsr ar_len              ; a banner goes out untouched and at once (a list that says "no files" needs the buffer: the art stays)
+        jsr ar_run
+        lda #0
+        sta raw
+        lda ms_lo               ; (the list starts at an empty buffer)
         sta $F7
-        bcc _rl
-        inc $F8
+        lda ms_hi
+        sta $F8
 _rl     lda #24                 ; the list of the entries (AREALST.OVL)
         ldx #OVL_AREALST
         jsr ov_x
-        sec
+        jsr ar_len
+        bne ar_run
+        lda #SCR_PROMPT
+        ldx #B_PROMPT
+        jmp start_screen
+ar_len  sec                     ; ms_len = the text from ms_lo to ($F7); Z=1: none
         lda $F7
         sbc ms_lo
         sta ms_len_lo
         lda $F8
         sbc ms_hi
         sta ms_len_hi
-        lda ms_len_lo
-        ora ms_len_hi
-        bne _show
-        lda #SCR_PROMPT
-        ldx #B_PROMPT
-        jmp start_screen
-_show   lda #B_MAIN             ; the prompt follows
+        ora ms_len_lo
+        rts
+ar_run  lda #B_MAIN             ; the prompt follows
         sta want
         jsr begin_screen
         jmp run_sync

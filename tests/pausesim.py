@@ -28,6 +28,7 @@ def waiter(n):
 def vfs_for():
     fs = dict(systext())
     main = modstrip.read(os.path.join(ROOT, "system", "main", "MODULE.TXT"))
+    main = re.sub(rb"\[CC[A-Z0-9]*\]\r?\n.*?(?=\r?\n\[|\Z)", b"", main, flags=re.S)   # (the conference texts are not needed here: the whole module with the 4,000 bytes of text must fit the 9,216 byte screen buffer)
     i = main.index(b"[UNKNOWN]")
     j = main.find(b"\n[", i)                      # (the next section, wherever it is: the order of the sections does not matter)
     fs[P("MODULE.TXT", "MAIN")] = main[:i] + b"[UNKNOWN]\r\nSTART\r\n" + TEXT + b"END\r\n\r\n" + (main[j + 1:] if j > 0 else b"")

@@ -101,37 +101,37 @@ _hp     lda #<AL_H
         ldy #>AL_H
         jsr ob_str
 _hn
-        lda cs
+        lda cs                  ; cs = the next item: oldest first, the newest at the bottom (owner, 2026-12-16)
         ora cs+1
         bne _c
-        lda rt                  ; (from the newest)
+        lda #1
         sta cs
-        lda rt+1
-        sta cs+1
 _c      lda #0
         sta ln
 _l      lda ln
         cmp #10
         bcs _end
         lda cs
-        ora cs+1
-        beq _end
-        lda cs
-        sta mn
+        sta it
         lda cs+1
-        sta mn+1
-        jsr lst_get
+        sta it+1
+        jsr lst_close           ; (ITEMS and the IDX file are not open together)
+        jsr itm_get
+        bcs _wr
+        inc cs
+        bne _g
+        inc cs+1
+_g      jsr lst_get
         bcs _end
-        lda REC+10              ; the next one down the chain
-        sta cs
-        lda REC+11
-        sta cs+1
         lda REC
         and #2
         bne _l                  ; (deleted)
         jsr emit_line
         inc ln
         jmp _l
+_wr     lda #0                  ; (the end of the items: the next L starts again)
+        sta cs
+        sta cs+1
 _end    jsr lst_close
         lda ln
         bne _ok
@@ -276,7 +276,7 @@ _nz     lda REC+16
 _nr     ldx cur
         lda ncols,x
         cmp #60
-        bcc _nw
+        bcc _n4                 ; (40 columns: the date and time at column 23, no author)
         lda #34
         jsr ob_tab
         ldx #18
@@ -287,7 +287,7 @@ _f      lda REC,x
         cpx #30
         bcc _f
 _fd     lda #48
-        jsr ob_tab
+_n4a    jsr ob_tab
         lda REC+31              ; the date: month/day/year hour:minute (kept in binary: year - 2000, month, day, hour, minute)
         beq _nw
         ldx #0
@@ -310,6 +310,8 @@ _dp     jsr ob_put
 _nw     lda #<AL_3
         ldy #>AL_3
         jmp ob_str
+_n4     lda #23
+        bne _n4a
 
 ; ob_tab: A = a column: the tab command
 ob_tab  pha

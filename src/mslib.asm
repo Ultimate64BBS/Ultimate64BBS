@@ -451,7 +451,7 @@ s_ptr   .null ".PTR"
 n_idx   .null "IDX"
 n_inf   .null "BASE.INF"
 
-cs      .word 0                 ; the next root of the list (0: the newest)
+cs      .word 0                 ; the next item of the list (0: the first, the oldest)
 cm      .word 0                 ; the message read last
 mn      .word 0                 ; the message at hand
 nx      .word 0

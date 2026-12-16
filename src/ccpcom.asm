@@ -36,22 +36,23 @@ m_inv2  .null ": type J, /R "
 m_ctl   .null " has control."
 m_rem   .null "You were removed from the room.", 13
 
+cp_ro   .byte 0
 cp_p    .byte 0
 cp_s    .byte 0
 cp_new  .byte 0
 cp_cnt  .byte 0
 cp_t    .byte 0
-cp_ent  .fill 64, 0           ; 0-15 the topic, 16-31 the invited accounts, 32-62 the entry message
+cp_ent  .fill CP_LEN, 0       ; 0-15 the topic, 16-31 the invited accounts, 32-62 the entry message, 64-94 the exit message (CCX.OVL only: CP_LEN 128)
 
 cp_na   lda #<n_noav
         ldy #>n_noav
         jmp cc_say
 
 ; ---- the REU entry of a port's room ----
-cp_reu  sta reu_off             ; the entry of port A is at $C600 + A * 64
+cp_reu  sta reu_off             ; the entry of port A is at $C600 + A * 128
         lda #0
         sta reu_off+1
-        ldx #6
+        ldx #7
 _m      asl reu_off
         rol reu_off+1
         dex
@@ -60,13 +61,16 @@ _m      asl reu_off
         clc
         adc #$C6
         sta reu_off+1
+        lda reu_off             ; cp_ro 64: the second half of the entry (the exit message, CCX.OVL)
+        ora cp_ro
+        sta reu_off
         lda #ED_BANK
         sta reu_bank
         lda #<cp_ent
         sta reu_c64
         lda #>cp_ent
         sta reu_c64+1
-        lda #64
+        lda #CP_LEN
         sta reu_len
         lda #0
         sta reu_len+1

@@ -14,7 +14,9 @@ CCB      = TR_BASE + ED_MAXTL   ; $9400: the text being built
 ED_COLOR = 0
         .include "edmin.asm"
 CC_LEAN = 0
+CC_XM = 0
         .include "cccom.asm"
+CP_LEN = 64
 CPQ = 1
         .include "ccpcom.asm"
 

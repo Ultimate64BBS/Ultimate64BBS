@@ -19,7 +19,9 @@ CCB      = TR_BASE + ED_MAXTL   ; $9400: the text being built
 ED_COLOR = 0
         .include "edmin.asm"
 CC_LEAN = 2
+CC_XM = 0
         .include "cccom.asm"
+CP_LEN = 64
 CPQ = 0
         .include "ccpcom.asm"
 
@@ -92,6 +94,8 @@ _vs     stx cc_mp               ; the value starts here
         beq cx_topic
         cmp #16
         beq cx_entry
+        cmp #17
+        beq cx_exit
         cmp #13
         beq cx_lurk
         cmp #6
@@ -119,16 +123,18 @@ cx_ent  ldx cur
         jsr cp_fetch
         lda cp_ent+32
         beq _e
-        ldx #31
-_c      lda cp_ent+32,x
-        sta bi_gstr + 9 * 32,x
-        dex
-        bpl _c
+        jsr cx_ce
         lda #<n_rmsg
         ldy #>n_rmsg
         jsr msg_say
 _e      jmp cc_end
 n_rmsg  .null "CCRMSG"
+cx_ce   ldx #31                 ; the entry message is the string v109
+_c      lda cp_ent+32,x
+        sta bi_gstr + 9 * 32,x
+        dex
+        bpl _c
+        rts
 
 ; ---- op 4: the end of /L: the private rooms the caller may see (CCP.OVL passes it on) ----
 cx_list lda #1
@@ -306,6 +312,12 @@ _d      lda cx_u
         ldx cp_p
         sta cc_lk,x
 _sh     jmp cx_show
+cx_exit
+        lda #64                 ; 17: the exit message is the second half of the room's entry: fetched into cp_ent from its start
+        sta cp_ro
+        lda #0
+        ldx #30
+        bne cx_tx
 cx_entry
         lda #32                 ; 16: the entry message, 30 characters from cp_ent+32
         ldx #62
@@ -332,7 +344,16 @@ _ce     lda #0
         sta cp_ent,y
         lda cp_p
         jsr cp_store
-        jmp cx_show
+        lda cp_ro               ; the exit message: bit 7 of cc_ra says whether there is one
+        beq _nf
+        ldx cp_p
+        lda cc_ra,x
+        and #$7F
+        ldy cp_ent
+        beq _sf
+        ora #$80
+_sf     sta cc_ra,x
+_nf     jmp cx_show
 
 ; 6 lo-hi, or lo alone (the highest stays)
 cx_acc  ldx cp_p
@@ -401,13 +422,11 @@ cx_cap  ldx cc_mp
         sta cc_ra,x
 
 ; the menu: the variables v102 the topic, v103 names, v104 access, v105 doors, v106 show, v107 public, v101 capacity
-cx_show lda cp_p
+cx_show lda #0
+        sta cp_ro
+        lda cp_p
         jsr cp_topic
-        ldx #31                 ; the entry message is the string v109
-_em     lda cp_ent+32,x
-        sta bi_gstr + 9 * 32,x
-        dex
-        bpl _em
+        jsr cx_ce
         ldx cp_p                ; the lurk timeout as two characters, v111
         lda cc_lk,x
         ldy #'0'
@@ -419,12 +438,18 @@ _t      cmp #10
 _o      clc
         adc #'0'
         sta bi_gstr + 11 * 32 + 1
-        cpy #'0'
-        bne _ty
-        ldy #' '
-_ty     sty bi_gstr + 11 * 32
+        sty bi_gstr + 11 * 32
         lda #0
         sta bi_gstr + 11 * 32 + 2
+        lda #64                 ; and the exit message (the second half of the entry), v110
+        sta cp_ro
+        lda cp_p
+        jsr cp_fetch
+        ldx #31
+_xm     lda cp_ent,x
+        sta bi_gstr + 10 * 32,x
+        dex
+        bpl _xm
         lda #4
         sta cx_i
 _r      ldy cx_i

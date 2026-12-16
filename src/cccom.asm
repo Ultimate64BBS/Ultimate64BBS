@@ -88,6 +88,45 @@ cc_ldp  ldx cur
         and #2
         sta cc_nr,x
         rts
+        .if CC_XM
+; cc_xm: the caller leaves his room: when it is a private room with an exit message, he is shown it (the message is fetched into v110)
+cc_xm   ldx cur
+        lda cc_room,x
+        cmp #4
+        bcc _r
+        sbc #3                  ; the port: its entry is at $C600 + port * 128, the exit message 64 bytes into it
+        tay
+        lda cc_ra,y             ; bit 7: the room has an exit message
+        bpl _r
+        tya
+        lsr a
+        tax
+        lda #0
+        ror a
+        ora #64
+        sta reu_off
+        txa
+        clc
+        adc #$C6
+        sta reu_off+1
+        lda #ED_BANK
+        sta reu_bank
+        lda #<(bi_gstr + 10 * 32)
+        sta reu_c64
+        lda #>(bi_gstr + 10 * 32)
+        sta reu_c64+1
+        lda #32
+        sta reu_len
+        lda #0
+        sta reu_len+1
+        lda #RC_FETCH
+        jsr reu_do
+        lda #<n_xmsg
+        ldy #>n_xmsg
+        jsr msg_say
+_r      rts
+n_xmsg  .null "CCXMSG"
+        .endif
 ; cc_same: X = a port: Z=1 when it is on the board of the caller in node cur (X is kept)
 cc_same stx cc_sx
         jsr cc_bd

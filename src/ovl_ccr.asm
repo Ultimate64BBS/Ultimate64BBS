@@ -20,6 +20,7 @@ CCB      = TR_BASE + ED_MAXTL   ; $9400: the text being built
 ED_COLOR = 0
         .include "edmin.asm"
 CC_LEAN = 0
+CC_XM = 0
         .include "cccom.asm"
 
 cc_entry
@@ -45,7 +46,14 @@ ccr_main
         clc
         adc cc_l
         sta cc_ee
-        lda #<w_mu
+        ldx cc_b                ; /?: the commands (CC.OVL passes it on; it was CC.OVL's until step f, where cc_say moved and it fell through)
+        lda omsg+1,x
+        cmp #'?'
+        bne _nq
+        lda #<n_help
+        ldy #>n_help
+        jmp cc_say
+_nq     lda #<w_mu
         ldy #>w_mu
         jsr cc_pre
         bcs _h
@@ -73,8 +81,17 @@ _c      lda #<w_cc
 _x      lda #<w_x
         ldy #>w_x
         jsr cc_pre
-        bcs _u
+        bcs _wh
         jmp cc_xp
+_wh     lda #<w_who
+        ldy #>w_who
+        jsr cc_pre
+        bcs _u
+        jsr ed_flush            ; /WH: the WHO screen of the board (the node comes back to the conference: wants a SCR_WHO then B_CC)
+        lda #SCR_WHO
+        ldx #B_CC
+        jsr start_screen
+        jmp run_sync            ; (the screen may run an overlay: nothing of this one runs after it)
 _u      ldx cur                 ; not a command of this overlay: CCQ.OVL has the rest (/IN /UN /PA /CO /PE /XR /NA) and says Unknown
         lda cc_l
         sta llen,x

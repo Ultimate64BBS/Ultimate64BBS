@@ -22,6 +22,7 @@ CCB      = TR_BASE + ED_MAXTL   ; $9400: the text being built
 ED_COLOR = 0
         .include "edmin.asm"
 CC_LEAN = 1
+CC_XM = 1
         .include "cccom.asm"
 
 cc_entry
@@ -145,6 +146,7 @@ _done   jmp ed_flush
 cc_quit ldx cur
         lda #0
         sta cc_inv,x            ; (a page that nobody answered is cancelled)
+        jsr cc_xm
         jsr cc_note
         lda #4
         jsr cc_mark
@@ -236,10 +238,6 @@ cc_cmd  lda cc_b
         clc
         adc cc_l
         sta cc_ee
-        ldx cc_b
-        lda omsg+1,x
-        cmp #'?'
-        beq cc_hlp
         lda #<w_quit
         ldy #>w_quit
         jsr cc_pre
@@ -258,18 +256,9 @@ _r      lda #<w_room
 _w      lda #<w_w
         ldy #>w_w
         jsr cc_pre
-        bcs _u
+        bcs _o
         jsr cc_who
         jmp cc_end
-_u      lda #<w_who
-        ldy #>w_who
-        jsr cc_pre
-        bcs _o
-        jsr ed_flush            ; /WH: the WHO screen of the board (the node comes back to the conference: want)
-        lda #SCR_WHO
-        ldx #B_CC
-        jsr start_screen
-        jmp run_sync            ; (the screen may run an overlay: nothing of this one runs after it)
 _o      ldx cur                 ; not a command of this overlay: CCR.OVL has the rest (/MU /HI /OLM /CC) and says Unknown
         lda cc_l
         sta llen,x
@@ -278,8 +267,6 @@ _o      ldx cur                 ; not a command of this overlay: CCR.OVL has the
         lda #2
         sta ov_chain+1
         jmp ed_flush
-cc_hlp  lda #<n_help
-        ldy #>n_help
 ; cc_topic: A = a room 1-3: its topic (the line of the section CCROOMS) is the string v102; C=1: there is no such room
 cc_topic
         sta cc_tn
@@ -422,7 +409,8 @@ _pub    jsr cc_rt               ; (the room must exist)
         lda #<n_leave
         ldy #>n_leave
         jsr msg_say
-_nl     jsr cc_note             ; the old room hears it
+_nl     jsr cc_xm               ; (his room's exit message)
+        jsr cc_note             ; the old room hears it
         lda #4
         jsr cc_mark
         lda #<m_left

@@ -3109,13 +3109,31 @@ def main():
         (seen(2, b"Main: "), lambda r, mc: r.send(0, 2, b"conf\r")),
         (seen(2, b"You're here alone."), lambda r, mc: r.send(0, 2, b"/r\r")),
         (seen(2, b"You're in the private room #5."), lambda r, mc: r.send(0, 2, b"/xr 13 1\r")),
-        (seen(2, b"Lurk (min)..  1"), lambda r, mc: None),
+        (seen(2, b"Lurk (min).. 01"), lambda r, mc: None),
         (seen(2, b"You're in conference room 0, Lobby.", 2), stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, steps=900_000_000, vfs=fs)
     d2 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(2))
     ok &= check("CONF10 finished", done and finished, f"done={done} script={finished} d2={d2[-600:]}")
     ok &= check("CONF10: a caller who types nothing in a room with a lurk timeout is moved to the lobby", d2.count(b"You're in conference room 0, Lobby.") >= 2, d2[-400:])
+
+    print("scenario CONF11: /? and /XR 17, the exit message")
+    script = [
+        (lambda r: r.count(3, 2) == 1, lambda r, mc: r.send(1, 2, b"\x01" + b"10.0.0.2")),
+        (probed(2), lambda r, mc: r.send(0, 2, ANSI_REPLY)),
+    ] + login(2, b"amy") + [
+        (seen(2, b"Main: "), lambda r, mc: r.send(0, 2, b"conf\r")),
+        (seen(2, b"You're here alone."), lambda r, mc: r.send(0, 2, b"/?\r")),
+        (seen(2, b"Conference commands"), lambda r, mc: r.send(0, 2, b"/r\r")),
+        (seen(2, b"You're in the private room #5."), lambda r, mc: r.send(0, 2, b"/xr 17 Bye now\r")),
+        (seen(2, b"Exit msg..... Bye now"), lambda r, mc: r.send(0, 2, b"/r\r")),
+        (seen(2, b"Bye now", 2), lambda r, mc: None),
+        (seen(2, b"You're in conference room 0, Lobby.", 2), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, steps=250_000_000, vfs=fs)
+    d2 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(2))
+    ok &= check("CONF11 finished", done and finished, f"done={done} script={finished} d2={d2[-600:]}")
+    ok &= check("CONF11: /? lists the commands, and leaving a room with an exit message shows it", b"Conference commands" in d2 and d2.count(b"Bye now") >= 2, d2[-400:])
 
     print("scenario LC: Last Callers")
     vfs = dict(fs)

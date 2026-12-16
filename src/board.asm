@@ -699,11 +699,12 @@ _sd     lda stat_on
         jsr status_draw
 _noshow jmp loop
 ; F1 during a local call: save the screen, show the status; F1 again puts the screen back (MAINT.OVL op 7)
+su_call: sta ovl_op              ; A = the op: SYSUI.OVL (the console and prompt services)
+        lda #OVL_SYSUI
+        jmp ovl_call
 peek_toggle:
         lda #7
-        sta ovl_op
-        lda #OVL_SYSUI
-        jsr ovl_call
+        jsr su_call
         jmp loop
 pk_buf      .fill 11, 0
 peek        .byte 0
@@ -1164,6 +1165,11 @@ _c      lda uci_resp,y
         sta clk_buf,y
         dey
         bpl _c
+        ldy #4                  ; v106 = the board's HH:MM for the Main prompt ({v106}); an area's prompt has the caller's own time (SYSUI.OVL op 12:
+_tm     lda clk_buf+15,y        ; an overlay call here would replace the overlay that called start_screen). bi_gstr + 6 * 32
+        sta bi_gstr+192,y
+        dey
+        bpl _tm
         lda #1
         sta clk_ok
         lda clk_buf+19          ; a new minute: the nightly maintenance looks at the clock (MAINT.OVL)
@@ -1741,9 +1747,7 @@ skip_load   .byte 0
 reload: lda #0
         sta rl_st
 _rd     lda #13
-        sta ovl_op
-        lda #OVL_SYSUI
-        jsr ovl_call
+        jsr su_call
         ldx rl_rq
         beq _end
         dex
@@ -4413,9 +4417,7 @@ s_crlf      .byte 13, 10, 0
 ; area_prompt: the prompt of an area: its TITLE (or its name) in the colours of the main prompt
 area_prompt:                    ; the prompt in an area: a breadcrumb, made by MAINT.OVL (op 12, ovl_maint.asm mp_run)
         lda #12
-        sta ovl_op
-        lda #OVL_SYSUI
-        jsr ovl_call
+        jsr su_call
         lda #0
         sta ovl_op
         sta raw
@@ -4893,9 +4895,7 @@ _s      lda sd_ptr+1            ; (the tune is over: no call into MAINT.OVL, whi
         dec sd_last
 _i      inc sd_last
         lda #3                  ; MAINT.OVL op 3: the paging sound
-        sta ovl_op
-        lda #OVL_SYSUI
-        jsr ovl_call
+        jsr su_call
         jmp _s
 _r      rts
 bd_fold cmp #'a'

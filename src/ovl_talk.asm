@@ -514,10 +514,10 @@ _c2     lda clk_buf,y
 _c3     lda clk_buf+15,y
         sta bi_gstr+192,y
         iny
-        cpy #8
+        cpy #5
         bcc _c3
         lda #0
-        sta bi_gstr+200
+        sta bi_gstr+197
 _busy   lda #0
         sta bi_gstr+224
         lda busy_flag

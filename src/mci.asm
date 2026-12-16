@@ -1364,6 +1364,7 @@ _l      ldx cn
         cmp #99                 ; .99: the whole width of the screen
         bne _nt
         lda mc_width,x
+        adc #0                  ; (the bar goes on to the last column: the width is the word wrap margin, one less; carry is set)
         sta argv
 _nt     lda mc_col,x
         cmp argv
@@ -1373,7 +1374,11 @@ _nt     lda mc_col,x
         ldx cn
         inc mc_col,x
         jmp _l
-_x      rts
+_x      cmp #40                 ; a bar to the 40th column: the C64 cursor wraps, so it goes back one (the next CR then starts the next row)
+        bne _r
+        lda #$9D
+        jsr mc_emit
+_r      rts
 
 ; @n  environment flags (bit 8, no privileged commands, can only be set)
 mc_c_env:

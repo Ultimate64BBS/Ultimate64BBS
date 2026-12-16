@@ -1980,6 +1980,34 @@ def stackpf_scenario(prg, fs):
     return ok
 
 
+def time_scenario(prg, fs):
+    """{v106} in the Main prompt is the board's clock (HH:MM)"""
+    print("scenario time: {v106} in the prompt")
+    hours = []
+    for tz in (0, 5, 245):                          # 245 = -11 as a signed byte
+        vfs = dict(fs)
+        key = P("MODULE.TXT", "MAIN")
+        t = vfs[key]
+        i = t.index(b"[PROMPT]\n") + 9
+        j = t.index(b"\n\n", i)
+        Y, Q = b"\x19", b"\x11"
+        vfs[key] = t[:i] + Y + b"n1" + Y + b"crMain " + Q + b"v106}" + Y + b"ch: " + Y + b"cj" + t[j:]
+        rec = bytearray(user_rec(b"Boss", b"secret", 1, 3))
+        rec[60] = tz
+        vfs[b"LOCAL/USERS"] = users_file(bytes(rec))
+        strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+        script = [(lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")), (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY))] + login(1, b"Boss") + [
+            (lambda r: re.search(rb"Main \d\d:\d\d", strip(r)) is not None, stop)]
+        mc, done, relay, uci, fin = run(prg, script, vfs=vfs)
+        m = re.search(rb"Main (\d\d):(\d\d)", strip(relay))
+        hours.append(int(m.group(1)) if m else None)
+    ok = check("the prompt shows HH:MM", None not in hours, str(hours))
+    if None in hours:
+        return False
+    ok &= check("the Main prompt shows the board's own time (an overlay call there would replace the caller's overlay); areas show the caller's", hours[0] == hours[1] == hours[2], str(hours))
+    return ok
+
+
 def menucols_scenario(prg, fs):
     """[COLS] in a MODULE.TXT: a menu of data rows goes 2 (the default), 3 or 4 to a line for callers of 80 columns"""
     print("scenario COLS: columns in the command menu")
@@ -3341,6 +3369,7 @@ def main():
     ok &= mainmenu_scenario(prg, fs)
     ok &= stack_scenario(prg, fs)
     ok &= stackpf_scenario(prg, fs)
+    ok &= time_scenario(prg, fs)
     ok &= menucols_scenario(prg, fs)
     ok &= numlogin_scenario(prg, fs)
     ok &= ovlmiss_scenario(prg, fs)

@@ -2,6 +2,7 @@
 ;   3  the paging sound: one frame of the tune for every jiffy (pg_tick in board.asm); see sd_entry below
 ;   7  F1 during a local call: the status peek on and off
 ;  12  the prompt in an area as a breadcrumb (area_prompt in board.asm; it was in MENU.OVL)
+;  15  the caller's own time (the board's clock plus his UR_TZ hours, HH:MM) into v106, for the prompt (Main: start_screen; areas: op 12)
 
         .enc "none"
 print   .macro
@@ -18,7 +19,10 @@ OVL_BASE = $E000
 
 su_entry
         lda ovl_op
-        cmp #14
+        cmp #15
+        bne _n15
+        jmp su_time             ; 15: the caller's time into v106 (the Main prompt: {v106}); op 12 does it too
+_n15    cmp #14
         bne _n14
         jmp hp_prompt           ; 14: the prompt after a help topic: Help/Topic (MENU.OVL hands over)
 _n14    cmp #13
@@ -222,6 +226,7 @@ pk_regs pha                     ; the 64 registers of node 0 (the screens' own),
 ; The chain is the areas from the one the main menu opened down to this one; each shows its title (ar_title
 ; looks in the table of the area of node cur, so n_area is set to each area in turn and put back).
 mp_run:
+        jsr su_time             ; (v106: his own time, for {v106} in APC)
         jsr mp_fb
         jmp mp_run2
 ; hp_prompt (op 14): the text of a help topic is at MENU_BUF (ms_len_lo long: ^Q*0 path} with the path SYSTEM/HELP/<TOPIC>.TXT, or the note "No such topic.");
@@ -789,3 +794,61 @@ s_rllive    .text "Callers online. PFiles reloaded.", 13, 0
 s_rlbad     .text "A PFile did not load: restart!", 13, 0
 s_reload    .text "Reloading systext...", 0
         .enc "none"
+
+; ---- su_time: v106 = the board's clock plus the caller's own hours (EP: UR_TZ, signed, in his user record byte 60), as HH:MM
+su_time lda clk_ok
+        beq _r
+        ldx cur
+        lda n_uidx,x
+        jsr ur_seek             ; only byte 60 of his record, into su_tz (ur_rec is shared: other code may hold a record there)
+        lda #60
+        sta reu_off
+        lda #<su_tz
+        sta reu_c64
+        lda #>su_tz
+        sta reu_c64+1
+        lda #1
+        sta reu_len
+        lda #RC_FETCH
+        jsr reu_do
+        lda clk_buf+15          ; the hours of the board's clock
+        and #$0F
+        asl a
+        sta su_t
+        asl a
+        asl a
+        clc
+        adc su_t
+        sta su_t
+        lda clk_buf+16
+        and #$0F
+        clc
+        adc su_t
+        clc
+        adc su_tz               ; (-12 to +14 hours)
+        bpl _p
+        clc
+        adc #24
+_p      cmp #24
+        bcc _o
+        sbc #24
+_o      ldx #'0'-1
+_t      inx
+        sec
+        sbc #10
+        bcs _t
+        adc #'0'+10
+        sta bi_gstr+193
+        stx bi_gstr+192
+        lda #':'
+        sta bi_gstr+194
+        lda clk_buf+18
+        sta bi_gstr+195
+        lda clk_buf+19
+        sta bi_gstr+196
+        lda #0
+        sta bi_gstr+197
+_r      clc
+        rts
+su_tz   .byte 0
+su_t    .byte 0

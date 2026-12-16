@@ -4806,6 +4806,7 @@ cc_rf   .fill 6, 0              ; conference: per port the private room of that 
 cc_rc   .fill 6, 0              ; conference: per port the controller of its private room (node + 1, 0 none)
 cc_pf   .fill 6, 0              ; conference: per node the caller's /X bits (user record byte 63): 1 no join and leave notices, 2 handle in real-name rooms
 cc_ra   .fill 6, 0              ; conference: per port the access and capacity of its private room (CCX.OVL: bits 0-1 lowest level, 2-3 highest xor 3, 4-6 capacity)
+cc_lk   .fill 6, 0              ; conference: per port the lurk timeout of its private room in minutes (0 = none; /XR 13)
 cc_nr   .fill 6, 0              ; conference: per node 1 = uses the handle in a real-name room (/NA)
 xf_run: lda #1
         ldx #OVL_ZSEND
@@ -5219,6 +5220,60 @@ up_m        .byte 0
 up_h        .byte 0
 up_d        .byte 0
 ; idle_reset: node cur has just been heard from (or has just called)
+; idle_reset: node cur has just been heard from (or has just called)
+; lk_check: a caller in a private room that has a lurk timeout, idle (ic = the seconds) for that many minutes, is moved to the lobby:
+; the line "/R 0" is put in his line buffer and CC.OVL does it (as CCP.OVL's cp_bounce does)
+lk_check:
+        ldx cur
+        lda bstate,x
+        cmp #B_CC
+        bne _r
+        lda cc_room,x
+        cmp #4
+        bcc _r
+        sbc #3
+        tay
+        lda cc_lk,y
+        beq _r
+        sta tmp_c
+        lda #0
+        sta lk_hi
+        sta lk_lo
+        ldy #60                 ; minutes * 60 seconds
+_a      lda lk_lo
+        clc
+        adc tmp_c
+        sta lk_lo
+        bcc _n
+        inc lk_hi
+_n      dey
+        bne _a
+        lda ic_lo
+        cmp lk_lo
+        lda ic_hi
+        sbc lk_hi
+        bcc _r
+        jsr idle_reset
+        jsr om_base
+        tax
+        lda #'/'
+        sta omsg,x
+        lda #'R'
+        sta omsg+1,x
+        lda #' '
+        sta omsg+2,x
+        lda #'0'
+        sta omsg+3,x
+        ldx cur
+        lda #4
+        sta llen,x
+        lda #2
+        ldx #OVL_CC
+        jsr ov_run
+_r      rts
+lq_lo   .byte 0
+lq_hi   .byte 0
+
 idle_reset:
         ldx cur
         lda secs
@@ -5259,6 +5314,8 @@ _same   lda secs                ; ic = seconds since the last byte
         lda secs+1
         sbc act_hi,x
         sta ic_hi
+        jsr lk_check            ; (the conference's lurk timeout)
+        ldx cur
         lda bstate,x
         cmp #B_PF
         bcc _nopf

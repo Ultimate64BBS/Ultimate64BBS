@@ -97,6 +97,7 @@ _z      sta cp_ent,x
         bpl _z
         ldx cp_p
         sta cc_ra,x             ; (any level, no limit)
+        sta cc_lk,x
         lda cp_p
         jsr cp_store
         lda #1

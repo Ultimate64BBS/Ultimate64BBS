@@ -92,6 +92,8 @@ _vs     stx cc_mp               ; the value starts here
         beq cx_topic
         cmp #16
         beq cx_entry
+        cmp #13
+        beq cx_lurk
         cmp #6
         beq cx_acc
         cmp #12
@@ -276,6 +278,34 @@ _nb     lda #<n_nobody
         ldy #>n_nobody
         jmp cc_say
 
+cx_lurk lda #0                  ; 13: minutes, 0-99
+        sta cx_u
+        ldx cc_mp
+_l      cpx cc_ee
+        bcs _d
+        lda omsg,x
+        sec
+        sbc #'0'
+        cmp #10
+        bcs _d
+        sta cx_t
+        lda cx_u
+        asl a
+        sta cx_i
+        asl a
+        asl a
+        clc
+        adc cx_i
+        adc cx_t
+        sta cx_u
+        inx
+        bne _l
+_d      lda cx_u
+        cmp #100
+        bcs _sh
+        ldx cp_p
+        sta cc_lk,x
+_sh     jmp cx_show
 cx_entry
         lda #32                 ; 16: the entry message, 30 characters from cp_ent+32
         ldx #62
@@ -378,6 +408,23 @@ _em     lda cp_ent+32,x
         sta bi_gstr + 9 * 32,x
         dex
         bpl _em
+        ldx cp_p                ; the lurk timeout as two characters, v111
+        lda cc_lk,x
+        ldy #'0'
+_t      cmp #10
+        bcc _o
+        sbc #10
+        iny
+        bne _t
+_o      clc
+        adc #'0'
+        sta bi_gstr + 11 * 32 + 1
+        cpy #'0'
+        bne _ty
+        ldy #' '
+_ty     sty bi_gstr + 11 * 32
+        lda #0
+        sta bi_gstr + 11 * 32 + 2
         lda #4
         sta cx_i
 _r      ldy cx_i

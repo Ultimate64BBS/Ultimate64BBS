@@ -4804,6 +4804,7 @@ cc_mask .fill 12, 0             ; conference: per node the ports it muffled (6),
 cc_inv  .fill 6, 0              ; conference: per node the port + 1 of the caller it paged for a private chat (0: none; CCR.OVL)
 cc_rf   .fill 6, 0              ; conference: per port the private room of that port: $80 in use, $40 everybody invited, $20 permanent, $10 real names (CCP.OVL)
 cc_rc   .fill 6, 0              ; conference: per port the controller of its private room (node + 1, 0 none)
+cc_pf   .fill 6, 0              ; conference: per node the caller's /X bits (user record byte 63): 1 no join and leave notices, 2 handle in real-name rooms
 cc_nr   .fill 6, 0              ; conference: per node 1 = uses the handle in a real-name room (/NA)
 xf_run: lda #1
         ldx #OVL_ZSEND

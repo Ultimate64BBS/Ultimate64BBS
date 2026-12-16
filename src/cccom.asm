@@ -1,7 +1,9 @@
 ; cccom.asm - what CC.OVL and CCR.OVL share: the output colours, the handle and clock strings, the name lookup and the delivery to the room
 ; (a include of both; the code that needs a room table or a pair is in the overlay itself)
 ; cc_note: a new text in CCB: "*** " and the handle, cc_p = its end
-cc_note lda #0
+cc_note lda #1
+        sta cc_nt
+        lda #0
         sta cc_p
         lda #4
         jsr cc_mark
@@ -62,6 +64,16 @@ _l      lda (ZP_STR),y
         bne _l
 _r      rts
 
+; cc_ldp: this node's caller's /X preferences (byte 63 of his record) are read into cc_pf and cc_nr
+cc_ldp  ldx cur
+        lda n_uidx,x
+        jsr ur_get
+        lda ur_rec+63
+        ldx cur
+        sta cc_pf,x
+        and #2
+        sta cc_nr,x
+        rts
 ; cc_same: X = a port: Z=1 when it is on the board of the caller in node cur (X is kept)
 cc_same stx cc_sx
         jsr cc_bd
@@ -94,7 +106,13 @@ _n      stx cc_x
         bmi _all
         cpx cc_only
         bne _s
-_all    lda bstate,x
+        beq _in
+_all    lda cc_nt               ; a *** notice to everybody: not for one who hides them (/X J)
+        beq _in
+        lda cc_pf,x
+        and #1
+        bne _s
+_in     lda bstate,x
         cmp #B_CC
         bne _s
         jsr cc_same             ; only callers of the same board
@@ -146,7 +164,10 @@ _all    lda bstate,x
 _s      ldx cc_x
         dex
         bpl _n
+        lda #0
+        sta cc_nt
         rts
+cc_nt   .byte 0
 
 ; cc_who: "Here: A, B" for this caller
 cc_who  lda #0
@@ -377,6 +398,7 @@ w_olm    .null "OLM"
 w_mu     .null "MUFFLE"
 w_hi     .null "HIDE"
 w_cc     .null "CC"
+w_x      .null "X"
 
 ; cc_pre: AY = a command name (capitals): C=0 when the word after the / is the start of it (at least one letter); cc_ap = where the argument starts
 cc_pre  sta ZP_STR
@@ -699,6 +721,7 @@ _s      ldx cc_x
         lda #0
         rts
 
+        .if CC_LEAN == 0                ; (CC.OVL does not send online messages: CCR, CCP and CCQ do)
 ; cc_osend: node cc_tg gets an online message: ZP_STR = its text, cc_n2 = its length (47 at most); the time, and the sender (this node)
 cc_osend
         lda cc_tg
@@ -748,4 +771,4 @@ _f      ldy cc_tg
         adc #1
         sta olm_from,y
         rts
-
+        .endif

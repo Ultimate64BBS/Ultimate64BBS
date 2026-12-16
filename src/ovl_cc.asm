@@ -21,6 +21,7 @@ CCB      = TR_BASE + ED_MAXTL   ; $9400: the text being built
         jmp cc_entry
 ED_COLOR = 0
         .include "edmin.asm"
+CC_LEAN = 1
         .include "cccom.asm"
 
 cc_entry
@@ -99,6 +100,7 @@ cc_jn   ldx cur
         sta llen,x
         sta cc_len,x
         jsr cc_clr              ; (the lobby, nobody muffled or hidden from, no page waiting: a new caller on this port starts clean)
+        jsr cc_ldp
         lda #<n_intro
         ldy #>n_intro
         jsr msg_say

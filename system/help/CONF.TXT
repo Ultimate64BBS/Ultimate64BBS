@@ -6,3 +6,5 @@
 \cgIn the conference you are in a room: the lobby (room 0) or one of the sysop's rooms. Lines you type go to the callers in your room. Commands start with a slash: \cj/L\cg lists the rooms and who is in them, \cj/R n\cg moves to room n (\cj/R\cg alone: the lobby), \cj/W\cg says who is in your room, \cj/?\cg lists the commands.
 
 \cgPrivate chat: \cjCC name reason\cg pages a caller and puts you in a room of two. The caller types \cjCC\cg and your name to answer. In a room \cj/CC name\cg does the same, \cj/MU name\cg and \cj/HI name\cg muffle a caller and hide from one, \cj/OLM name text\cg sends an online message.
+
+\cgYour settings: \cj/X\cg shows them, \cj/X J\cg hides or shows the join and leave notices, \cj/X N\cg uses your handle instead of your name in private rooms of real names. They are kept in your account.

@@ -3006,6 +3006,26 @@ def main():
     ok &= check("CONF5 finished", done and finished, f"done={done} script={finished} d1={d1[-500:]} d2={d2[-500:]}")
     ok &= check("CONF5: a private room is made by /R, refuses the uninvited, takes the invited, shows in /L, and /UN removes", b"has been INVITED" in d2 and b"Room 5  Private room" in d2, (d1[-300:], d2[-300:]))
 
+    print("scenario CONF6: /X, the caller's own preferences")
+    script = [
+        (lambda r: r.count(3, 1) == 1 and r.count(3, 2) == 1, lambda r, mc: (r.send(1, 1, b"\x01" + b"10.0.0.1"), r.send(1, 2, b"\x01" + b"10.0.0.2"))),
+        (lambda r: probed(1)(r) and probed(2)(r), lambda r, mc: (r.send(0, 1, ANSI_REPLY), r.send(0, 2, ANSI_REPLY))),
+    ] + login(1, b"bob") + login(2, b"amy") + [
+        (lambda r: seen(1, b"Main: ")(r) and seen(2, b"Main: ")(r), lambda r, mc: r.send(0, 2, b"conf\r")),
+        (seen(2, b"You're here alone."), lambda r, mc: r.send(0, 2, b"/x\r")),
+        (seen(2, b"Join and leave notices: shown."), lambda r, mc: r.send(0, 2, b"/x j\r")),
+        (seen(2, b"Join and leave notices: hidden."), lambda r, mc: r.send(0, 1, b"conf\r")),
+        (lambda r: seen(1, b"Here: ")(r) or seen(1, b"You're here"), lambda r, mc: r.send(0, 1, b"hi amy\r")),
+        (seen(2, b"Bob: hi amy"), lambda r, mc: r.send(0, 2, b"/x j\r")),
+        (seen(2, b"Join and leave notices: shown."), lambda r, mc: r.send(0, 2, b"/x n\r")),
+        (seen(2, b"Real names in private rooms: your handle."), stop),
+    ]
+    mc, done, relay, uci, finished = run(prg, script, steps=250_000_000, vfs=fs)
+    d1 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(1))
+    d2 = re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", relay.data_for(2))
+    ok &= check("CONF6 finished", done and finished, f"done={done} script={finished} d1={d1[-400:]} d2={d2[-400:]}")
+    ok &= check("CONF6: /X J hides the join notice, /X J again shows it, /X N chooses the handle", b"Bob joined" not in d2 and b"Bob: hi amy" in d2, d2[-500:])
+
     print("scenario LC: Last Callers")
     vfs = dict(fs)
     vfs[b"SYSTEM/LOGON/LASTCALL.ANS"] = b"<<LCART>>\r\n"

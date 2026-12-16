@@ -19,6 +19,7 @@ CCB      = TR_BASE + ED_MAXTL   ; $9400: the text being built
         jmp cc_entry
 ED_COLOR = 0
         .include "edmin.asm"
+CC_LEAN = 0
         .include "cccom.asm"
 
 cc_entry
@@ -64,11 +65,16 @@ _o      lda #<w_olm
 _c      lda #<w_cc
         ldy #>w_cc
         jsr cc_pre
-        bcs _u
+        bcs _x
         lda cc_ap
         cmp cc_ee
         bcs _use
         jmp cc_pair
+_x      lda #<w_x
+        ldy #>w_x
+        jsr cc_pre
+        bcs _u
+        jmp cc_xp
 _u      ldx cur                 ; not a command of this overlay: CCQ.OVL has the rest (/IN /UN /PA /CO /PE /XR /NA) and says Unknown
         lda cc_l
         sta llen,x
@@ -106,6 +112,57 @@ ccr_pu  lda #<n_cuse
         ldy #>n_cuse
         jmp cc_say
 
+; /X: the caller's own conference preferences (user record byte 63), /X J and /X N toggle one, then both are shown
+cc_xp   ldx cc_ap
+        cpx cc_ee
+        bcs _show
+        lda omsg,x
+        and #$DF
+        ldy #1
+        cmp #'J'
+        beq _t
+        ldy #2
+        cmp #'N'
+        bne _show
+_t      sty cc_i
+        ldx cur
+        lda n_uidx,x
+        jsr ur_get
+        lda ur_rec+63
+        eor cc_i
+        sta ur_rec+63
+        ldx cur
+        lda n_uidx,x
+        jsr ur_put
+        jsr cc_ldp
+_show   ldx cur
+        lda cc_pf,x
+        and #1
+        bne _j0
+        lda #<n_xj1
+        ldy #>n_xj1
+        bne _a
+_j0     lda #<n_xj0
+        ldy #>n_xj0
+_a      jsr msg_say
+        ldx cur
+        lda cc_pf,x
+        and #2
+        bne _n0
+        lda #<n_xn1
+        ldy #>n_xn1
+        bne _b
+_n0     lda #<n_xn0
+        ldy #>n_xn0
+_b      jsr msg_say
+        lda #<n_xuse
+        ldy #>n_xuse
+        jmp cc_say
+n_xj1   .null "CCXJ1"
+n_xj0   .null "CCXJ0"
+n_xn1   .null "CCXN1"
+n_xn0   .null "CCXN0"
+n_xuse  .null "CCXUSE"
 n_cuse   .null "CCCUSE"
 n_page   .null "CCPAGE"
 n_pair   .null "CCPAIR"

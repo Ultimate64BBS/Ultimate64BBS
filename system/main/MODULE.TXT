@@ -100,7 +100,7 @@
 
 ; Conference: /? the commands.
 [CCHELP]
-n1ckConference commandsn1n1cj/L        : List the rooms and the callers in them.n1/R n      : Move to room n (/R alone: your private room, or back).n1/IN /UN /PA /XR /NA : Invite, uninvite, pass control, set up, name.n1/W  /WH   : Who is in this room / who is on the board.n1/OLM n x  : Send an online message (n: a port or a name).n1-n text   : Whisper to a caller in the room.n1+n text   : Say to the room, to a caller.n1!text     : Yell.  =text : An action.n1/MU n /HI n : Muffle / hide from a caller (again: off).n1/Q        : Leave the conference.n1n1
+n1ckConference commandsn1n1cj/L        : List the rooms and the callers in them.n1/R n      : Move to room n (/R alone: your private room, or back).n1/IN /UN /PA /XR /NA : Invite, uninvite, pass control, set up, name. /X : your own settings.n1/W  /WH   : Who is in this room / who is on the board.n1/OLM n x  : Send an online message (n: a port or a name).n1-n text   : Whisper to a caller in the room.n1+n text   : Say to the room, to a caller.n1!text     : Yell.  =text : An action.n1/MU n /HI n : Muffle / hide from a caller (again: off).n1/Q        : Leave the conference.n1n1
 
 ; Conference: /L the heading.
 [CCLHEAD]
@@ -145,6 +145,26 @@
 ; Conference: /HI off.
 [CCHIOFF]
 n1clNo longer hidden from v100}.n1
+
+; /X: join and leave notices are shown.
+[CCXJ1]
+^Yn1^YckJoin and leave notices: shown.^Yn1
+
+; /X: join and leave notices are hidden.
+[CCXJ0]
+^YckJoin and leave notices: hidden.^Yn1
+
+; /X: real names are used in private rooms of real names.
+[CCXN1]
+^YckReal names in private rooms: used.^Yn1
+
+; /X: the handle is used in private rooms of real names.
+[CCXN0]
+^YckReal names in private rooms: your handle.^Yn1
+
+; /X: how to change them.
+[CCXUSE]
+^YcgX J: join and leave notices. X N: real names.^Yn1
 
 ; Private chat: CC with no name.
 [CCCUSE]

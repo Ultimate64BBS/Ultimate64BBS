@@ -13,6 +13,7 @@ CCB      = TR_BASE + ED_MAXTL   ; $9400: the text being built
         jmp cc_entry
 ED_COLOR = 0
         .include "edmin.asm"
+CC_LEAN = 0
         .include "cccom.asm"
         .include "ccpcom.asm"
 

@@ -60,7 +60,12 @@ _gv     cmp #'L'                ; SHOWLAST (LC): LASTC.OVL, the last callers (op
         ldx #OVL_LASTC
         ldy #3
         bne _gx
-_gw     cmp #'V'                ; SHOWVOTE (V, VOTE): VOTE.OVL, the voting booth (op 8); SHOWVOTEV the vote on the message read last (op 16)
+_gw     cmp #'I'                ; SHOWINFO (INFO): LASTC.OVL op 5, the screen MAIN/INFO.*
+        bne _gy
+        ldx #OVL_LASTC
+        ldy #5
+        bne _gx
+_gy     cmp #'V'                ; SHOWVOTE (V, VOTE): VOTE.OVL, the voting booth (op 8); SHOWVOTEV the vote on the message read last (op 16)
         bne _g2
         ldx #OVL_VOTE
         ldy #8

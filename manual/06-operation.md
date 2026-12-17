@@ -167,6 +167,8 @@ On a 40-column (PETSCII) terminal the scan leaves out the author and the date. T
 
 ## Last callers
 
+`INFO` (level 0, main menu) shows the system information screen: `INFO.ANS` (ANSI), `INFO.P80` and `INFO.P40` (PETSCII) or `INFO.ASC` (plain text, MCI codes allowed), the first that fits the caller. Put your own in the `MAIN` folder of the board (it comes before the shipped `SYSTEM/MAIN/INFO.ASC`, which is only a stub). It is in the `?` list and in the main menu grid.
+
 `LC` (level 0, from any menu) shows the ten most recent calls on this board, newest first: handle, where from (the *From* line of the profile), logon date and time and minutes online (`online now` for a caller who is on). A hidden caller (`HI`) shows too: hiding only affects `WHO`. Every call is a line, a new registration counts, a wrong password does not, and if the sysop was the previous caller a new sysop logon updates that line instead of adding one. The list is the file `PROF/LASTCALL.BIN`, one for each board. A 40-column PETSCII caller gets two rows a caller.
 
 The heading is the section `LCHEAD` (`LCHEAD4` for 40 columns, `LCNONE` for an empty list) of the BOARDS module; art in `LOGON/LASTCALL.ANS`, `.P80`, `.P40` and `.ASC` (your board's folder first, then `SYSTEM`) replaces it. The MCI code `{#1 LC}` puts the list inside any screen, for example `WELCOME.ASC`.

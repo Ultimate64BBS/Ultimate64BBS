@@ -46,14 +46,20 @@ lc_dz   = $EDCD                 ; lc_dec: a digit was printed
 lc_ty   = $EDCF                 ; lc_art: the ending being tried
 lc_hl   = $EDD0                 ; 1: the row is of a caller who is on now
 lc_vi   = $EDD1                 ; the index in the variable being made
+lc_if   = $EDD2                 ; 1: lc_art shows MAIN/INFO (the INFO command), 0: LOGON/LASTCALL
 lc_sy   = $EDCE                 ; the record being made is the sysop's
 
 lc_entry
+        lda #0
+        sta lc_if
         lda ovl_op
         cmp #3
         bne _o4
         jmp lc_show
-_o4     cmp #4
+_o4     cmp #5
+        bne _o5
+        jmp lc_info             ; op 5: INFO at the main menu: the screen MAIN/INFO.ANS .P80 .P40 .ASC
+_o5     cmp #4
         bne _o
         jmp lc_sub
 _o      pha
@@ -446,6 +452,29 @@ _z      sta ED_ST,x
         clc
         rts
 
+; lc_info (op 5): the INFO command (GRID.OVL chains here from SHOWINFO): the screen MAIN/INFO.*, then the prompt
+lc_info lda #1
+        sta lc_if
+        jsr ed_state_in
+        ldx #0
+        txa
+_zi     sta ED_ST,x
+        inx
+        cpx #$40
+        bcc _zi
+        ldx cur
+        lda #B_ED
+        sta bstate,x
+        jsr lc_art
+        lda #0
+        sta lc_if
+        sta e_mode
+        sta e_ovl
+        sta e_len
+        jsr ed_flush
+        jsr ed_state_out
+        jmp to_prompt
+
 lc_show
         jsr ed_state_in
         ldx #0
@@ -695,13 +724,20 @@ lc_tl   .byte <1000, <100, <10
 lc_th   .byte >1000, >100, >10
 
 ; lc_art: LOGON/LASTCALL.ANS (ANSI), .P80 then .P40 (PETSCII; 40 columns: .P40 only), then .ASC: the board's own folder first, then SYSTEM. C=0: shown
-lc_art  ldx #4
-_d      lda lc_dn,x
+lc_art  ldx #5                  ; the folder: LOGON (5) or, for INFO, MAIN (4)
+        ldy #0
+        lda lc_if
+        beq _d0
+        ldx #4
+        ldy #5
+_d0     stx sc_dlen2
+        ldx #0
+_d      lda lc_dn,y
         sta sc_dir,x
-        dex
-        bpl _d
-        lda #5
-        sta sc_dlen2
+        iny
+        inx
+        cpx sc_dlen2
+        bcc _d
         ldx cur
         ldy #15
         lda nterm,x
@@ -717,13 +753,18 @@ _p      cmp #TERM_PET
         bcc _t
         ldy #5
 _t      sty lc_ty
-_try    ldx #7
+_try    ldx #0                  ; the name: LASTCALL, or INFO (zero ended)
+        lda lc_if
+        beq _e0
+        ldx #9
+_e0     ldy #0
 _e      lda lc_en,x
-        sta sc_name,x
-        dex
-        bpl _e
-        ldx lc_ty
-        ldy #8
+        beq _e1
+        sta sc_name,y
+        inx
+        iny
+        bne _e
+_e1     ldx lc_ty
 _s      lda lc_sf,x
         sta sc_name,y
         beq _sd
@@ -763,8 +804,9 @@ _nr     ldx cur
         rts
 _none   sec
         rts
-lc_dn   .text "LOGON"
-lc_en   .text "LASTCALL"
+lc_dn   .text "LOGON", "MAIN"
+lc_en   .null "LASTCALL"
+        .null "INFO"
 lc_sf   .null ".ANS"
         .null ".P80"
         .null ".P40"

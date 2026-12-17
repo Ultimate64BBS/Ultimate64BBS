@@ -74,10 +74,11 @@ def scenario(prg, fs):
         after(b"Handle", b"AMY\r\n"), after(b"Password", b"SeCReT12\r\n"),
         after(b"Welcome, Amy", b""), after(b"Main: ", b"term\r\n"), after(b"Terminal for this call", b"a"),   # TERM: ANSI (80 columns, no question), nothing saved
         after(b"Main: ", b"l\r\n"), after(b"#bbs", b"1\r\n"), after(b"Software :", b""), after(b"next Quit", b">"), after(b"next Quit", b"q"),   # BBS list: a page, entry 1 by its number, the next entry, back
-        after(b"#bbs", b"a"), after(b"Level 1", b"c"),                              # a level 0 caller cannot add (the add, confirm and delete screens were run once with the level check off)
+        after(b"#bbs", b"a"), after(b"Name of the BBS (Enter cancels)", b"\r\n"),     # a new account is level 1 (since 2026-12-17): A starts the add, Enter cancels it (the confirm and delete screens were run once)
+        after(b"#bbs", b"c"),
         after(b"Computer: C64", b"q"),
         # the voting booth is the message base VOTING in the area VOTING: VOTE goes into the base (no topics yet), its prompt, the ? menu, S (scan: still empty), Q back to the area, Q to the main menu
-        # (P is for level 1 and up: Amy is level 0)
+        # (Amy is level 1 from her registration)
         after(b"Main: ", b"vote\r\n"), after(b"There are no voting topics", b""), after(b"Voting Booth: ", b"?\r\n"), after(b"List topics", b""), after(b"global commands", b"n"),
         after(b"Voting Booth: ", b"s\r\n"), after(b"Voting Booth: ", b"q\r\n"),
         after(b"Main: ", b"o!\r"),
@@ -133,7 +134,7 @@ def scenario(prg, fs):
     ok &= check("a taken handle, differing passwords and a short password are refused", b"That Handle is taken" in plain and b"The Passwords differ" in plain and plain.count(b"needs 8 characters") == 4)
     ok &= check("Amy registered and is welcomed; a wrong password or handle is refused; the name matches in any case", b"You are registered." in plain and plain.count(b"Invalid ") == 10 and b"Welcome, Amy" in plain and b"Welcome, Sysop" in plain)
     ok &= check("New: the banner NEWUSER.ASC is shown once, before the first Choose a Handle; a taken handle asks the handle again", plain.count(b"You will be asked for") == 2 and plain.find(b"You will be asked for") < plain.find(b"Choose a Handle") and plain.count(b"Choose a Handle") == 3, str(plain.count(b"You will be asked for")) + " " + str(plain.count(b"Choose a Handle")))
-    ok &= check("L shows the BBS list: a page, an entry's detail page and the computer filter", b"BBS List" in plain and b"Page 1 of" in plain and b"Software :" in plain and b"Computer: C64" in plain and b"Level 1" in plain)
+    ok &= check("L shows the BBS list: a page, an entry's detail page and the computer filter", b"BBS List" in plain and b"Page 1 of" in plain and b"Software :" in plain and b"Computer: C64" in plain and b"Name of the BBS (Enter cancels)" in plain)
     ok &= check("TERM asks for the terminal type of this call (no columns question for ANSI) and returns to the prompt", b"Terminal for this call: (A)NSI, A(S)CII or (P)ETSCII?" in plain and b"Columns: (4) 40 or (8) 80?" not in plain)
     ok &= check("a sysop has his own level at once (EA refuses to change the sysop account's level)", b"level cannot be changed" in plain and b"not been cleared" not in plain)
     ok &= check("WELCOME.ASC: shown after the registration of Amy and after each of the three logons, before the main menu", plain.count(b"WELCOMEFILE") == 6 and plain.find(b"You are registered.") < plain.find(b"WELCOMEFILE") < plain.find(b"Main: "), str(plain.count(b"WELCOMEFILE")))
@@ -156,7 +157,7 @@ def scenario(prg, fs):
     if len(f) == 8 + 512:
         amy = f[8 + 256:]
         salt = amy[18:26]
-        ok &= check("Amy: active, level 0 (new, not validated), name, salted SHA-256 of salt + password (the new one: set after the security question), four calls", amy[0] == 1 and amy[1] == 0 and amy[2:18].rstrip(b"\0") == b"Amy" and amy[26:58] == hashlib.sha256(salt + b"NEWPW123").digest() and amy[58] == 4, amy.hex())
+        ok &= check("Amy: active, level 1 (a new account is a user at once), name, salted SHA-256 of salt + password (the new one: set after the security question), four calls", amy[0] == 1 and amy[1] == 1 and amy[2:18].rstrip(b"\0") == b"Amy" and amy[26:58] == hashlib.sha256(salt + b"NEWPW123").digest() and amy[58] == 4, amy.hex())
         ok &= check("the salt is not the zero or a copy of the sysop's", salt != bytes(8) and salt != sysop_salt, salt.hex())
         ok &= check("the password is nowhere in the file", b"secret12" not in f and b"letmein" not in f)
         sy = f[8:72]

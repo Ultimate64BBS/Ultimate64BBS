@@ -47,7 +47,7 @@ Command tables are `system/<area>/<AREA>.MEN`; `entry X` runs the routine named 
 | private rooms (`/R n`, `/IN`, `/UN`, `/PA`, `/CO`, `/PE`, `/NA`) | CCP (16), CCQ (17) | the room entry is 128 bytes in REU bank 12 at `$C600 + port*128` (CCX uses all of it, CCP and CCQ the first 64) |
 | `/XR` (the room menu: 1-17), `/IN` `/UN` of an offline account, `/L` private rooms | CCX (18) | 17 is the exit message (`cc_xm`, shown by CC.OVL when a caller leaves a private room) |
 | `LC` | LASTC (24) | last callers |
-| `INFO` | GRID op 3 (`SHOWINFO`) -> LASTC op 5 (24) | shows `MAIN/INFO.ANS` `.P80` `.P40` `.ASC` (the board's own folder, then SYSTEM), then the prompt |
+| `I`, `INF`, `INFO` | GRID op 3 (`SHOWINFO`) -> LASTC op 5 (24) | shows `MAIN/INFO.ANS` `.P80` `.P40` `.ASC` (the board's own folder, then SYSTEM), then the prompt |
 | `N` | NEWS (61) | `V`, `VOTE`: VOTE (59), VOTEV (60); `L`, `BBSLIST`: BBSL (57), BBSM (58) |
 | `F`, `MR`, `MS` | MAIL | |
 | `PW` | REG | `SECQ` is REG too |

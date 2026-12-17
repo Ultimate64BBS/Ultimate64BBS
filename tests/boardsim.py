@@ -2012,21 +2012,21 @@ def info_scenario(prg, fs):
     """INFO at the main menu (entry SHOWINFO, LASTC.OVL op 5): MAIN/INFO.ANS for an ANSI caller, the shipped stub INFO.ASC when there is no art, then the prompt"""
     print("scenario INFO: the INFO command")
     ok = True
-    for art in (True, False):
+    for art, typed in ((True, b"i"), (True, b"inf"), (True, b"info"), (False, b"i")):
         vfs = dict(fs)
         if art:
             vfs[P("INFO.ANS", "MAIN")] = b"<<INFOART>>\r\n"
         vfs[b"LOCAL/USERS"] = users_file(user_rec(b"Bob", b"secret", 1, 0))          # (level 0: the command is for everyone)
         strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
         script = [(lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")), (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY))] + login(1, b"bob") + [
-            (lambda r: strip(r).count(b"Main: ") >= 1, lambda r, mc: r.send(0, 1, b"info\r")),
+            (lambda r: strip(r).count(b"Main: ") >= 1, lambda r, mc: r.send(0, 1, typed + b"\r")),
             (lambda r: strip(r).count(b"Main: ") >= 2, stop)]
         mc, done, relay, uci, fin = run(prg, script, vfs=vfs)
         d = strip(relay)
-        ok &= check("INFO finished (art=%s)" % art, done and fin, d[-300:])
+        ok &= check("INFO finished (%s, art=%s)" % (typed.decode(), art), done and fin, d[-300:])
         want = b"<<INFOART>>" if art else b"System Information"
-        j = d.rfind(b"info")
-        ok &= check("INFO shows %s, then the prompt" % want.decode(), 0 <= j < d.find(want, j) < d.rfind(b"Main: ") and b"Unknown command" not in d[j:] and (art or b"<<INFOART>>" not in d), d[-300:])
+        j = d.rfind(b"Main: " + typed)
+        ok &= check("%s shows %s, then the prompt" % (typed.decode(), want.decode()), 0 <= j < d.find(want, j) < d.rfind(b"Main: ") and b"Unknown command" not in d[j:] and (art or b"<<INFOART>>" not in d), d[-300:])
     return ok
 
 

@@ -354,8 +354,8 @@ L|BBS List|
 UL|User List|
 
 ; Main grid cell: INFO (System Information).
-[ZGINFO]
-INFO|System Info|
+[ZGI]
+I|System Info|
 
 ; Main grid cell: J (Join).
 [ZGJ]
@@ -426,8 +426,8 @@ U|Uploads|Upload, download files.
 UL|User list|List users (UL 2=pg 2).
 
 ; Main "?" list (INFO): the system information screen.
-[ZMINFO]
-INFO|System Info|System Information.
+[ZMI]
+I|System Info|System Information.
 
 ; Area "?" list (V): voting.
 [ZMV]

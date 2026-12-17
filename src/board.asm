@@ -5180,8 +5180,8 @@ secs        .word 0                 ; seconds since start (wraps after 18 hours:
 sec_last    .byte 0
 ts_n        .byte 60
 PF_IDLE = 300                   ; seconds a caller may sit in a PFile without a key
-idle_warn_s .word 0                 ; 0 = off: the idle timeout is switched off until it is rebuilt as part of the access levels (it was 300 and 360)
-idle_out_s  .word 0
+idle_warn_s .word 0                 ; 0 = off: no idle warning
+IDLE_FULL   = 60                    ; seconds: with all four nodes in use a caller without a key for this long is logged off (never while a file is on its way)
 act_lo      .fill 6, 0              ; per node: when the caller last sent anything
 act_hi      .fill 6, 0
 a_tail      .fill 6, 0              ; per node: the ring's write position at that time
@@ -5332,6 +5332,8 @@ _nvw    ldx cur
         beq _ok
         cmp #B_LUSER
         bcc _r
+        cmp #B_XFER             ; a file is on its way (B_XFER, B_XRCV): the caller may stay silent a long time
+        bcs _r
 _ok     lda ring_tail,x
         cmp a_tail,x
         beq _same
@@ -5357,15 +5359,16 @@ _same   lda secs                ; ic = seconds since the last byte
         bcc _nopf
         jsr idle_reset
         jmp pf_idle_out
-_nopf
-        lda idle_out_s
-        ora idle_out_s+1
-        beq _w                  ; 0 = no limit
+_nopf   lda ic_hi
+        bne _all
         lda ic_lo
-        cmp idle_out_s
-        lda ic_hi
-        sbc idle_out_s+1
+        cmp #IDLE_FULL
         bcc _w
+_all    ldy #4                  ; hostwide: only when every caller node 1-4 has a caller
+_an     lda bstate,y
+        beq _w                  ; a node is free: nobody has to give way
+        dey
+        bne _an
         lda #5                  ; log off: show the notice, then goodbye
         sta tries,x
         lda #<ev_idle
@@ -5374,8 +5377,7 @@ _nopf
         lda #SCR_IDLEOUT
         ldx #B_RES
         jmp start_screen
-_w      ldx cur
-        lda warned,x
+_w      lda warned,x
         bne _r
         lda idle_warn_s
         ora idle_warn_s+1

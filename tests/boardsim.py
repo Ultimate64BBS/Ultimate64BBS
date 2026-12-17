@@ -2008,6 +2008,42 @@ def time_scenario(prg, fs):
     return ok
 
 
+def idlefull_scenario(prg, fs):
+    """hostwide idle log off: a caller silent for 60 s is logged off only while all four caller nodes are in use, and never during a transfer"""
+    print("scenario idle: log off after a minute, only when all four nodes are in use")
+    labels = sim.read_labels(prg)
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(1))
+    ok = True
+    for busy, state, want in ((3, 3, True), (2, 3, False), (3, 57, False)):
+        T = {}
+
+        def arm(r, mc, busy=busy, state=state):
+            for n in range(2, 2 + busy):                        # callers on nodes 2.. (they sit at the terminal detection)
+                r.send(1, n, b"\x01" + b"10.0.0.%d" % (7 + n))
+            T["armed"] = True
+
+        def arm2(r, mc, state=state):
+            secs = mc.mem[labels["secs"]] + 256 * mc.mem[labels["secs"] + 1]
+            old = (secs - 61) & 0xFFFF
+            mc.mem[labels["act_lo"] + 1] = old & 255
+            mc.mem[labels["act_hi"] + 1] = old >> 8
+            mc.mem[labels["bstate"] + 1] = state                # 3: at the prompt, 57: a file is on its way to him
+            T["armed2"] = True
+        script = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        ] + login(1) + [
+            (lambda r: strip(r).count(b"Main: ") >= 1, arm),
+            (lambda r: T.get("armed") and all(r.count(3, n) == 1 for n in range(2, 2 + busy)), arm2),
+            (settled(lambda r: T.get("armed2"), 3000), stop),
+        ]
+        mc, done, relay, uci, finished = run(prg, script, vfs=fs)
+        d = strip(relay)
+        got = b"logged off for being idle" in d
+        ok &= check("idle log off %s (callers on %d other nodes, state %d)" % ("happens" if want else "does not happen", busy, state), got == want, d[-150:])
+    return ok
+
+
 def info_scenario(prg, fs):
     """INFO at the main menu (entry SHOWINFO, LASTC.OVL op 5): MAIN/INFO.ANS for an ANSI caller, the shipped stub INFO.ASC when there is no art, then the prompt"""
     print("scenario INFO: the INFO command")
@@ -3392,6 +3428,7 @@ def main():
     ok &= stack_scenario(prg, fs)
     ok &= stackpf_scenario(prg, fs)
     ok &= time_scenario(prg, fs)
+    ok &= idlefull_scenario(build(4), fs)
     ok &= info_scenario(prg, fs)
     ok &= menucols_scenario(prg, fs)
     ok &= numlogin_scenario(prg, fs)

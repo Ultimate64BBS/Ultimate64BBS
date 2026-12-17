@@ -5,7 +5,7 @@ Ideas and open work, roughly in the order we expect to do them. Not a commitment
 ## Core services
 
 - Done: account lockout (5 failed logons lock the account for 10 minutes; the console logon is exempt; hardware-tested with a TESTCON build).
-- Idle timeout: switched off (the code stays, `idle_warn_s` and `idle_out_s` in board.asm are 0; the setup items are gone). To be rebuilt as part of the access levels.
+- Idle timeout (2026-12-17): hostwide, 60 s (`IDLE_FULL` in board.asm), enforced only while nodes 1-4 all have a caller (`bstate` of each is not 0); never in a transfer (`B_XFER`, `B_XRCV`) and not for the console. The warning (`idle_warn_s`) is still off. Not built: a per-access-level limit, a setting in `BBS.CFG`, hang up after a download.
 - Done: dated system log `BOARD/LOG/YYYYMMDD.TXT` (call, logon, bad password, locked, idle, log off, relay hangup, new user, board start).
 - Sysop tools: `UL` (user list, level 1) and `EA n` (set an account's level 0-3, level 3; your own account too, but not its level) are built, main menu only. Delete (`D` in `EA`) and validate (set the level: 0 new, 1 user) are built; still to do: an explicit lock flag; a level change reaches a caller who is online at his next logon.
 - Node watch for the sysop: built as F2 View (watch, type into it, chat, F7 then Y logs the caller off; see the README and `design.md`).

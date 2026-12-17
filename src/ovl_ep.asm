@@ -26,12 +26,12 @@ ep_entry
         lda ovl_op
 
 ; --- EP: the caller's preferences (the entry XEP: ED.OVL chains here with op 8, see ed_begin) ---
-; Two items, kept in the spare bytes of the caller's user record: UR_TZ the hours his clock differs from the board's (signed, -12 to
+; Five items (1 editor, 2 main menu, 3 grid, 4 music, 5 local time; the time moved last 2026-12-17), kept in the spare bytes of the caller's user record: UR_TZ the hours his clock differs from the board's (signed, -12 to
 ; +14) and UR_ED the editor he wants (0 the line editor, 1 the visual one). It runs in the editor's state (B_ED) and asks for single
 ; keys (mode 3) as the mail overlay does: op 9 is a key at the table, op 10 a key while the local time is set.
 UR_TZ    = 60
 UR_ED    = 61
-UR_MENU  = 62                   ; item 3: bit 0 set = the classic main menu (letters), clear = numbered
+UR_MENU  = 62                   ; item 3: bit 0 set = the classic main menu (letters), clear = numbered; bits 1-2 item 4 (grid); bit 3 item 5: ANSI music on (clear = off, the default)
 ep_tzw   = ED_ST + $D0          ; the hours being set
 ep_main cmp #9
         beq ep_key
@@ -150,40 +150,34 @@ ep_show jsr ep_load
 _t      lda #<ep_mh             ; (the screen is cleared by the section)
         ldy #>ep_mh
         jsr ed_msg
-        lda #<ep_m1
-        ldy #>ep_m1
-        jsr ed_msg
-        ldx cur                 ; a line of 60 columns or more: two columns (1 and 3, then the hours under the time, then 2 and 4)
+        ldx cur                 ; (ep_nar: 0 the hours follow the time on its line, 1 they are on a line of their own: under 60 columns)
         lda mc_width,x
         cmp #60
         lda #1
-        adc #0                  ; (ep_nar: 1 the hours on their own line, 2 the time alone: the hours come later)
-        sta ep_nar
-        lda ur_rec+UR_TZ
-        jsr ep_ptime
-        lda ep_nar
-        cmp #2
-        bne _n1
+        bcc _nw
+        lda #0
+_nw     sta ep_nar
+        bne _one
+        lda #<ep_m2             ; 60 columns or more, two columns: 1) Editor, 2) Main menu / 3) Grid, 4) Music / 5) Loc Time on its own row
+        ldy #>ep_m2
+        jsr ed_msg
+        jsr ep_v2
         lda #<ep_w3
         ldy #>ep_w3
         jsr ed_msg
         jsr ep_v3
         jsr ep_nl
-        jsr ep_hrs
-        lda #0
-        sta ep_nar
-        lda #<ep_m2
-        ldy #>ep_m2
+        lda #<ep_m5
+        ldy #>ep_m5
         jsr ed_msg
-        jsr ep_v2
+        jsr ep_v4
         lda #<ep_w4
         ldy #>ep_w4
         jsr ed_msg
-        jsr ep_v4
-        jmp _n9
-_n1     lda #0
-        sta ep_nar
-        lda #<ep_m2
+        jsr ep_v5
+        jsr ep_nl
+        jmp _tm
+_one    lda #<ep_m2             ; under 60 columns: one column             ; 1) Editor, 2) Main menu, 3) Grid, 4) Music, 5) Loc Time (the time last: its hours need the room)
         ldy #>ep_m2
         jsr ed_msg
         jsr ep_v2
@@ -197,7 +191,19 @@ _n1     lda #0
         ldy #>ep_m5
         jsr ed_msg
         jsr ep_v4
-_n9     jsr ep_nl
+        jsr ep_nl
+        lda #<ep_m6
+        ldy #>ep_m6
+        jsr ed_msg
+        jsr ep_v5
+        jsr ep_nl
+_tm     lda #<ep_m1
+        ldy #>ep_m1
+        jsr ed_msg
+        lda ur_rec+UR_TZ
+        jsr ep_ptime
+        jsr ep_nl
+        jsr ep_nl
         lda #<ep_m3
         ldy #>ep_m3
 ep_ask  jsr ed_msg              ; a key is asked for (mode 3, op 9)
@@ -234,13 +240,15 @@ _lo     jmp to_prompt
 ep_key  jsr ed_state_in
         lda lc
         cmp #'1'
-        beq _tz
-        cmp #'2'
         beq _ed
-        cmp #'3'
+        cmp #'2'
         beq _mn
-        cmp #'4'
+        cmp #'3'
         beq _gd
+        cmp #'4'
+        beq _mu
+        cmp #'5'
+        beq _tz
         cmp #13
         beq ep_quit
         cmp #$1B
@@ -274,6 +282,13 @@ _mn     jsr ep_load
         bcs ep_quit
         lda ur_rec+UR_MENU
         eor #1
+        sta ur_rec+UR_MENU
+        jsr ep_save
+        jmp ep_show
+_mu     jsr ep_load             ; 5: Music Disabled <-> Enabled
+        bcs ep_quit
+        lda ur_rec+UR_MENU
+        eor #8
         sta ur_rec+UR_MENU
         jsr ep_save
         jmp ep_show
@@ -372,6 +387,15 @@ ep_v3   lda ur_rec+UR_MENU
         jmp ed_msg
 _nu     lda #<ep_mnum
         ldy #>ep_mnum
+        jmp ed_msg
+ep_v5   lda ur_rec+UR_MENU
+        and #8
+        bne _on
+        lda #<ep_mmoff
+        ldy #>ep_mmoff
+        jmp ed_msg
+_on     lda #<ep_mmon
+        ldy #>ep_mmon
         jmp ed_msg
 ep_v4   lda ur_rec+UR_MENU
         lsr a
@@ -667,9 +691,12 @@ ep_mpl  #named "EPPAR"
 ep_nar  .byte 0
 ep_mpn  #named "EPPARN"
 ep_mpx  #named "EPPARX"
+ep_m5   #named "EPL4"
+ep_m6   #named "EPL5"
 ep_w3   #named "EPW3"
 ep_w4   #named "EPW4"
-ep_m5   #named "EPL4"
+ep_mmon #named "EPMON"
+ep_mmoff #named "EPMOFF"
 ep_mg0  #named "EPGE"
 ep_mg1  #named "EPGA"
 ep_mg2  #named "EPGN"

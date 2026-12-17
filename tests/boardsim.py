@@ -201,7 +201,7 @@ def netmail_scenario(prg, fs, visual=False):
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
     ] + login(1, b"bob") + ([
         (lambda r: prompts(r) >= 1, send(b"ep\r")),
-        (seen(b"to continue."), send(b"2")),
+        (seen(b"to continue."), send(b"1")),
         (seen(b"Visual editor"), send(b"\r")),
         (lambda r: prompts(r) >= 2, send(b"w\r")),
     ] if visual else [
@@ -524,31 +524,37 @@ def ep_scenario(prg, fs):
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
     ] + login(1, b"bob") + [
         (lambda r: prompts(r) >= 1, at(A, b"ep\r")),
-        (seen(b"to continue."), at(A, b"1")),
+        (seen(b"to continue."), at(A, b"5")),
         (seen(b"Press RETURN if the time is correct."), at(A, b"-")),
         (seen(b"6:14p  (-1 hours)"), at(A, b"=" * 6)),
         (seen(b"Tue  8-Dec-2026  12:14a  (+5 hours)"), at(B, b"=")),
         (seen(b"Fri  1-Jan-2027  4:14a  (+6 hours)"), at(C, b"-" * 8)),
         (seen(b"Tue 29-Feb-2028  11:14p  (-2 hours)"), at(C, b"\r")),
-        (seen(b"to continue.", 2), at(C, b"2")),
-        (seen(b"Visual editor"), at(C, b"3")),
-        (seen(b"Letters"), at(C, b"\r")),
+        (seen(b"to continue.", 2), at(C, b"1")),
+        (seen(b"Visual editor"), at(C, b"2")),
+        (seen(b"Letters"), at(C, b"4")),
+        (seen(b"Enabled"), at(C, b"\r")),
         (lambda r: prompts(r) >= 2, send_xed := (lambda r, mc: r.send(0, 1, b"xed\r"))),
         (seen(b"Ultimate64BBS Visual Editor"), stop),
     ]
     mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
     d = strip(relay)
     ok = check("finished", done and finished, d[-300:])
-    ok &= check("EP clears the screen and shows the table with the local time", b"Edit Preferences" in d and re.search(rb"1\) Loc Time\s*: Mon  7-Dec-2026  7:14p[^\r]*\r\n\s*\(\+0 hours\)", d) is not None and re.search(rb"2\) Editor\s*: Line editor", d) is not None and b"\x1b[2J" in relay.data_for(1), d[-600:])
+    ok &= check("EP clears the screen and shows the table with the local time", b"Edit Preferences" in d and re.search(rb"5\) Loc Time\s*: Mon  7-Dec-2026  7:14p  \(\+0 hours\)", d) is not None and re.search(rb"1\) Editor\s*: Line editor", d) is not None and b"\x1b[2J" in relay.data_for(1), d[-600:])
+    rows = d[d.index(b"Edit Preferences"):].split(b"\r\n")
+    r1 = next((x for x in rows if b"1) Editor" in x), b""); r2 = next((x for x in rows if b"3) Grid" in x), b""); r5 = next((x for x in rows if b"5) Loc Time" in x), b"")
+    ok &= check("two columns at 80: 1 and 2 on a row, 3 and 4 on the next, 5 alone; the right column starts at column 42 (index, 1 based 43) and its colon is at column 54 on both rows (inside 80 columns)",
+                b"2) Main menu" in r1 and b"4) Music" in r2 and b"2)" not in r2 and b"4)" not in r1 and r1.index(b"2)") == 42 and r2.index(b"4)") == 42 and r1.index(b"u:") + 1 == 54 and r2.index(b":", 41) == 54 and len(r1) <= 80 and len(r2) <= 80 and b"3)" not in r5 and b"(+0 hours)" in r5, repr((r1, r2, r5)))
     ok &= check("= and - move the time by an hour, past midnight into the next day", b"Mon  7-Dec-2026  6:14p  (-1 hours)" in d and b"Tue  8-Dec-2026  12:14a  (+5 hours)" in d, d[-900:])
     ok &= check("the year rolls over, and a leap day is found", b"Fri  1-Jan-2027  4:14a  (+6 hours)" in d and b"Tue 29-Feb-2028  11:14p  (-2 hours)" in d, d[-900:])
-    ok &= check("Enter keeps the hours, the table shows them; 2 switches the editor", d.count(b"(-2 hours)") >= 3 and re.search(rb"2\) Editor\s*: Visual editor", d) is not None, d[-900:])
+    ok &= check("Enter keeps the hours, the table shows them; 1 switches the editor", d.count(b"(-2 hours)") >= 3 and re.search(rb"1\) Editor\s*: Visual editor", d) is not None, d[-900:])
     f = [v for k, v in getattr(uci, "files", {}).items() if k.endswith("/USERLIST.BIN")]
     f = bytes(f[0]) if f else b""
     recs = [f[8 + i * 64: 8 + (i + 1) * 64] for i in range((len(f) - 8) // 64)] if len(f) > 8 else []
     mine = [r for r in recs if r[2:5].lower() == b"bob"]
     ok &= check("the user record has the timezone (-2) and the editor (1) in bytes 60 and 61", len(mine) == 1 and mine[0][60] == 254 and mine[0][61] == 1, str([r[58:64].hex() for r in recs]))
-    ok &= check("item 3 is the main menu: numbered first, 3 switches to letters (byte 62 = 1)", re.search(rb"3\) Main menu\s*: Numbered", d) is not None and re.search(rb"3\) Main menu\s*: Letters", d) is not None and len(mine) == 1 and mine[0][62] == 1, d[-500:])
+    ok &= check("item 2 is the main menu: numbered first, 2 switches to letters (byte 62 = 1)", re.search(rb"2\) Main menu\s*: Numbered", d) is not None and re.search(rb"2\) Main menu\s*: Letters", d) is not None and len(mine) == 1 and mine[0][62] & 1 == 1, d[-500:])
+    ok &= check("item 4 is Music: Disabled by default, 4 switches it to Enabled (byte 62 bit 3), the menu and grid bits stay (byte 62 = 9)", re.search(rb"4\) Music\s*: Disabled", d) is not None and re.search(rb"4\) Music\s*: Enabled", d) is not None and len(mine) == 1 and mine[0][62] == 9, d[-500:])
     ok &= check("with the visual editor chosen, XED starts the visual one", d.count(b"Ultimate64BBS Visual Editor") >= 1 and d.count(b"Line Editor") == 0, d[-300:])
     return ok
 
@@ -569,7 +575,7 @@ def vised_scenario(prg, fs):
         (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
     ] + login(1, b"bob") + [
         (lambda r: prompts(r) >= 1, send(b"ep\r")),
-        (seen(b"to continue."), send(b"2")),
+        (seen(b"to continue."), send(b"1")),
         (seen(b"Visual editor"), send(b"\r")),
         (lambda r: prompts(r) >= 2, send(b"xed\r")),
         (seen(b"Ultimate64BBS Visual Editor"), send(b"helo\x1b[D\x1b[Dl\x1b[F\rworld!\x7f\x19b\x11c\x1b[H\x1b[3~W")),
@@ -633,7 +639,7 @@ def visedp_scenario(prg, fs):
         (lambda r: b"40 OR 80" in r.data_for(2), lambda r, mc: r.send(0, 2, b"4")),
     ] + login(2, b"bob", pet) + [
         (lambda r: prompts(r) >= 1, send(pet(b"ep\r"))),
-        (seen(b"to continue."), send(b"2")),
+        (seen(b"to continue."), send(b"1")),
         (seen(b"Visual editor"), send(b"\r")),
         (lambda r: prompts(r) >= 2, send(pet(b"xed\r"))),
         (seen(b"Visual Editor  F4 Menu  F3 Preview"), send(pet(b"helo") + b"\x9d\x9d" + pet(b"l") + b"\x1d\x1d\r" + pet(b"world!") + b"\x14\x19" + pet(b"b") + b"\x9d" * 7 + b"\x94" + pet(b"W"))),

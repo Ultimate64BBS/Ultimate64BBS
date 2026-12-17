@@ -106,22 +106,31 @@ That handle is taken.
 cj hours)
 ; EP: the label "1) Loc Time" (the local time and its hour offset).
 [EPL1]
-cj 1) cgLoc Time.13}ch:cj 
+cj 5) cgLoc Time.13}ch:cj 
 ; EP: the label "4) Grid" (main menu grid preference).
 [EPL4]
-cj 4) cgGrid.13}ch:cj 
+cj 3) cgGrid.13}ch:cj 
 ; EP: the value of the grid preference "Entry" (grid shown when the main menu is entered).
 [EPGE]
-Entry
+Entry        
 ; EP: the value "Always" (grid shown again whenever the prompt would come back).
 [EPGA]
-Always
+Always       
 ; EP: the value "Never".
 [EPGN]
-Never
+Never        
+; EP: the label "5) Music" (ANSI music for callers whose terminal plays it).
+[EPL5]
+cj 4) cgMusic.13}ch:cj 
+; EP: the value "Enabled" for Music.
+[EPMON]
+Enabled
+; EP: the value "Disabled" for Music (the default).
+[EPMOFF]
+Disabled
 ; EP: the label "3) Main menu" (letters or numbers on the main menu grid).
 [EPL3]
-cj 3) cgMain menu.13}ch:cj 
+cj 2) cgMain menu.13}ch:cj 
 ; EP: the value "Numbered" for the main menu labels.
 [EPNUM]
 Numbered
@@ -130,7 +139,7 @@ Numbered
 Letters
 ; EP: the label "2) Editor".
 [EPL2]
-n1cj 2) cgEditor.13}ch:cj 
+cj 1) cgEditor.13}ch:cj 
 ; EP: the value "Line editor" (padded to the width of "Visual editor").
 [EPLINE]
 Line editor  
@@ -140,18 +149,18 @@ no clock
 ; EP: a caller without an account (a guest) cannot save preferences.
 [EPNONE]
 Preferences need an account.n1
+; EP: the right-hand column of the first row (60 columns or more): "2) Main menu".
+[EPW3]
+.13}cj 2) cgMain menuch:cj 
+; EP: the right-hand column of the second row (60 columns or more): "4) Music".
+[EPW4]
+.13}cj 4) cgMusic.26}ch:cj 
 ; EP: the opening of "(+n hours)" (40 columns, after the time).
 [EPPAR]
 cj  (
 ; EP: the opening of "(+n hours)" when it follows the time on the same line (two columns).
 [EPPARX]
 cj.15}(
-; EP: the right-hand column of the first row (2 columns): "3) Main menu".
-[EPW3]
-.6}cj 3) cgMain menuch:cj 
-; EP: the right-hand column of the second row (2 columns): "4) Grid".
-[EPW4]
-.16}cj 4) cgGrid.29}ch:cj 
 ; EP: the opening of "(+n hours)" on its own line (60 columns or more).
 [EPPARN]
 cjn1.15}(

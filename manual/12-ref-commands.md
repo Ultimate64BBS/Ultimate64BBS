@@ -15,7 +15,7 @@ area you are in (P-Files, G-Files, Boards, UD Boards); see *Customising* to rena
 | `LC` | 0 | the last callers |
 | `VOTE` | 0 | the voting booth |
 | `EU` | 0 | edit your profile: handle and username (both read-only), from, security question and answer, banner and password (edited in place; from is required) |
-| `EP` | 0 | edit your preferences: `1` the local time (the board's clock moved by whole hours, -12 to +14: `=` adds an hour, `-` subtracts one, Enter keeps it), `2` the editor (line or visual), `3` the main menu labels (letters or numbers), `4` the grid of the main menu (shown on entering it, always, or never); Enter leaves |
+| `EP` | 0 | edit your preferences: `1` the editor (line or visual), `2` the main menu labels (letters or numbers), `3` the grid of the main menu (shown on entering it, always, or never), `4` music (Disabled, the default, or Enabled: ANSI music for callers whose terminal plays it; only the setting exists so far), `5` the local time (the board's clock moved by whole hours, -12 to +14: `=` adds an hour, `-` subtracts one, Enter keeps it); Enter leaves |
 | `GRID` | 0 | show the command grid of the main menu now |
 | `F`, `FEEDBACK` | 0 | send feedback to the sysop |
 | `HI`, `HIDE` | 1 | hide yourself from WHO |

@@ -2004,7 +2004,8 @@ start_screen:
         lda n_area,y
         beq _nap0
         jmp area_prompt
-_nap0
+_nap0   lda #15                 ; the Main prompt: {v106} is the caller's own time (SYSUI.OVL op 15)
+        jsr su_call
 _np1    lda which
 _nap    tay                     ; the module this screen belongs to
         ldx cur

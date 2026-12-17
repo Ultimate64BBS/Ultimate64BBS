@@ -2,7 +2,7 @@
 
 `docs/overlay.md` has the slot table. This page answers the question you ask when something does not work:
 **which overlay holds this command or routine, and why there?** It lists what is in an unexpected place because
-of space (the 3,584-byte limit per overlay, 192 core bytes of headroom on 2026-12-16), and the headers and docs that are known to be stale.
+of space (the 3,584-byte limit per overlay, 0 core bytes of headroom on 2026-12-16), and the headers and docs that are known to be stale.
 Facts here are from the sources on 2026-12-13; when you move a routine, change this page in the same commit.
 
 Terms: a *routine* is a labelled piece of code (`jsr` / `rts`); an *op* is the number in `ovl_op` that tells an

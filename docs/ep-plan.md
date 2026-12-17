@@ -19,7 +19,7 @@ stays for PETSCII and ASCII.
   byte, 61 = editor, 62-63 spare). They live in the REU user table, so no per-node core variable is needed: an overlay reads
   the record of `n_uidx` itself (the shared `ur_rec` must not be clobbered).
 - Callers see time only in mail `Date:` headers (stamped by ovl_mail.asm from `clk_buf`), `api_clock` and WHO logon times
-  (`v113`-`v117`). `v104`-`v106` are console only. Logs and the nightly maintenance stay in board time.
+  (`v113`-`v117`). `v104`-`v105` are console only; `v106` is the caller's own time in the Main prompt (since 2026-12-16: `start_screen` calls SYSUI op 15) and in an area's prompt (op 12). Logs and the nightly maintenance stay in board time.
 - Overlay sizes (bytes, limit 3,584): USERS 3,102, CC 2,109, TALK 2,013, MAINT 2,668, MENU 3,031, ED3 1,543, ED4 1,853.
   All 16 slots are used; ED3 + ED4 (3,396 together) can be merged to free one.
 - Core headroom is 2 bytes on CI: a new `entry EP` name or any hook must be found by reusing EU's path.

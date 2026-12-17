@@ -373,3 +373,9 @@ binkd lesson (the mailer on tardis, `D:\binkd\binkd.cfg`): a node's host is `hos
 - **Stores:** a PFile without a `.BIN` file gets an empty store at load (the `pf_sok` flag is gone), except in op 4 (F5 with callers online), which never touches the live stores.
 - **Slots 16-31 of the overlay loader are free now** (bank 66, `PF_BANK`; 16, 17, 18 and 24 have been used since by the conference and Last Callers).
 
+
+## 2026-12-16: the Main prompt shows the caller's own time; tests go with the change
+
+- **Own time at Main.** `start_screen` (board.asm, the `_nap0` path of the Main prompt) calls SYSUI op 15 (`su_time`), so `{v106}` is the board's clock plus the caller's `UR_TZ` hours (`EP`), as an area's prompt already had it through op 12. The clock refresh in the core still writes the board's time into `v106` for the console. Cost: 5 core bytes; **core headroom is 0 now** (the build ends at exactly `$7600`), so the next hook must first free bytes. Checked on the real board by the owner. `tests/boardsim.py` scenario "time" expects the hours to move by the caller's offset (+5 and -11).
+- **Lesson:** CI failed on the first push because that scenario asserted the old behaviour (written into its own check text). Search `tests/` for the strings and variables a change touches, update them in the same change, and read the suite result before deploying.
+- **Minesweeper (PFiles repo):** a top-ten leaderboard like Pac-Man's (store records 8-17), Play again answers only to Y, N and RETURN; see `Games/Minesweeper/README.md`.

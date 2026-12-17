@@ -130,7 +130,7 @@ by the level numbers in the `.MEN` files.
 
 ## Preferences
 
-`EP` has four items: 1 the local time (the board's clock moved by whole hours: RETURN keeps it, `=` adds an hour, `-` takes one off), 2 the editor (line or visual), 3 the labels of the main menu grid (letters or numbers) and 4 the grid itself: **Entry** shows it when the caller enters the main menu, **Always** shows it again whenever the prompt comes back, **Never** leaves it out. The command `GRID` shows it at any time.
+`EP` has four items: 1 the local time (the board's clock moved by whole hours: RETURN keeps it, `=` adds an hour, `-` takes one off; the time in the Main prompt and in an area's prompt is yours), 2 the editor (line or visual), 3 the labels of the main menu grid (letters or numbers) and 4 the grid itself: **Entry** shows it when the caller enters the main menu, **Always** shows it again whenever the prompt comes back, **Never** leaves it out. The command `GRID` shows it at any time.
 
 ## Mail and messages
 

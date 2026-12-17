@@ -7,18 +7,18 @@ F, FEEDBACK  0  entry FEEDBACK
 MR           1  entry READMAIL
 MS           1  entry WRITEMAIL
 CC           1  entry CC
-CONF         1  entry CONF
+J, CONF      1  entry CONF
 EU           0  entry INFO
 EP           0  entry XEP
 TERM         0  entry XEPT
 HI, HIDE     1  entry HIDE
 MUF, MUFFLE  1  entry QUIET
-OLM          1  entry OLM
 WHO          0  screen WHO
+OLM          1  entry OLM
 GRID         0  entry SHOWGRID
 NIGHT        3  entry NIGHT
 FTNIN        3  entry GETFTN
+LC           0  entry SHOWLAST
 ?, H, HELP   0  screen HELP
 O, OFF, Q    0  hangup
-LC           0  entry SHOWLAST
 VOTE         0  entry SHOWVOTE

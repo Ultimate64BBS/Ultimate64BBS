@@ -357,10 +357,6 @@ UL|User List|
 [ZGI]
 I|System Info|
 
-; Main grid cell: J (Join).
-[ZGJ]
-J|Join|
-
 ; Area "?" list (A): command, label, help line.
 [ZMA]
 A|Add|Add an entry.
@@ -384,10 +380,6 @@ EA|Edit acct|Edit an account.
 ; Area "?" list (G): general text files.
 [ZMG]
 G|Gfiles|General text files.
-
-; Area "?" list (J): join the chat.
-[ZMJ]
-J|Join conf|Join the chat.
 
 ; Area "?" list (K): kill an entry.
 [ZMK]

@@ -639,7 +639,7 @@ _s      inc ovr_men             ; (the file came from the board's own folder: co
         sbc #0
         sta cl_mid+1
         sta cmd_dst+1
-        lda #CMD_END
+        lda #>CMD_P             ; (MAIN and GLOBAL end below CMD_P: past it the end mark lands in the area slot, 2026-12-17)
         sta cmd_limit
         lda #1
         sta cl_mods             ; SYSTEM alone

@@ -11,7 +11,7 @@ area you are in (P-Files, G-Files, Boards, UD Boards); see *Customising* to rena
 | `?`, `H`, `HELP` | 0 | help screen. `HELP <topic>` explains one topic and `HELP LIST` shows the numbered topics. After a topic the prompt (`Help/WHO: `, the topic like an area; a board's own prompt brackets apply) takes another topic by name or number, `<` and `>` for the previous and next topic, `?` for the table, and Enter or `Q` to return to the main prompt |
 | `C`, `CHAT` | 0 | page the sysop |
 | `CC` | 1 | `CC name [reason]`: private chat. Pages a caller and puts you both in a room of two; the caller types `CC` and your name to answer |
-| `CONF`, `J` | 1 | join the conference |
+| `J`, `CONF` | 1 | join the conference (global: any prompt) |
 | `LC` | 0 | the last callers |
 | `VOTE` | 0 | the voting booth |
 | `EU` | 0 | edit your profile: handle and username (both read-only), from, security question and answer, banner and password (edited in place; from is required) |

@@ -147,7 +147,7 @@ _r      lda #0
 gr_main:
         ldx cur
         lda ncols,x
-        ldx #15                 ; the label field: 15 characters, the key 3 and a space: a cell is 19 (two spaces start the line)
+        ldx #14                 ; the label field: 14 characters, the key 3 and a space: a cell is 19 (two spaces start the line)
         ldy #4                  ; cells to a line
         cmp #60
         bcs _w
@@ -638,13 +638,13 @@ _em     lda gr_cell             ; a line starts with two spaces
         jsr gr_put
 _ni     ldx #0                  ; the key's colour
         jsr gr_col
-        lda gr_kl               ; the key (at the start of the section: ZP_HOST), 3 wide
+        lda gr_kl               ; the key (at the start of the section: ZP_HOST), 4 wide (3 letters and a space)
         sta gr_cl
         lda gr_num              ; the numbered block: the number of the cell
         beq _kk
         inc gr_k
         jsr gr_mknum
-_kk     lda #3
+_kk     lda #4
         sta gr_cw
         jsr gr_text
         ldx #1                  ; the label's colour

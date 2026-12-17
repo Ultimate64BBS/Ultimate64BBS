@@ -366,6 +366,14 @@ EU|Edit Info|
 [ZGEP]
 EP|Prefs|
 
+; Main grid cell for WHO (who is online).
+[ZGWHO]
+WHO|Who's Online|
+
+; Main grid cell for OLM (online message).
+[ZGOLM]
+OLM|Online Msg|
+
 ; Main grid cell for LC (Last Callers).
 [ZGLC]
 LC|Last Callers|
@@ -384,11 +392,11 @@ C|Chat|Chat with the sysop.
 
 ; "?" talking list: CC (private chat).
 [ZCCC]
-CC|Chat|Chat privately with a caller.
+CC|Chat|Chat with a caller.
 
-; "?" talking list: CONF (chat rooms).
-[ZCCONF]
-CONF|Conference|Chat in rooms.
+; "?" talking list: J (chat rooms, the conference).
+[ZCJ]
+J|Conference|Chat in rooms.
 
 ; "?" talking list: HI (hide from WHO).
 [ZCHI]

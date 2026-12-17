@@ -88,7 +88,7 @@ them, change the level they need or add areas.
 
 ## The conference
 
-`J` (or `CONF`) joins the conference: every line you type goes to the callers in your room. A line starting with `/` is a command; `/?` lists them. Room 0 is the lobby; the sysop can add up to three rooms of their own (the `[CCROOMS]` section of Main's `MODULE.TXT`), and a caller can make a private room.
+`J` (or `CONF`) joins the conference, from any prompt: every line you type goes to the callers in your room. A line starting with `/` is a command; `/?` lists them. Room 0 is the lobby; the sysop can add up to three rooms of their own (the `[CCROOMS]` section of Main's `MODULE.TXT`), and a caller can make a private room.
 
 | Command | What it does |
 | --- | --- |

@@ -280,12 +280,12 @@ def grid_scenario(prg, fs, level=3, classic=0):
     ok = check("finished", done and finished, d[-300:])
     for t in (b"Boards", b"UD Boards", b"P-Files", b"G-Files", b"User List", b"Chat Sysop", b"Feedback", b"Edit Info", b"More Cmds", b"Log Off", b"News", b"Voting Booth", b"BBS List"):
         ok &= check("the grid lists %s" % t.decode(), t in d[i:], "")
-    ok &= check("Join only from level 1", (b"Join" in d[i:]) == (level >= 1), "")
+    ok &= check("Join is not listed (J still works, unlisted: no ZGJ section)", b"Join" not in d[i:], "")
     ok &= check("Mail Read only from level 1", (b"Mail Read" in d[i:]) == (level >= 1), "")
     ok &= check("News is a live command (not grey)", b"\x1b[1;30mNews" not in raw, "")
     ok &= check("the Main and Global headings", b"Main" in d[i:] and b"Global" in d[i:], "")
-    ok &= check("numbers %s" % ("off" if classic else "on"), (b"  1  Boards" in d[i:]) == (not classic), "")
-    ok &= check("Global is never numbered", b"  C  Chat Sysop" in d[i:] or b"  C  Chat" in d[i:], "")
+    ok &= check("numbers %s" % ("off" if classic else "on"), (b"  1   Boards" in d[i:]) == (not classic), "")
+    ok &= check("Global is never numbered", b"  C   Chat Sysop" in d[i:] or b"  C   Chat" in d[i:], "")
     if classic:
         ok &= check("a number is unknown for a classic caller", n(relay, b"UD Boards: ") == 0 and n(relay, b"Unknown command") >= 1, "")
     else:

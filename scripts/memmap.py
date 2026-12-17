@@ -214,7 +214,7 @@ def main():
                f"SHA-256 (SHA.OVL, {shasz} bytes) stays resident at `$F000` and may grow up to `$F9FF` (its variables start at `$FA00`). "
                f"Free there: `${free_sha:04X}-$F919` ({0xF91A - free_sha} bytes). `$F91A-$F9FF` holds the log line, DOS and user buffers, `$FA00-$FBBF` SHA's variables, "
                "`$FBC0-$FBEF` the profile folder (dos_prof) and `$FBF0-$FBFF` the name of the entry picked in a list (it_nm); `$FC00-$FC53` is the PFile service table "
-               "(`$FC54-$FC5F`: 12 bytes, not checked); `$FE60-$FFF9` is taken by the config buffer, the area names, the command line and the overlay tables "
+               "(`$FC54-$FC5C` is api_caps, a routine INIT writes there; `$FC5D-$FC5F` free); `$FE60-$FFF9` is taken by the config buffer, the area names, the command line and the overlay tables "
                "(src/bss.inc lists every buffer: a new one goes there, by hand). "
                "The vectors at `$FFFA-$FFFF` are the board's own.\n")
 

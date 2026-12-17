@@ -224,6 +224,7 @@ output, is in [docs/pfile-sdk.md](../docs/pfile-sdk.md). `sdk/u64bbs.inc` has th
 | 25 | `api_muf` | muffle online messages for this caller while the PFile runs |
 | 26 | `api_door` | claim or release a one-game-at-a-time door |
 | 27 | `api_origin` | 1 when a screen started the PFile, 0 when the caller asked for it |
+| 28 | `api_caps` | `CAP_MUSIC` ($40) when ANSI music may be sent to this caller (a CTerm on ANSI with EP Music Enabled), else 0: ask before you send any music |
 
 Use `api_origin` for messages that should show only to callers who did not ask for them (a welcome notice),
 and `api_term` for anything that depends on the terminal.

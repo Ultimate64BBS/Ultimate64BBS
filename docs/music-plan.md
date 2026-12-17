@@ -117,3 +117,7 @@ can be bit 6 of the same byte (worked out by EP, `TERM` and the logon, the only 
   `n_music` would be set by that handshake too, so `api_caps` and `#music_play` stay the same for PFiles.
 - MIDI (the newer SyncTERM `APC` queries): not answered by SyncTERM 1.9.
 - Songs stored in files (a `.MUS` format) and a library of tunes.
+
+## Status today (2026-12-17)
+
+**Built:** the CTerm check (HELP.OVL, bit 7 of `dstate`), the music bit (bit 6, `mu_refresh` in `src/music.inc`, run by GRID.OVL at the main menu and by EP.OVL on the Music toggle and on TERM), `api_caps` (`$FC54`, written by INIT, 0 core bytes), `CAP_MUSIC` in `sdk/u64bbs.inc`, and Music Test, which asks `api_caps` first. EP Music Disabled therefore stops Music Test. **Not built:** the `#music_play` macro and `sdk/music.inc`.

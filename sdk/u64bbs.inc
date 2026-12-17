@@ -38,6 +38,8 @@ api_show        = PF_API + 69   ; AY = a name (12 characters at most): shows NAM
 api_muf         = PF_API + 75   ; A = 1 muffle online messages and mail notices, 0 allow them -> A = the old setting; the board puts the caller's own setting back when the PFile ends
 api_door        = PF_API + 78   ; A = 1 a game is running, 0 none -> A = the old setting. A PFile that plays one game at a time sets it while a game runs; the board clears it when the caller leaves. A = 2 claims the door: C=1, A=1 when another caller of this PFile has a game running (nothing changes), else your flag is set and C=0
 api_origin      = PF_API + 81   ; out: A = 1 a screen started this PFile (^Q#0 NAME} in a screen such as WELCOME.ASC), 0 the caller asked for it (a command or the P-Files list). C=0
+api_caps        = PF_API + 84   ; out: A = what this caller's terminal and settings allow, Z set when nothing: CAP_MUSIC ($40) = ANSI music may be sent (an ANSI CTerm such as SyncTERM and EP Music Enabled; refreshed at the main menu and by EP). A PFile that plays music asks first and sends none when it is 0
+CAP_MUSIC       = $40
 api_after       = PF_API + 72 ; A = jiffies (1/60 s, 1..255): the board calls pf_input once with A = 0, Y = $FF in that many jiffies; other nodes are not held and this caller's keys wait until then (a timer event)
 api_term        = PF_API + 45   ; out: A = 0 ASCII, 1 ANSI, 2 PETSCII; X = columns (40 or 80)
 

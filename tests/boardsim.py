@@ -557,12 +557,13 @@ def ep_scenario(prg, fs):
         return f
     def seen(txt, n=1):
         return lambda r: strip(r).count(txt) >= n
+    caps = {}
     A = b"Mon 2026/12/07 19:14:12"
     B = b"Thu 2026/12/31 22:14:12"
     C = b"Wed 2028/03/01 01:14:12"
     script = [
         (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
-        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY + b"\x1b[=67;84;101;114;109;1;326c")),     # (a CTerm: bit 7 of dstate)
     ] + login(1, b"bob") + [
         (lambda r: prompts(r) >= 1, at(A, b"ep\r")),
         (seen(b"to continue."), at(A, b"5")),
@@ -573,8 +574,8 @@ def ep_scenario(prg, fs):
         (seen(b"Tue 29-Feb-2028  11:14p  (-2 hours)"), at(C, b"\r")),
         (seen(b"to continue.", 2), at(C, b"1")),
         (seen(b"Visual editor"), at(C, b"2")),
-        (seen(b"Letters"), at(C, b"4")),
-        (seen(b"Enabled"), at(C, b"\r")),
+        (seen(b"Letters"), lambda r, mc: (caps.__setitem__("off", mc.mem[labels["dstate"] + 1]), r.send(0, 1, b"4"))),
+        (seen(b"Enabled"), lambda r, mc: (caps.__setitem__("on", mc.mem[labels["dstate"] + 1]), caps.__setitem__("stub", bytes(mc.mem[0xFC54:0xFC5D])), r.send(0, 1, b"\r"))),
         (lambda r: prompts(r) >= 2, send_xed := (lambda r, mc: r.send(0, 1, b"xed\r"))),
         (seen(b"Ultimate64BBS Visual Editor"), stop),
     ]
@@ -595,6 +596,7 @@ def ep_scenario(prg, fs):
     mine = [r for r in recs if r[2:5].lower() == b"bob"]
     ok &= check("the user record has the timezone (-2) and the editor (1) in bytes 60 and 61", len(mine) == 1 and mine[0][60] == 254 and mine[0][61] == 1, str([r[58:64].hex() for r in recs]))
     ok &= check("item 2 is the main menu: numbered first, 2 switches to letters (byte 62 = 1)", re.search(rb"2\) Main menu\s*: Numbered", d) is not None and re.search(rb"2\) Main menu\s*: Letters", d) is not None and len(mine) == 1 and mine[0][62] & 1 == 1, d[-500:])
+    ok &= check("api_caps: INIT wrote the routine at $FC54 (ldx cur, lda dstate,x, and #$40, rts); a CTerm caller on ANSI: the music bit (bit 6 of dstate) is clear while EP Music is Disabled and set at once when EP enables it (bit 7, the CTerm, stays)", caps.get("off") == 0x80 and caps.get("on") == 0xC0 and caps["stub"][-3:] == bytes([0x29, 0x40, 0x60]) and caps["stub"][0] in (0xA6, 0xAE), repr(caps))
     ok &= check("item 4 is Music: Disabled by default, 4 switches it to Enabled (byte 62 bit 3), the menu and grid bits stay (byte 62 = 9)", re.search(rb"4\) Music\s*: Disabled", d) is not None and re.search(rb"4\) Music\s*: Enabled", d) is not None and len(mine) == 1 and mine[0][62] == 9, d[-500:])
     ok &= check("with the visual editor chosen, XED starts the visual one", d.count(b"Ultimate64BBS Visual Editor") >= 1 and d.count(b"Line Editor") == 0, d[-300:])
     return ok

@@ -128,6 +128,7 @@ tm_set  ldx cur                 ; Y = the width - 1
         sta nterm,x
         tya
         sta ncols,x
+        jsr mu_refresh          ; (music needs an ANSI terminal)
         jmp ep_quit
 
 ; ep_load: the caller's record into ur_rec. C=1: he has no account (the console)
@@ -291,6 +292,7 @@ _mu     jsr ep_load             ; 5: Music Disabled <-> Enabled
         eor #8
         sta ur_rec+UR_MENU
         jsr ep_save
+        jsr mu_refresh          ; (the music bit of dstate follows the choice at once)
         jmp ep_show
 _gd     jsr ep_load             ; 4: Entry, Always, Never, Entry ...
         bcs ep_quit
@@ -705,6 +707,7 @@ ep_gh   .byte >ep_mg0, >ep_mg1, >ep_mg2
 ep_mhr  #named "EPHRS"
 ep_mnoclk #named "EPNOCLK"
 ep_mnone #named "EPNONE"
+        .include "music.inc"
 msg_flush = ed_flush
 MSG_DEF = SCR_DENIED        ; the messages are sections of the GLOBAL module
         .include "msg.inc"

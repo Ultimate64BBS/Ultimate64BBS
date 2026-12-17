@@ -844,6 +844,15 @@ R_AREA     = 9                  ; the directory record (pfile.asm): the name is 
 R_NPART    = 10
 R_FOLD     = 16
 
+; api_caps: out A = bits the caller's terminal and settings allow: $40 = ANSI music may play (see music.inc); Z set when none
+mu_stub .logical PF_API+84
+        ldx cur
+        lda dstate,x
+        and #$40
+        rts
+        .here
+mu_end
+
 ; pf_load: install the service table, then read DATA/<NAME>/<NAME>.PF (and STORE.BIN) for every
 ; "pfile NAME" command of MAIN.MEN
 pf_load:
@@ -859,6 +868,11 @@ _ai     lda pf_api_img,x        ; the service table
         inx
         cpx #pf_api_end - pf_api_img
         bcc _ai
+        ldx #mu_end - mu_stub - 1      ; api_caps (entry 28 of the table, $FC54): a routine of its own, written here so the core needs no bytes
+_ak     lda mu_stub,x
+        sta PF_API+84,x
+        dex
+        bpl _ak
         lda #0
         sta pf_j
 _aj     lda pf_j

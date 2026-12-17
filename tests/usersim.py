@@ -50,7 +50,7 @@ def scenario(prg, fs):
         return lambda r: re.sub(rb"\x1b\[[0-9;]*[A-Za-z]", b"", r.data_for(node)).endswith(text)
     def connect(k):
         return [(lambda r: r.count(3, 1) == k, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
-                (lambda r: r.data_for(1).count(b"\x1b[6n") >= k, lambda r, mc: r.send(0, 1, ANSI_REPLY))]
+                (lambda r: r.data_for(1).count(b"\x1b[6n") >= k, lambda r, mc: r.send(0, 1, ANSI_REPLY + b"\x1b[?1;2c"))]
     script = connect(1) + [
         after(b"Handle", b"new\r\n"), after(b"Choose a Handle", b"Sysop\r\n"),
         after(b"That Handle is taken", b""),      # (the handle is asked again: the caller stays in New)

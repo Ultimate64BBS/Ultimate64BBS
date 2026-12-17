@@ -90,6 +90,7 @@ _c0     lda ovl_op
 _c1     stx gr_cf
         lda #0
         sta scr_mm
+        jsr mu_refresh          ; (the caller's music bit for api_caps: refreshed at every main menu)
         jsr gr_pref             ; A = EP item 4: 0 Entry, 1 Always, 2 Never
         ldx ovl_op
         cpx #3
@@ -919,6 +920,7 @@ gr_c1   .byte 0
 gr_mode .byte 0
 gr_k    .byte 0
 gr_num  .byte 0
+        .include "music.inc"
 gr_n    .byte 0
 gr_hit  .byte 0
 gr_hy   .byte 0

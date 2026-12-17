@@ -971,9 +971,7 @@ _n      iny
         bne _f
 _x      rts
 _d      ldx cur
-        lda ncols,x
-        clc
-        adc #1                  ; (the bar goes to the last column: 40 or 80)
+        lda ncols,x             ; (the bar is as wide as the terminal, 40 or 80: one more and it wraps to a second row)
         cmp #100
         bcs _x                  ; (three digits: left as it is)
         ldx #'0'-1

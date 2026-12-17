@@ -208,9 +208,7 @@ _n      iny
 _x      sec
         rts
 _d      ldx cur
-        lda ncols,x
-        clc
-        adc #1                  ; (the bar goes to the last column: 40 or 80)
+        lda ncols,x             ; (the bar is as wide as the terminal, 40 or 80: one more and it wraps to a second row)
         cmp #100
         bcs _x
         ldx #'0'-1

@@ -1981,7 +1981,7 @@ def stackpf_scenario(prg, fs):
 
 
 def time_scenario(prg, fs):
-    """{v106} in the Main prompt is the board's clock (HH:MM)"""
+    """{v106} in the Main prompt is the caller's own time (HH:MM)"""
     print("scenario time: {v106} in the prompt")
     hours = []
     for tz in (0, 5, 245):                          # 245 = -11 as a signed byte
@@ -2004,7 +2004,7 @@ def time_scenario(prg, fs):
     ok = check("the prompt shows HH:MM", None not in hours, str(hours))
     if None in hours:
         return False
-    ok &= check("the Main prompt shows the board's own time (an overlay call there would replace the caller's overlay); areas show the caller's", hours[0] == hours[1] == hours[2], str(hours))
+    ok &= check("the Main prompt shows the caller's own time (the board's clock plus his UR_TZ hours), as the areas do", hours[1] == (hours[0] + 5) % 24 and hours[2] == (hours[0] - 11) % 24, str(hours))
     return ok
 
 

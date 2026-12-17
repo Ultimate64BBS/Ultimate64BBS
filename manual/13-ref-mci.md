@@ -63,7 +63,7 @@ the same numbers mapped to the C64 palette.
 | `v81` | the number of the item the caller is on |
 | `v60`-`v69` | numeric registers, `v70`-`v74` string registers (per caller) |
 | `v90`-`v95` | status-screen numbers: calls, link drops, last and longest disk read, nodes, build number |
-| `v100`-`v103` | state of nodes 1-4; `v104` date and time; `v105` date; `v106` time |
+| `v100`-`v103` | state of nodes 1-4; `v104` date and time; `v105` date; `v106` time (in a prompt: the caller's own time, see `EP`) |
 | `v108`-`v112` | name of the caller on ports 0-4; `v113`-`v117` logon time; `v118`-`v122` module |
 | `v130`-`v189` | the twenty rows of the user list, each in three parts: number `v130`-`v149`, handle `v150`-`v169`, level and calls `v170`-`v189`; `v90`/`v91` are the page and page count there |
 

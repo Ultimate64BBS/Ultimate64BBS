@@ -1162,7 +1162,7 @@ _c      lda uci_resp,y
         sta clk_buf,y
         dey
         bpl _c
-        ldy #4                  ; v106 = the board's HH:MM for the Main prompt ({v106}); an area's prompt has the caller's own time (SYSUI.OVL op 12:
+        ldy #4                  ; v106 = the board's HH:MM (the console); the prompts replace it with the caller's own time (SYSUI.OVL op 15 at Main, op 12 in an area:
 _tm     lda clk_buf+15,y        ; an overlay call here would replace the overlay that called start_screen). bi_gstr + 6 * 32
         sta bi_gstr+192,y
         dey

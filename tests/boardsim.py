@@ -65,6 +65,7 @@ def systext():
     fs[b"SYSTEM/PALETTE.TXT"] = open(os.path.join(d, "PALETTE.TXT"), "rb").read()      # (the board-wide palette)
     fs[P("MODULE.TXT", "TERMTYPE")] = (                  # (a fixed copy: the tests do not depend on how the sysop words these notices)
         b"[ANSI]\r\n\x19n2\x19c6ANSI terminal detected.\x19n1\x19c7Colors and cursor control are on.\x19n2\x19q1\r\n\r\n"
+        b"[ANSIM]\r\n\x19n2\x19c6ANSI music terminal detected.\x19n1\x19c7Colors, cursor control and music are on.\x19n2\x19q1\r\n\r\n"
         b"[ASCII]\r\n\x19n2ASCII terminal detected.\x19n1Plain text only, no colors.\x19n1\x19q1\r\n\r\n"
         b"[CGFX]\r\n\x19n2\x19c6Commodore graphics terminal detected.\x19n1\x19c7PETSCII colors are on.\x19n1\x19q1\r\n")
     fs[b"BBS.CFG"] = CFG
@@ -493,6 +494,46 @@ def editor_scenario(prg, fs):
     f = getattr(uci, "files", {}).get("/FLASH/U64BBS/LOCAL/EDITOR.TXT")
     f = bytes(f) if f is not None else None
     ok &= check("S wrote the text, a CR after each line", f is not None and f.startswith(b"first\rHELLO\r") and f.count(b"\r") >= 4, str(f))
+    return ok
+
+
+def cterm_scenario(prg, fs):
+    """terminal detection: after the cursor report the board sends ESC[c; an answer that starts ESC[=67;84;101;114;109; (CTerm) gets the notice
+    [ANSIM] and sets bit 7 of dstate (ANSI music possible); a plain VT answer, no answer, or a board without the section get [ANSI]"""
+    print("scenario CTERM: the CTerm check at the terminal detection")
+    labels = sim.read_labels(prg)
+    strip = lambda r: re.sub(rb"\x1b\[[0-9;=?]*[A-Za-z]", b"", r.data_for(1))
+    ok = True
+    cases = (("a CTerm answers", b"\x1b[=67;84;101;114;109;1;326c", True, True),
+             ("a CTerm answers in single bytes", [bytes([c]) for c in b"\x1b[=67;84;101;114;109;1;326c"], True, True),
+             ("a plain VT answers ESC[?1;2c", b"\x1b[?1;2c", False, True),
+             ("an answer that starts like CTerm but is not (ESC[=67;84;101;114;108;)", b"\x1b[=67;84;101;114;108;1;1c", False, True),
+             ("no answer", None, False, True),
+             ("a CTerm answers but TERMTYPE has no ANSIM section", b"\x1b[=67;84;101;114;109;1;326c", True, False))
+    for name, answer, cterm, has_sect in cases:
+        vfs = dict(fs)
+        if not has_sect:
+            tb = vfs[P("MODULE.TXT", "TERMTYPE")]
+            i = tb.index(b"[ANSIM]"); j = tb.index(b"[ASCII]")
+            vfs[P("MODULE.TXT", "TERMTYPE")] = tb[:i] + tb[j:]
+        def reply(r, mc, answer=answer):
+            for chunk in (answer if isinstance(answer, list) else [answer]):
+                r.send(0, 1, chunk)
+        script = [
+            (lambda r: r.count(3, 1) == 1, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
+            (probed(1), lambda r, mc: r.send(0, 1, ANSI_REPLY)),
+        ] + ([(lambda r: b"\x1b[c" in r.data_for(1), reply)] if answer is not None else []) + [
+            (lambda r: strip(r).count(b"terminal detected.") >= 1 and b"Handle" in strip(r), stop),
+        ]
+        mc, done, relay, uci, finished = run(prg, script, vfs=vfs)
+        d = relay.data_for(1)
+        t = strip(relay)
+        ok &= check(f"{name}: finished", done and finished, t[-200:])
+        ok &= check(f"{name}: ESC[c is sent right after the cursor report", d.find(b"\x1b[6n") == 0 and d.find(b"\x1b[c") > d.find(b"\x1b[6n"), d[:20])
+        want = b"ANSI music terminal detected." if cterm and has_sect else b"ANSI terminal detected."
+        ok &= check(f"{name}: the notice is '{want.decode()}'", want in t and (b"music terminal" not in t or want.startswith(b"ANSI music")), t[:160])
+        ok &= check(f"{name}: dstate bit 7 (CTerm) is {'set' if cterm else 'clear'} for the node", (mc.mem[labels["dstate"] + 1] & 0x80 != 0) == cterm, hex(mc.mem[labels["dstate"] + 1]))
+        ok &= check(f"{name}: no Backspace or columns question for an ANSI caller", b"BACKSPACE" not in d and b"COLUMNS" not in d)
     return ok
 
 
@@ -3405,6 +3446,7 @@ def main():
     ok &= editor_scenario(prg, fs)
     ok &= editor2_scenario(prg, fs)
     ok &= ep_scenario(prg, fs)
+    ok &= cterm_scenario(prg, fs)
     ok &= vised_scenario(prg, fs)
     ok &= mail_scenario(prg, fs)
     ok &= netmail_scenario(prg, fs)

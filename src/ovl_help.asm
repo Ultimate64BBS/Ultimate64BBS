@@ -182,6 +182,9 @@ _ans    ldx cur                 ; B_DANSI: look for ESC [ digits ; digits R
         jsr node_getc
         bcs _tmo
         ldx cur
+        ldy dstate,x
+        cpy #$10
+        bcs _da                 ; (the cursor report is in: the CTerm check, $10 and up)
         cmp #$1B
         bne _a1
         lda #1
@@ -207,13 +210,24 @@ _a2     cmp #'R'
 _reset  lda #0
         sta dstate,x
         beq _ans
-_ansi   lda #TERM_ANSI          ; ANSI answered: 80 columns, straight to the menu
+_ansi   lda #TERM_ANSI          ; ANSI answered: 80 columns
         sta nterm,x
         lda #79
         sta ncols,x
-        lda #SCR_ANSI
-        ldx #B_DMSGA
-        jmp start_screen
+        lda #<m_da              ; now ESC[c: a CTerm (SyncTERM) answers ESC[=67;84;101;114;109;type;revision c (the bytes of "CTerm"). The check has a short
+        ldy #>m_da              ; time of its own (DA_JIFFIES); its result is bit 7 of dstate, which nothing else uses once the detection is over
+        jsr node_puts
+        ldx cur
+        lda JIFFY
+        clc
+        adc #DA_JIFFIES
+        sta dl_lo,x
+        lda JIFFY-1
+        adc #0
+        sta dl_hi,x
+        lda #$10
+        sta dstate,x
+        rts
 _tmo    ldx cur                 ; no answer in time?
         sec
         lda JIFFY
@@ -221,6 +235,12 @@ _tmo    ldx cur                 ; no answer in time?
         lda JIFFY-1
         sbc dl_hi,x
         bmi _wait
+        lda dstate,x
+        cmp #$10
+        bcc _nobs
+        lda #0                  ; the CTerm check ran out of time: not a CTerm
+        beq _fin
+_nobs
         lda #<m_bs              ; not ANSI: ask for a Backspace
         ldy #>m_bs
         jsr node_puts
@@ -228,6 +248,55 @@ _tmo    ldx cur                 ; no answer in time?
         lda #B_DBS
         sta bstate,x
 _wait   rts
+
+; _da: a byte of the answer to ESC[c (A = the byte, Y = dstate). $10: waiting for the ESC; $11 to $24: the next character of da_t is expected;
+; $30: all of "[=67;84;101;114;109;" came, waiting for the final c; $31: something else came (a plain VT answers ESC[?1;2c), waiting for the c
+_da     cpy #$30
+        beq _dc
+        cpy #$31
+        beq _dc
+        cpy #$10
+        bne _dm
+        cmp #$1B
+        bne _dback
+        lda #$11
+        sta dstate,x
+_dback  jmp _ans
+_dm     cmp da_t-$11,y
+        bne _dx
+        iny
+        cpy #$11 + DA_LEN
+        bcc _ds
+        ldy #$30
+        bne _ds
+_dx     ldy #$31
+_ds     tya
+        sta dstate,x
+        jmp _ans
+_dc     cmp #'c'
+        bne _dback
+        lda #0
+        cpy #$30
+        bne _fin
+        lda #1
+; _fin: A = 1 a CTerm answered, 0 not: the notice. A CTerm gets the section ANSIM of the TERMTYPE module ("ANSI music terminal detected!"), everyone else
+; (and a board whose TERMTYPE has no ANSIM section) the section ANSI as before. Bit 7 of dstate is kept: the terminal can play ANSI music.
+_fin    ldx cur
+        cmp #0
+        beq _nct
+        lda #$80
+        sta dstate,x
+        lda #B_DMSGA
+        sta bstate,x
+        lda #<n_ansim
+        ldy #>n_ansim
+        jsr msg_say
+        bcs _nct2               ; (no such section: the plain notice)
+        jmp begin_banner
+_nct    sta dstate,x
+_nct2   lda #SCR_ANSI
+        ldx #B_DMSGA
+        jmp start_screen
 
 _bs     ldx cur                 ; B_DBS: $14 = Commodore, $08/$7F = ASCII
         jsr node_getc
@@ -389,3 +458,13 @@ hl_tab  .text "MENU", 0, 0, 0, 0
         .text "PFILES", 0, 0
         .text "OFF", 0, 0, 0, 0, 0
 hl_n = (* - hl_tab) / 8
+
+; the CTerm check (ANSI music): the answer to ESC[c must start with these characters
+DA_LEN     = 20
+DA_JIFFIES = 45                 ; 0.75 s for the answer; a terminal that does not answer just gets the plain notice
+da_t       .text "[=67;84;101;114;109;"
+m_da       .null 27, "[c"
+n_ansim    .null "ANSIM"
+msg_flush  rts
+MSG_DEF = SCR_ANSI              ; the TERMTYPE module
+        .include "msg.inc"

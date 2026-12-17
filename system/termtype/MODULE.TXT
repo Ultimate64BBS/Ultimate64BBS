@@ -2,6 +2,10 @@
 [ANSI]
 n2k1ANSIk0 q0terminal detected!n1
 
+; Terminal detection: the notice when the ANSI terminal is a CTerm (SyncTERM), which can play ANSI music.
+[ANSIM]
+n2k1ANSIk0 q0music terminal detected!n1
+
 ; Terminal detection: the notice for plain ASCII.
 [ASCII]
 n2ASCII terminal detected!n1

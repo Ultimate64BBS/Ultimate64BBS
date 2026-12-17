@@ -49,7 +49,7 @@ section that says what the section is (the board does not read comments; do not 
 | `AREAED` | `MODULE.TXT` of the area editor (`A`, `AL`, `AT`, `K`, `ML`, `X`) |
 | `LOGON` | `LOGON.<ext>` (before the handle prompt), `WELCOME.<ext>` (after a logon) |
 | `NEWUSER` | `MODULE.TXT` (sign-up and the security question), `NEWUSER.<ext>` (banner shown after a caller types `NEW`) |
-| `LOGOFF`, `CONSOLE`, `TERMTYPE` | `MODULE.TXT` each (goodbye text, console messages, terminal detection notices) |
+| `LOGOFF`, `CONSOLE`, `TERMTYPE` | `MODULE.TXT` each (goodbye text, console messages, terminal detection notices: `[ANSI]`, `[ANSIM]` for an ANSI terminal that is a CTerm (SyncTERM) and so can play ANSI music, `[ASCII]`, `[CGFX]`) |
 | `EDITOR` | `HELP.TXT`, the editor's help |
 | `HELP` | the help topics (`<TOPIC>.TXT`), shown by `HELP <topic>` |
 | `PFILES`, `GFILES` | the areas: the P-Files and G-Files lists, the installed P-Files |

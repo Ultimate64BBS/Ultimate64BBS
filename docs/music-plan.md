@@ -27,8 +27,10 @@ terminal that said it can play it, and the PFile needs no code of its own for an
 The core has **1 byte of headroom**, so a service routine in the core (about 30 bytes) does not fit. The cheapest design that
 enforces the owner's preference:
 
-1. **One byte per node, `n_music`** (0 = no music, 1 = may play), plus `n_cterm` (the CTerm check, kept as found). `n_music` is 1
-   only when the caller is on ANSI **now** (`TERM` can change that) **and** his EP Music is Enabled **and** `n_cterm` is set. It is a bss byte array (5 bytes for the nodes; the spot is found in `src/bss.inc`).
+1. **Two bits per node, in `dstate`**: bit 7 `n_cterm` (the CTerm check, built, kept as found) and bit 6 `n_music` (0 = no music, 1 = may
+   play). `n_music` is 1 only when the caller is on ANSI **now** (`TERM` can change that) **and** his EP Music is Enabled **and**
+   `n_cterm` is set. No bss bytes and no core bytes: `dstate` is the per-node byte of the detection, free once it is over and
+   cleared by the core at every connection.
 2. **The PFile reads it through a new service entry `api_caps`** (`PF_API + 84`): out A = the bit mask (bit 0 = music may play). The
    table is at `$FC00`; entry 27 ends at `$FC53`, and `$FC54-$FC5F` (12 bytes, "not checked" in `docs/memory-map.md`) is free. The
    entry `jmp $FC57` plus a 6 byte routine (`ldx cur`, `lda n_music,x`, `rts`) is 3 + 6 = 9 bytes and is **written there by the INIT
@@ -45,16 +47,15 @@ without changing PFiles that use `#music_play` (the macro would just call it).
 
 ## The three places the byte is set
 
-- **At the connection** (the ANSI probe, `board.asm` `_rem`: `m_probe` = `ESC [ 6n`, state `B_DANSI`, `set_deadline`): `n_music`
-  is cleared here, so a PFile that a screen starts before the logon (`api_origin`) never sees the previous caller's value.
-  Cost: 3 to 4 core bytes (`lda #0; sta n_music,x`): **needs core room, see below**. (Alternative with no core cost: the
-  terminal-detection reply handler is also core; so the clear and the CTerm probe go together and are the one real core cost.)
-- **The CTerm check, at the term detection (owner, 2026-12-17: decided).** `ESC [ c` is sent right after the cursor probe
-  (`m_probe`, `board.asm` `_rem`), so both answers arrive in the `B_DANSI` window that `set_deadline` already bounds. The reply
-  `ESC [ = 67;84;101;114;109 ; ... c` (the bytes of "CTerm") sets `n_cterm`; any other reply or none by the deadline leaves it 0.
-  The revision (the last number) goes into a second bss byte for later (326 plays everything tested). The clear of `n_cterm` and
-  `n_music` is in `_rem` as well. This is **core code**: about 4 bytes to send the second probe and clear the flags, about 25 to
-  recognise the reply: see "Core room".
+- **At the connection:** the core already clears `dstate` for the node (`board.asm` `_rem`), so both bits start at 0 and a PFile that a
+  screen starts before the logon (`api_origin`) never sees the previous caller's value.
+- **The CTerm check, at the term detection: BUILT (2026-12-17).** It is in HELP.OVL (`dt_entry`, not the core: the detection moved
+  there on 2026-12-11), so it cost **0 core bytes** (HELP.OVL 929 -> about 1,250 bytes). After the cursor report the overlay sends
+  `ESC [ c`, waits 0.75 s (`DA_JIFFIES`) and matches the answer against `[=67;84;101;114;109;` ("CTerm"). The result is **bit 7 of
+  `dstate`** (a per-node byte the detection no longer needs once it is over; the core already clears it at each connection, so there
+  is no extra clear and no new bss byte). A CTerm gets the TERMTYPE section `[ANSIM]` ("ANSI music terminal detected!") instead of
+  `[ANSI]`, whatever the caller's EP Music setting is; a board whose TERMTYPE has no `[ANSIM]` falls back to `[ANSI]`. Tests: the
+  `cterm` scenario of boardsim (a CTerm, single bytes, a plain VT, a near miss, no answer, a missing section).
 - **At the logon, in EP and in `TERM`** (overlays, no core cost): each works `n_music` out again from its inputs (section "The TERM
   command"); EP item 4 does it at once when the caller toggles the item, so the change is heard in the same call, and `TERM` does it
   when the terminal type changes.
@@ -81,15 +82,14 @@ and `n_music` is worked out from them whenever one of the inputs changes:
 
 The one routine that works `n_music` out lives in EP.OVL (it has the user record, `tm_set` and the EP toggle in one place) and is
 called from `tm_set`, from the EP Music toggle and from the logon (LOGON.OVL chains to it or carries its own copy: it is about 15
-bytes). The connection probe clears `n_cterm` and `n_music` first. Tests: `TERM` then a PFile reads `api_caps` after each pick of the
+bytes). The connection clears both bits first (the core clears `dstate`). Tests: `TERM` then a PFile reads `api_caps` after each pick of the
 table above (the `ep` and `term` scenarios in boardsim already drive `TERM`).
 
 ## Core room
 
-Needed: about 30 bytes in the core (the second probe, the two clears and the reply recogniser). Candidates to free them
-(`python3 scripts/memmap.py` after each): `pa_term` wastes 2 bytes (`pha / tya / tax / pla` for what `ldy ncols,x` already has);
-the other `pa_*` stubs and the unbuilt `pa_none` entries (slots 3, 10, 11, 13, never usable: names reserved) show where. This is
-the one step that depends on finding about 30 core bytes (or moving something of that size out to an overlay) before it can be built.
+The CTerm check no longer needs any (see above). What is left for the core: nothing for the check. `n_music` and `api_caps` (the
+9 byte stub written by INIT into `$FC54-$FC5F`) need a per-node byte: `dstate` already carries bit 7 for the CTerm, so `n_music`
+can be bit 6 of the same byte (worked out by EP, `TERM` and the logon, the only places that change it), which also needs no core byte.
 
 ## Tests
 
@@ -105,7 +105,7 @@ the one step that depends on finding about 30 core bytes (or moving something of
 
 1. Verify the two assumptions (INIT can write `$FC54-$FC5F`; the CTerm reply path), with a throw away build.
 2. `n_music`, `api_caps` stub in INIT, EP and logon set it; the test PFile reads it (no CTerm check yet: caller + preference).
-3. Free about 30 core bytes, then the CTerm check and the clears at the term detection.
+3. DONE: the CTerm check at the term detection (HELP.OVL, 0 core bytes). Left: `n_music` (bit 6 of `dstate`) and `api_caps`.
 4. `sdk/music.inc`, SDK docs (`docs/pfile-sdk.md` service table, a Music section), the Music Test PFile moved to the macro.
 5. No music in the board's own screens: **none at the logon, none at new mail** (owner, 2026-12-17: it would annoy callers). Music
    stays something a PFile chooses to play for a caller who turned it on in EP.

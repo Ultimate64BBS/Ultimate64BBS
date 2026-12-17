@@ -29,9 +29,8 @@ Each board makes what it needs in its own folder the first time it is needed: th
 
 ## The first caller is the sysop
 
-At the logon prompt type `NEW`. The first account created gets level 3 (sysop); every later account starts at level 0 (new,
-not yet validated) until you raise it (see *Accounts and security*). You can also log on at the console with F8, which logs
-on as the sysop without questions once an account exists. Before any account exists F8 lets you register at the console, which is the way in while the relay is not up yet. A new account waits at level 0: `UL` lists the accounts and `EA`, item 5, raises one; level 0 can read the news, vote, see `WHO`, the user list and the last callers, and send feedback, and level 1 adds mail and posting.
+At the logon prompt type `NEW`. The first account created gets level 3 (sysop); every later account starts at level 1 (user) at once; set it to 0 with `EA` to hold an account back (see *Accounts and security*). You can also log on at the console with F8, which logs
+on as the sysop without questions once an account exists. Before any account exists F8 lets you register at the console, which is the way in while the relay is not up yet. A new account is level 1 and can use the board at once: `UL` lists the accounts and `EA`, item 5, changes a level; level 0 can read the news, vote, see `WHO`, the user list and the last callers, and send feedback, and level 1 adds mail and posting (level 0 is for an account you want to hold back).
 
 ## Updating to a new release
 

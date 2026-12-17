@@ -251,7 +251,7 @@ _z      sta ur_rec,y
         dey
         bpl _z
         lda #UF_ACTIVE
-        ldx #UL_NEW             ; a new user waits for the sysop to validate him
+        ldx #UL_USER            ; a new user is level 1 at once (2026-12-17; level 0, UL_NEW, is for the sysop to set with EA)
         ldy ur_n
         bne _lv
         lda #UF_ACTIVE | UF_SYSOP

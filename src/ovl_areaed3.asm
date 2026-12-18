@@ -152,7 +152,7 @@ _ey     pha
         bne _sp
 _sy     lda #<m_yes
         ldy #>m_yes
-_sp     jsr node_puts
+_sp     jsr yn_put
         pla
         cmp #'Y'
         beq _go
@@ -212,3 +212,36 @@ m_crlf  .byte 13, 10, 0
 m_yes   .null "Yes", 13, 10
 m_no    .null "No", 13, 10
 
+; yn_put: the word Yes or No (ASCII in this overlay) to the caller, in the letters of the caller's terminal: a PETSCII caller shows ASCII letters with the case turned
+; round (Yes -> yES), as the text of the screens is converted (mci.asm mc_xlate) and this is not. AY = the string.
+yn_put  sta ZP_STR
+        sty ZP_STR+1
+        ldx cur
+        lda mc_term,x
+        tax                     ; X = the terminal
+        ldy #0
+_yc     lda (ZP_STR),y
+        beq _yd
+        cpx #TERM_PET
+        bne _ys
+        cmp #'A'
+        bcc _ys
+        cmp #'Z'+1
+        bcs _yl
+        clc
+        adc #$80
+        bne _ys
+_yl     cmp #'a'
+        bcc _ys
+        cmp #'z'+1
+        bcs _ys
+        sec
+        sbc #$20
+_ys     sta bi_gstr + 8 * 32,y
+        iny
+        bne _yc
+_yd     sta bi_gstr + 8 * 32,y
+        ldx cur
+        lda #<(bi_gstr + 8 * 32)
+        ldy #>(bi_gstr + 8 * 32)
+        jmp node_puts

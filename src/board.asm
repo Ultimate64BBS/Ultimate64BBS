@@ -3181,6 +3181,7 @@ _lt     cmp lg_st,y
         bne _e
 _star   lda #'*'                ; a password shows as stars
 _e      jsr node_putc
+lk_more = *
         ldx cur                 ; more waiting (a paste): take the next key now, not on the next pass of the main loop
         lda ring_head,x
         cmp ring_tail,x

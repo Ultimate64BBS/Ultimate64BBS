@@ -339,12 +339,12 @@ _call   jsr _jmp
 _nr     pla
         plp
         bcs _leave
-        cmp #0
+        tax                     ; (the result of the event: 0 = stay)
         bne _leave
         ldx cur                 ; stay: the next line starts empty
         lda #0
         sta llen,x
-        rts
+        jmp lk_more             ; and the key that is waiting, if any, now: an arrow is three bytes, and a byte a pass of the main loop was a delay (2026-12-17)
 _leave  ldx cur
         lda #0
         sta pf_game,x           ; the door is open again

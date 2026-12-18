@@ -1555,7 +1555,7 @@ def vote2_scenario(prg, fs):
     lg = lambda nm: [(lambda r: b"Handle" in r.data_for(1), lambda r, mc: r.send(0, 1, nm + b"\r")),
                      (lambda r: b"Password" in r.data_for(1), lambda r, mc: r.send(0, 1, b"secret\r"))]   # (CR alone: a LF left over would answer the question after the logon)
     connect = lambda k: [(lambda r: r.count(3, 1) == k, lambda r, mc: r.send(1, 1, b"\x01" + b"10.0.0.7")),
-                         (lambda r: r.data_for(1).count(b"\x1b[6n") >= k, lambda r, mc: r.send(0, 1, ANSI_REPLY))]
+                         (lambda r: r.data_for(1).count(b"\x1b[6n") >= k, lambda r, mc: r.send(0, 1, ANSI_REPLY + b"\x1b[?1;2c"))]
     script = connect(1) + lg(b"Amy") + [
         (lambda r: n(r, b"There is a new topic to vote on:") >= 1 and n(r, b"Go and vote?") >= 1, send(b"y")),
         (lambda r: n(r, b"Voting Booth: ") >= 1, send(b"1\r")),
